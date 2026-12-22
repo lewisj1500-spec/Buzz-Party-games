@@ -1,0 +1,115 @@
+// Workshop for bridge, soup, windows and summit: merged clay models, answer signs, sparks, tweens on show time and labels pinned to the 3D.
+import { T } from '../world.js';
+import { shapeSvg } from '../../shared/print.js';
+import { ANSWERS, ANSWER_LOOKS } from '../../shared/brand.js';
+import { el } from '../../shared/util.js';
+
+export { T };
+export const V = (x, y, z) => new T.Vector3(x, y, z);
+export const ease = { io: (k) => k * k * (3 - 2 * k), in: (k) => k * k, out: (k) => 1 - (1 - k) * (1 - k), back: (k) => { const c = 1.9, q = k - 1; return 1 + (c + 1) * q * q * q + c * q * q; }, lin: (k) => k, bounce: (k) => { const n = 7.56, d = 2.75; if (k < 1 / d) return n * k * k; if (k < 2 / d) return n * (k -= 1.5 / d) * k + 0.75; if (k < 2.5 / d) return n * (k -= 2.25 / d) * k + 0.9375; return n * (k -= 2.625 / d) * k + 0.984; } };
+/** repeatable random numbers, so scenery looks the same every time */
+export const seeded = (s) => () => { s = (s * 16807) % 2147483647; return (s & 0xffffff) / 0x1000000; };
+
+const M4 = new T.Matrix4(), QQ = new T.Quaternion(), EU = new T.Euler(), P0 = new T.Vector3(), S0 = new T.Vector3(), C0 = new T.Color(), N3 = new T.Matrix3();
+/** Many coloured shapes, one mesh. add(geometry, colour, position, rotation, scale); colour may be [bottom, top] for a gradient */
+export class Clay {
+  constructor() { this.p = []; this.n = []; this.c = []; this.i = []; this.v = 0; this.base = new T.Matrix4(); }
+  add(geo, color, pos = [0, 0, 0], rot = [0, 0, 0], scale = 1) {
+    M4.compose(P0.set(pos[0], pos[1], pos[2]), QQ.setFromEuler(EU.set(rot[0], rot[1], rot[2])), typeof scale === 'number' ? S0.setScalar(scale) : S0.set(scale[0], scale[1], scale[2])).premultiply(this.base); N3.getNormalMatrix(M4);
+    const p = geo.attributes.position, n = geo.attributes.normal, two = Array.isArray(color), a = new T.Color(two ? color[0] : color), b = two ? new T.Color(color[1]) : a; let lo = 0, hi = 1;
+    if (two) { geo.computeBoundingBox(); lo = geo.boundingBox.min.y; hi = geo.boundingBox.max.y; }
+    for (let k = 0; k < p.count; k++) {
+      if (two) C0.copy(a).lerp(b, (p.getY(k) - lo) / (hi - lo || 1)); else C0.copy(a); this.c.push(C0.r, C0.g, C0.b);
+      P0.fromBufferAttribute(p, k).applyMatrix4(M4); this.p.push(P0.x, P0.y, P0.z); P0.fromBufferAttribute(n, k).applyMatrix3(N3).normalize(); this.n.push(P0.x, P0.y, P0.z);
+    }
+    if (geo.index) for (let k = 0; k < geo.index.count; k++) this.i.push(geo.index.getX(k) + this.v); else for (let k = 0; k < p.count; k++) this.i.push(k + this.v);
+    this.v += p.count; return this;
+  }
+  ball(color, pos, r = 1, rot, seg = 14) { return this.add(new T.SphereGeometry(1, seg, Math.max(6, Math.round(seg * 0.7))), color, pos, rot, r); }
+  cyl(color, pos, r0, r1, h, rot, seg = 12) { return this.add(new T.CylinderGeometry(r1, r0, h, seg), color, pos, rot); }
+  /** rounded rod between or through points */
+  rod(color, pts, r = 0.05, seg = 0, sides = 7) { const c = new T.CatmullRomCurve3(pts.map((q) => V(q[0], q[1], q[2]))); return this.add(new T.TubeGeometry(c, seg || Math.max(2, (pts.length - 1) * 5), r, sides), color); }
+  /** a flat pointed leaf, length l along +Y from the origin, bent forward */
+  leaf(color, pos, rot, l = 1, w = 0.35, bend = 0.3) { return this.add(leafGeo(w / l, bend), color, pos, rot, l); }
+  geometry() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); g.computeBoundingSphere(); return g; }
+  mesh(o = {}) { const m = new T.Mesh(this.geometry(), mat(o)); m.castShadow = o.cast !== false; m.receiveShadow = !!o.receive; return m; }
+}
+export function mat(o = {}) { return new T.MeshStandardMaterial({ vertexColors: true, roughness: o.rough === undefined ? 0.7 : o.rough, metalness: o.metal || 0, side: o.double ? T.DoubleSide : T.FrontSide, flatShading: !!o.flat, transparent: !!o.clear, opacity: o.clear || 1, emissive: o.glow || 0, emissiveIntensity: o.glowK === undefined ? 1 : o.glowK }); }
+function leafGeo(w, bend) {
+  const p = [], i = [], n = 6; for (let k = 0; k <= n; k++) { const u = k / n, h = w * Math.sin(Math.PI * Math.pow(u, 0.75)) * 0.5, z = bend * u * u; p.push(-h, u, z + h * 0.35, 0, u, z, h, u, z + h * 0.35); }
+  for (let k = 0; k < n; k++) for (const s of [0, 1]) { const a = k * 3 + s, b = a + 1, c = a + 3, d = a + 4; i.push(a, b, c, b, d, c, c, b, a, c, d, b); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(i); g.setAttribute('normal', new T.Float32BufferAttribute(p.map((_, k) => (k % 3 === 2 ? 1 : 0)), 3)); return g;
+}
+/** push the surface about so nothing looks machine-made */
+export function lumpy(geo, amt = 0.08, f = 2.3, seed = 1) {
+  const p = geo.attributes.position, n = geo.attributes.normal; for (let i = 0; i < p.count; i++) { const x = p.getX(i) * f + seed, y = p.getY(i) * f, z = p.getZ(i) * f, d = amt * (Math.sin(x * 1.7 + y) + Math.sin(y * 2.1 + z * 1.3) + Math.sin(z * 1.9 - x)) / 2; p.setXYZ(i, p.getX(i) + n.getX(i) * d, p.getY(i) + n.getY(i) * d, p.getZ(i) + n.getZ(i) * d); }
+  geo.computeVertexNormals(); return geo;
+}
+
+const TEX = {};
+const pathOf = (name) => new Path2D(shapeSvg(name).match(/ d="([^"]+)"/)[1]);
+/** round sign with an answer's shape in its colour, as a texture */
+export function signTexture(i) {
+  if (TEX[i]) return TEX[i]; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), L = ANSWER_LOOKS[i];
+  g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill(); g.fillStyle = L.color; g.beginPath(); g.arc(128, 128, 110, 0, 7); g.fill();
+  g.translate(128 - 72, 128 - 72); g.scale(1.44, 1.44); const p = pathOf(ANSWERS[i]); g.lineJoin = 'round'; g.lineWidth = 10; g.strokeStyle = L.ink; g.fillStyle = L.ink; g.fill(p);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return (TEX[i] = t);
+}
+/** thick round sign facing the audience */
+export function sign(i, r = 0.5) { const g = new T.Group(), rim = new T.Mesh(new T.CylinderGeometry(r * 1.02, r * 1.02, 0.1, 28), new T.MeshStandardMaterial({ color: 0x7a4a22, roughness: 0.7 })); rim.rotation.x = Math.PI / 2; rim.position.z = -0.06; const f = new T.Mesh(new T.CircleGeometry(r, 32), new T.MeshBasicMaterial({ map: signTexture(i), toneMapped: false, transparent: true })); g.add(rim, f); return g; }
+export const colorOf = (i) => ANSWER_LOOKS[i].color;
+
+/** a round's animator: tweens, sparks and pinned labels, all on show time so slow machines skip frames instead of falling behind */
+export class Show {
+  constructor(ctx, mini) {
+    this.ctx = ctx; this.w = ctx.world; this.m = mini; this.jobs = new Set(); this.pins = new Set(); this.fns = []; this.last = ctx.t(); this.moves = new Map();
+    this.layer = el('div', { style: { position: 'absolute', left: '0', top: '0', width: '1920px', height: '1080px', pointerEvents: 'none' } }); mini.ui.node.append(this.layer);
+    this.sparks = new Sparks(this.w); this.w.tick(() => this.frame());
+  }
+  frame() {
+    const t = this.ctx.t(), dt = Math.min(0.25, (t - this.last) / 1000); this.last = t;
+    for (const j of [...this.jobs]) { const k = (t - j.t0) / j.ms; if (k < 0) continue; if (k >= 1) this.jobs.delete(j); j.fn(j.e(Math.min(1, k)), Math.min(1, k)); if (k >= 1 && j.end) j.end(); }
+    for (const f of this.fns) f(dt, t / 1000); this.sparks.step(dt);
+    // people who join half way wait in the wings
+    for (const [p, a] of this.w.actors) if (!this.m.ps.includes(p)) a.root.visible = false;
+    for (const p of this.pins) { const q = this.w.project(p.where()); p.n.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,-50%)${p.k === undefined ? '' : ` scale(${p.k})`}`; }
+  }
+  every(fn) { this.fns.push(fn); return this; }
+  /** fn(eased 0-1, raw 0-1) over ms of show time */
+  tween(ms, fn, { delay = 0, e = ease.io, end } = {}) { const j = { t0: this.ctx.t() + delay, ms, fn, e, end }; this.jobs.add(j); return j; }
+  later(delay, fn) { return this.tween(1, () => {}, { delay, end: fn }); }
+  stop(j) { this.jobs.delete(j); }
+  actor(p) { return this.w.actor(p); }
+  /** walk, hop or tumble somewhere. o: {arc, ry, delay, e, spin, end}. A newer move of the same player replaces the old one */
+  move(p, to, ms, o = {}) {
+    const a = this.actor(p); if (!a) return; const old = this.moves.get(p); if (old) this.jobs.delete(old); let from = null, r0 = 0;
+    const j = this.tween(ms, (k, raw) => { const b = this.actor(p); if (!b) return; if (!from) { from = b.root.position.clone(); r0 = b.root.rotation.y; } b.root.position.lerpVectors(from, to, k); if (o.arc) b.root.position.y += Math.sin(raw * Math.PI) * o.arc; if (o.ry !== undefined) b.root.rotation.y = r0 + (o.ry - r0) * Math.min(1, raw * (o.turn || 4)); if (o.spin) b.root.rotation.x = o.spin * raw * Math.PI * 2; }, { delay: o.delay, e: o.e || ease.lin, end: o.end });
+    this.moves.set(p, j); return j;
+  }
+  still(p) { const j = this.moves.get(p); if (j) { this.jobs.delete(j); this.moves.delete(p); } }
+  /** a DOM label that follows a 3D point. at: Vector3 or function */
+  pin(node, at) { const p = { n: node, where: typeof at === "function" ? at : () => at }; node.style.position = 'absolute'; node.style.left = '0'; node.style.top = '0'; this.layer.append(node); this.pins.add(p); p.off = () => { this.pins.delete(p); node.remove(); }; return p; }
+  /** big number or word in the house lettering */
+  word(text, at, { size = 64, color = '#fffaf0', bg } = {}) { return this.pin(el('div', { style: { font: `800 ${size}px/1 Sansita,sans-serif`, color, whiteSpace: 'nowrap', textShadow: bg ? 'none' : '0 0 6px #1a0f05,0 4px 0 #1a0f05,3px 0 0 #1a0f05,-3px 0 0 #1a0f05,0 -3px 0 #1a0f05', background: bg || 'none', padding: bg ? '8px 22px' : '0', borderRadius: '40px' } }, text), at); }
+}
+/** one instanced pool for splashes, steam, leaves and stars */
+class Sparks {
+  constructor(world) { const n = (this.n = world.low ? 90 : 180); this.m = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ roughness: 0.5 }), n); this.m.frustumCulled = false; this.list = []; this.k = 0; const z = new T.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < n; i++) { this.m.setMatrixAt(i, z); this.m.setColorAt(i, C0.set(0xffffff)); this.list.push(null); } world.add(this.m); }
+  /** o: {at, n, v: [x,y,z] mean, s: spread, color: one or list, size, life, g: gravity, flat: leaf-shaped, grow} */
+  burst(o) { const cs = [].concat(o.color || '#ffffff'); for (let q = 0; q < (o.n || 10); q++) { const i = this.k++ % this.n, r = () => (Math.random() - 0.5) * 2, s = o.s === undefined ? 1 : o.s, v = o.v || [0, 3, 0], a = o.area || 0; this.list[i] = { p: V(o.at.x + r() * a, o.at.y + r() * a * 0.3, o.at.z + r() * a * 0.5), v: V(v[0] + r() * s, v[1] + r() * s, v[2] + r() * s), t: 0, life: (o.life || 0.9) * (0.7 + Math.random() * 0.6), g: o.g === undefined ? 9 : o.g, z: (o.size || 0.08) * (0.6 + Math.random() * 0.8), flat: o.flat, grow: o.grow || 0, r: Math.random() * 6 }; this.m.setColorAt(i, C0.set(cs[q % cs.length])); } this.m.instanceColor.needsUpdate = true; }
+  step(dt) { for (let i = 0; i < this.n; i++) { const p = this.list[i]; if (!p) continue; p.t += dt; const k = p.t / p.life; if (k >= 1) { this.list[i] = null; S0.setScalar(0); } else { p.v.y -= p.g * dt; p.p.addScaledVector(p.v, dt); const z = p.z * (1 + p.grow * k) * Math.min(1, (1 - k) * 3); p.flat ? S0.set(z * 1.6, z * 0.25, z) : S0.setScalar(z); } EU.set(p.r + p.t * 5 * (p.flat ? 1 : 0), p.r, p.t * 3); this.m.setMatrixAt(i, M4.compose(p.p, QQ.setFromEuler(EU), S0)); } this.m.instanceMatrix.needsUpdate = true; }
+}
+/** hide the shared set's floor or trees while a game brings its own; world.clear() at the end of the round is not enough, so call the returned function */
+export function clearing(world, names) { const hid = [], hide = (o) => { if (o && o.visible) { o.visible = false; hid.push(o); } }, set = world.set || {}; if (set.parts) names.forEach((n) => [].concat(set.parts[n] || []).forEach(hide)); else if (set.root) set.root.children.forEach((o) => { if (!o.isLight && !o.target) hide(o); }); return () => hid.forEach((o) => (o.visible = true)); }
+/** names for the overlay: "Ada, Bo and Cy", or a count when it gets long */
+export const names = (ps, many = 'players') => (ps.length === 1 ? ps[0].name : ps.length <= 3 ? ps.slice(0, -1).map((p) => p.name).join(', ') + ' and ' + ps[ps.length - 1].name : `${ps.length} ${many}`);
+/** big cartoon eyes: whites in one mesh, pupils that can look about. spots: [[x,y,z,r],…] */
+export function eyes(spots, { iris = 0x2a1405, lid } = {}) {
+  const g = new T.Group(), w = new Clay(), pupils = [], lids = []; for (const [x, y, z, r] of spots) w.ball('#fffdf4', [x, y, z], [r, r, r * 0.6], undefined, 20); g.add(w.mesh({ rough: 0.25, cast: false }));
+  const pm = new T.MeshStandardMaterial({ color: iris, roughness: 0.15 }), glint = new T.MeshBasicMaterial({ color: 0xffffff }), lm = lid ? new T.MeshStandardMaterial({ color: lid, roughness: 0.8 }) : null;
+  for (const [x, y, z, r] of spots) { const p = new T.Mesh(new T.SphereGeometry(r * 0.5, 14, 10), pm), d = new T.Mesh(new T.SphereGeometry(r * 0.15, 8, 6), glint); p.scale.z = 0.45; d.position.set(r * 0.16, r * 0.2, r * 0.45); p.add(d); p.position.set(x, y, z + r * 0.5); p.userData.home = [x, y, z, r]; pupils.push(p); g.add(p); if (lm) { const l = new T.Mesh(new T.SphereGeometry(r * 1.12, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2), lm); l.position.set(x, y, z); l.scale.z = 0.68; lids.push(l); g.add(l); } }
+  g.userData = { look(dx, dy) { for (const p of pupils) { const [x, y, z, r] = p.userData.home; p.position.set(x + dx * r * 0.42, y + dy * r * 0.42, z + r * (0.5 - 0.12 * (Math.abs(dx) + Math.abs(dy)))); } }, /** 0 wide open … 1 shut */ shut(v) { for (const l of lids) l.rotation.x = -1.25 + 1.75 * v; }, pupils };
+  if (lm) g.userData.shut(0.1); return g;
+}
+/** the spot on a level floor (height h) that shows at board pixel x, y with the camera where it is heading */
+export function foot(world, x, y, h = 0) { const a = world.point(x, y, 0), b = world.point(x, y, 4), k = (h - a.y) / (b.y - a.y); return V(a.x + (b.x - a.x) * k, h, 4 * k); }

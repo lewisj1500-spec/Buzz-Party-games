@@ -1,6 +1,6 @@
 # Our jungle: twelve mini-games
 
-**World.** Behind the last kiosk, the pier's old glasshouse and crazy-golf course have been swallowed by jungle. Our twelve seaside characters enter on an expedition led by Baxter, whose pith helmet covers his eyes.
+**World.** Rules and numbers only. Any seaside, pier, glasshouse or golf dressing below is out of date: every game now takes place in the jungle, played by the Ruckus and hosted by Gloria Fanfare (`docs/STAGE.md`).
 
 Background: `docs/research/07-junior-line.md`. Numbers are starting values: `swan`, `soup`, `bridge`, `photo` and `summit` had rough simulations; none is playtested.
 

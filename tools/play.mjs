@@ -12,7 +12,7 @@ try {
   await new Promise((r) => setTimeout(r, 400));
   const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 } }); const net = a.net || 'bc', q = `net=${net}` + (a.relay ? '&relay=' + a.relay : '') + (a.rtc ? '&rtc=' + a.rtc : '');
   const tv = await ctx.newPage(); watch(tv, 'tv');
-  await tv.goto(`http://localhost:${port}/?${q}&code=${code}${a.round ? '&round=' + a.round : ''}${a.speed ? '&speed=' + a.speed : ''}`); await tv.waitForFunction(() => window.game && game.tv.join);
+  await tv.goto(`http://localhost:${port}/?${q}&code=${code}${a.round ? '&round=' + a.round : ''}${a.speed ? '&speed=' + a.speed : ''}${a.gfx ? '&gfx=' + a.gfx : ''}${a.res ? '&res=' + a.res : ''}`); await tv.waitForFunction(() => window.game && game.tv.join);
   const phones = [], n = +(a.phones ?? 2), names = ['Ada', 'Bo', 'Cy', 'Dee', 'Eli', 'Flo', 'Gus', 'Hal', 'Ivy', 'Jo', 'Kit', 'Lou'];
   for (let i = 0; i < n; i++) { const p = await ctx.newPage(); await p.setViewportSize(i % 2 ? { width: 360, height: 640 } : { width: 390, height: 780 }); watch(p, 'phone' + i); await p.goto(`http://localhost:${port}/play.html?${q}&p=${i}&auto=${names[i]}#${code}`); phones.push(p); await p.waitForFunction(() => window.__ses && __ses.state === 'up', null, { timeout: 8000 }); }
   await tv.evaluate((k) => { for (let i = 0; i < k; i++) game.addBot(); }, +(a.bots ?? 2));

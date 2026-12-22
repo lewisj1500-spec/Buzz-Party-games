@@ -158,7 +158,7 @@ const DEFS = {
   },
 };
 // Loudness trims, dB. From tools/audio-check.mjs.
-const TRIM = { lobby: 0, sting: 0, think: 0, buzzwait: 0, mini1: 0, mini2: 0, wager: 0, finale: 0, scores: 0, winner: 0, quiet: 0 };
+const TRIM = { lobby: -6.8, sting: -0.5, think: -5.5, tense: -3.5, buzzwait: -5.0, mini1: -5.9, mini2: -7.1, wager: -9.2, finale: -3.9, scores: -3.3, winner: -2.4, quiet: -8.7 };
 const made = {};
 export const bed = (name) => made[name] || (made[name] = Object.assign(DEFS[name]().done(), { name, db: TRIM[name] }));
 /** 'mini' takes mini1 and mini2 in turn; 'tense' is think with its last-seconds layer on. */

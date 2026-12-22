@@ -23,6 +23,7 @@ const clock = new Clock(), canvas = document.createElement('canvas'); canvas.cla
 const world = new World(canvas, clock, params), tv = new TV(document.getElementById('tv'), world), audio = new GameAudio(), host = new Host(tv, audio);
 const game = new Game({ clock, tv, host, audio, questions: new Questions(), params });
 window.game = game; world.use('studio');
+tv.onTick = (s) => audio.sfx('tick', { pitch: s === 1 ? 1.5 : 1 }); tv.sound(audio.ready); audio.onstate = (ready) => tv.sound(ready);
 
 async function boot() {
   await Promise.all([loadRounds(), loadBanks()]);

@@ -1,0 +1,90 @@
+// Soft modelling for the Ruckus tribe: blobs melted together (signed distance shapes) turned into smooth meshes, plus a few swept shapes.
+// Everything ends up in Part buffers with joint weights, so one animal is a handful of draw calls and its limbs bend like rubber.
+import * as T from '../vendor/three.js';
+
+const Q0 = new T.Quaternion(), V = new T.Vector3();
+/** ellipsoid. o: {k melt radius, col channel, cut: carve instead of add, rot:[x,y,z]} */
+export const blob = (bone, c, r, o = {}) => ({ t: 0, bone, c, r, k: o.k === undefined ? 0.06 : o.k, col: o.col || 0, cut: !!o.cut, q: o.rot ? new T.Quaternion().setFromEuler(new T.Euler(o.rot[0], o.rot[1], o.rot[2])).invert() : null });
+/** tapered limb from a to b */
+export const limb = (bone, a, b, r1, r2, o = {}) => ({ t: 1, bone, a, b, r1, r2, k: o.k === undefined ? 0.06 : o.k, col: o.col || 0, cut: !!o.cut });
+const flip = (v) => [-v[0], v[1], v[2]];
+/** the same shapes on the other side as well (built on the L side) */
+export const both = (list) => list.concat(list.map((p) => { const m = Object.assign({}, p, { bone: p.bone.replace(/L$/, 'R') }); if (p.t) { m.a = flip(p.a); m.b = flip(p.b); } else { m.c = flip(p.c); if (p.q) m.q = new T.Quaternion(p.q.x, -p.q.y, -p.q.z, p.q.w); } return m; }));
+
+function dist(p, x, y, z) {
+  if (p.t) { const a = p.a, b = p.b, bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], ax = x - a[0], ay = y - a[1], az = z - a[2]; let h = (ax * bx + ay * by + az * bz) / (bx * bx + by * by + bz * bz || 1e-9); h = h < 0 ? 0 : h > 1 ? 1 : h; const dx = ax - bx * h, dy = ay - by * h, dz = az - bz * h; return Math.sqrt(dx * dx + dy * dy + dz * dz) - (p.r1 + (p.r2 - p.r1) * h); }
+  let dx = x - p.c[0], dy = y - p.c[1], dz = z - p.c[2]; if (p.q) { V.set(dx, dy, dz).applyQuaternion(p.q); dx = V.x; dy = V.y; dz = V.z; }
+  const r = p.r, a = dx / r[0], b = dy / r[1], c = dz / r[2], k0 = Math.sqrt(a * a + b * b + c * c), a2 = a / r[0], b2 = b / r[1], c2 = c / r[2], k1 = Math.sqrt(a2 * a2 + b2 * b2 + c2 * c2); return k1 < 1e-6 ? -Math.min(r[0], r[1], r[2]) : (k0 * (k0 - 1)) / k1;
+}
+export function field(prims) {
+  return (x, y, z) => { let d = 1e3; for (let i = 0; i < prims.length; i++) { const p = prims[i], e = dist(p, x, y, z); if (p.cut) { const h = Math.max(p.k - Math.abs(d + e), 0) / (p.k || 1); d = Math.max(d, -e) + h * h * p.k * 0.25; } else { const h = Math.max(p.k - Math.abs(d - e), 0) / (p.k || 1); d = Math.min(d, e) - h * h * p.k * 0.25; } } return d; };
+}
+/** blobs → smooth mesh {pos, nrm, idx, w: [[bone, weight]…], mix: 6 colour channels per vertex} */
+export function sculpt(prims, cell, soft = 0.03, edge = 0.01) {
+  const f = field(prims), lo = [1e3, 1e3, 1e3], hi = [-1e3, -1e3, -1e3], add = prims.filter((p) => !p.cut);
+  for (const p of add) for (let i = 0; i < 3; i++) { const m = p.t ? Math.min(p.a[i] - p.r1, p.b[i] - p.r2) : p.c[i] - (p.q ? Math.max(...p.r) : p.r[i]), M = p.t ? Math.max(p.a[i] + p.r1, p.b[i] + p.r2) : p.c[i] + (p.q ? Math.max(...p.r) : p.r[i]); lo[i] = Math.min(lo[i], m); hi[i] = Math.max(hi[i], M); }
+  const B = 4, n = lo.map((v, i) => { lo[i] = v - cell * 2.5; return Math.ceil((hi[i] - lo[i]) / cell / B + 1) * B; }), [nx, ny, nz] = n, F = new Float32Array(nx * ny * nz), at = (i, j, k) => i + nx * (j + ny * k), reach = B * cell * 0.87 * 1.3 + cell * 2;
+  for (let k = 0; k < nz; k += B) for (let j = 0; j < ny; j += B) for (let i = 0; i < nx; i += B) {
+    const m = B / 2 - 0.5, d = f(lo[0] + (i + m) * cell, lo[1] + (j + m) * cell, lo[2] + (k + m) * cell), far = Math.abs(d) > reach;
+    for (let c = k; c < k + B; c++) for (let b = j; b < j + B; b++) for (let a = i; a < i + B; a++) F[at(a, b, c)] = far ? d : f(lo[0] + a * cell, lo[1] + b * cell, lo[2] + c * cell);
+  }
+  const id = new Int32Array(F.length).fill(-1), pos = [], nrm = [], idx = [], mix = [], w = [], E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], v = new Float32Array(8), g = [0, 0, 0], eps = cell * 0.2;
+  const grad = (x, y, z) => { g[0] = f(x + eps, y, z) - f(x - eps, y, z); g[1] = f(x, y + eps, z) - f(x, y - eps, z); g[2] = f(x, y, z + eps) - f(x, y, z - eps); const l = Math.hypot(g[0], g[1], g[2]) || 1; g[0] /= l; g[1] /= l; g[2] /= l; return l / (2 * eps); };
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    let mask = 0; for (let q = 0; q < 8; q++) { v[q] = F[at(i + (q & 1), j + ((q >> 1) & 1), k + (q >> 2))]; if (v[q] < 0) mask |= 1 << q; } if (mask === 0 || mask === 255) continue;
+    let x = 0, y = 0, z = 0, c = 0; for (const [a, b] of E) if ((v[a] < 0) !== (v[b] < 0)) { const t = v[a] / (v[a] - v[b]); x += (a & 1) + ((b & 1) - (a & 1)) * t; y += ((a >> 1) & 1) + (((b >> 1) & 1) - ((a >> 1) & 1)) * t; z += (a >> 2) + ((b >> 2) - (a >> 2)) * t; c++; }
+    x = lo[0] + (i + x / c) * cell; y = lo[1] + (j + y / c) * cell; z = lo[2] + (k + z / c) * cell;
+    for (let q = 0; q < 2; q++) { const s = grad(x, y, z), d = Math.max(-cell * 0.5, Math.min(cell * 0.5, f(x, y, z) / Math.max(0.4, s))); x -= g[0] * d; y -= g[1] * d; z -= g[2] * d; } grad(x, y, z);
+    id[at(i, j, k)] = pos.length / 3; pos.push(x, y, z); nrm.push(g[0], g[1], g[2]);
+    const ds = add.map((p) => dist(p, x, y, z)), min = Math.min(...ds), bw = {}, m = [0, 0, 0, 0, 0, 0]; let ms = 0; add.forEach((p, q) => { bw[p.bone] = (bw[p.bone] || 0) + Math.exp(-(ds[q] - min) / soft); const e = Math.exp(-(ds[q] - min) / edge); m[p.col] += e; ms += e; });
+    mix.push(...m.map((e) => e / ms)); w.push(Object.entries(bw));
+  }
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const a = F[at(i, j, k)] < 0; for (let x = 0; x < 3; x++) { if (a === F[at(i + (x === 0), j + (x === 1), k + (x === 2))] < 0) continue; const o = x === 0 ? [[0, 0, 0], [0, -1, 0], [0, -1, -1], [0, 0, -1]] : x === 1 ? [[0, 0, 0], [0, 0, -1], [-1, 0, -1], [-1, 0, 0]] : [[0, 0, 0], [-1, 0, 0], [-1, -1, 0], [0, -1, 0]], q = o.map((e) => id[at(i + e[0], j + e[1], k + e[2])]); if (q.some((e) => e < 0)) continue; if (a) idx.push(q[0], q[1], q[2], q[0], q[2], q[3]); else idx.push(q[0], q[2], q[1], q[0], q[3], q[2]); } }
+  return { pos, nrm, idx, w, mix };
+}
+
+/** collects shapes of one material. bones: {name: index}, bind: {name: Matrix4} (a shape given in a joint's own space is moved to where that joint stands while modelling) */
+export class Part {
+  constructor(bones, bind) { this.bones = bones; this.bind = bind; this.p = []; this.n = []; this.c = []; this.i = []; this.si = []; this.sw = []; }
+  get tris() { return this.i.length / 3; }
+  _skin(list) { const l = list.slice().sort((a, b) => b[1] - a[1]).slice(0, 4); let s = 0; for (const e of l) s += e[1]; for (let i = 0; i < 4; i++) { this.si.push(l[i] ? this.bones[l[i][0]] : 0); this.sw.push(l[i] ? l[i][1] / s : 0); } }
+  /** sculpted shape. pal: up to 6 T.Color. bone: shape is in that joint's space; tint(x,y,z,color) may repaint a vertex */
+  sculpt(m, pal, bone, tint) {
+    const o = this.p.length / 3, M = bone ? this.bind[bone] : null, N = M ? new T.Matrix3().getNormalMatrix(M) : null, a = new T.Vector3(), c = new T.Color();
+    for (let i = 0; i < m.w.length; i++) {
+      a.fromArray(m.pos, i * 3); c.setRGB(0, 0, 0); for (let q = 0; q < 6; q++) { const k = m.mix[i * 6 + q]; if (k > 0.001 && pal[q]) { c.r += pal[q].r * k; c.g += pal[q].g * k; c.b += pal[q].b * k; } } if (tint) tint(a.x, a.y, a.z, c, m.w[i]);
+      if (M) a.applyMatrix4(M); this.p.push(a.x, a.y, a.z); a.fromArray(m.nrm, i * 3); if (N) a.applyMatrix3(N).normalize(); this.n.push(a.x, a.y, a.z); this.c.push(c.r, c.g, c.b); this._skin(m.w[i]);
+    }
+    for (const q of m.idx) this.i.push(q + o); return this;
+  }
+  /** rows × cols surface. at(i, j) → [x,y,z]; col: T.Color or (i, j) → T.Color; bone: name or (i, j) → [[name, weight]…]; ring: columns close into a loop */
+  sheet(rows, cols, at, col, bone, M, o = {}) {
+    const ring = o.ring !== false, base = this.p.length / 3, P = [], home = typeof bone === 'string' ? bone : o.home, B = this.bind[home], v = new T.Vector3(), W = ring ? cols : cols - 1, idx = [];
+    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { v.fromArray(at(i, j)); if (M) v.applyMatrix4(M); if (B) v.applyMatrix4(B); P.push(v.clone()); }
+    for (let i = 0; i < rows - 1; i++) for (let j = 0; j < W; j++) { const a = i * cols + j, b = i * cols + (j + 1) % cols, c = a + cols, d = b + cols; if (o.flip) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); }
+    const N = P.map(() => new T.Vector3()), e1 = new T.Vector3(), e2 = new T.Vector3(); for (let q = 0; q < idx.length; q += 3) { const [a, b, c] = [idx[q], idx[q + 1], idx[q + 2]]; e1.subVectors(P[b], P[a]); e2.subVectors(P[c], P[a]); e1.cross(e2); N[a].add(e1); N[b].add(e1); N[c].add(e1); }
+    // points that share a place (poles) share a normal
+    for (const r of [0, rows - 1]) if (ring && P[r * cols].distanceTo(P[r * cols + 1]) < 1e-5) { e1.set(0, 0, 0); for (let j = 0; j < cols; j++) e1.add(N[r * cols + j]); for (let j = 0; j < cols; j++) N[r * cols + j].copy(e1); }
+    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const q = i * cols + j, c = typeof col === 'function' ? col(i, j) : col; N[q].normalize(); this.p.push(P[q].x, P[q].y, P[q].z); this.n.push(N[q].x, N[q].y, N[q].z); this.c.push(c.r, c.g, c.b); this._skin(typeof bone === 'string' ? [[bone, 1]] : bone(i, j)); }
+    for (const q of idx) this.i.push(q + base); return this;
+  }
+  /** turned shape: pts [[radius, y]…] from bottom to top */
+  lathe(pts, seg, col, bone, M, o) { return this.sheet(pts.length, seg, (i, j) => { const a = (j / seg) * Math.PI * 2, r = Math.max(pts[i][0], 1e-6); return [Math.sin(a) * r, pts[i][1], Math.cos(a) * r]; }, col, bone, M, o); }
+  ball(r, col, bone, M, seg = 10) { const n = Math.max(4, Math.round(seg * 0.6)), R = Array.isArray(r) ? r : [r, r, r]; return this.lathe(Array.from({ length: n + 1 }, (_, i) => { const a = (i / n) * Math.PI; return [Math.sin(a), -Math.cos(a)]; }), seg, col, bone, new T.Matrix4().multiplyMatrices(M || new T.Matrix4(), new T.Matrix4().makeScale(R[0], R[1], R[2]))); }
+  /** swept rope through points; rad: number or u → radius */
+  tube(pts, rad, seg, col, bone, M, o = {}) {
+    const cv = new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p)), !!o.closed), n = o.n || pts.length * 3, fr = cv.computeFrenetFrames(n, !!o.closed), R = typeof rad === 'function' ? rad : () => rad, rows = o.closed ? n + 1 : n + 3, c = new T.Vector3();
+    return this.sheet(rows, seg, (i, j) => { const q = o.closed ? i : Math.max(0, Math.min(n, i - 1)), u = q / n, cap = !o.closed && (i === 0 || i === rows - 1) ? 1e-6 : 1, r = R(u) * cap, a = (j / seg) * Math.PI * 2; cv.getPoint(u, c); const N = fr.normals[q], B = fr.binormals[q], x = Math.cos(a) * r, y = Math.sin(a) * r * (o.flat || 1); return [c.x + N.x * x + B.x * y, c.y + N.y * x + B.y * y, c.z + N.z * x + B.z * y]; }, typeof col === 'function' ? (i, j) => col(Math.max(0, Math.min(1, (i - (o.closed ? 0 : 1)) / n)), j / seg) : col, bone, M, o);
+  }
+  /** flat rounded leaf/ear/petal growing up +Y, cupped towards +Z. w(u) half width; o: {thick, cup, bend(u) → z, sway(u) → x, rows, seg, bone(u) weights} */
+  petal(len, w, col, bone, M, o = {}) {
+    const rows = o.rows || 9, seg = o.seg || 12, th = o.thick === undefined ? 0.02 : o.thick, cup = o.cup === undefined ? 0.5 : o.cup;
+    return this.sheet(rows, seg, (i, j) => { const u = i / (rows - 1), a = (j / seg) * Math.PI * 2, x = Math.cos(a), W = i === rows - 1 ? 1e-6 : Math.max(1e-6, w(u)), t = Math.min(th, W * 0.8); return [x * W + (o.sway ? o.sway(u) : 0), u * len, Math.sin(a) * t + cup * x * x * W + (o.bend ? o.bend(u) : 0)]; },
+      (i, j) => { const a = (j / seg) * Math.PI * 2; return typeof col === 'function' ? col(i / (rows - 1), Math.cos(a), Math.sin(a) > 0.01) : col; }, o.weights ? (i) => o.weights(i / (rows - 1)) : bone, M, Object.assign({ home: bone, flip: true }, o.weights ? {} : {}));
+  }
+  geometry() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(this.si, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(this.sw, 4)); g.setIndex(this.i); g.userData.shared = true; return g; }
+}
+/** place(x, y, z, rx, ry, rz, scale) → Matrix4 */
+export const place = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) => new T.Matrix4().compose(new T.Vector3(x, y, z), rx || ry || rz ? new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)) : Q0, Array.isArray(s) ? new T.Vector3(...s) : new T.Vector3(s, s, s));
+/** smooth curve through [u, value] stops */
+export const curve = (...k) => (u) => { if (u <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (u <= k[i][0]) { const a = k[i - 1], b = k[i], t = (u - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * t * t * (3 - 2 * t); } return k[k.length - 1][1]; };

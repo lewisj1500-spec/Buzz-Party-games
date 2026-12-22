@@ -7,7 +7,7 @@ export function mount(box, p, api) {
     v = v || api.view; const s = p.settings, old = box.querySelector('.waiting'), at = old ? old.scrollTop : 0, taken = p.taken || [];
     const seg = (k, label, opts) => el('fieldset.seg', el('legend', label), opts.map(([val, t]) => el('button', { type: 'button', ariaPressed: String(s[k] === val), onclick: () => { api.buzz('tick'); api.cmd('set', { k, v: val }); } }, t)));
     const w = el('div.waiting', el('h2', 'Pick your character'),
-      el('div.looks', PLAYER_LOOKS.map((l, i) => el('button', { type: 'button', ariaLabel: l.name, title: l.name, disabled: i !== v.me.look && taken.includes(i), ariaPressed: String(i === v.me.look), style: { '--c': l.color }, html: characterSvg(i, { mood: i === v.me.look ? 'happy' : 'idle' }), onclick: () => { api.buzz('tap'); api.blip('tap'); if (i === v.me.look) { api.cmd('react', 0); return; } store.set('look', i); api.cmd('look', i); } }))),
+      el('div.looks', PLAYER_LOOKS.map((l, i) => el('button', { type: 'button', ariaLabel: l.name, title: l.name, disabled: i !== v.me.look && taken.includes(i), ariaPressed: String(i === v.me.look), style: { '--c': l.color, '--k': l.ink }, onclick: () => { api.buzz('tap'); api.blip('tap'); if (i === v.me.look) { api.cmd('react', 0); return; } store.set('look', i); api.cmd('look', i); } }, el('span.ball', { html: characterSvg(i, { mood: i === v.me.look ? 'happy' : 'idle' }) }), el('small', l.name), i === v.me.look ? el('em.on', '✓') : null))),
       v.vip ? el('div.vip',
         seg('mode', 'Show type', [['mix', 'Full mix'], ['quiz', 'Quiz only'], ['jungle', 'Jungle party']]),
         seg('length', 'Show length', [['quick', 'Quick'], ['standard', 'Standard'], ['long', 'Long']]),

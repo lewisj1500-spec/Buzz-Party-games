@@ -7,12 +7,12 @@ import { characterSvg } from '../shared/characters.js';
 let H = null;
 function build() {
   const sign = el('div.sign', { role: 'status', ariaLive: 'polite' });
-  const cap = el('span.dome-cap'), label = el('b.dome-label');
-  const dome = el('button.dome', { type: 'button' }, el('span.dome-ring', Array.from({ length: 12 }, (_, i) => el('i', { style: { transform: `rotate(${i * 30}deg)` } }))), cap, label);
+  const label = el('b.dome-label'), cap = el('span.dome-cap', label);
+  const dome = el('button.dome', { type: 'button' }, el('span.dome-ring', Array.from({ length: 12 }, (_, i) => el('i', { style: { transform: `rotate(${i * 30}deg)`, '--n': i } }))), el('span.dome-pit'), el('span.dome-skirt'), cap);
   const bars = ANSWERS.map((s, i) => { const text = el('span.bar-text'), tag = el('em.bar-tag'); const b = el('button.bar.b' + i, { type: 'button' }, el('span.medal', el('i.shape.' + s)), text, tag); b._text = text; b._tag = tag; return b; });
   const node = el('div.set', sign, el('div.dome-well', dome), el('div.bars', bars));
   const all = [...bars, dome], down = new Map();
-  H = { node, sign, dome, cap, label, bars, all, down, on: null, look: -1 };
+  H = { node, sign, dome, cap, label, bars, all, down, on: null };
   all.forEach((b, i) => {
     const id = i === 4 ? 'dome' : i;
     b.addEventListener('pointerdown', (e) => {
@@ -38,16 +38,17 @@ export function handset(box) {
   return function draw(st) {
     H.on = st.press ? st : null;
     if (!st.press) { for (const b of H.all) b.classList.remove('is-down'); H.down.clear(); }
-    const s = st.sign || {};
-    H.sign.dataset.good = s.good === undefined ? '' : String(s.good); H.sign.classList.toggle('has-big', !!(s.big || s.pts));
-    H.sign.replaceChildren(s.big || s.pts ? el('strong', s.big !== undefined && s.big !== '' ? String(s.big) : (s.pts > 0 ? '+' : '') + Number(s.pts).toLocaleString('en-GB')) : '', el('p', { className: (s.text || '').length > 34 ? 'long' : '' }, s.text || ''));
-    if (H.look !== st.look) { H.look = st.look; H.cap.innerHTML = characterSvg(st.look); }
-    const d = st.dome || { s: 'dark' };
-    H.dome.dataset.s = d.s; H.label.textContent = d.label || ''; H.label.hidden = !d.label; H.dome.setAttribute('aria-label', d.label || 'Buzzer, not in use'); H.dome.setAttribute('aria-disabled', String(d.s !== 'lit'));
+    const s = st.sign || {}, big = s.big !== undefined && s.big !== '' ? String(s.big) : s.pts ? (s.pts > 0 ? '+' : '−') + Math.abs(Number(s.pts)).toLocaleString('en-GB') : '';
+    H.sign.dataset.good = s.good === undefined ? '' : String(s.good); H.sign.classList.toggle('has-big', !!big);
+    H.sign.replaceChildren(big ? el('strong', big) : '', el('p', { className: (s.text || '').length > (big ? 22 : 34) ? 'long' : '' }, s.text || ''));
+    const d = st.dome || { s: 'dark' }, word = d.label || '';
+    H.dome.dataset.s = d.s; if (word) { H.label.textContent = word; H.face = ''; } else { const f = st.look + (s.good === true ? 'happy' : s.good === false ? 'sad' : 'idle'); if (H.face !== f) { H.face = f; H.label.innerHTML = characterSvg(st.look, { mood: s.good === true ? 'happy' : s.good === false ? 'sad' : 'idle' }); } }
+    H.label.className = 'dome-label' + (d.label ? (word.length > 9 ? ' long' : word.length > 5 ? ' mid' : '') : ' face');
+    H.dome.setAttribute('aria-label', d.label || (d.s === 'toy' ? 'Buzzer. Makes your character move' : 'Buzzer, not in use')); H.dome.setAttribute('aria-disabled', String(d.s !== 'lit' && d.s !== 'toy'));
     H.bars.forEach((b, i) => {
-      const x = (st.bars && st.bars[i]) || { s: 'dark' }, t = x.text || '';
-      b.dataset.s = x.s; b._text.textContent = t; b._text.className = 'bar-text' + (t.length > 26 ? ' xlong' : t.length > 16 ? ' long' : ''); b._tag.textContent = x.tag === undefined ? '' : x.tag; b._tag.hidden = x.tag === undefined || x.tag === '';
-      b.setAttribute('aria-label', `${ANSWERS[i]}${t ? ': ' + t : ', not in use'}`); b.setAttribute('aria-disabled', String(x.s !== 'lit'));
+      const x = (st.bars && st.bars[i]) || { s: 'dark' }, t = x.text || '', tag = x.tag === undefined || x.tag === '' ? (x.s === 'right' ? '✓' : '') : x.tag;
+      b.dataset.s = x.s; b._text.textContent = t; b._text.className = 'bar-text' + (t.length > 26 ? ' xlong' : t.length > 16 ? ' long' : ''); b._tag.textContent = tag; b._tag.hidden = tag === '';
+      b.setAttribute('aria-label', `${ANSWERS[i]}${t ? ': ' + t : x.s === 'toy' ? '. Makes your character move' : ', not in use'}`); b.setAttribute('aria-disabled', String(x.s !== 'lit' && x.s !== 'toy'));
     });
     return H;
   };

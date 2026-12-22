@@ -126,19 +126,20 @@ export class Game {
       const r = show[i]; if (this.players.filter((p) => !p.gone).length < (r.min || 1)) continue;
       this.index = i; this.total = show.length;
       const done = await this._segment(r, async (c) => {
-        c.music('sting'); c.look(r.name);
+        c.music('sting'); c.look(r.name); c.line(`intro_${r.id}`, {}, { wait: false });
         await this.tv.titleCard(c, r, i, show.length);
         await r.play(c);
       });
       if (this.quit) break;
-      if (i < show.length - 1) await this._segment({ id: 'scores' }, (c) => this.tv.scoreboard(c, this.standings(), done && done.gains, show.length - i - 1));
+      if (i < show.length - 1) await this._segment({ id: 'scores' }, (c) => { this._gossip(c, show.length - i - 1); return this.tv.scoreboard(c, this.standings(), done && done.gains, show.length - i - 1); });
     }
-    if (!this.quit) { this.phase = 'end'; await this._segment({ id: 'podium' }, (c) => this.tv.podium(c, this.standings())); }
+    if (!this.quit) { this.phase = 'end'; await this._segment({ id: 'podium' }, (c) => { const s = this.standings(), tie = s[1] && s[1].score === s[0].score; c.line(tie ? 'tie' : 'winner', { name: s[0].name }, { wait: false }); return this.tv.podium(c, s); }); }
     if (!this.quit) await new Promise((r) => { this._again = r; this.players.forEach((p) => { p.view = { w: 'end', vid: 0, p: { rank: 1 + this.standings().findIndex((x) => x === p), name: p.name } }; this._send(p); }); });
     this._again = null; this.phase = 'lobby'; this.players = this.players.filter((p) => !p.gone); this.handles.clear();
     if (this._wake) { this._wake.release().catch(() => {}); this._wake = null; }
     this.audio.music('lobby'); this.tv.toLobby(this); this._lobbyAll();
   }
+  _gossip(c, left) { const s = this.standings(), last = s[s.length - 1], r = Math.random(); if (left === 1) c.line('beforefinale', {}, { wait: false }); else if (s.length > 2 && r < 0.3 && last.score < s[0].score) c.line('last', { name: last.name }, { wait: false }); else if (r < 0.75 && s[0].score) c.line('leader', { name: s[0].name }, { wait: false }); else if (this.index === Math.floor(this.total / 2)) c.line('halfway', {}, { wait: false }); }
   /** Run one part of the show. A crash or a skip in one part never ends the evening. */
   async _segment(r, fn) {
     const c = (this.ctx = new RoundCtx(this, r));

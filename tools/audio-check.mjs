@@ -4,14 +4,14 @@
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright'); } catch { pw = createRequire((await import('node:child_process')).execSync('npm root -g').toString().trim() + '/')('playwright'); }
-const fit = process.argv.includes('--fit'), wav = process.argv.includes('--wav') ? process.argv[process.argv.indexOf('--wav') + 1] : null, t0 = Date.now(); let bad = 0;
+const fit = process.argv.includes('--fit'), wav = process.argv.includes('--wav') ? process.argv[process.argv.indexOf('--wav') + 1] : null, t0 = Date.now(); let bad = 0; const trims = {};
 const fail = (m) => { bad++; console.log('  FAIL ' + m); };
 
 // Loudness targets: K-weighted, with the bass a TV speaker cannot play removed. Loudest 200 ms for effects, average for beds.
 const SFX_T = { tick: -25, tock: -25, step: -25, pop: -23, lock: -22, points: -22, squeak: -22, join: -20, chat: -21, snore: -22, sizzle: -23, bubble: -22, swoosh: -22, tickle: -22, drumroll: -18, cymbal: -20, buzz: -17, reveal: -17, right: -17, wrong: -17, timeup: -17, winner: -17 }, SFX_D = -19;
 const BED_T = { quiet: -32, buzzwait: -28, think: -27, wager: -26, lobby: -25, scores: -25, finale: -25, mini1: -25, mini2: -25, tense: -25, sting: -21, winner: -22 };
 // First notes, typed in separately from src/audio/tunes.js so a slip has to be made twice.
-const INCIPIT = { beethoven5: 'G G G Eb F F F D G G G Eb Ab Ab Ab G Eb Eb Eb C', hallelujah: 'D A B A D A B A D D D D D D D D D C# D C# D', elise: 'E D# E D# E B D C A C E A B E G# B C', ode: 'F# F# G A A G F# E D D E F# F# E E', nachtmusik: 'G D G D G D G B D C A C A C A F# A D', turca: 'B A G# A C D C B C E F E D# E B A G# A B A G# A C', tell: 'B B B B B B B B E F# G# B B B B B B E G# F# D# B', cancan: 'D E G F# E A A A B F# G E E E G F# E D D C# B A G F# E D', toreador: 'C D C A A A G A Bb A Bb G C A F D G C', bride: 'F Bb Bb Bb F C A Bb F Bb Eb Eb D C Bb A Bb C', valkyries: 'B F# B D B D B D F# D F# D F# A A D A D F#', danube: 'D D F# A A A F# F# D D F# A A A G G C# C# E B', sugarplum: 'G E G F# D# E D D D C# C# C# C C C B E C E B', mountainking: 'B C# D E F# D F# F C# F E C E B C# D E F# D F# B A F# D F# A', spring: 'E G# G# G# F# E B B A G# G# G# F# E B B A G# A B A G# F#', lullaby: 'G G Bb G G Bb G Bb Eb D C C Bb F G Ab F F G Ab', entertainer: 'D D# E C E C E C C D D# E C D E B D C', jingle: 'B B B B B B B D G A B C C C C C B B B B B A A B A D', twinkle: 'C C G G A A G F F E E D D C' };
+const INCIPIT = { beethoven5: 'G G G Eb F F F D G G G Eb Ab Ab Ab G Eb Eb Eb C', hallelujah: 'D A B A D A B A D D D D D D D D D C# D C# D', elise: 'E D# E D# E B D C A C E A B E G# B C', ode: 'F# F# G A A G F# E D D E F# F# E E', nachtmusik: 'G D G D G D G B D C A C A C A F# A D', turca: 'B A G# A C D C B C E F E D# E B A G# A B A G# A C', tell: 'B B B B B B B B E F# G# B B B B B B E G# F# D# B', cancan: 'D E G F# E A A A B F# G E E E G F# E D D C# B A G F# E D', toreador: 'C D C A A A G A Bb A Bb G C A F D G C', bride: 'F Bb Bb Bb F C A Bb F Bb Eb Eb D C Bb A Bb C', valkyries: 'B F# B D B D B D F# D F# D F# A A D A D F#', danube: 'D D F# A A A A F# F# D D F# A A A A G G C# C# E B', sugarplum: 'G E G F# D# E D D D C# C# C# C C C B E C E B', mountainking: 'B C# D E F# D F# F C# F E C E B C# D E F# D F# B A F# D F# A', spring: 'E G# G# G# F# E B B A G# G# G# F# E B B A G# A B A G# F#', lullaby: 'G G Bb G G Bb G Bb Eb D C C Bb F G Ab F F G Ab', entertainer: 'D D# E C E C E C C D D# E C D E B D C', jingle: 'B B B B B B B D G A B C C C C C B B B B B A A B A D', twinkle: 'C C G G A A G F F E E D D C' };
 
 const port = 9000 + Math.floor(Math.random() * 800), srv = spawn(process.execPath, [new URL('../server.js', import.meta.url).pathname, String(port)], { stdio: 'ignore' });
 const b = await pw.chromium.launch();
@@ -40,7 +40,7 @@ try {
   });
   const save = (name, b64) => { if (!wav) return; fs.mkdirSync(wav, { recursive: true }); const d = Buffer.from(b64, 'base64'), h = Buffer.alloc(44); h.write('RIFF', 0); h.writeUInt32LE(36 + d.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(44100, 24); h.writeUInt32LE(88200, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(d.length, 40); fs.writeFileSync(`${wav}/${name}.wav`, Buffer.concat([h, d])); };
   const common = (n, r) => { if (r.nan) fail(`${n}: ${r.nan} NaN`); if (r.peak >= 0.99) fail(`${n}: clips, peak ${r.peak}`); if (r.top < -50) fail(`${n}: silent`); };
-  const col = (...x) => console.log(x.map((v, i) => (i ? String(v).padStart(8) : String(v).padEnd(14))).join('')), trims = {};
+  const col = (...x) => console.log(x.map((v, i) => (i ? String(v).padStart(8) : String(v).padEnd(14))).join(''));
 
   console.log('\nEFFECTS'); col('', 'peak', 'loud', 'target', 'sources', 'secs', 'ms/s');
   const names = await run(() => A.SFX_NAMES);

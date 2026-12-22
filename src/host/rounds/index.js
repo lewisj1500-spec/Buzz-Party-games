@@ -28,10 +28,11 @@ const ARCS = {
 export function buildShow(settings, count) {
   const recent = store.get('recentRounds', []), used = new Set();
   const minis = ROUNDS.filter((r) => r.kind === 'mini' && r.id !== 'summit').map((r) => r.id);
+  let tag = null; // never two games of a kind running
   const choose = (ids) => {
-    const ok = shuffle(ids.filter((id) => !used.has(id) && byId(id) && count >= (byId(id).min || 1)));
+    let ok = shuffle(ids.filter((id) => !used.has(id) && byId(id) && count >= (byId(id).min || 1))); const other = ok.filter((id) => !byId(id).tag || byId(id).tag !== tag); if (other.length) ok = other;
     ok.sort((a, b) => recent.lastIndexOf(a) - recent.lastIndexOf(b)); // longest ago (or never) first
-    if (ok[0]) used.add(ok[0]); return ok[0];
+    if (ok[0]) { used.add(ok[0]); tag = byId(ok[0]).tag || null; } return ok[0];
   };
   const out = ((ARCS[settings.mode] || ARCS.mix)[settings.length] || ARCS.mix.standard).map((slot) => slot === '*' ? choose(minis) : choose(Array.isArray(slot) ? slot : [slot])).filter(Boolean);
   store.set('recentRounds', [...recent, ...out].slice(-24));

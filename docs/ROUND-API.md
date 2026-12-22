@@ -1,8 +1,7 @@
 # Kerfuffle! – builder's guide
 
-**World.** *Kerfuffle!* is a chaotic variety quiz at the end of a British seaside pier in the made-up town of Kerfuffle-on-Sea.
-The host is Baxter Beak, a vain, warm, slightly out-of-his-depth puffin in a sequinned jacket. Original game: never copy names, characters,
-round names, questions, art or tunes from existing games or shows.
+**World.** *Kerfuffle!* is a loud, glossy TV game show with a live audience, plus a jungle party with its own animal tribe. Host: Gloria Fanfare. The look, cast and 3D stage are in `docs/STAGE.md`: read it too.
+Original game: never copy names, characters, round names, questions, art or tunes from existing games or shows.
 
 **Shape.** No build step, no dependencies, plain ES modules. The TV page (`index.html`) is the authority and runs the show; phones (`play.html`)
 draw one "view" at a time and send inputs. Everything on the TV is laid out on a fixed 1920×1080 board that is scaled to fit.
@@ -18,8 +17,9 @@ Phone widgets are one file each, `src/phone/widgets/<name>.js`, loaded on demand
 ### ctx
 | | |
 |---|---|
+| `ctx.world` | the 3D stage and everybody on it: `docs/STAGE.md` |
 | `ctx.players` | live seats `{id,name,look,color,ink,score,up,bot,skill,stats}`; re-read it, people join and leave |
-| `ctx.screen(node)` | put a node in `.stage` (1920×~850 above the podiums; the host stands bottom-left). `ctx.canvas()` gives a full 2D canvas |
+| `ctx.screen(node)` | put a node in `.stage` (1920×~850 above the name plates, over the 3D stage). `ctx.canvas()` gives a full 2D canvas |
 | `ctx.look(text, to?)` | phones: "eyes on the TV" |
 | `ctx.view(w, p, to?)` | show a passive widget |
 | `await ctx.ask({w, p, to, ms, ok, onAnswer, until, timer, bot})` | one answer each (`api.send('a', data)`), resolves early when all have answered. Returns `Map(player → {d, ms})` in press order. `until:'first'` for buzz-ins. `bot(player) → {after, d}` |

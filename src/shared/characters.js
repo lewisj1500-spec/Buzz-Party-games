@@ -1,166 +1,96 @@
-// The cast. Every figure is drawn like a two-plate screen print: a paper base, a colour plate that has slipped down and to the
-// right, and an ink line plate on top. viewBox 0 0 200 200, feet on y = 190, so they can stand on anything.
-import { PLAYER_LOOKS, INK } from './brand.js';
-import { part, flat, line, limb, dot, ell, shade, ink, paper, rock, candy, custard, sea, wood } from './draw.js';
+// The twelve contestants as portraits: bold head-and-shoulders drawings for phones and score plates, readable at 60 px.
+// They match the 3D people in src/scene/cast/contestants.js. viewBox 0 0 200 200, shoulders end at y = 194.
+import { PLAYER_LOOKS } from './brand.js';
 
-// Shared face, so a mood reads the same on a teapot as on a crab. (x, y) is the point between the eyes.
-function face(m, x, y, { gap = 34, r = 13, my = 27, w = 30, eyes = true, on = ink, brow = true } = {}) {
-  const a = x - gap / 2, b = x + gap / 2, M = y + my, h = w / 2; let s = '';
-  const eye = (cx, dx, dy) => `<circle cx="${cx}" cy="${y}" r="${r}" fill="${paper}" stroke="${ink}" stroke-width="5"/><circle cx="${cx + dx}" cy="${y + dy}" r="${(r * 0.52).toFixed(1)}" fill="${ink}"/><circle cx="${cx + dx + r * 0.18}" cy="${y + dy - r * 0.2}" r="${(r * 0.17).toFixed(1)}" fill="${paper}"/>`;
-  const lid = (cx) => `<path class="lid" d="M${cx - r} ${y}a${r} ${r} 0 0 1 ${2 * r} 0z" fill="${paper}" opacity="0"/>`;
-  if (m === 'happy') {
-    if (eyes) s += eye(a, 1, -2) + eye(b, 1, -2);
-    if (brow) s += line(`M${a - 11} ${y - r - 9}q10 -9 20 -2M${b - 9} ${y - r - 11}q10 -7 20 2`, 5, on);
-    s += `<path d="M${x - h - 3} ${M - 5}q${h + 3} 7 ${w + 6} 0q-1 ${w * 0.85} ${-h - 3} ${w * 0.85}q${-h - 2} 0 ${-h - 3} ${-w * 0.85}z" fill="${ink}" stroke="${on}" stroke-width="5"/><path d="M${x - h * 0.55} ${M + w * 0.5}q${h * 0.55} ${-w * 0.3} ${h * 1.1} 0q${-h * 0.2} ${w * 0.24} ${-h * 0.55} ${w * 0.24}q${-h * 0.4} 0 ${-h * 0.55} ${-w * 0.24}z" fill="${rock}"/>`;
-  } else if (m === 'sad') {
-    if (eyes) s += eye(a, 0, 4) + eye(b, 0, 4);
-    if (brow) s += line(`M${a - 12} ${y - r - 1}l20 -9M${b + 12} ${y - r - 1}l-20 -9`, 5, on);
-    s += line(`M${x - h * 0.8} ${M + 8}q${h * 0.8} ${-w * 0.5} ${w * 0.8} 0`, 6, on);
-    s += `<path d="M${b + r + 3} ${y + 5}q9 12 0 17q-9 -5 0 -17z" fill="${INK.sky}" stroke="${ink}" stroke-width="4"/>`;
-  } else if (m === 'think') {
-    if (eyes) s += eye(a, 4, -5) + eye(b, 4, -5);
-    if (brow) s += line(`M${a - 11} ${y - r - 5}h19M${b - 10} ${y - r - 9}q12 -9 21 1`, 5, on);
-    s += line(`M${x - h * 0.35} ${M + 3}q${h * 0.5} -7 ${h * 1.1} -3`, 6, on);
-  } else if (m === 'out') {
-    const c = r * 0.72; if (eyes) for (const e of [a, b]) s += `<circle cx="${e}" cy="${y}" r="${r}" fill="${paper}" stroke="${ink}" stroke-width="5"/>` + line(`M${e - c * 0.7} ${y - c * 0.7}l${c * 1.4} ${c * 1.4}m0 ${-c * 1.4}l${-c * 1.4} ${c * 1.4}`, 5);
-    s += line(`M${x - h * 0.8} ${M + 2}q${h * 0.27} -8 ${h * 0.54} 0t${h * 0.54} 0t${h * 0.54} 0`, 6, on) + `<path d="M${x + 1} ${M + 2}v9a6 6 0 0 0 12 0v-9z" fill="${candy}" stroke="${ink}" stroke-width="4"/>`;
-  } else {
-    if (eyes) s += eye(a, 2, 1) + lid(a) + eye(b, 2, 1) + lid(b);
-    s += line(`M${x - h * 0.75} ${M - 1}q${h * 0.75} ${w * 0.42} ${w * 0.75} 0`, 6, on);
-  }
-  return s;
+const K = '#1a1330', W = '#ffffff';
+const mix = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+const dk = (c, k = 0.28) => mix(c, '#150a35', k), lt = (c, k = 0.4) => mix(c, '#ffffff', k);
+const P = (d, f, w = 6) => `<path d="${d}" fill="${f}" stroke="${K}" stroke-width="${w}"/>`;
+const F = (d, f, o = 1) => `<path d="${d}" fill="${f}"${o < 1 ? ` opacity="${o}"` : ''}/>`;
+const S = (d, w = 5, c = K) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+const E = (x, y, a, b = a) => `M${x - a} ${y}a${a} ${b} 0 1 0 ${2 * a} 0a${a} ${b} 0 1 0 ${-2 * a} 0z`;
+const both = (s) => s + `<g transform="matrix(-1 0 0 1 200 0)">${s}</g>`;
+const starD = (x, y, r) => { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.5 : r; d += (i ? 'L' : 'M') + (x + Math.cos(a) * q).toFixed(1) + ' ' + (y + Math.sin(a) * q).toFixed(1); } return d + 'z'; };
+
+// shoulders, neck and head shared by all; w = shoulder half width, j = jaw half width
+const bust = (c, w = 66, y = 158) => P(`M${100 - w} 194C${100 - w} ${y + 8} ${100 - w * 0.6} ${y} 100 ${y}S${100 + w} ${y + 8} ${100 + w} 194z`, c) + F(`M${100 + w * 0.45} ${y + 7}Q${100 + w - 4} ${y + 12} ${100 + w - 4} 191H${100 + w * 0.6}z`, dk(c), 0.5);
+const head = (c, { y = 106, w = 50, h = 52, j = 40 } = {}) => {
+  const d = `M${100 - w} ${y - 6}C${100 - w} ${y - h * 1.25} ${100 + w} ${y - h * 1.25} ${100 + w} ${y - 6}C${100 + w} ${y + h * 0.55} ${100 + j * 0.8} ${y + h} 100 ${y + h}S${100 - w} ${y + h * 0.55} ${100 - w} ${y - 6}z`;
+  return P(d, c) + F(`M${100 + w - 3} ${y}C${100 + w - 3} ${y + h * 0.5} ${100 + j * 0.7} ${y + h - 4} 100 ${y + h - 3}Q${100 + w * 0.66} ${y + h * 0.5} ${100 + w - 14} ${y - 14}z`, dk(c, 0.22), 0.6);
+};
+const ears = (c, x = 49, y = 104, r = 12) => both(P(E(100 - x, y, r, r * 1.15), c) + S(`M${100 - x - 3} ${y - 4}q6 3 2 9`, 3.5, dk(c, 0.45)));
+const blush = (c, x = 34, y = 124) => F(E(100 - x, y, 9, 6) + E(100 + x, y, 9, 6), c, 0.55);
+
+// one face for everybody, so a mood always reads the same way
+function face(m, o) {
+  const { y = 100, g = 21, r = 17, iris = '#5a3517', brow = '#3a2114', bw = 7, my = 134, w = 26, nose = 9, nc = '#e09a78', skin = '#eeb795', lip = K, lash } = o;
+  const a = 100 - g, b = 100 + g, ry = r * 1.16; let s = '';
+  const eye = (x, dx, dy, lid = 0, k = 1) => P(E(x, y, r, ry), W, 5) + `<g transform="translate(${x + dx} ${y + dy}) scale(${k})">` + F(E(0, 0, r * 0.62, r * 0.66), iris) + F(E(0, 0, r * 0.38, r * 0.42), K) + F(E(r * 0.22, -r * 0.26, r * 0.2), W) + '</g>' + (lid ? P(`M${x - r} ${y - ry + 2 * ry * lid}Q${x - r} ${y - ry} ${x} ${y - ry}T${x + r} ${y - ry + 2 * ry * lid}z`, dk(skin, 0.18), 4.5) : '') + (lash ? S(`M${x < 100 ? x - r : x + r} ${y - 5}l${x < 100 ? -8 : 8} -6M${x < 100 ? x - r * 0.8 : x + r * 0.8} ${y - 13}l${x < 100 ? -6 : 6} -8`, 4.5) : '');
+  const brows = (l, q) => S(l, bw + 3.5) + S(q, bw + 3.5) + S(l, bw, brow) + S(q, bw, brow);
+  const t = y - ry - 8, N = nose ? P(E(100, y + r + 2, nose, nose * 0.82), nc, 4.5) + F(E(97, y + r - 1, nose * 0.32), W, 0.6) : '';
+  const big = (k) => P(`M${100 - w} ${my - 6}Q100 ${my + 4} ${100 + w} ${my - 6}Q${100 + w - 2} ${my + 22 * k} 100 ${my + 22 * k}T${100 - w} ${my - 6}z`, '#6b1226', 5) + F(`M${100 - w + 4} ${my - 3}Q100 ${my + 6} ${100 + w - 4} ${my - 3}l-3 6Q100 ${my + 13} ${100 - w + 7} ${my + 3}z`, W) + F(E(100, my + 16 * k, w * 0.5, 5 * k), '#f4657d');
+  if (m === 'happy') s = eye(a, 0, -2) + eye(b, 0, -2) + brows(`M${a - 12} ${t - 2}q11 -11 23 -3`, `M${b + 12} ${t - 2}q-11 -11 -23 -3`) + big(1);
+  else if (m === 'sad') s = eye(a, 2, 6, 0.24) + eye(b, -2, 6, 0.24) + brows(`M${a - 13} ${t + 9}L${a + 10} ${t - 2}`, `M${b + 13} ${t + 9}L${b - 10} ${t - 2}`) + S(`M${100 - w * 0.6} ${my + 8}Q100 ${my - 10} ${100 + w * 0.6} ${my + 8}`, 6, lip) + P(`M${b + r - 2} ${y + 12}q11 15 0 21q-11 -6 0 -21z`, '#6fd0ff', 4);
+  else if (m === 'think') s = eye(a, 6, -8) + eye(b, 6, -8) + brows(`M${a - 12} ${t + 7}h23`, `M${b - 11} ${t - 3}q12 -11 24 -1`) + S(`M${100 - 6} ${my + 2}q10 -8 21 -4`, 6, lip);
+  else if (m === 'out') { const q = r * 0.5; for (const x of [a, b]) s += P(E(x, y, r, ry), W, 5) + S(`M${x - q} ${y - q}l${2 * q} ${2 * q}m0 ${-2 * q}l${-2 * q} ${2 * q}`, 6); s += brows(`M${a - 12} ${t + 5}l22 -5`, `M${b + 12} ${t + 5}l-22 -5`) + S(`M${100 - w * 0.7} ${my + 3}q${w * 0.23} -9 ${w * 0.47} 0t${w * 0.47} 0t${w * 0.47} 0`, 6, lip); }
+  else s = eye(a, 2, 1, 0.17) + eye(b, 2, 1, 0.17) + brows(`M${a - 12} ${t + 5}q11 -8 23 -2`, `M${b + 12} ${t + 5}q-11 -8 -23 -2`) + S(`M${100 - w * 0.75} ${my - 1}Q${100 + 4} ${my + 15} ${100 + w * 0.8} ${my - 5}`, 6, lip);
+  return s + N;
 }
 
-const up = (m) => m === 'happy', down = (m) => m === 'sad' || m === 'out';
-
 const DRAW = [
-  // 0 Crab
-  (m, C) => {
-    const D = shade(C, 0.72), y = up(m) ? 0 : down(m) ? 44 : 14;
-    const claw = (s) => `<g transform="${s < 0 ? 'translate(200 0) scale(-1 1)' : ''} translate(0 ${y})">` + limb(`M56 ${128 - y}Q22 ${118 - y} 30 82`, C, 18) + part('M14 60C4 34 20 14 40 15L37 42L56 22C74 38 68 72 46 80C32 84 19 74 14 60z', C) + '</g>';
-    return line('M50 158Q30 166 26 186M66 168Q52 176 50 189M150 158Q170 166 174 186M134 168Q148 176 150 189', 9) + claw(1) + claw(-1)
-      + limb('M80 100L77 68', C, 14) + limb('M120 100L123 68', C, 14)
-      + part('M34 128C34 100 66 92 100 92C134 92 166 100 166 128C166 160 134 176 100 176C66 176 34 160 34 128z', C)
-      + flat('M44 146C60 170 140 170 158 142C150 166 128 174 100 174C72 174 52 164 44 146z', D) + dot(58, 116, 5, D) + dot(146, 114, 5, D) + dot(134, 106, 3.5, D)
-      + face(m, 100, 60, { gap: 46, r: 17, my: 66, w: 42, brow: down(m) });
-  },
-  // 1 Gull
-  (m, C) => {
-    const leg = '#ff7a1f', grey = '#8fa3b5';
-    return line('M88 158V184M116 158V184', 13) + line('M88 158V184M116 158V184', 5, leg) + part('M72 188l16 -12l14 12zM102 188l14 -12l18 12z', leg, 5)
-      + part('M56 62C54 26 86 12 108 16C132 20 142 40 138 64C136 82 158 96 156 124C154 156 122 166 88 164C54 162 26 156 6 134C30 134 44 120 50 100C54 86 57 76 56 62z', '#ffffff')
-      + (up(m) ? part('M64 98C44 76 24 62 6 66C10 78 16 82 20 84C12 86 12 90 14 94C24 102 22 102 28 106C38 122 62 128 82 122z', grey) : part('M62 98C88 88 112 104 112 126C94 150 48 152 16 136C40 132 54 116 62 98z', grey) + line('M38 142q10 2 18 1M58 134q12 2 22 -2', 5))
-      + (m === 'sad' || m === 'out' ? part('M128 50C152 48 172 58 178 74C182 84 172 86 168 78C156 74 140 76 130 76z', custard) : (m === 'idle' || m === 'think' ? part('M152 34h14v56h-14z', '#ffe08a', 5) : '') + part(up(m) ? 'M128 46L178 34L160 58L176 80L128 74z' : 'M128 48C152 44 176 52 184 66C160 78 144 78 130 76z', custard) + (up(m) ? '' : line('M136 64H172', 5)))
-      + face(m, 100, 46, { gap: 32, r: 13, my: 400, brow: true });
-  },
-  // 2 Cornet (ice cream)
-  (m, C) => {
-    const D = shade(C, 0.78), melt = down(m);
-    return part('M50 112H150L106 188Q100 194 94 188z', '#e9a94e') + line('M66 122L112 176M92 116L126 156M134 122L88 176M108 116L74 156', 4, '#8a4f1c')
-      + limb(up(m) ? 'M46 96Q22 84 20 58' : melt ? 'M46 100Q26 116 26 140' : 'M46 98Q24 104 22 124', C, 13) + limb(up(m) ? 'M154 96Q178 84 180 58' : melt ? 'M154 100Q174 116 174 140' : 'M154 98Q176 104 178 124', C, 13)
-      + part('M122 10L140 16L124 66L106 60z', '#6b3a1e', 6)
-      + (melt ? part('M40 104C28 80 46 66 62 66C58 46 78 36 92 40C100 26 118 34 116 46C134 44 146 56 140 70C160 72 172 88 160 106C158 132 144 132 142 114C128 122 120 118 116 114C114 146 98 146 98 114C84 120 74 118 68 112C64 126 46 126 40 104z', C)
-        : part('M38 108C22 84 42 68 58 70C48 48 70 36 82 40C78 26 88 12 104 8C100 20 118 24 116 40C134 38 150 52 142 70C160 70 176 86 162 108C152 120 142 112 134 112C128 126 112 124 108 112C98 122 82 122 78 112C68 122 46 122 38 108z', C))
-      + line('M62 72Q90 84 118 72M86 42Q98 48 110 42', 5, D) + face(m, 100, 78, { gap: 38, r: 13, my: 21, w: 24, brow: up(m) || melt });
-  },
-  // 3 Lighthouse
-  (m, C) => (up(m) ? flat('M84 40L2 6V76z', custard, 'opacity=".9"') + flat('M116 40L198 6V76z', custard, 'opacity=".9"') : '')
-    + part('M70 76H130L142 188H58z', paper) + flat('M75 132H137L140 162H72z', C) + flat('M80 80H134L135 106H78z', C) + line('M66 131H134M63 161H137M70 104H131', 5)
-    + part('M82 34H118V68H82z', m === 'out' ? '#7f8ba0' : down(m) ? paper : '#fff3b0', 6) + (down(m) ? '' : flat('M88 42h22v20h-22z', custard)) + line('M100 36V66', 4)
-    + part('M76 36Q100 0 124 36z', C, 6) + dot(100, 11, 6) + part('M60 64H140V77H60z', C, 6)
-    + limb(up(m) ? 'M66 122Q40 116 36 92' : 'M64 124Q42 130 42 152', C, 13) + limb(up(m) ? 'M134 122Q160 116 164 92' : 'M136 124Q158 130 158 152', C, 13)
-    + face(m, 100, 104, { gap: 32, r: 12, my: 24, w: 26, brow: up(m) || down(m) }),
-  // 4 Sea Slug
-  (m, C) => {
-    const D = shade(C, 0.7), P = candy;
-    return part('M52 118C42 92 58 78 60 62C68 74 70 82 70 90C76 78 84 72 92 70C90 82 88 92 90 100C98 94 106 94 112 96C104 106 100 116 96 124z', P, 6)
-      + limb(down(m) ? 'M124 92Q112 74 100 78' : 'M126 92Q118 66 110 52', C, 15) + limb(down(m) ? 'M160 92Q174 76 186 82' : 'M158 92Q168 66 178 54', C, 15)
-      + part('M8 184C16 166 24 154 36 140C52 120 76 112 96 122C98 92 118 78 142 78C172 78 190 100 188 130C186 154 176 164 178 184z', C)
-      + part('M6 184C10 172 22 172 28 180C34 168 48 168 54 180C60 168 76 168 82 180C88 168 104 168 110 180C116 168 132 168 138 180C144 168 160 168 166 180C174 170 190 174 192 186L188 190H8z', P, 6)
-      + dot(52, 146, 8, D) + dot(76, 136, 6, D) + dot(72, 158, 5, D) + dot(100, 150, 7, D) + face(m, 144, 112, { gap: 38, r: 14, my: 27, w: 30, brow: up(m) || down(m) });
-  },
-  // 5 Deckchair
-  (m, C) => {
-    const W = '#e0a45a', out = m === 'out';
-    return limb('M44 188L66 118M156 188L134 118', W, 17) + limb('M58 20L36 188M142 20L164 188', W, 17)
-      + (up(m) ? limb('M54 104Q24 92 18 62', W, 14) + limb('M146 104Q176 92 182 62', W, 14) : limb('M52 112H22M148 112H178', W, 15))
-      + part(out ? 'M60 30H140L146 120C150 186 50 186 54 120z' : 'M58 28H142L150 128C152 168 48 168 50 128z', paper) + flat('M80 33H100L103 162Q86 162 78 158z', C) + flat('M122 33H142L154 128Q154 148 132 156z', C) + flat('M58 33H66L64 150Q54 142 55 128z', C)
-      + line(out ? 'M60 30H140L146 120C150 186 50 186 54 120z' : 'M58 28H142L150 128C152 168 48 168 50 128z', 7) + limb('M46 26H154', W, 17)
-      + face(m, 100, 84, { gap: 40, r: 15, my: 30, w: 34, brow: up(m) || down(m) });
-  },
-  // 6 Donkey
-  (m, C) => {
-    const L = '#c99a6b', D = shade(C, 0.6), dn = down(m);
-    const ear = (s) => `<g transform="${s < 0 ? 'translate(200 0) scale(-1 1)' : ''}"><g transform="${dn ? 'rotate(-62 66 62)' : up(m) ? 'rotate(6 66 62)' : ''}">` + part('M54 66C34 44 34 16 46 4C64 12 78 34 78 58z', C) + flat('M60 52C48 38 46 24 50 16C62 24 68 38 70 52z', candy) + '</g></g>';
-    return line('M78 150V186M122 150V186', 24) + line('M78 150V182M122 150V182', 12, C) + part('M66 178H92V190H66zM108 178H134V190H108z', '#3c4a63', 5)
-      + ear(1) + ear(-1) + part('M58 74C58 46 78 38 100 38C122 38 142 46 142 74C142 92 138 100 140 116C142 144 124 160 100 160C76 160 58 144 60 116C62 100 58 92 58 74z', C)
-      + part('M52 124C52 106 76 100 100 100C124 100 148 106 148 124C148 148 126 160 100 160C74 160 52 148 52 124z', L) + dot(84, 118, 5) + dot(116, 118, 5)
-      + part('M34 50C54 58 146 58 166 50C160 38 136 38 130 36C126 14 74 14 70 36C64 38 40 38 34 50z', custard) + flat('M72 34C90 42 112 42 130 34L131 42C112 50 90 50 70 42z', rock)
-      + flat('M88 52q12 22 6 30q14 -10 18 -29z', D) + face(m, 100, 78, { gap: 44, r: 13, my: 56, w: 34, brow: dn });
-  },
-  // 7 Jellyfish
-  (m, C) => {
-    const D = shade(C, 0.74), w = up(m) ? 12 : 0;
-    return limb(`M56 104Q${40 - w} 130 54 146T${46 - w} 186`, C, 15) + limb('M80 108Q68 134 82 152T74 190', candy, 15) + limb('M120 108Q132 134 118 152T126 190', candy, 15) + limb(`M144 104Q${160 + w} 130 146 146T${154 + w} 186`, C, 15) + limb('M100 110Q92 130 100 146T100 178', C, 13)
-      + part(down(m) ? 'M22 108C20 66 58 42 100 42C142 42 180 66 178 108C170 122 156 122 148 112C140 124 124 124 116 112C108 124 92 124 84 112C76 124 60 124 52 112C44 122 30 122 22 108z' : 'M24 104C20 48 58 14 100 14C142 14 180 48 176 104C168 118 156 118 148 108C140 120 124 120 116 108C108 120 92 120 84 108C76 120 60 120 52 108C44 118 32 118 24 104z', C)
-      + (down(m) ? '' : flat('M50 52C58 38 70 30 82 27C76 36 66 44 58 60C54 64 48 60 50 52z', paper)) + dot(150, 52, 6, D) + dot(160, 70, 4.5, D) + dot(138, 38, 4, D)
-      + face(m, 100, 68, { gap: 44, r: 16, my: 26, w: 32, brow: up(m) || down(m) });
-  },
-  // 8 Teapot
-  (m, C) => line('M44 92C4 82 2 148 50 148', 23) + line('M44 92C4 82 2 148 50 148', 10, C)
-    + part(down(m) ? 'M142 128C164 130 166 152 172 168L194 160C186 128 170 104 142 98z' : 'M142 138C168 134 168 104 176 88L198 84L190 66L160 74C152 92 154 100 142 104z', C)
-    + part('M36 122C36 84 62 70 98 70C134 70 160 84 160 122C160 154 140 178 98 178C56 178 36 154 36 122z', C) + flat('M46 152C70 164 130 164 156 148C150 158 146 164 140 168C112 176 80 176 60 170C54 166 50 160 46 152z', paper) + flat('M64 180H134V188H64z', ink)
-    + (down(m) ? '' : line('M176 52q-9 -10 0 -19t0 -19M192 46q-7 -8 0 -15', 6, up(m) ? paper : INK.chalk))
-    + `<g transform="${up(m) ? 'translate(4 -14) rotate(9 98 60)' : ''}">` + part('M62 74C62 54 80 46 98 46C116 46 134 54 134 74C122 80 74 80 62 74z', C, 6) + part(ell(98, 38, 11, 10), custard, 6) + '</g>'
-    + face(m, 98, 108, { gap: 42, r: 15, my: 29, w: 34, brow: up(m) || down(m), on: ink }),
-  // 9 Bucket
-  (m, C) => {
-    const S = sea, a = up(m) ? 'rotate(14 128 60)' : down(m) ? 'rotate(26 128 90)' : '';
-    return `<g transform="${a}">` + limb('M130 86V34', wood, 16) + part('M112 2H148V26C148 42 112 42 112 26z', S, 6) + line('M130 10V26', 5, paper) + '</g>'
-      + part('M46 76C52 52 78 60 86 48C100 40 116 54 126 56C142 56 154 64 156 76z', '#f3cf82', 6) + line(up(m) ? 'M38 84C28 18 100 14 100 30' : 'M38 84C16 108 14 132 20 150', 7)
-      + part('M34 78H166L148 182Q147 188 140 188H60Q53 188 52 182z', C) + part('M28 70H172V92H28z', C) + flat('M56 160H152L149 184H60z', custard) + line('M52 158H149', 5)
-      + limb(up(m) ? 'M160 118Q184 108 186 80' : 'M158 118Q182 126 180 148', C, 13) + limb(up(m) ? 'M42 118Q18 108 16 80' : 'M42 118Q24 128 24 150', C, 13)
-      + face(m, 100, 116, { gap: 42, r: 14, my: 26, w: 30, brow: false });
-  },
-  // 10 Seal
-  (m, C) => {
-    const D = '#8d98b8', dn = down(m), bx = dn ? 172 : 100, by = dn ? 166 : 24;
-    return part('M40 172C20 158 6 166 4 182C16 180 22 184 26 190C36 190 48 186 54 180z', C)
-      + part('M100 44C130 44 146 62 142 88C140 104 158 122 158 152C158 180 138 190 100 190H60C38 190 34 170 44 152C54 134 60 108 58 88C54 62 70 44 100 44z', C)
-      + part('M76 124C76 112 128 112 130 126C140 160 130 186 104 186C78 186 70 158 76 124z', D, 5)
-      + part(up(m) ? 'M60 122C40 112 24 114 14 100C30 92 56 96 72 110z' : 'M58 126C44 138 32 160 30 178C44 178 62 164 72 146z', C) + part(up(m) ? 'M144 122C164 112 180 114 190 100C174 92 148 96 132 110z' : 'M146 126C160 138 170 158 172 176C158 176 142 164 134 146z', C)
-      + part(ell(100, 96, 24, 15), D, 5) + part('M89 85H111Q108 97 100 97Q92 97 89 85z', ink, 4) + line('M70 92L44 86M70 100L46 102M130 92L156 86M130 100L154 102', 4)
-      + part(ell(bx, by, 21, 21), paper, 6) + flat(`M${bx} ${by - 18}A18 18 0 0 1 ${bx + 17} ${by - 5}Q${bx + 6} ${by - 6} ${bx} ${by}z`, rock) + flat(`M${bx} ${by + 18}A18 18 0 0 1 ${bx - 17} ${by + 5}Q${bx - 6} ${by + 6} ${bx} ${by}z`, custard) + line(ell(bx, by, 21, 21), 6)
-      + face(m, 100, 70, { gap: 42, r: 13, my: 38, w: 26, brow: dn });
-  },
-  // 11 Beach Hut
-  (m, C) => {
-    const D = '#5f9a2c', o = up(m);
-    return line('M56 176V190M100 178V190M144 176V190', 13) + part('M42 78H158V178H42z', C) + line('M66 80V176M134 80V176', 4, D)
-      + part('M100 10L186 78L172 94L100 40L28 94L14 78z', rock) + part('M62 74L100 46L138 74V82H62z', paper, 5)
-      + part(o ? 'M74 128H126V176H74z' : 'M78 132H122V176H78z', o ? ink : paper, 6) + (o ? flat('M84 164Q100 148 116 164V173H84z', rock) : line('M100 134V174', 4)) + (o ? '' : dot(110, 156, 4))
-      + (o ? part('M126 128L150 136V184L126 176z', paper, 5) : '') + limb(o ? 'M42 128Q18 116 14 90' : 'M42 128Q22 138 22 160', C, 13) + limb(o ? 'M158 128Q182 116 186 90' : 'M158 128Q178 138 178 160', C, 13)
-      + face(o ? 'happy' : m, 100, 100, { gap: 44, r: 15, my: o ? 400 : 23, w: 26, brow: false });
-  },
+  // 0 Wallop, human cannonball: finned crash helmet, goggles, star
+  (m, C) => { const k = '#e2a074', c = '#ffe9c4'; return bust(C) + P('M66 168Q100 186 134 168L130 154H70z', c) + P(starD(100, 184, 13), '#ffd23c', 4) + head(k) + face(m, { skin: k, nc: '#d58457', iris: '#2c7a4b', lash: 1, my: 136, w: 25, y: 104 })
+    + P('M38 122C26 60 54 26 100 26S174 60 162 122L146 118C150 92 142 78 128 74Q100 68 72 74C58 78 50 92 54 118z', C) + F('M140 40Q168 62 158 116L150 114Q154 92 142 78z', dk(C), 0.6) + P('M88 74V30Q80 6 60 4Q100 -8 114 28V74Q100 70 88 74z', c) + both(P(E(76, 58, 18, 14), '#8fe3f5', 5) + F(E(72, 54, 6, 4), W, 0.9)) + S('M44 74Q50 62 58 60M156 74Q150 62 142 60', 6); },
+  // 1 Crumbs, baker: cloud of a hat, walrus moustache
+  (m, C) => { const k = '#f6bd9d', h = '#c96f35'; return bust(C, 74, 154) + P('M62 166Q100 182 138 166L128 152H72z', '#e5322d', 5) + F(E(90, 188, 4) + E(110, 188, 4), K) + ears(k, 53, 106) + head(k, { w: 54, j: 50, h: 54 }) + blush('#ef6a5a', 38, 124) + face(m, { skin: k, nose: 13, nc: '#ee8f74', iris: '#3d6fb0', brow: h, bw: 9, my: 147, w: 18, y: 98 })
+    + P('M100 128C86 118 62 122 54 144C70 152 92 150 100 138C108 150 130 152 146 144C138 122 114 118 100 128z', h, 5) + P('M54 74C22 66 28 26 58 30C62 2 98 0 106 12C126 -2 152 10 148 32C176 32 176 66 146 74L144 86Q100 74 56 86z', C) + F('M124 14C150 6 146 32 146 36C170 38 168 62 146 68L142 78L126 76Q142 48 124 14z', '#b9c8dc', 0.7) + S('M74 60L70 40M100 58V34M126 60L130 42', 4, '#9db0c8') + S('M55 73Q100 60 145 73', 5); },
+  // 2 Truffle, grande dame: cotton-candy hair, cat-eye glasses, pearls
+  (m, C) => { const k = '#8d5636', h = '#ff8fcb'; return P('M48 116C16 116 14 82 34 72C14 46 42 22 60 30C66 -2 116 -8 128 14C158 6 176 36 160 58C190 70 186 110 154 116z', h) + F('M150 24Q172 36 156 58Q184 74 172 104Q160 112 154 110Q168 82 146 64Q158 44 150 24z', dk(h, 0.2), 0.7) + bust(C, 70) + both(P(E(66, 172, 22, 16), '#fff3f8', 5)) + head(k, { w: 47, j: 34 }) + face(m, { skin: k, nose: 8, nc: '#7a4326', brow: '#5c2a3e', bw: 5, my: 135, w: 20, y: 102, r: 15, g: 22, iris: '#6b3a1e', lip: '#d61f5c' })
+    + both(S('M56 94Q58 82 78 82Q96 84 95 102Q94 121 78 121Q62 120 58 104L44 84z', 6, '#c2185b')) + S('M94 100h12', 6, '#c2185b') + P('M54 84C52 54 76 44 100 46S150 54 146 84C132 68 118 64 100 66S66 70 54 84z', h) + S('M66 34Q80 20 98 28Q86 34 88 42M116 20Q138 22 138 40', 5, '#e0559f') + [0, 1, 2, 3, 4, 5, 6].map((i) => { const a = Math.PI * (0.2 + i * 0.1); return P(E(+(100 - Math.cos(a) * 40).toFixed(1), +(146 + Math.sin(a) * 26).toFixed(1), 7), W, 3.5); }).join(''); },
+  // 3 Boogie, roller-disco queen: two huge afro puffs
+  (m, C) => { const k = '#6b3f2a', h = '#2a1722'; return both(P('M52 78C30 92 2 76 8 50C2 26 28 6 48 18C72 14 84 44 70 62z', h) + F('M20 40Q28 22 46 28Q34 34 30 48z', '#6a4058') + P('M50 80Q66 76 72 58L62 50Q58 66 44 70z', C, 5)) + bust(C, 62) + P('M100 172L62 154L54 178L92 190zM100 172L138 154L146 178L108 190z', '#fff6de', 5) + ears(k, 47, 108, 10) + P(E(50, 126, 8, 8) + E(150, 126, 8, 8), '#ffe9a0', 4) + head(k, { w: 48, j: 34 }) + P('M52 102C48 60 74 48 100 48S152 60 148 102C140 84 124 76 100 76S60 84 52 102z', h) + P('M53 84Q100 52 147 84L144 70Q100 38 56 70z', C, 5) + P(starD(100, 58, 15), '#ff4f8b', 4)
+    + face(m, { skin: k, nose: 9, nc: '#5a3120', brow: '#1d0f18', bw: 6, y: 106, my: 137, w: 25, iris: '#7a4a1c', lash: 1 }); },
+  // 4 Hocus, amateur magician: crooked top hat, curly moustache
+  (m, C) => { const k = '#efc79c', h = '#33204a'; return P('M22 194Q24 128 62 150L100 172L138 150Q176 128 178 194z', '#ff5fa8') + bust(C, 50, 164) + ears(k, 45, 106, 11) + head(k, { w: 44, j: 24, h: 58 }) + face(m, { skin: k, nose: 0, brow: h, bw: 7, y: 100, my: 144, w: 15, r: 15, g: 19, iris: '#7a3fc0' }) + P('M100 100C108 112 112 122 104 126Q98 128 93 124Q96 112 100 100z', '#dda878', 4.5)
+    + P('M100 130C88 124 74 128 66 136C56 144 46 138 50 128C40 134 42 152 58 150C78 150 92 142 100 136C108 142 122 150 142 150C158 152 160 134 150 128C154 138 144 144 134 136C126 128 112 124 100 130z', h, 4) + P('M92 160Q100 154 108 160L100 180z', h, 4) + P('M100 184L80 174V194zM100 184L120 174V194z', '#ffd23c', 4) + `<g transform="rotate(-9 100 74)">` + P('M58 70L50 -2Q100 -16 150 -2L142 70z', C) + F('M126 -4L146 -1L139 66H122z', dk(C), 0.55) + P('M57 60L55 42Q100 30 145 42L143 60Q100 50 57 60z', '#ff5fa8', 5) + P(E(100, 70, 66, 13), C) + '</g>' + P(starD(128, 48, 12), '#ffd23c', 4); },
+  // 5 Sprout, champion gardener: enormous floppy hat with a sprout
+  (m, C) => { const k = '#e8ad86', h = '#d9dbe6'; return both(P('M54 104C34 104 34 134 48 138C38 146 44 160 56 156L66 120z', h, 5)) + bust('#fff1cf', 60) + P('M66 194V160L80 158V178H120V158L134 160V194z', C, 5) + head(k, { w: 50, j: 46, h: 50, y: 108 }) + blush('#ea6a58', 36, 128) + face(m, { skin: k, nose: 10, nc: '#e08a68', brow: '#b9bdce', bw: 7, y: 108, my: 138, w: 22, iris: '#2e8a55', r: 16 }) + S('M50 116l-6 -3M50 122l-7 1M150 116l6 -3M150 122l7 1', 3.5, dk(k, 0.4))
+    + P('M4 92C0 70 46 66 54 62C54 26 76 16 100 16S146 26 146 62C154 66 200 70 196 92C180 106 150 82 100 82S20 106 4 92z', C) + F('M128 24Q146 34 142 62Q190 72 190 90Q170 92 134 78Q138 46 128 24z', dk(C), 0.5) + P('M54 62Q100 44 146 62V74Q100 58 54 74z', '#ffd23c', 5) + P('M98 18Q96 6 100 0C84 6 70 -4 66 -6C84 -10 96 -8 101 -2C106 -12 124 -14 136 -8C130 4 112 8 103 2Q102 10 104 18z', '#a6e05a', 4.5) + P(E(136, 62, 10), W, 4) + F(E(136, 62, 4), '#ff8a1f'); },
+  // 6 Bramble, gentle mountain giant: colossal beard, bobble hat
+  (m, C) => { const k = '#f2b48f', h = '#d9702a'; return bust(C, 88, 148) + S('M22 184l10 -8l10 8l10 -8M178 184l-10 -8l-10 8l-10 -8', 5, '#ffe3b0') + ears(k, 56, 100, 12) + head(k, { w: 55, j: 50, h: 50 }) + P('M44 96C52 118 74 122 100 122S148 118 156 96C174 126 164 150 154 160C156 176 134 178 128 184C120 196 108 188 100 196C92 188 80 196 72 184C66 178 44 176 46 160C36 150 26 126 44 96z', h) + S('M62 146q6 14 14 18M100 160v18M138 146q-6 14 -14 18', 5, dk(h, 0.3))
+    + face(m, { skin: k, nose: 14, nc: '#e88b69', brow: h, bw: 12, y: 92, my: 140, w: 20, iris: '#4a7a3a', r: 15, lip: K }) + P('M80 122Q90 114 100 120Q110 114 120 122Q132 126 138 122Q132 138 100 130Q68 138 62 122Q68 126 80 122z', lt(h, 0.18), 4.5) + P('M42 70C42 36 68 24 100 24S158 36 158 70z', C) + S('M64 34L70 62M88 26L90 62M112 26L110 62M136 34L130 62', 5, lt(C, 0.25)) + P('M38 62H162Q170 72 162 84H38Q30 72 38 62z', '#ffe3b0') + S('M58 64v18M78 64v18M100 64v18M122 64v18M142 64v18', 4, '#c79a5e') + P('M100 -4C112 -8 124 2 120 12C126 24 112 32 100 28C88 32 74 24 80 12C76 2 88 -8 100 -4z', '#ffe3b0', 5); },
+  // 7 Splosh, synchronised swimmer: rubber-flower cap, snorkel
+  (m, C) => { const k = '#e9b586'; return bust(k, 56, 160) + P('M54 194L68 164Q100 196 132 164L146 194z', C, 5) + S('M66 186Q100 200 134 186', 6, W) + ears(k, 46, 112, 10) + head(k, { w: 47, j: 38, h: 50, y: 108 }) + blush('#ea7a5c', 34, 130) + face(m, { skin: k, nose: 10, nc: '#db946a', brow: '#241722', bw: 7, y: 108, my: 139, w: 22, iris: '#3a2114', r: 15.5, g: 20 }) + P('M48 104C40 44 70 26 100 26S160 44 152 104C146 86 130 80 100 80S54 86 48 104z', C) + F('M134 38Q160 58 151 94L142 86Q148 60 134 38z', dk(C), 0.45)
+    + [[64, 56, '#ff5f9e'], [100, 40, '#ffd23c'], [136, 56, '#ff5f9e']].map(([x, y, c]) => P([0, 1, 2, 3, 4].map((i) => E(+(x + Math.cos(i * 1.257 - 1.57) * 11).toFixed(1), +(y + Math.sin(i * 1.257 - 1.57) * 11).toFixed(1), 8.5)).join(''), c, 4) + F(E(x, y, 9), c) + F(E(x, y, 5), W)).join('') + S('M158 132Q176 130 176 108V20', 17) + S('M158 132Q176 130 176 108V20', 9, '#ff7a1f') + S('M176 34V20', 9, W); },
+  // 8 Widget, inventor: vertical hair full of pencils, saucer glasses
+  (m, C) => { const k = '#c98d5e', h = '#1f1a2c'; return bust(C, 60) + P('M100 170L70 156L78 194H122L130 156z', W, 5) + P('M100 172L80 160V184zM100 172L120 160V184z', '#ffb91a', 5) + ears(k, 45, 110, 12) + P('M150 30L172 4L178 10L158 40z', '#ffb91a', 4.5) + P('M52 88L44 20L58 26L62 0L78 14L90 -8L102 10L118 -8L126 12L146 0L144 24L158 22L148 88z', h) + F('M112 6L118 50L128 10zM66 20L76 60L80 20z', C) + head(k, { w: 45, j: 28, h: 52, y: 110 }) + P('M54 92C54 74 72 66 100 66S146 74 146 92Q122 74 100 80Q78 74 54 92z', h, 5)
+    + both(P(E(76, 106, 25), '#dff4ff', 5)) + face(m, { skin: k, nose: 8, nc: '#b87748', brow: h, bw: 7, y: 106, g: 24, r: 17, my: 144, w: 18, iris: '#4a2f8a' }) + both(S(E(76, 106, 25), 10) + S(E(76, 106, 25), 4.5, '#ffd23c')) + S('M96 100q4 -4 8 0', 6); },
+  // 9 Tango, ballroom champion: one great wave of hair, flower
+  (m, C) => { const k = '#c07a4a', h = '#6b1230'; return P('M46 124C20 130 8 104 22 88C2 62 26 20 66 14C110 -10 176 8 178 50C196 70 188 104 164 108C176 124 160 142 146 132z', h) + bust(C, 64) + P('M38 190Q36 160 60 156Q76 176 100 180Q124 176 140 156Q164 160 162 190Q150 178 140 186Q126 178 118 190Q100 182 82 190Q74 178 60 186Q50 178 38 190z', lt(C, 0.28), 5) + head(k, { w: 46, j: 28, h: 54 }) + face(m, { skin: k, nose: 8, nc: '#a9653a', brow: '#4a0d22', bw: 6, y: 104, my: 137, w: 22, iris: '#5a3517', lash: 1, lip: '#d3123f' }) + P(E(47, 132, 7, 9) + E(153, 132, 7, 9), '#ffd23c', 4)
+    + P('M50 98C36 60 64 36 100 40C130 42 154 34 158 20C172 56 160 86 150 98C146 76 120 70 104 74C84 78 60 74 50 98z', h) + S('M66 60Q96 44 132 54M40 40Q70 18 110 24M172 60Q174 82 160 92', 5, '#b52a55') + P([0, 1, 2, 3, 4].map((i) => E(+(52 + Math.cos(i * 1.257 - 1.57) * 15).toFixed(1), +(70 + Math.sin(i * 1.257 - 1.57) * 15).toFixed(1), 11)).join(''), C, 4.5) + F(E(52, 70, 12), C) + P(E(52, 70, 6), '#ffd23c', 3.5); },
+  // 10 Riff, rock gran: towering silver mohawk, studs
+  (m, C) => { const k = '#f2c4ad', h = '#eef0f8', q = '#ff4fa0'; return P('M62 66L40 34L62 36L56 2L80 18L88 -14L102 8L120 -14L124 18L146 2L140 36L160 34L138 66z', q) + P('M68 72L58 40L74 44L72 18L88 32L96 6L104 30L124 16L126 44L142 40L132 72z', h, 5) + bust(C, 66) + P('M100 178L64 152L50 176L82 192zM100 178L136 152L150 176L118 192z', dk(C, 0.3), 5) + F([[66, 172], [76, 180], [134, 172], [124, 180]].map(([x, y]) => E(x, y, 4)).join(''), '#e8edf8') + ears(k, 47, 106, 12) + both(P(E(50, 126, 6, 8), '#ffd23c', 4)) + head(k, { w: 48, j: 34 }) + blush(q, 34, 126)
+    + face(m, { skin: k, nose: 10, nc: '#e79a80', brow: '#c9cddd', bw: 6, y: 102, my: 137, w: 23, iris: '#4a6fc0', lash: 1, lip: q }) + S('M58 80Q62 72 70 72M142 80Q138 72 130 72M56 128q-4 -4 -4 -9M144 128q4 -4 4 -9', 4, dk(k, 0.35)) + P('M66 72Q100 48 134 72Q100 62 66 72z', h, 5); },
+  // 11 Whizz, sugar-rush kid: propeller cap, gap teeth, freckles
+  (m, C) => { const k = '#f8c9a8', h = '#f0801f'; return both(P('M54 92L28 86L42 100L22 112L44 116L36 132L60 124z', h, 5)) + P('M40 194C24 154 58 142 100 142S176 154 160 194z', C) + F('M140 156Q166 164 158 191H138z', dk(C), 0.4) + S('M84 176v18M116 176v18', 5, W) + ears(k, 54, 112, 14) + head(k, { w: 52, j: 44, h: 48, y: 108 }) + blush('#f0705c', 36, 128) + face(m, { skin: k, nose: 7, nc: '#ee9c7c', brow: h, bw: 7, y: 106, my: 134, w: 26, iris: '#3a9a6a', r: 18, g: 22 }) + (m === 'happy' ? P('M94 131h12v10h-12z', '#6b1226', 0) : '') + F(E(60, 122, 2.5) + E(68, 127, 2.5) + E(59, 131, 2.5) + E(140, 122, 2.5) + E(132, 127, 2.5) + E(141, 131, 2.5), '#c8693a')
+    + S('M100 34V12', 7) + P('M100 12C78 -8 50 -4 40 6C56 20 84 18 100 12C122 -8 150 -4 160 6C144 20 116 18 100 12z', '#ff4f6d', 5) + P(E(100, 11, 7), '#ffd23c', 4) + P('M46 78C42 42 72 30 100 30S158 42 154 78z', C) + P('M100 30C84 40 80 60 82 78H118C120 60 116 40 100 30z', '#4a7cff', 5) + P('M44 72Q100 58 156 72Q170 82 158 90Q100 72 42 90Q30 82 44 72z', '#4a7cff'); },
 ];
 
 const cache = {};
-/** Inline SVG markup for a player character. look: 0-11; mood: idle | happy | sad | think | out */
+/** Inline SVG markup for a contestant's portrait. look: 0-11; mood: idle | happy | sad | think | out */
 export function characterSvg(look, o = {}) {
   const m = o.mood || 'idle', k = look + m; if (cache[k]) return cache[k];
-  const L = PLAYER_LOOKS[look] || PLAYER_LOOKS[0], C = m === 'out' ? mute(L.color) : L.color;
-  const t = m === 'out' ? 'rotate(-9 100 190)' : m === 'sad' ? 'translate(0 9.5) scale(1 .95)' : '';
-  return (cache[k] = `<svg class="chr chr-${look} m-${m}" xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 212 206" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><g transform="${t}">${(DRAW[look] || DRAW[0])(m, C)}</g></svg>`);
+  const L = PLAYER_LOOKS[look] || PLAYER_LOOKS[0], t = m === 'out' ? 'rotate(-7 100 194)' : m === 'sad' ? 'translate(0 9.7) scale(1 .95)' : '';
+  return (cache[k] = `<svg class="chr chr-${look} m-${m}" xmlns="http://www.w3.org/2000/svg" viewBox="-6 -16 212 212" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><g transform="${t}"${m === 'out' ? ' opacity=".8"' : ''}>${(DRAW[look] || DRAW[0])(m, L.color)}</g></svg>`);
 }
-const mute = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), y = r * 0.3 + g * 0.59 + b * 0.11; return '#' + [r, g, b].map((v) => Math.round((v * 0.35 + y * 0.65) * 0.72 + 62).toString(16).padStart(2, '0')).join(''); };
 
 const imgs = {};
-/** A cached Image of a character for canvas games: ctx2d.drawImage(characterImage(p.look, 'happy'), x, y, w, w). Square, feet at 95% of the height. */
+/** A cached Image of a portrait for canvas games: ctx2d.drawImage(characterImage(p.look, 'happy'), x, y, w, w). Square. */
 export function characterImage(look, mood = 'idle') {
   const k = look + mood; if (imgs[k]) return imgs[k];
-  const i = new Image(400, 389); i.src = 'data:image/svg+xml,' + encodeURIComponent(characterSvg(look, { mood }).replace('<svg ', '<svg width="400" height="389" ')); return (imgs[k] = i);
+  const i = new Image(400, 400); i.src = 'data:image/svg+xml,' + encodeURIComponent(characterSvg(look, { mood }).replace('<svg ', '<svg width="400" height="400" ')); return (imgs[k] = i);
 }
-/** Load a cast's sprites before a canvas round starts, so nothing pops in: await preloadCharacters(ctx.players.map(p => p.look)) */
+/** Load a cast's portraits before a canvas round starts, so nothing pops in: await preloadCharacters(ctx.players.map(p => p.look)) */
 export function preloadCharacters(looks, moods = ['idle', 'happy', 'sad', 'out']) {
   return Promise.all([].concat(...looks.map((l) => moods.map((m) => { const i = characterImage(l, m); return i.decode ? i.decode().catch(() => {}) : null; }))));
 }

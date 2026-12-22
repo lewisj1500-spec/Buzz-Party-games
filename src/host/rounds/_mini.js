@@ -18,6 +18,6 @@ export class Mini {
     ctx.payout(win.length ? groups : [[]]); if (!win.length) for (const p of this.ps) if (!p.gone) ctx.award(p, 500);
     this.ui.head(win.length ? (win.length > 3 ? `${win.length} winners!` : win.map((p) => p.name).join(' & ') + (win.length > 1 ? ' win!' : ' wins!')) : 'Nobody wins!', '');
     for (const p of this.ps) { const w = win.includes(p), a = ctx.world.actor(p); if (a) a.play(w ? 'cheer' : 'sad'); ctx.fx(p, w ? 'win' : 'tick'); ctx.view('look', { good: w || undefined, text: w ? 'You won that one!' : 'Nice try!', pts: ctx.gains.get(p) }, p); }
-    ctx.sfx(win.length ? 'cheer' : 'aww'); await ctx.wait(3200);
+    ctx.sfx(win.length ? 'cheer' : 'aww'); ctx.world.cue(win.length ? 'cheer' : 'gasp'); ctx.line(win.length === 1 ? 'minigood' : 'minibad', { name: win[0] ? win[0].name : '' }, { wait: false }); await ctx.wait(3200);
   }
 }
