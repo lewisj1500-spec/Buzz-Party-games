@@ -95,7 +95,7 @@ export function sparks(world, cap = 220) {
   return (x, y, z, o = {}) => { const cs = [].concat(o.col || CREAM); for (let i = 0; i < (o.n || 10); i++) { const j = (at = (at + 1) % cap), a = Math.random() * 6.28, v = (o.v === undefined ? 2 : o.v) * (0.4 + Math.random() * 0.8); list[j] = { p: [x + (Math.random() - 0.5) * (o.wide || 0.1), y, z + (Math.random() - 0.5) * 0.1], v: [Math.cos(a) * v, (o.up === undefined ? 2.5 : o.up) * (0.5 + Math.random() * 0.8), Math.sin(a) * v * 0.7], t: 0, l: (o.l || 0.8) * (0.7 + Math.random() * 0.5), r: (o.r || 0.07) * (0.6 + Math.random() * 0.8), g: o.g === undefined ? 9 : o.g, puff: o.puff }; m.setColorAt(j, c.set(cs[i % cs.length])); } m.instanceColor.needsUpdate = true; };
 }
 
-/** The players in this game, lined up over their name plates. Handles leavers and people who join halfway. */
+/** The players in this game, lined up under their panels. Handles leavers and people who join halfway. */
 export class Crew {
   constructor(ctx, ps, z = 0) {
     this.ctx = ctx; this.w = ctx.world; this.ps = ps; this.z = z; this.n = ps.length; this.fit = 1; this.lean = new Map(ps.map((p) => [p, { x: 0, z: 0, tx: 0, tz: 0, vx: 0, vz: 0, back: 0 }]));
@@ -123,10 +123,11 @@ export class Crew {
   /** put everyone's body back as we found it */
   done() { for (const a of this.w.actors.values()) { a.root.rotation.set(0, a.root.rotation.y, 0); a.quiet = false; a.pressClip = 'press'; a.root.visible = true; } }
 }
-/** a word that floats up from a world point or board pixels. o: {col, size, ms} */
+/** a shouted word on a flat slanted slab that pops up at a world point. Only for the joke itself. o: {col: slab colour, size, ms} */
 export function word(ctx, at, text, o = {}) {
-  const q = at.isVector3 ? ctx.world.project(at) : at, n = el('div', { style: { position: 'absolute', left: cl(q.x, 90, 1830) - 500 + 'px', top: cl(q.y, 170, 860) - 40 + 'px', width: '1000px', textAlign: 'center', fontSize: (o.size || 56) + 'px', lineHeight: 1, color: o.col || '#ffffff', whiteSpace: 'nowrap', pointerEvents: 'none', zIndex: 5, textShadow: '0 5px 0 #1a1230,0 -3px 0 #1a1230,4px 0 0 #1a1230,-4px 0 0 #1a1230,3px 4px 0 #1a1230,-3px 4px 0 #1a1230' } }, text);
-  ctx.stage.append(n); const ms = o.ms || 1000; if (n.animate) n.animate([{ opacity: 0, transform: 'translateY(26px) scale(.5)' }, { opacity: 1, transform: 'translateY(0) scale(1.15)', offset: 0.14 }, { opacity: 1, transform: 'translateY(-6px) scale(1)', offset: 0.7 }, { opacity: 0, transform: 'translateY(-34px) scale(1)' }], { duration: ms / ctx.k, fill: 'both' });
+  const q = ctx.world.project(at), size = o.size || 64, sh = el('span', { style: { display: 'inline-block', padding: `${Math.round(size * 0.1)}px ${Math.round(size * 0.4)}px`, background: o.col || '#ffd23e', borderRadius: '10px', transform: 'skewX(-9deg)' } }, el('span', { style: { display: 'inline-block', transform: 'skewX(9deg)' } }, text));
+  const n = el('div', { style: { position: 'absolute', left: cl(q.x, 200, 1720) - 500 + 'px', top: cl(q.y, 290, 980) - Math.round(size * 0.6) + 'px', width: '1000px', textAlign: 'center', fontSize: size + 'px', fontWeight: 900, lineHeight: 1, color: '#210b3b', whiteSpace: 'nowrap', pointerEvents: 'none', zIndex: 5 } }, sh);
+  ctx.stage.append(n); const ms = o.ms || 1000; if (n.animate) n.animate([{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'scale(1.12)', offset: 0.14 }, { opacity: 1, transform: 'scale(1)', offset: 0.85 }, { opacity: 0, transform: 'scale(.9)' }], { duration: ms / ctx.k, fill: 'both' });
   ctx.wait(ms).then(() => n.remove(), () => n.remove()); return n;
 }
 /** the show must go on: a slip in the scenery is reported once and never reaches the rules */

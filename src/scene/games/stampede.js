@@ -1,7 +1,7 @@
 // Stampede: five buttoned velvet sofas with teeth, one behind each contestant, galloping down a rolling track.
 import { T, V, Floor, ease } from './_floor.js';
 import { Prop, Puppets, soft, tufted, tube, lathe } from './_prop.js';
-const K = 1.5, SEAT = 0.53, TEAL = '#1cc9b0', RED = '#f0243c', GOLD = '#ffa81c';
+const K = 1.5, SEAT = 0.53, TEAL = '#1cc9b0', RED = '#f0243c';
 /** one sofa, a metre wide, facing us. The seat cushion is the upper jaw */
 export function sofa(low) {
   const body = new Prop(low), jaw = new Prop(low), eyes = new Prop(low), lids = new Prop(low), v = '#c9c9c9', deep = '#7d7d7d', hi = '#ffffff', gold = '#ffc64a', camel = (x) => 0.13 * Math.cos(x * 1.5) + 0.03, sg = low ? 2 : 4;
@@ -44,23 +44,16 @@ export class Herd extends Floor {
   }
   idx(p) { return this.st[this.ctx.players.indexOf(p)]; }
   back(s, z, ms, e) { const z0 = s.z; return this.tween(ms, (k) => { s.z = z0 + (z - z0) * k; }, { e }); }
-  /** everyone running, the herd at their heels. hunted: the player whose sofa was set on them; gold: the last stage */
-  start({ first, hunted, gold }) {
-    this.speed = 5; this.untag(); [...this.pins].forEach((p) => p.off()); this.finish.visible = false; this.asking(first ? 0 : 600); this.st.forEach((s, i) => { const p = this.ctx.players[i], h = p && p === hunted; s.eat = null; s.bite = 0; s.mad = h || gold ? 1 : 0.35; for (const kind of ['velvet']) this.herd.tint(i, kind, h ? RED : gold ? GOLD : TEAL); this.back(s, h ? -1.25 : -1.75, 900); }); this.each((a) => { a.pressClip = 'jump'; }); this.line(first ? 0 : 600, 'run'); if (hunted) this.badge(hunted, 'Hunted!', { y: 0.98 });
-  }
+  /** everyone running, the herd at their heels. level 0-3: later herds are faster, closer and crosser; the last one is red. creep(ms): they gain on you while you think */
+  start(level) { this.level = level; this.speed = 5 + level; this.finish.visible = false; this.asking(level ? 600 : 0); this.st.forEach((s, i) => { this.stop(s.job); s.eat = null; s.bite = 0; s.mad = level / 3; this.herd.tint(i, 'velvet', level === 3 ? RED : TEAL); s.job = this.back(s, -2.3, 700); }); this.each((a) => { a.pressClip = 'jump'; }); this.line(level ? 600 : 0, 'run'); }
+  creep(ms) { this.st.forEach((s) => { this.stop(s.job); s.job = this.back(s, -1.2, ms, ease.lin); }); this.speed += 2; }
   leap(p) { this.move(p, this.home(p, 0.3), 420, { arc: 0.45, e: ease.out }); }
-  /** the dare: a crouch, a glow, and a badge everyone can see */
-  dare(p) { const a = this.actor(p); if (!a) return; this.badge(p, 'Double or bust!', { bg: '#ffc21f', color: '#2a0f52', y: 0.98, size: 32 }); this.stars(V(a.root.position.x, 1.2, a.root.position.z + 0.3)); a.play('run', { speed: 1.8 }).face('smug'); this.w.bump(0.05); }
   /** clear picture, low camera, everything faster */
-  chase() { this.blank(); this.speed = 11; this.finish.visible = true; this.view({ size: 262, y: 900, h: 1.45, z: 1.3, ms: 500 }); this.each((a, p) => { this.move(p, this.home(p, -0.1), 450, {}); a.play('run', { speed: 1.6 }).face('shock'); }); this.st.forEach((s) => { this.back(s, -1.3, 500); s.mad = 1; }); }
-  cross(p, place, secs) { const a = this.actor(p); if (!a) return; this.move(p, this.home(p, 1.1), 360, { e: ease.in, end: () => { const b = this.actor(p); if (b) b.play('cheer').face('happy'); this.confetti(V(this.home(p, 1.1).x, 1, 1.2), 26, [p.color, '#ffd12e', '#ffffff']); } }); this.soon(220, () => this.tag(p, place, secs, { y: 738, size: 88 })); }
+  chase() { this.blank(); this.speed = 11; this.finish.visible = true; this.view({ size: 278, y: 890, h: 1.45, z: 1.3, ms: 500 }); this.each((a, p) => { this.move(p, this.home(p, -0.1), 450, {}); a.play('run', { speed: 1.6 }).face('shock'); }); this.st.forEach((s) => { this.stop(s.job); this.back(s, -1.3, 450); s.mad = 1; }); }
+  cross(p) { const a = this.actor(p); if (!a) return; this.move(p, this.home(p, 1.1), 360, { e: ease.in, end: () => { const b = this.actor(p); if (b) b.play('cheer').face('happy'); this.confetti(V(this.home(p, 1.1).x, 1, 1.2), 26, [p.color, '#ffd12e', '#ffffff']); } }); }
   /** caught. ride: carried off sitting down. Otherwise swallowed head first */
   caught(p, how, delay = 0) {
     const s = this.idx(p), a = this.actor(p); if (!s || !a) return; this.still(p); a.face('shock'); const z0 = s.z;
     this.tween(240, (k) => { s.z = z0 + (-0.75 - z0) * k; s.bite = how === 'ride' ? 0.15 : 0.95 * k; }, { delay, e: ease.in, end: () => { const b = this.actor(p); if (!b) return; s.mad = 0.2; this.w.bump(0.18); this.puff(V(b.root.position.x, 0.7, 0), 0xfff2e0, 0.9); if (how === 'ride') { s.eat = 'ride'; b.play('sit').face('dizzy'); } else { const from = b.root.position.clone(); this.tween(330, (k) => { const c = this.actor(p); if (!c) return; c.root.position.set(from.x, from.y + (1.35 - from.y) * k + Math.sin(k * Math.PI) * 0.7, from.z + (s.z + 0.16 - from.z) * k); c.root.rotation.x = Math.PI * k; }, { e: ease.lin, end: () => { const c = this.actor(p); if (c) c.play('run', { speed: 1.7 }); s.eat = 'eat'; s.bite = 0.3; this.w.bump(0.12); } }); } this.back(s, how === 'ride' ? -3 : -0.9, how === 'ride' ? 1600 : 500, ease.io); } });
   }
-  /** the fastest whistles, the sofas look up */
-  whistle(p) { this.speed = 3; this.untag(); this.asking(500); this.st.forEach((s, i) => { s.eat = null; s.bite = 0; s.mad = 0; this.back(s, -2, 500); }); this.line(450, 'idle'); this.soon(480, () => { const a = this.actor(p); if (a) a.react('point').face('smug'); }); }
-  /** pointed at: that sofa turns red and licks its lips */
-  sic(p) { const s = this.idx(p), i = this.ctx.players.indexOf(p); if (!s) return; this.herd.tint(i, 'velvet', RED); s.mad = 1; this.back(s, -1.05, 380, ease.in); this.tween(700, (k, r) => { s.bite = Math.sin(r * Math.PI * 3) * 0.5; }, { e: ease.lin }); const a = this.actor(p); if (a) a.play('panic').face('shock'); this.w.bump(0.1); this.close(p, { d: 5.2, h: 1.6, y: 1.05 }); }
 }

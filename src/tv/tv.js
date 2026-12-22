@@ -1,27 +1,25 @@
 // Everything on the big screen that isn't inside a round: lobby, title card, name plates, clock, scores, winner, pause, host caption.
-import { el, fmt, ordinal } from '../shared/util.js';
+import { el, fmt } from '../shared/util.js';
 import { SHOW, PLAYER_LOOKS, MAX_PLAYERS } from '../shared/brand.js';
 import { installPrint, logoSvg, favicon } from '../shared/print.js';
 import { token, laneW, fit, pop } from './kit.js';
 import { Faces } from './faces.js';
 
-const MARK = { in: 'Locked in', good: 'Correct!', bad: 'Missed', hot: 'Danger!', out: 'Out', ready: 'Ready!' };
-/** who could be sitting here */
-const GHOST = '<svg viewBox="0 0 300 380" fill="#fff" fill-opacity=".24" stroke="#fff" stroke-opacity=".85" stroke-width="6" stroke-dasharray="20 16" stroke-linecap="round"><path d="M34 377C34 288 70 246 118 236C82 214 68 176 68 134C68 76 104 40 150 40S232 76 232 134C232 176 218 214 182 236C230 246 266 288 266 377"/><path d="M150 104V178M113 141H187" stroke-width="20" stroke-opacity=".85" stroke-dasharray="none"/></svg>';
-const LAMPS = 12;
+const MARK = { in: 'In', good: '✓', bad: '✕', hot: 'Uh-oh', out: 'Out', ready: 'Ready' };
+/** where the 3D picture sits behind the graphics: [x, y, scale] */
+const FRAME = { lobby: [530, 294, 0.74], studio: [0, 100, 1], jungle: [0, 100, 1], full: [0, 0, 1] };
 export class TV {
   constructor(root, world) {
     this.world = world; this.faces = new Faces(world); this.faces.onface = () => this._send(); installPrint('tv'); favicon(); root.dataset.skin = 'studio';
     this.root = root; this.stage = el('div.stage'); this.pods = el('div.pods', { hidden: true });
-    this.lamps = Array.from({ length: LAMPS }, (_, i) => el('u', { style: { transform: `rotate(${i * 30}deg)` } }, el('s')));
-    this.timerEl = el('div.timer', { hidden: true }, el('span'), el('i'), el('div.lamps', this.lamps));
+    this.timerEl = el('div.timer', { hidden: true }, el('span'), el('i'));
     this.overlay = el('div.overlay', { hidden: true }); this.pauseEl = el('div.pause', { hidden: true }); this.lobbyEl = el('div.lobby'); this.bubbleText = el('p'); this.bubble = el('div.bubble', { hidden: true }, el('b', SHOW.host.split(' ')[0]), this.bubbleText);
     this.doors = el('div.doors', { hidden: true }, el('div.door.l'), el('div.door.r'), el('div.crest', { html: logoSvg() }));
     root.append(world.canvas, this.lobbyEl, this.stage, this.pods, this.timerEl, this.overlay, this.bubble, this.doors, this.pauseEl);
     const size = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); root.style.transform = `translate(${(innerWidth - 1920 * k) / 2}px,${(innerHeight - 1080 * k) / 2}px) scale(${k})`; }; size(); addEventListener('resize', size); this.where('lobby');
   }
   /** which screen is up: decides where the host's caption goes */
-  where(s) { this.root.dataset.at = s; }
+  where(s) { this.root.dataset.at = s; this.world.frame(...FRAME[s === 'lobby' ? 'lobby' : s === 'scores' || s === 'win' ? 'full' : this.root.dataset.skin]); }
   setJoin({ code, url, qr }) { this.join = { code, url, qr }; }
   netStatus(s) { this.net = s; }
   /** browsers keep a page silent until someone presses a key */
@@ -29,17 +27,17 @@ export class TV {
 
   // ---------- lobby ----------
   lobby(game) {
-    this.where('lobby'); this.net2 = game.net; this.root.dataset.skin = 'studio'; this.lobbyEl.hidden = false; const j = this.join || {}, w = this.world;
+    this.where('lobby'); this.net2 = game.net; this.root.dataset.skin = 'studio'; this.lobbyEl.hidden = false; this.world.bright = true; const j = this.join || {}, w = this.world;
     this.pods.className = 'pods is-lobby'; this.pods.hidden = false; w.slotX = (i) => Object.getPrototypeOf(w).slotX.call(w, i, MAX_PLAYERS); // everybody keeps their own seat while the others fill up
     w.busy.then(() => { if (this.root.dataset.at === 'lobby') w.shot('question', 0); }); this.seats(game.players);
     const foot = this.net === 'lost' ? 'Connection lost. Trying again…' : game.vip ? el('span', el('b', game.vip.name), ' starts the show from their phone') : 'Waiting for the first player';
     if (!this.lobbyEl.firstChild) this.lobbyEl.append(el('div.logo', { html: logoSvg() }), el('div.steps'), el('div.foot'), el('div.join-card.qr'), el('div.join-card.room', el('small', 'Room code'), el('div.code')), el('div.mute', 'No sound yet: press OK or any key here'));
     const [, steps, footEl, qr, room, mute] = this.lobbyEl.children;
-    if (this._url !== j.url) { this._url = j.url; steps.replaceChildren(el('p', 'Point your phone camera at the square'), el('p', 'or go to ', el('b', j.url || ''))); steps.classList.toggle('long', (j.url || '').length > 34); qr.innerHTML = j.qr || ''; room.lastChild.textContent = j.code || ''; }
+    if (this._url !== j.url) { this._url = j.url; steps.replaceChildren(el('p', 'Scan to play'), el('p', 'or open ', el('b', (j.url || '').replace(/^https?:\/\//, '')))); steps.classList.toggle('long', (j.url || '').length > 34); qr.innerHTML = j.qr || ''; room.lastChild.textContent = j.code || ''; }
     qr.hidden = room.hidden = !j.qr; footEl.replaceChildren(foot); mute.hidden = !!this.soundOn;
   }
   toLobby(game) { this.world.use('studio'); this.stage.replaceChildren(); this.lobby(game); }
-  showtime(players) { delete this.world.slotX; this.lobbyEl.hidden = true; this.pods.hidden = false; this.pods.className = 'pods'; this.where('free'); this.seats(players); }
+  showtime(players) { this.world.bright = false; delete this.world.slotX; this.lobbyEl.hidden = true; this.pods.hidden = false; this.pods.className = 'pods'; this.where('free'); this.seats(players); }
 
   // ---------- name plates ----------
   joined(p) { if (this.pods.hidden) return; this.seats(this._list.concat(this._list.includes(p) ? [] : p)); if (p.pod) pop(p.pod); }
@@ -49,10 +47,10 @@ export class TV {
     for (const p of live) {
       if (!p.pod) p.pod = el('div.pod', el('em'), token(p), el('b'), el('span')); if (p.pod._look !== p.look) { p.pod._look = p.look; p.pod.replaceChild(token(p), p.pod.children[1]); }
       const s = p.pod.style; s.setProperty('--c', p.color); s.setProperty('--k', p.ink); s.setProperty('--w', w + 'px');
-      p.pod.children[2].textContent = p.name; fit(p.pod.children[2], w - 136, 40); p.pod.children[3].textContent = lobby ? PLAYER_LOOKS[p.look].name : fmt(p.score); 
+      p.pod.children[2].textContent = p.name; const j = this.root.dataset.skin === 'jungle'; fit(p.pod.children[2], j ? 206 : lobby ? 220 : w - 170, j ? 30 : 38); p.pod.children[3].textContent = lobby ? PLAYER_LOOKS[p.look].name : fmt(p.score); 
       p.pod.classList.toggle('away', !p.up && !p.bot); this._strip(p);
     }
-    const nodes = live.map((p) => p.pod); if (lobby) { this._free = this._free || Array.from({ length: MAX_PLAYERS }, (_, i) => el('div.pod.empty', { style: { '--w': laneW(MAX_PLAYERS) + 'px' } }, el('div.ghost', { html: GHOST, style: { animationDelay: i * -0.5 + 's' } }), el('b', `Seat ${i + 1}`), el('span', 'Free'))); nodes.push(...this._free.slice(nodes.length)); }
+    const nodes = live.map((p) => p.pod); if (lobby) { this._free = this._free || Array.from({ length: MAX_PLAYERS }, () => el('div.pod.empty', el('b', 'Free seat'))); nodes.push(...this._free.slice(nodes.length)); }
     const old = this.pods.children; if (nodes.length !== old.length || nodes.some((n, i) => n !== old[i])) this.pods.replaceChildren(...nodes);
     this.world.people(players); this._portraits(live);
   }
@@ -62,10 +60,10 @@ export class TV {
   _send(again) {
     if (!this.net2) return; const kind = this.root.dataset.skin; for (const p of this._list || []) { if (p.bot || p.gone || !p.cid || !p.up) continue; const f = this.faces.get(kind, p.look), k = kind + p.look + !!f; if (p._face === k && !again) continue; p._face = k; this.net2.fx(p.cid, { k: 'face', look: p.look, img: f ? f.small : '' }); }
   }
-  /** bottom line of a plate: what just happened, otherwise their place in the show */
+  /** what just happened to this player, in a word or a sign */
   _strip(p) {
-    const s = p.pod.dataset.state, live = (this._list || []).filter((x) => !x.gone), lobby = this.pods.classList.contains('is-lobby');
-    p.pod.firstChild.textContent = !p.up && !p.bot ? 'Away' : s ? MARK[s] || '' : lobby ? (p.bot ? 'Robot' : 'Ready') : live.some((x) => x.score) ? ordinal(1 + live.filter((x) => x.score > p.score).length) : '';
+    const s = p.pod.dataset.state;
+    p.pod.firstChild.textContent = !p.up && !p.bot ? 'Away' : s ? MARK[s] || '' : '';
   }
   scored(p, d) {
     if (!p.pod) return; const out = p.pod.children[3], to = p.score, from = to - (d || 0); for (const x of this._list) if (x.pod) this._strip(x);
@@ -80,12 +78,12 @@ export class TV {
 
   show(node) { this.stage.replaceChildren(node); this.where(node.querySelector && node.querySelector('.lanes') ? 'mini' : node.querySelector && node.querySelector('.opts') ? 'quiz' : 'free'); return node; }
 
-  // ---------- clock: twelve lamps go out (studio), twelve petals drop (jungle) ----------
+  // ---------- clock ----------
   timer(ms, clock) {
-    const num = this.timerEl.firstChild; this.timerEl.hidden = false; this.timerEl.classList.remove('late'); let last = -1, lit = -1;
+    const num = this.timerEl.firstChild; this.timerEl.hidden = false; this.timerEl.classList.remove('late'); let last = -1, lit = -1; const STEPS = 60;
     const off = clock.raf((_, t) => {
-      const left = Math.max(0, ms - t), s = Math.ceil(left / 1000), n = Math.ceil((left / ms) * LAMPS);
-      if (n !== lit) { lit = n; this.lamps.forEach((l, i) => l.classList.toggle('off', i < LAMPS - n)); }
+      const left = Math.max(0, ms - t), s = Math.ceil(left / 1000), n = Math.ceil((left / ms) * STEPS);
+      if (n !== lit) { lit = n; this.timerEl.style.setProperty('--left', n / STEPS * 100 + '%'); }
       if (s !== last) { last = s; num.textContent = s; this.timerEl.classList.toggle('late', s <= 3); pop(num); if (s <= 3 && s > 0 && this.onTick) this.onTick(s); }
     });
     return { stop: () => { off(); this.clearTimer(); } };
@@ -102,9 +100,9 @@ export class TV {
   /** Close the doors, change the scenery behind them, open again. */
   async _change(c, set) {
     this.net2 = c.game.net; const live = c.game.players.filter((p) => !p.gone);
-    if (this.world.name === set) { this.root.dataset.skin = set; await this.world.busy; this._send(true); return; } // busy: still being built or people still changing
+    if (this.world.name === set) { this.root.dataset.skin = set; this.where(this.root.dataset.at); await this.world.busy; this._send(true); return; } // busy: still being built or people still changing
     const d = this.doors; d.dataset.skin = set; d.className = 'doors'; d.hidden = false; void d.offsetWidth; d.classList.add('shut'); c.sfx('swoosh');
-    try { await c.wait(480); this.root.dataset.skin = set; this.overlay.hidden = true; this.stage.replaceChildren(); await this.world.use(set); await this.faces.want(set, live); this._send(true); c.check(); this.world.shot('title', 0); await c.wait(500); } finally { d.classList.remove('shut'); d.classList.add('open'); setTimeout(() => { if (d.classList.contains('open')) d.hidden = true; }, 600); }
+    try { await c.wait(480); this.root.dataset.skin = set; this.where(this.root.dataset.at); this.seats(live); this.overlay.hidden = true; this.stage.replaceChildren(); await this.world.use(set); await this.faces.want(set, live); this._send(true); c.check(); this.world.shot('title', 0); await c.wait(500); } finally { d.classList.remove('shut'); d.classList.add('open'); setTimeout(() => { if (d.classList.contains('open')) d.hidden = true; }, 600); }
   }
   /** Round name and rule. With r.practice (pad props) the phones light up so everyone can try the control; starts early once all have. */
   async titleCard(c, r, i, n) {

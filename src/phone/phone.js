@@ -45,7 +45,7 @@ function start(c, key, name) {
 }
 function setCover(t) {
   cover.hidden = !t; if (!t) { cover.replaceChildren(); return; }
-  cover.replaceChildren(el('div.searching', Array.from({ length: 12 }, (_, i) => el('i', { style: { transform: `rotate(${i * 30}deg)`, '--n': i } }))), el('div', t), el('p', me ? 'Your seat and score are safe.' : 'Keep the TV page open and stay on the same Wi-Fi if you can.'));
+  cover.replaceChildren(el('div.searching', el('i')), el('div', t), el('p', me ? 'Your seat and score are safe.' : 'Keep the TV page open and stay on the same Wi-Fi if you can.'));
 }
 const ICON = { pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h5v18H5zM14 3h5v18h-5z" fill="currentColor"/></svg>', play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2l16 10L5 22z" fill="currentColor"/></svg>' };
 

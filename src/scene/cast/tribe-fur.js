@@ -13,8 +13,9 @@ function strandMap() {
   strands = new T.DataTexture(d, N, N); strands.wrapS = strands.wrapT = T.RepeatWrapping; strands.magFilter = T.LinearFilter; strands.minFilter = T.LinearMipmapLinearFilter; strands.generateMipmaps = true; strands.anisotropy = 4; strands.needsUpdate = true; return strands;
 }
 /** numbers that bend one face. Shared by every material of one animal */
-export const faceUniforms = () => ({ uHead: { value: new T.Vector4(0, 0, 0, 1) }, uM: { value: new T.Vector4(0.09, 0, 0.02, 0.1) }, uM2: { value: new T.Vector4(0, 0, 0, 0) }, uSway: { value: new T.Vector3() }, uLid: { value: new T.Vector4(-0.78, -0.78, 0.98, 0.98) }, uPupil: { value: 1 }, uIris: { value: new T.Color() }, uGaze: { value: new T.Vector2() }, uCoat: { value: new T.Vector4(3.7, 0, 0.3, 0.12) } });
-const U = 'uniform vec4 uHead, uM, uM2; uniform vec3 uSway; varying vec3 vRest, vFace;\n';
+// uThin: when fewer layers are drawn, how far they spread, how long the hair is, and 1 = there is hair at all
+export const faceUniforms = () => ({ uHead: { value: new T.Vector4(0, 0, 0, 1) }, uM: { value: new T.Vector4(0.09, 0, 0.02, 0.1) }, uM2: { value: new T.Vector4(0, 0, 0, 0) }, uSway: { value: new T.Vector3() }, uLid: { value: new T.Vector4(-0.78, -0.78, 0.98, 0.98) }, uPupil: { value: 1 }, uIris: { value: new T.Color() }, uGaze: { value: new T.Vector2() }, uCoat: { value: new T.Vector4(3.7, 0, 0.3, 0.12) }, uThin: { value: new T.Vector3(1, 1, 1) } });
+const U = 'uniform vec3 uThin; uniform vec4 uHead, uM, uM2; uniform vec3 uSway; varying vec3 vRest, vFace;\n';
 // uM: half width, opening, corner lift, height; uM2: skew, cheeks, left brow, right brow. Keep in step with lips() in tribe-face.js
 const MOUTH = 'float lineAt(float u){ return uM.w + uM.z*u*u + uM2.x*u; }\n';
 const WARP = U + MOUTH + `vec3 warp(vec3 p){ vec3 l=(p-uHead.xyz)/uHead.w; if(l.y<-.16||l.y>.62||l.z<0.) return p;
@@ -35,8 +36,8 @@ const FACE = 'vFace=(transformed-uHead.xyz)/uHead.w;\n';
 export function skinMat(F, low) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0 }); m.customProgramCacheKey = () => 'ruckus-skin' + low;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, F); s.vertexShader = put(s.vertexShader, [['#include <common>', '#include <common>\n' + WARP + 'attribute float aFur; varying float vFur;'], ['#include <begin_vertex>', 'vec3 transformed=warp(position); vRest=position; vFur=aFur;\n' + FACE + (low ? '' : 'transformed-=normal*min(aFur*.3,.004);')]]);
-    s.fragmentShader = put(s.fragmentShader, [['#include <common>', '#include <common>\nvarying float vFur;\n' + U + MOUTH + (low ? '' : NOISE)], ['#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + HOLE], ['#include <color_fragment>', '#include <color_fragment>\n' + (low ? '' : 'diffuseColor.rgb*=(.94+.1*n3(vRest*vec3(70.,50.,70.)))*(1.-.42*smoothstep(.006,.02,vFur));')],
+    Object.assign(s.uniforms, F); s.vertexShader = put(s.vertexShader, [['#include <common>', '#include <common>\n' + WARP + 'attribute float aFur; varying float vFur;'], ['#include <begin_vertex>', 'vec3 transformed=warp(position); vRest=position; vFur=aFur;\n' + FACE + (low ? '' : 'transformed-=normal*min(aFur*.3,.004)*uThin.z;')]]);
+    s.fragmentShader = put(s.fragmentShader, [['#include <common>', '#include <common>\nvarying float vFur;\n' + U + MOUTH + (low ? '' : NOISE)], ['#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + HOLE], ['#include <color_fragment>', '#include <color_fragment>\n' + (low ? '' : 'diffuseColor.rgb*=(.94+.1*n3(vRest*vec3(70.,50.,70.)))*(1.-.42*uThin.z*smoothstep(.006,.02,vFur));')],
       ['#include <opaque_fragment>', 'float rimK=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.4); outgoingLight+=diffuseColor.rgb*.1-totalSpecular*.5; outgoingLight*=1.+rimK*(diffuseColor.r*.5+.3);\n#include <opaque_fragment>']]);
   }; return m;
 }
@@ -46,8 +47,8 @@ export function coatMat(F) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, F, { uStrand: map });
     s.vertexShader = put(s.vertexShader, [['#include <common>', '#include <common>\n' + WARP + 'attribute float aFur, aShell; attribute vec3 aFlow; varying float vS, vLen; varying vec3 vN0;'],
-      ['#include <begin_vertex>', 'vS=aShell; vLen=aFur; vRest=position; vN0=normal; vec3 transformed=warp(position); ' + FACE + 'transformed+=(normal*(1.-.28*aShell)+aFlow*aShell*.85)*aFur*aShell;'],
-      ['#include <skinning_vertex>', '#include <skinning_vertex>\ntransformed+=uSway*aFur*aShell*aShell;']]);
+      ['#include <begin_vertex>', 'float sh=min(1.,aShell*uThin.x), fl=aFur*uThin.y; vS=sh; vLen=fl; vRest=position; vN0=normal; vec3 transformed=warp(position); ' + FACE + 'transformed+=(normal*(1.-.28*sh)+aFlow*sh*.85)*fl*sh;'],
+      ['#include <skinning_vertex>', '#include <skinning_vertex>\ntransformed+=uSway*fl*sh*sh;']]);
     s.fragmentShader = put(s.fragmentShader, [['#include <common>', '#include <common>\n' + U + MOUTH + 'uniform sampler2D uStrand; uniform vec4 uCoat; varying float vS, vLen; varying vec3 vN0; float cover, tall, plush; float h2(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); } float n2(vec2 x){ vec2 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }'],
       ['#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + HOLE + `if(vLen<.0015) discard; vec3 aN=abs(vN0), dx=dFdx(vRest), dy=dFdy(vRest); vec2 st,sx,sy; if(aN.x>aN.y&&aN.x>aN.z){st=vRest.zy;sx=dx.zy;sy=dy.zy;}else if(aN.y>aN.z){st=vRest.xz;sx=dx.xz;sy=dy.xz;}else{st=vRest.xy;sx=dx.xy;sy=dy.xy;}
  float K=uCoat.x; float lp=n2(st*9.); if(uCoat.y>0.){ float an=vS*5.5+lp*6.28; st+=uCoat.y*vec2(cos(an),sin(an))*vS; } vec4 str=textureGrad(uStrand,st*K,sx*K*.6,sy*K*.6); tall=str.r; plush=.15+.85*smoothstep(.008,.022,vLen); float e=max(fwidth(str.r),.04); float gz=1.-abs(dot(normalize(vNormal),normalize(vViewPosition))), lim=vS*(.9-.3*gz*gz)*mix(1.,.72+.75*n2(st*30.),uCoat.z); cover=smoothstep(lim-e,lim+e*.6,str.r+.03); if(cover<.12) discard;`],

@@ -5,7 +5,7 @@ export const rnd = (a, b) => a + Math.random() * (b - a);
 export const err = (s) => s * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.2832 * Math.random());
 export class Mini {
   /** overlay: arena() from tv/kit.js, one lane tag per player plus a headline. this.ps = players fixed at the start */
-  constructor(ctx) { this.ctx = ctx; this.ps = ctx.players.slice(); this.pips = new Map(this.ps.map((p) => [p, 0])); this.ui = arena(this.ps); ctx.screen(this.ui.node); ctx.world.busyLine = true; ctx.world.shot('front', 0); ctx.music('mini'); }
+  constructor(ctx) { this.ctx = ctx; this.ps = ctx.players.slice(); this.pips = new Map(this.ps.map((p) => [p, 0])); this.ui = arena(this.ps); const { head } = this.ui, sign = this.ui.node.querySelector('.sign'); this.ui.head = (t, s2) => { sign.style.visibility = t || s2 ? '' : 'hidden'; return head(t, s2); }; /* no empty caption slab */ ctx.screen(this.ui.node); ctx.world.busyLine = true; ctx.world.shot('front', 0); ctx.music('mini'); }
   here(p) { return !p.gone && (p.up || p.bot); }
   get live() { return this.ps.filter((p) => this.here(p)); }
   add(p, n) { const was = this.pips.get(p), v = Math.max(0, was + n); this.pips.set(p, v); this.ui.pips(p, v); return v - was; }

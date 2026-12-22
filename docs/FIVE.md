@@ -39,3 +39,14 @@ Write the new rules of your game into `docs/MINIGAMES.md` in the same short form
 ## Checking
 `node tools/play.mjs --round <id> --phones 2 --bots 3 --speed 6 --gfx off --secs 90`, the same with `--phones 2 --bots 0`, and `--idle`. Pictures: `node tools/shots.mjs <id> 4 <dir> <every ms> <start ms> <count>`, then look at them next to the client's reference pictures. One browser at a time each.
 Pictures for the client: `/mnt/project-files/progress/`, prefix `10-`.
+
+## Screens and pace (Lewis: "the UI is awful", 22 Dec). Overrides anything older, here or in other docs
+The 3D scene is the picture; graphics are a few flat slanted slabs over it. No planks, leaves, bulbs, bevels, gloss, gradients or outlines on text. `css/tv.css`, `src/tv/tv.js`, `src/tv/kit.js` are the lead's.
+**Jungle.** Players are small panels across the top (y 20-130, x 30-1700) with name and ONE number: this game's score. Clock top right (1728-1880, y 40-192). One caption slab under them (y 154-216), `ui.head(text, sub)`: at most
+6 words in all, and only when it tells people something they can act on. Per-player words (`ui.text`) drop from their panel for a moment: 1-2 words. Nothing at the bottom. No other DOM text unless it is part of the game.
+**Studio.** Question slab from the left edge (y 40-212), answers under it (x 0-900, y 234-592), name and score at each contestant's feet (y 990-1068). Host and extras live at x > 950. A `.mid.sign` is the same slab as a question.
+**The picture is moved down 100 px** in both (`tv.where` calls `world.frame`), 0 on scores and winner, small and to the right in the lobby. `world.point(x, y)` still means "where that board pixel was before the move": a foot at y 893 lands at 993
+on screen. `world.project(v)` gives true screen pixels: use it for any DOM that follows a character, never a fixed y. Feet and what they stand on must now be nicely finished down to y 980 (board), because no plate hides them, and faces, threats and props must keep clear of the top 220 px on screen.
+**Pace.** Quiz rounds 45-75 s, mini-games 35-55 s, title card included in neither. Reading time before answers open: 0.35 s + 45 ms per letter is the ceiling. Answer revealed within 0.6 s of the last answer; the result holds 2 s, 3 at most.
+**One rule per game.** Learn it by watching for five seconds. Later stages are the SAME action, faster, closer or with less warning, never a new rule or a new control. A stage card is at most 4 words and lasts 1.2 s with the game already running.
+**The big buzzer is the star.** If a round can be decided by hitting the dome at the right moment, do that rather than one more colour pick.

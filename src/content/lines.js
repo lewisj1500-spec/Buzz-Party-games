@@ -28,6 +28,7 @@ export const LINES = {
   reveal: ['Shall I tell you? Go on, then.', 'Deep breath, everyone.', 'And the answer is…', 'Bongo, the envelope!', 'Someone here is about to be very smug.', 'This is my favourite part. After my entrance.'],
 
   intro_warmup: ['A gentle one first. Wake those thumbs!', 'Four colours, one right answer. I counted.', 'Easy ones to begin. Then I turn on you.'],
+  intro_dibs: ['Know it? Hit it! Be first or be furious.', 'First thumb down gets the answers.', 'Quick thumbs win. Wrong thumbs get the mallet.'],
   intro_stampede: ['Be right and be quick. Elbows are allowed.', 'First past the post gets the lot!', 'Like the sales, but with knowledge.'],
   intro_inline: ['Four things, all in a muddle. Sort them out!', 'Press the colours in order, first to last.', 'First things first. The middle is agony.'],
   intro_nearenough: ['Nobody knows this exactly. Get closer than the others.', 'Nudge it, nudge it, then thump the buzzer.', 'Near enough is good enough, just this once.'],

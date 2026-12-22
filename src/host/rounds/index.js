@@ -1,7 +1,7 @@
 // Every round in the game, and how a show is put together. A round that fails to load is simply left out.
 import { shuffle, store } from '../../shared/util.js';
 
-const IDS = ['warmup', 'stampede', 'inline', 'nearenough', 'fingers', 'pudding', 'brass', 'reveal', 'tune', 'flags', 'finale',
+const IDS = ['warmup', 'dibs', 'stampede', 'inline', 'nearenough', 'fingers', 'pudding', 'brass', 'reveal', 'tune', 'flags', 'finale',
   'swan', 'nap', 'photo', 'baby', 'sandwich', 'butler', 'geese', 'yak', 'bridge', 'soup', 'windows', 'summit'];
 export const ROUNDS = [];
 export async function loadRounds() {
@@ -14,14 +14,14 @@ const byId = (id) => ROUNDS.find((r) => r.id === id);
 const KNOW = ['stampede', 'inline', 'nearenough', 'reveal', 'tune', 'flags'], NASTY = ['fingers', 'pudding'];
 const ARCS = {
   mix: {
-    quick: ['warmup', '*', NASTY, '*', 'finale'],
-    standard: ['warmup', '*', KNOW, NASTY, '*', KNOW, 'brass', '*', 'finale'],
-    long: ['warmup', '*', KNOW, 'fingers', '*', KNOW, KNOW, '*', 'pudding', KNOW, '*', 'brass', '*', 'finale'],
+    quick: ['warmup', '*', 'dibs', NASTY, '*', 'finale'],
+    standard: ['warmup', '*', 'dibs', NASTY, '*', KNOW, 'brass', '*', 'finale'],
+    long: ['warmup', '*', 'dibs', 'fingers', '*', KNOW, KNOW, '*', 'pudding', KNOW, '*', 'brass', '*', 'finale'],
   },
   quiz: {
-    quick: ['warmup', KNOW, NASTY, KNOW, 'finale'],
-    standard: ['warmup', KNOW, KNOW, NASTY, KNOW, 'brass', KNOW, 'finale'],
-    long: ['warmup', KNOW, KNOW, 'fingers', KNOW, KNOW, 'pudding', KNOW, 'brass', KNOW, 'finale'],
+    quick: ['warmup', 'dibs', NASTY, KNOW, 'finale'],
+    standard: ['warmup', 'dibs', KNOW, NASTY, KNOW, 'brass', KNOW, 'finale'],
+    long: ['warmup', 'dibs', KNOW, 'fingers', KNOW, KNOW, 'pudding', KNOW, 'brass', KNOW, 'finale'],
   },
   jungle: { quick: ['*', '*', '*', '*', 'summit'], standard: ['*', '*', '*', '*', '*', '*', '*', 'summit'], long: ['*', '*', '*', '*', '*', '*', '*', '*', '*', '*', '*', 'summit'] },
 };

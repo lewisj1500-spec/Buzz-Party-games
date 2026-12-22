@@ -42,7 +42,7 @@ function sculptGloria(jungle) {
 
   // the face of the show
   const g = head(k, { skin: sk, skull: [0.246, 0.25, 0.236], jaw: [0.175, 0.16, 0.18], jy: 0.125, cheek: 0.098, cx: 0.13, cy: 0.18, cz: 0.135, nose: [0.042, 0.04, 0.054], nz: 0.268, bridge: 0.1, ear: 0.055, ex: 0.246, chin: [[0, 0.0, 0.135], [0.062, 0.05, 0.05]], neck: 0.078, h: 0.034 }); 
-  k.face(g, { skin: sk, eye: { iris: '#25a89a', x: 0.106, y: 0.3, r: [0.092, 0.112, 0.064], lash: 1, droop: 0.1, lid: '#9a5cf0', line: '#2a1040' }, brow: { color: '#6b3a96', t: 0.016, w: 0.08, y: 0.128, arch: 0.036, lift: 0.034 }, mouth: { y: 0.078, w: 0.122, lip: '#e0125f', r: 0.02, full: 1.15 } });
+  k.face(g, { skin: sk, eye: { iris: '#25a89a', x: 0.106, y: 0.3, r: [0.092, 0.112, 0.064], lash: 1, droop: 0.1, lid: '#9a5cf0', line: '#2a1040' }, brow: { color: '#6b3a96', t: 0.016, w: 0.076, y: 0.124, arch: 0.03, max: 0.012, lift: 0.085 }, mouth: { y: 0.078, w: 0.122, lip: '#e0125f', r: 0.02, full: 1.15 } });
   k.ball('head', [-0.098, 0.128, k.front(g, 'head', -0.098, 0.128)], 0.0095, '#3a1a20', SURF.satin, { seg: 6, seg2: 4 });
 
   // the beehive: a whipped tower with a ribbon of pearls winding up it, wobbling half a beat behind

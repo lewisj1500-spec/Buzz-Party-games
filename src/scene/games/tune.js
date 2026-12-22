@@ -1,6 +1,6 @@
 // Tune In: columns of light that jump with every note, a big brass-horned music box, and headphones for whoever has locked in.
 import { T } from '../world.js';
-import { Stations, tint, lane } from './brass.js';
+import { Stations, tint, gap, qpoint } from './brass.js';
 
 function headphones(col) { // sized for the shared head: 0.28 radius around y 0.2
   const g = new T.Group(), m = new T.MeshStandardMaterial({ color: col, roughness: 0.35, emissive: col, emissiveIntensity: 0.15 }), d = new T.MeshStandardMaterial({ color: 0x20163f, roughness: 0.5 });
@@ -29,13 +29,13 @@ export function floor(ctx) {
   const box = gramophone(); s.root.add(box.g); let kick = 0, spin = false, pitch = 0.5; const notes = [];
   w.tick((dt) => { kick *= Math.exp(-9 * dt); if (spin) box.disc.rotation.y -= dt * 4; box.horn.scale.setScalar(1 + kick * 0.18); box.g.rotation.z = kick * 0.05 * Math.sin(pitch * 20); });
   s.each((p, a, st, i, dt, t) => {
-    if (!st.col) { st.col = tint(p, 0.05); st.c = [0, 1, 2, 3].map(() => new T.Color()); st.h = [0, 0, 0, 0]; } const b = a.root.position, { m } = lane(ctx), n = ctx.players.length;
+    if (!st.col) { st.col = tint(p, 0.05); st.c = [0, 1, 2, 3].map(() => new T.Color()); st.h = [0, 0, 0, 0]; } const b = a.root.position, m = gap(ctx), n = ctx.players.length;
     for (let j = 0; j < 4; j++) { const at = (i * 4 + j + 0.5) / (n * 4), near = Math.max(0, 1 - Math.abs(at - pitch) * 2.2), want = 0.75 + 0.12 * Math.sin(t * 5 + i * 4 + j) + Math.min(1, kick) * (0.25 + near * 0.95); st.h[j] += (want - st.h[j]) * Math.min(1, dt * (want > st.h[j] ? 22 : 7)); col.put(b.x + (j - 1.5) * m * 0.25, 0.2 + st.h[j] / 2, -0.75, { sy: st.h[j], sx: Math.min(1.4, m), c: st.c[j].copy(dark).lerp(st.col, Math.min(1, 0.1 + (st.h[j] - 0.5) * 0.8)) }); }
     if (i) return; for (let k = notes.length - 1; k >= 0; k--) { const n = notes[k]; n.t += dt; if (n.t > 2.4) { notes.splice(k, 1); continue; } const x = n.x + n.vx * n.t, y = n.y + n.t * 0.9 + Math.sin(n.t * 5) * 0.06, z = n.z + n.t * 0.5, sc = Math.min(1, n.t * 6) * Math.min(1, (2.4 - n.t) * 2) * 0.95; const o = { c: COL[n.c], s: sc }; parts[0].put(x, y, z, o); parts[1].put(x + 0.11 * sc, y + 0.2 * sc, z + 0.02, o); if (n.c % 2) parts[2].put(x + 0.18 * sc, y + 0.38 * sc, z + 0.02, o); }
   });
   return {
     /** stand the music box in the free corner beside the answers */
-    place() { const v = w.point(1330, 612, -1.6); box.g.position.copy(v); box.g.rotation.y = 0.2; box.g.scale.setScalar(0.76); },
+    place() { const v = qpoint(w, 1330, 612, -1.6); box.g.position.copy(v); box.g.rotation.y = 0.2; box.g.scale.setScalar(0.76); },
     spin(on) { spin = on; },
     /** v: 0 low - 1 high */
     note(v, long) { kick = long ? 1 : 0.7; pitch = v; const h = box.g.position; notes.push({ t: 0, x: h.x - 0.1, y: h.y + 1 + v * 0.5, z: h.z + 0.6, vx: (v - 0.5) * 1.6, c: Math.min(3, Math.floor(v * 4)) }); if (notes.length > 55) notes.shift(); },

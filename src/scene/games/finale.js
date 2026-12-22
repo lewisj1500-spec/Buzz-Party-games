@@ -1,4 +1,4 @@
-// The Last Lift: the Grand Fanfare Hotel by night, six floors up to a roof terrace with the trophy. Up to five glass lifts, one camera that knows four ways to look:
+// The Last Lift: the Grand Fanfare Hotel by night, five floors up to a roof terrace with the trophy. Up to five glass lifts, one camera that knows four ways to look:
 // 'close' questions, everybody side by side · 'tower' the climb, zoomed to fit whoever is highest and lowest · 'focus' one or two people large · 'roof' the win.
 // Everything is built from a few repeated pieces, one draw call each. Metres; a floor is 1 m, feet on floor f are at BASE + f.
 import { T } from '../world.js';
@@ -7,7 +7,7 @@ import { part, melt, dice } from '../sets/studio-geo.js';
 import { bulbs } from '../sets/studio-wall.js';
 import { confetti } from '../sets/studio-lights.js';
 
-export const FLOORS = 6;
+export const FLOORS = 5;
 const BASE = 0.3, ROOF = BASE + FLOORS, PX = 215, U = 350 / PX, K = 1.2, WALL = -1.35, CAR = 2.36; // PX: board pixels per metre in the question view, where each lift hangs right above its name plate; U: metres between lifts
 const GOLD = '#ffb524', PINK = '#ff2f98', V2 = (a) => a.map(([x, y]) => new T.Vector2(x, y)), PI = Math.PI;
 const mesh = (list) => { const g = melt(list); g.userData.shared = false; return g; }, box = (w, h, d) => new T.BoxGeometry(w, h, d);
@@ -112,9 +112,9 @@ export function lifts(ctx) {
   let plan = null, lights = null; const M = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(), X = (i) => (i - (ctx.players.length - 1) / 2) * U;
   const draw = (n) => {
     // windows between the lifts, narrower ones where no lift runs
-    const cols = [], R = dice(23 + n), c0 = -n / 2 * U; for (let h = -14; h <= 24; h++) { const x = c0 + h * U / 2, lane = h % 2 !== 0; if (Math.abs(x) > 6.2) continue; const shaft = lane && h > 0 && h < n * 2, d = Math.abs(x); cols.push({ x, top: d > 5.4 ? 4 : d > 4.3 ? 5 : 6, k: shaft ? 0 : lane ? 0.92 : 1.12 }); }
+    const cols = [], R = dice(23 + n), c0 = -n / 2 * U; for (let h = -14; h <= 24; h++) { const x = c0 + h * U / 2, lane = h % 2 !== 0; if (Math.abs(x) > 6.2) continue; const shaft = lane && h > 0 && h < n * 2, d = Math.abs(x); cols.push({ x, top: FLOORS - (d > 5.4 ? 2 : d > 4.3 ? 1 : 0), k: shaft ? 0 : lane ? 0.92 : 1.12 }); }
     const cells = []; for (const c of cols) for (let f = 0; f < c.top; f++) cells.push({ x: c.x, f, k: c.k, y: BASE + f - 0.02, g: Math.floor(R() * GLOW.length), r: R() });
-    if (lights) { hotel.remove(lights); lights.geometry.dispose(); } const B = []; for (const c of cols) { for (let f = 1; f <= c.top; f++) for (const q of [-0.25, 0.25]) B.push([c.x + q * U / 2, BASE + f - 0.03, WALL + 0.44, 0.2, f % 2 ? '#ffe2a0' : '#ffd0f0', (c.x + q) * 2.4 + f, 4]); if (c.top < 6) B.push([c.x, BASE + c.top + 0.58, WALL + 0.35, 0.7, '#ffd060', c.x, 2]); } lights = bulbs(B, UN); hotel.add(lights);
+    if (lights) { hotel.remove(lights); lights.geometry.dispose(); } const B = []; for (const c of cols) { for (let f = 1; f <= c.top; f++) for (const q of [-0.25, 0.25]) B.push([c.x + q * U / 2, BASE + f - 0.03, WALL + 0.44, 0.2, f % 2 ? '#ffe2a0' : '#ffd0f0', (c.x + q) * 2.4 + f, 4]); if (c.top < FLOORS) B.push([c.x, BASE + c.top + 0.58, WALL + 0.35, 0.7, '#ffd060', c.x, 2]); } lights = bulbs(B, UN); hotel.add(lights);
     // who watches from where; the roof has the best seats
     const seats = cells.filter((c) => c.k && c.f && c.r > 0.55).map((c) => [c.x, c.y, WALL + 0.5, 0.7]); for (let i = 0; i < 12; i++) { const k = Math.floor(i / 2), q = i % 2 ? 1 : -1; seats.unshift([q * (2.25 + k % 3 * 0.72 + (k > 2 ? 0.3 : 0)), ROOF, k > 2 ? -5.5 : -4.9, 0.86]); }
     const count = folk.map(() => 0); seats.forEach((q, i) => { const k = i % 3, m = folk[k]; if (!m || count[k] >= m.instanceMatrix.count) return; m.setMatrixAt(count[k]++, M.compose(P.set(q[0], q[1] - 11, q[2]), Q, S.setScalar(q[3]))); }); folk.forEach((m, k) => { m.position.y = 11; m.count = count[k]; m.instanceMatrix.needsUpdate = true; }); // their shader brightens whoever sits low, so tell it they do
@@ -133,15 +133,17 @@ export function lifts(ctx) {
   // ---- camera ----
   let mode = 'tower', stage = 1, flash = 0, next = 3, level = 0, who = [], ox = 960, snap = true, won = null; let shade = 1; const cam = { x: 0, y: 2.6, px: PX };
   const aim = () => {
-    if (mode === 'close') return { x: 0, y: BASE + level + 530 / PX, px: PX };
-    if (mode === 'focus' && who.length) { const xs = who.map((p) => s.of(p).x), a = Math.min(...xs), b = Math.max(...xs), px = Math.min(330, 1500 / (b - a + 1.6)), y = who.reduce((q, p) => q + s.of(p).y, 0) / who.length; return { x: (a + b) / 2 - (ox - 960) / px, y: BASE + y + 0.93, px }; }
+    if (mode === 'close') return { x: 0, y: BASE + level + 410 / PX, px: PX };
+    if (mode === 'focus' && who.length) { const xs = who.map((p) => s.of(p).x), a = Math.min(...xs), b = Math.max(...xs), px = Math.min(330, 1500 / (b - a + 1.6)), y = who.reduce((q, p) => q + s.of(p).y, 0) / who.length; return { x: (a + b) / 2 - (ox - 960) / px, y: BASE + y + 0.93 - 80 / px, px }; }
     let hi = 0, lo = 99; for (const p of ctx.players) { const st = s.of(p); hi = Math.max(hi, st.y, st.step); lo = Math.min(lo, st.y, st.step); } if (lo > hi) lo = hi; const px = Math.max(118, Math.min(PX, 725 / (hi - lo + 2.45))); return { x: 0, y: Math.max(BASE + lo + 310 / px, BASE + hi + 2.4 - 390 / px), px };
   };
   const shoot = () => { const d = 11 * Math.pow(PX / cam.px, 0.6); w.pan = null; w.cam.pos.set(cam.x, cam.y, d); w.cam.look.set(cam.x, cam.y, 0); w.cam.fov = 2 * Math.atan(540 / (cam.px * d)) * 180 / PI; };
-  const bdX = (x) => 960 + (x - cam.x) * cam.px, bdY = (y) => 540 - (y - cam.y) * cam.px;
+  const bdX = (x) => 960 + (x - cam.x) * cam.px, bdY = (y) => 540 + (w._fr ? w._fr[1] : 0) - (y - cam.y) * cam.px; // on the screen, wherever the lead has moved the picture
 
-  // ---- DOM: floor plaques, and a name under every lift ----
-  const dom = document.createElement('div'), plaque = Array.from({ length: FLOORS }, (_, i) => { const d = document.createElement('div'), end = i === FLOORS - 1; d.textContent = end ? '★' : String(i + 1); d.style.cssText = `position:absolute;left:0;top:-32px;width:64px;height:64px;border-radius:50%;text-align:center;font-size:42px;line-height:60px;color:${end ? '#2b0a4d' : '#fff'};background:${end ? '#ffc81f' : '#c4157a'};box-shadow:inset 0 0 0 4px #ffe08a,0 0 0 4px #12032c`; dom.append(d); return d; }), tags = new Map(); dom.style.cssText = 'position:absolute;left:0;top:0';
+  // ---- DOM: a name and a floor under every lift; in the question view, where the plates have the names, only the floor ----
+  const dom = document.createElement('div'), tags = new Map(), plates = ctx.tv.pods, div = (css, ...kids) => { const d = document.createElement('div'); d.style.cssText = css; d.append(...kids); return d; }; dom.style.cssText = 'position:absolute;left:0;top:0';
+  const tag = (p) => { const num = div('position:relative;display:inline-block;font-weight:900;font-size:46px;margin-left:14px'), name = div('position:relative;display:inline-block;font-size:36px', p.name), slab = div(`position:absolute;left:0;right:0;top:0;bottom:0;background:${p.color};border-radius:10px;transform:skewX(-9deg);box-shadow:0 7px 0 rgba(20,4,40,.42)`), inner = div(`position:relative;display:inline-block;height:58px;line-height:56px;padding:0 24px;color:${p.ink}`, slab, name, num), root = div('position:absolute;left:-200px;top:0;width:400px;text-align:center;white-space:nowrap', inner); dom.append(root); const o = { root, num, name }; tags.set(p, o); return o; };
+  ctx.signal.addEventListener('abort', () => { plates.style.visibility = ''; }, { once: true });
 
   w.tick((dt, t) => {
     const n = ctx.players.length; if (!n) return; if (!plan || plan.n !== n) draw(n); const { cols, cells } = plan;
@@ -158,12 +160,12 @@ export function lifts(ctx) {
     // Gloria hangs in the free corner; in the tower view on the side with the slower lifts
     const g = set.host; if (won) { basket.visible = false; stand.scale.setScalar(0.92); } else {
       const L = ctx.players.length > 1 ? s.of(ctx.players[0]).y : 0, R = s.of(ctx.players[n - 1]).y; if (mode === 'close') aside = 1; else if (n > 3) aside = L < R ? -1 : 1; const hw = 960 / cam.px;
-      const to = cam.x + aside * (hw - 0.66); bx = mode === 'close' || Math.abs(to - bx) > 6 ? to : bx + (to - bx) * Math.min(1, dt * 4); basket.visible = true; basket.position.set(bx, cam.y + (mode === 'close' ? 0 : 170 / cam.px) + Math.sin(t * 1.3) * 0.05, 0.35); basket.rotation.z = Math.sin(t * 0.9) * 0.025; stand.scale.setScalar(0.62); basket.scale.setScalar(0.85);
+      const to = cam.x + aside * (hw - 0.66); bx = mode === 'close' || Math.abs(to - bx) > 6 ? to : bx + (to - bx) * Math.min(1, dt * 4); basket.visible = true; basket.position.set(bx, cam.y + (mode === 'close' ? 60 / cam.px : 170 / cam.px) + Math.sin(t * 1.3) * 0.05, 0.35); basket.rotation.z = Math.sin(t * 0.9) * 0.025; stand.scale.setScalar(0.62); basket.scale.setScalar(0.85);
     }
     if (g) { const k = stand.scale.x, r = g.root.position; stand.position.set((won ? 2.55 : basket.position.x) - r.x * k + (won ? 0 : 0.12), (won ? ROOF : basket.position.y + 0.17) - r.y * k, (won ? -2.7 : basket.position.z) - r.z * k); }
-    plaque.forEach((d, i) => { const y = bdY(BASE + i + 1); d.style.transform = `translate(18px,${Math.round(y)}px)`; d.style.visibility = mode !== 'tower' || y < 150 || y > 850 || won ? 'hidden' : ''; });
-    for (const [p, d] of tags) if (!ctx.players.includes(p)) { d.remove(); tags.delete(p); }
-    ctx.players.forEach((p) => { let d = tags.get(p); if (!d) { d = document.createElement('div'); d.style.cssText = `position:absolute;left:-110px;top:0;width:220px;padding:2px 0 5px;border-radius:18px;text-align:center;font-size:34px;line-height:38px;white-space:nowrap;overflow:hidden;color:${p.ink};background:${p.color};box-shadow:0 0 0 4px #12032c,inset 0 0 0 3px rgba(255,255,255,.4)`; dom.append(d); tags.set(p, d); } const st = s.of(p), x = bdX(st.x), show = !won && mode !== 'close' && (mode === 'tower' || bdY(st.at) < 920) && x > 100 && x < 1820, txt = `${p.name} · ${st.step}`; d.style.visibility = show ? '' : 'hidden'; if (show) { d.style.transform = `translate(${Math.round(x)}px,${Math.round(Math.max(130, Math.min(828, bdY(st.at - 0.24))))}px)`; if (d.textContent !== txt) d.textContent = txt; } });
+    plates.style.visibility = mode === 'close' || won ? '' : 'hidden';
+    for (const [p, d] of tags) if (!ctx.players.includes(p)) { d.root.remove(); tags.delete(p); }
+    ctx.players.forEach((p) => { const d = tags.get(p) || tag(p), st = s.of(p), close = mode === 'close', x = bdX(st.x) - (close ? 118 : 0), y = close ? 900 : bdY(st.at - 0.2), show = !won && x > 40 && x < 1880 && y < 1090; d.root.style.visibility = show ? '' : 'hidden'; if (!show) return; d.name.style.display = close ? 'none' : 'inline-block'; d.num.style.marginLeft = close ? '0' : '14px'; d.root.style.transform = `translate(${Math.round(x)}px,${Math.round(Math.min(1010, y))}px)`; if (d.num.textContent !== String(st.step)) d.num.textContent = st.step; });
     if (rockets.m.visible) { rockets.u.uT.value += dt; rockets.u.uPx.value = UN.uPx.value; } paper.update(dt);
     for (let i = bits.length - 1; i >= 0; i--) { const o = bits[i]; o.t += dt; if (o.t > o.len) { bits.splice(i, 1); continue; } spark.put(o.x + o.vx * o.t, o.y + o.vy * o.t - 4 * o.t * o.t, o.z, { s: (1 - o.t / o.len) * 1.5, rx: o.t * 9, ry: o.t * 7, c: o.c }); }
   });

@@ -1,6 +1,6 @@
 // Slow Reveal: everybody rides a glowing hoist. Each new clue drops whoever hasn't answered a notch lower, until only their eyes are left.
 import { T } from '../world.js';
-import { Stations, tint, lane } from './brass.js';
+import { Stations, tint, lane, qpoint } from './brass.js';
 
 const NOTCH = 0.17;
 export function hoists(ctx, notches = 5) {
@@ -12,10 +12,10 @@ export function hoists(ctx, notches = 5) {
   w.tick((dt) => { for (let i = bits.length - 1; i >= 0; i--) { const o = bits[i]; o.t += dt; if (o.t > 0.8) bits.splice(i, 1); else puff.put(o.x + o.vx * o.t, 0.62 + o.vy * o.t - 4 * o.t * o.t, 0.5, { c: o.c, s: 1.5 * (1 - o.t / 0.8), rz: o.t * 8 }); } });
   const pop = (x, c, n) => { for (let i = 0; i < n && bits.length < 115; i++) bits.push({ t: 0, x, vx: (Math.random() - 0.5) * 2.4, vy: 1.5 + Math.random() * 2, c }); };
   s.each((p, a, st, i, dt, t) => {
-    const { k, x: at } = lane(ctx), x = at(i), r = a.root; if (!st.col) { st.col = tint(p, 0.08); st.lit = tint(p, 0.5); st.x = x; }
-    st.x += (x - st.x) * Math.min(1, dt * 8); r.position.x = st.x; r.position.z = 0; r.rotation.y = 0; r.scale.setScalar(Math.max(0.78, k)); st.flash *= Math.exp(-4 * dt);
+    const { x: at } = lane(ctx), k = 1.2, x = at(i), r = a.root; if (!st.col) { st.col = tint(p, 0.08); st.lit = tint(p, 0.5); st.x = x; }
+    st.x += (x - st.x) * Math.min(1, dt * 8); r.position.x = st.x; r.position.z = 0; r.rotation.y = 0; r.scale.setScalar(1); st.flash *= Math.exp(-4 * dt);
     const to = -st.n * NOTCH; if (st.v || st.y > to + 0.002) { st.v -= 11 * dt; st.y += st.v * dt; if (st.y <= to) { st.y = to; st.v = st.v < -0.7 ? -st.v * 0.35 : 0; } } else st.y += (to - st.y) * Math.min(1, dt * 7);
-    r.position.y = st.y; const top = w.point(960, 866, 0.4).y, hc = st.lock ? (Math.sin(t * 9 + i) > 0 ? gold : white) : st.flash > 0.2 ? hot : st.lit;
+    r.position.y = st.y; const top = qpoint(w, 960, 866, 0.4).y, hc = st.lock ? (Math.sin(t * 9 + i) > 0 ? gold : white) : st.flash > 0.2 ? hot : st.lit;
     wall.put(st.x, top - 0.36, 0.05, { c: st.col, sx: k, sz: k }); rim.put(st.x, top, 0.05, { c: st.col, rx: Math.PI / 2, s: k }); hoop.put(st.x, top + 0.045, 0.05, { c: hc, rx: Math.PI / 2, s: k });
     for (const q of [-1, 1]) { const rx = st.x + q * 0.52 * k; rail.put(rx, top + 0.5, -0.12); for (let j = 0; j < notches; j++) lamp.put(rx, top + 0.12 + j * 0.2, -0.08, { c: j < notches - st.n ? (st.lock ? gold : st.lit) : dim }); }
   });

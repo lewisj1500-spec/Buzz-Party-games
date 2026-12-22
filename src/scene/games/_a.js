@@ -1,4 +1,4 @@
-// Workshop for the nerve games (swan, nap, photo, baby): one-mesh sculpting with vertex colours, droplets, floating labels.
+// Workshop for the nerve games (swan, nap, photo, baby): one-mesh sculpting with vertex colours, droplets, a speech slab.
 import { T } from '../world.js';
 import { mat, droplets as pool, placeDrop } from '../props.js';
 import { el } from '../../shared/util.js';
@@ -52,38 +52,9 @@ export function headTop(a) {
   return (b._top = { hat: Math.min(1.3, hat), all: Math.min(1.3, all), k });
 }
 
-const CSS = `.gt{position:absolute;left:0;top:0;width:0;height:0;z-index:3}.gt b{position:absolute;transform:translate(-50%,-100%);display:block;min-width:52px;padding:2px 14px 4px;text-align:center;white-space:nowrap;border-radius:26px;background:var(--c);color:var(--k);border:4px solid #fffaf0;font:800 34px/40px Sansita,"Trebuchet MS",sans-serif;box-shadow:0 5px 0 rgba(10,20,20,.35)}
-.gleak{position:absolute;left:0;top:0;z-index:3;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;border:7px solid #fffaf0;background:var(--c);color:var(--k);display:grid;place-items:center;box-shadow:0 6px 0 rgba(10,20,20,.4);animation:gleak .5s infinite alternate}.gleak[hidden]{display:none}.gleak .shape{font-size:64px}@keyframes gleak{from{box-shadow:0 6px 0 rgba(10,20,20,.4),0 0 0 0 rgba(255,250,240,.9)}to{box-shadow:0 6px 0 rgba(10,20,20,.4),0 0 0 16px rgba(255,250,240,.35)}}
-.gt.big b{font-size:44px;line-height:52px;border-radius:32px}.gt.bad b{background:#1c2230;color:#ffb3a8;border-color:#ff6a5c}.gt.good b{background:#ffd23e;color:#23304f}.gt.quiet b{background:rgba(16,30,34,.82);color:#fffaf0;border-color:rgba(255,250,240,.35)}
-.gfloat{position:absolute;left:0;top:0;z-index:4;font:800 56px/1 Sansita,"Trebuchet MS",sans-serif;color:#ffd23e;text-shadow:0 4px 0 #17323a,0 0 10px #17323a;white-space:nowrap}.gfloat i{display:block;font-style:normal;transform:translate(-50%,-100%);animation:gfloat 1.1s both}.gfloat.bad{color:#ff9a8c}@keyframes gfloat{0%{opacity:0;margin-top:30px}15%{opacity:1;margin-top:0}70%{opacity:1}100%{opacity:0;margin-top:-60px}}
-.gsay{position:absolute;z-index:4;padding:14px 34px 18px;border-radius:44px;background:#fffaf0;color:#1d2b45;font:800 60px/1.05 Sansita,"Trebuchet MS",sans-serif;text-align:center;box-shadow:0 8px 0 rgba(10,20,30,.4);transform:translate(-50%,-50%);max-width:640px}.gsay[hidden]{display:none}`;
-let styled = false;
-/** labels that follow the players about. set(p, text, 'good bad big quiet'), pop(p, '+3') floats up and away */
-export function labels(ctx, host, players, dy = 0) {
-  if (!styled) { styled = true; const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); }
-  const map = new Map(players.map((p) => { const b = el('b'), n = el('div.gt', { style: { '--c': p.color, '--k': p.ink }, hidden: true }, b); host.append(n); return [p, { n, b, t: '', up: 0 }]; }));
-  const place = (n, p, lift = 0) => { const a = ctx.world.actor(p); if (!a) return; const pin = map.get(p).pin; if (pin && !lift) { n.style.transform = `translate(${ctx.world.slotX(players.indexOf(p), players.length)}px,${pin}px)`; return; } const q = a.top((headTop(a).all + 0.08) * a.root.scale.y + map.get(p).up + dy); n.style.transform = `translate(${Math.round(Math.max(50, Math.min(1870, q.x)))}px,${Math.round(Math.max(170, q.y - lift))}px)`; };
-  ctx.world.tick(() => { for (const [p, l] of map) if (l.t) place(l.n, p); });
-  const api = {
-    set(p, t, cls = '') { const l = map.get(p); if (!l) return; l.t = t === undefined || t === null ? '' : String(t); l.b.textContent = l.t; l.n.hidden = !l.t; l.n.className = 'gt ' + cls; if (l.t) place(l.n, p); },
-    /** extra height, for something piled on the head */
-    lift(p, h) { map.get(p).up = h; },
-    /** keep this one still, straight above the name plate with its foot at board y (0 = follow again) */
-    pin(p, y) { map.get(p).pin = y; if (map.get(p).t) place(map.get(p).n, p); },
-    clear() { for (const p of map.keys()) api.set(p, ''); },
-    pop(p, t, bad) { const n = el('div.gfloat', { className: 'gfloat' + (bad ? ' bad' : '') }, el('i', t)); host.append(n); place(n, p, 54); setTimeout(() => n.remove(), 1200); },
-    say(x, y) { const n = el('div.gsay', { hidden: true, style: { left: x + 'px', top: y + 'px' } }); host.append(n); return (t) => { n.textContent = t || ''; n.hidden = !t; }; },
-  };
-  return api;
+/** one flat speech slab pinned to a point of the scene. say(text) shows it, say('') hides it */
+export function speech(ctx, host, at) {
+  const b = el('b', { style: { position: 'relative' } }), bg = el('i', { style: { position: 'absolute', left: '0', right: '0', top: '0', bottom: '0', background: '#fff', transform: 'skewX(-9deg)', borderRadius: '6px' } }), n = el('div', { hidden: true, style: { position: 'absolute', left: '0', top: '0', zIndex: 3, padding: '4px 34px 8px', color: '#17142e', font: '800 50px/62px Sansita,"Trebuchet MS",sans-serif', whiteSpace: 'nowrap' } }, bg, b); host.append(n);
+  const place = () => { const q = ctx.world.project(at()); n.style.transform = `translate(${Math.round(q.x)}px,${Math.round(q.y)}px)`; }; ctx.world.tick(() => { if (!n.hidden) place(); });
+  return (t) => { b.textContent = t || ''; n.hidden = !t; if (t) place(); };
 }
-/** Where n players stand: straight above their name plates on the plane z, feet at board pixel y */
-export const spots = (world, n, y = 900, z = 0) => Array.from({ length: n }, (_, i) => world.point(world.slotX(i, n), y, z));
-/** Mood lighting for one game: k = brightness of the set's lamps, tint = colour. Returns undo(); call it in finally */
-export function dim(world, k, tint) {
-  const was = [], set = world.set; if (!set) return () => {};
-  set.root.traverse((o) => { if (o.isLight) { was.push([o, o.intensity, o.color.clone()]); o.intensity *= k; if (tint) o.color.lerp(new T.Color(tint), 0.7); } });
-  const env = world.scene.environment, bg = world.scene.background, fog = world.scene.fog; world.scene.environment = null; if (tint) { world.scene.background = new T.Color(tint).multiplyScalar(0.12); if (fog) world.scene.fog = new T.Fog(world.scene.background, 14, 40); }
-  return () => { for (const [o, i, c] of was) { o.intensity = i; o.color.copy(c); } world.scene.environment = env; world.scene.background = bg; world.scene.fog = fog; };
-}
-/** lower the set's ground by y so a game can lay its own river or stage on top. Returns undo() */
-export function lowerSet(world, y) { const r = world.set && world.set.root; if (!r) return () => {}; const was = r.position.y; r.position.y = was - y; return () => { r.position.y = was; }; }

@@ -17,8 +17,12 @@ export class Stations {
     this.bunches.push(b); return b;
   }
 }
-/** the question view, whatever its zoom: m = metres of floor per contestant, k = shrink factor for props in a full house, x(i) = where contestant i stands */
-export function lane(ctx) { const w = ctx.world, n = ctx.players.length, a = w.point(960, 880, 0).x, x = (i) => w.point(w.slotX(i, n), 880, 0).x, m = n > 1 ? x(1) - x(0) : w.point(1210, 880, 0).x - a; return { m, k: Math.min(1, m / 1.05), x }; }
+/** a world point under board pixel (x, y) of the question view, whatever the camera is doing now */
+export function qpoint(w, x, y, z = 0) { const d = (w.set && w.set.shots && w.set.shots.question) || { pos: [0, 1.9, 13], look: [0, 1.7, 0], fov: 28 }, c = new T.PerspectiveCamera(d.fov, 1920 / 1080, 0.1, 200), o = new T.Vector3(...d.pos); c.position.copy(o); c.lookAt(...d.look); c.updateMatrixWorld(); const v = new T.Vector3(x / 960 - 1, 1 - y / 540, 0.5).unproject(c).sub(o); return o.addScaledVector(v, (z - o.z) / v.z); }
+/** places in the question view: m = metres per contestant, x(i) = where contestant i stands, right above their plate */
+export function lane(ctx) { const w = ctx.world, n = ctx.players.length, a = qpoint(w, 960, 880).x, u = qpoint(w, 1310, 880).x - a, x = (i) => a + (w.slotX(i, n) - 960) / 350 * u; return { m: n > 1 ? x(1) - x(0) : u, x }; }
+/** metres between contestants as they stand right now (the studio moves them apart for the question view) */
+export function gap(ctx) { const p = ctx.players, a = p[0] && ctx.world.actor(p[0]), b = p[1] && ctx.world.actor(p[1]); return a && b ? Math.max(0.8, Math.abs(b.root.position.x - a.root.position.x)) : 1.3; }
 /** a player's colour, a little lifted so dark ones still glow */
 export function tint(p, k = 0.15) { return new T.Color(p.color).lerp(new T.Color(0xffffff), k); }
 export const bounce = (k) => { const n = 7.5625, d = 2.75; if (k < 1 / d) return n * k * k; if (k < 2 / d) return n * (k -= 1.5 / d) * k + 0.75; if (k < 2.5 / d) return n * (k -= 2.25 / d) * k + 0.9375; return n * (k -= 2.625 / d) * k + 0.984375; };
@@ -31,15 +35,15 @@ export function table(ctx) {
   const pts = [[0.36, 0], [0.38, 0.02], [0.345, 0.05], [0.33, 0.16], [0.27, 0.28], [0.16, 0.36], [0.05, 0.39], [0.04, 0.42], [0.075, 0.45], [0.07, 0.5], [0, 0.52]].map(([x, y]) => new T.Vector2(x, y));
   const coin = s.bunch(new T.CylinderGeometry(0.2, 0.2, TH * 0.8, 20), gold, 5 * 24), lid = s.bunch(new T.LatheGeometry(pts, 24), silver, 5);
   s.each((p, a, st, i, dt) => {
-    // everything stands on the top of the podium, right in front of its owner
-    const { m, k } = lane(ctx), b = a.root.position, x = b.x * 0.945, z = 0.36 + 0.26 * k, y = 0.71 * Math.max(0.8, Math.min(1, m / 1.02));
+    // everything stands on the top of the podium: the coins in little piles round the front of the buzzer, well under the owner's face
+    const b = a.root.position, k = 0.6, x = b.x * 0.945, z = b.z + 0.6, y = 0.71 + b.y;
     st.t += dt; st.lid += (st.lidTo - st.lid) * Math.min(1, dt * (st.lidTo === 1 ? 14 : 3));
     // lid: 0 waiting up in the lights, 1 on the podium, 2 flying off over their head
-    if (st.lid > 0.02 && st.lid < 1.95) { const up = st.lidTo === 2 ? (st.lid - 1) * 4 : (1 - st.lid) * 1.6; lid.put(x + (st.lidTo === 2 ? up * 0.12 : 0), y + up, z - (st.lidTo === 2 ? up * 0.6 : 0), { rz: st.lidTo === 2 ? -up * 1.3 : 0, s: k * (st.lidTo === 2 ? Math.max(0.01, 1 - up * 0.2) : 1) }); }
+    if (st.lid > 0.02 && st.lid < 1.95) { const up = st.lidTo === 2 ? (st.lid - 1) * 4 : (1 - st.lid) * 1.6; lid.put(x + (st.lidTo === 2 ? up * 0.12 : 0), y + up, z - (st.lidTo === 2 ? up * 0.6 : 0), { rz: st.lidTo === 2 ? -up * 1.3 : 0, s: 1.12 * (st.lidTo === 2 ? Math.max(0.01, 1 - up * 0.2) : 1) }); }
     if (st.mode === 'none') return;
-    const n = st.mode === 'win' ? st.coins * 2 : st.coins, cols = Math.ceil(n / 6);
+    const n = st.mode === 'win' ? st.coins * 2 : st.coins, cols = Math.ceil(n / 4);
     for (let j = 0; j < n; j++) {
-      const old = j < st.coins, jx = x + (Math.floor(j / 6) - (cols - 1) / 2) * 0.31 * k + Math.sin(j * 5) * 0.012, jy = y + TH * k * (j % 6 + 0.5), jz = z + (Math.floor(j / 6) % 2) * 0.1 * k;
+      const old = j < st.coins, c = Math.floor(j / 4), an = (c - (cols - 1) / 2) * 0.62, jx = x + Math.sin(an) * 0.43, jy = y + TH * k * (j % 4 + 0.5), jz = z + Math.cos(an) * 0.4;
       if (st.mode === 'lose') { const e = Math.max(0, st.t - (n - j) * 0.05), h = e * e * 9; if (h < 5) coin.put(jx + Math.sin(e * 14 + j) * 0.3 * Math.min(1, e * 3), jy + h, jz, { rx: e * 9, rz: e * 7, s: k }); continue; }
       const e = (old && st.mode === 'win') ? 1 : Math.min(1, Math.max(0, st.t - (j - (st.mode === 'win' ? st.coins : 0)) * 0.05) / 0.45);
       if (e > 0) coin.put(jx, jy + (1 - bounce(e)) * 1.4, jz, { ry: j, s: k });

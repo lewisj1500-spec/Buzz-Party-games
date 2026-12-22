@@ -3,7 +3,6 @@ import { el, fmt, ordinal } from '../shared/util.js';
 import { ANSWERS } from '../shared/brand.js';
 import { characterSvg } from '../shared/characters.js';
 import { CATS } from '../content/index.js';
-import { icon } from './icons.js';
 export { el, fmt, ordinal, ANSWERS };
 
 /** a player as a coloured disc with their portrait */
@@ -22,13 +21,13 @@ export const laneW = (n) => Math.min(340, Math.floor(1860 / n) - 10);
 export function questionBoard({ q, options = [], cat, n, of, art, hold }) {
   const opts = options.map((t, i) => el(`div.opt.c${i}`, { className: `opt c${i}` + (String(t).length > 26 ? ' long' : '') }, shape(i), el('span', t)));
   const post = el('div.opts', opts); if (hold) post.classList.add('held');
-  const root = el('div.fill', el('div.qtab', cat && icon(cat) ? el('i', { html: icon(cat) }) : null, el('span', [cat ? CATS[cat] || cat : '', of > 1 ? `${n} of ${of}` : ''].filter(Boolean).join('  ·  '))), el('div.qframe'), el('div.qboard', { className: 'qboard' + (q.length > 84 ? ' long' : '') }, q), post, art ? el('div.qart', art.nodeType ? art : { html: art }) : null);
+  const root = el('div.fill', el('div.qtab', cat ? el('span', CATS[cat] || cat) : null, of > 1 ? el('span', `${n} of ${of}`) : null), el('div.qboard', { className: 'qboard' + (q.length > 84 ? ' long' : '') }, q), post, art ? el('div.qart', art.nodeType ? art : { html: art }) : null);
   if (art) root.classList.add('with-art');
   const api = {
     node: root, opts,
     open() { post.classList.remove('held'); return api; },
     set(i, s) { opts[i].dataset.s = s; return api; },
-    setPicks(picks) { post.classList.add('picked'); opts.forEach((o, i) => { const old = o.querySelector('.heads'); if (old) old.remove(); const who = [...picks].filter(([, v]) => (v && v.d !== undefined ? v.d : v) === i); o.append(heads(who.map(([p]) => p), art ? 360 : 500, 98)); }); return api; },
+    setPicks(picks) { post.classList.add('picked'); opts.forEach((o, i) => { const old = o.querySelector('.heads'); if (old) old.remove(); const who = [...picks].filter(([, v]) => (v && v.d !== undefined ? v.d : v) === i); o.append(heads(who.map(([p]) => p), art ? 300 : 420, 112)); }); return api; },
     tags(list) { post.classList.add('vals'); opts.forEach((o, i) => o.append(el('em', list[i]))); return api; },
     reveal(right, { fact, picks } = {}) { api.open(); root.classList.add('told'); opts.forEach((o, i) => (o.dataset.s = i === right ? 'right' : 'wrong')); if (picks) api.setPicks(picks); if (fact) root.append(el('div.qfact', fact)); return api; },
   };
@@ -42,7 +41,7 @@ export function questionBoard({ q, options = [], cat, n, of, art, hold }) {
 export function arena(players) {
   const head = el('h2'), sub = el('p'), extra = el('div.extra'), w = laneW(players.length), map = new Map();
   const lanes = players.map((p) => { const t = el('div.t'), n = el('b', '0'), node = el('div.lane', { style: { '--w': w + 'px', '--c': p.color, '--k': p.ink } }, t, el('div.n', el('i'), n)); map.set(p, { node, t, n }); return node; });
-  const on = (p, f) => { const l = map.get(p); if (l) f(l); }, text = (l, t) => { t = t === undefined || t === null ? '' : String(t); if (l.t.textContent === t) return; l.t.textContent = t; l.node.classList.toggle('talks', !!t); fit(l.t, w - 20, 36); };
+  const on = (p, f) => { const l = map.get(p); if (l) f(l); }, text = (l, t) => { t = t === undefined || t === null ? '' : String(t); if (l.t.textContent === t) return; l.t.textContent = t; l.node.classList.toggle('talks', !!t);  };
   const api = {
     node: el('div.fill', el('div.mid.sign', head, sub), extra, el('div.lanes', lanes)), extra,
     head(t, s) { head.textContent = t; head.className = String(t).length > 34 ? 'long' : ''; if (s !== undefined) sub.textContent = s; return api; }, sub(t) { sub.textContent = t; return api; },

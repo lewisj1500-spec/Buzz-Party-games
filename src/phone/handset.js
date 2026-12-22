@@ -10,8 +10,8 @@ export function portrait(look, img) { pic = img && /^data:image\/jpeg;base64,/.t
 function build() {
   const sign = el('div.sign', { role: 'status', ariaLive: 'polite' });
   const label = el('b.dome-label'), cap = el('span.dome-cap', label);
-  const dome = el('button.dome', { type: 'button' }, el('span.dome-ring', Array.from({ length: 12 }, (_, i) => el('i', { style: { transform: `rotate(${i * 30}deg)`, '--n': i } }))), el('span.dome-pit'), el('span.dome-skirt'), cap);
-  const bars = ANSWERS.map((s, i) => { const text = el('span.bar-text'), tag = el('em.bar-tag'); const b = el('button.bar.b' + i, { type: 'button' }, el('span.medal', el('i.shape.' + s)), text, tag); b._text = text; b._tag = tag; return b; });
+  const dome = el('button.dome', { type: 'button' }, el('span.dome-ring'), el('span.dome-side'), cap);
+  const bars = ANSWERS.map((s, i) => { const text = el('span.bar-text'), tag = el('em.bar-tag'); const b = el('button.bar.b' + i, { type: 'button' }, el('i.shape.' + s), text, tag); b._text = text; b._tag = tag; return b; });
   const node = el('div.set', sign, el('div.dome-well', dome), el('div.bars', bars));
   const all = [...bars, dome], down = new Map();
   H = { node, sign, dome, cap, label, bars, all, down, on: null };

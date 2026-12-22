@@ -118,11 +118,13 @@ function build(look) {
   const out = { fur: fg, shine: sg, eyes: ey, coat, inv, surf, head: new T.Vector4(hd.x, hd.y, hd.z, bd.head), tris: { skin: fg.userData.full / 3, shine: shine.tris, eyes: eyes.tris, coat: coat ? coat.userData.tris : 0, shadow: fg.userData.shadow / 3 } }; return (cache[look] = out);
 }
 
-export function body(look, player) {
+let tired = 0;
+/** strain: 0-3, how far a slow TV has already had to step down (see thin). Left out: as it was for the last body told */
+export function body(look, player, strain) {
   look = ((look % 12) + 12) % 12; const G = build(look), { rig, J, names } = skeleton(look), sk = new T.Skeleton(names.map((n) => J[n]), G.inv), F = faceUniforms(), pal = palette(look), st = STYLE[look], E = EARS[look], bd = BUILD[look];
   rig.joints.stance = new T.Group(); rig.rest.stance = new T.Vector3(); J.stance = rig.joints.stance; rig.joints.slam = new T.Group(); rig.rest.slam = new T.Vector3(); J.slam = rig.joints.slam; for (const n of ['gait', 'beat']) { J[n] = rig.joints[n] = new T.Group(); rig.rest[n] = new T.Vector3(); } F.uHead.value.copy(G.head); F.uIris.value.copy(pal.iris); F.uCoat.value.fromArray(st.fur || [3.7, 0, 0.3, 0.12]);
   const add = (g, m, cast) => { const x = new T.SkinnedMesh(g, m); x.frustumCulled = false; x.castShadow = cast; x.receiveShadow = true; rig.root.add(x); x.bind(sk, new T.Matrix4()); return x; };
-  const fm = add(G.fur, skinMat(F, LOW), true); fm.onBeforeShadow = (r, o, c, sc, g) => g.setDrawRange(g.userData.full, g.userData.shadow); fm.onAfterShadow = (r, o, c, sc, g) => g.setDrawRange(0, g.userData.full); add(G.shine, shineMat(F, LOW), !LOW && G.tris.shine < 4000).receiveShadow = true; add(G.eyes, eyeMat(F), false).receiveShadow = false; if (G.coat) add(G.coat, coatMat(F), false);
+  const fm = add(G.fur, skinMat(F, LOW), true); fm.onBeforeShadow = (r, o, c, sc, g) => g.setDrawRange(g.userData.full, g.userData.shadow); fm.onAfterShadow = (r, o, c, sc, g) => g.setDrawRange(0, g.userData.full); add(G.shine, shineMat(F, LOW), !LOW && G.tris.shine < 4000).receiveShadow = true; add(G.eyes, eyeMat(F), false).receiveShadow = false; const hairs = G.coat ? add(G.coat, coatMat(F), false) : null, full = G.coat ? G.coat.instanceCount : 0; let layers = full; if (hairs) hairs.onBeforeRender = (r, sc, c, g) => { g.instanceCount = layers; };
   const mo = mouth(LOW, mix(mix(col('#b5405a'), pal.dark, 0.5), INK, 0.2), col('#f4687c')), mg = mo.g, mm = new T.Mesh(mg, mouthMat()); mm.frustumCulled = false; J.head.add(mm); const mats = rig.root.children.filter((x) => x.isSkinnedMesh).map((x) => x.material).concat(mm.material);
   let seed = look * 1.7 + 0.3, own = Object.assign({}, M.idle, st.idle), want = nums(own), mood = 'idle', blink = 1 + seed % 3, gaze = [0, 0], look2 = [0, 0], nextGaze = 1, reach = { L: 0, R: 0 }, sq = 0, sqv = 0, spin = 0, spinV = 3, first = true; const rnd = () => { seed = (seed * 16.807 + 0.137) % 1; return seed; };
   const cur = want.slice(), sway = new T.Vector3(), swayV = new T.Vector3(), IQ = new T.Quaternion(), curl = [0.4, 0.4], drawn = new Float32Array(8).fill(9), P = new T.Vector3(), L = new T.Vector3(), V = new T.Vector3(), LV = new T.Vector3(), acc = new T.Vector3(), ear = [0, 1].map(() => ({ a: [0, 0, 0], v: [0, 0, 0] })), tail = [0, 1, 2, 3].map(() => ({ x: 0.6, y: 0, vx: 0, vy: 0 }));
@@ -140,6 +142,8 @@ export function body(look, player) {
           R('hips', -0.05 * big * go, 0, (0.17 * big * c) * go); R('chest', (-0.12 * big + 0.16 * thin2 - 0.06 * fizz) * go, 0, -0.1 * big * c * go); R('head', (0.08 * big - 0.14 * thin2 + 0.14 * thin2 * u - 0.1 * fizz) * go, 0, (-0.08 * big * c + 0.14 * fizz * a) * go); J.hips.position.y += (0.035 * thin2 * u + 0.07 * fizz * u - 0.035 * big * (1 - u)) * go;
           for (const [k, d] of [['L', 1], ['R', -1]]) { const sw = a * d; R('arm' + k, 0.3 * thin2 * sw * go, 0, d * (0.42 * big + 0.95 * fizz) * go); R('fore' + k, (0.45 * thin2 - 0.35 * big) * go, 0, d * (0.3 * fizz + 0.45 * fizz * u) * go); R('hand' + k, (0.5 * thin2 * c * d) * go, 0, d * (0.5 * fizz * (1 - 2 * u)) * go); R('leg' + k, (-0.24 * thin2 * sw - 0.25 * fizz * Math.max(0, -sw)) * go, 0, d * 0.13 * big * go); R('shin' + k, 0.35 * thin2 * Math.max(0, c * d) * go); R('foot' + k, 0, d * 0.22 * big * go); }
         }
+        // the standing foot stays on the floor, not in it
+        if (go > 0.01) { let low = 0; for (const k of ['L', 'R']) { J['foot' + k].updateWorldMatrix(true, false); for (const [y, z] of [[-0.055, -0.06], [-0.055, 0.12], [-0.045, 0.24]]) low = Math.min(low, rig.root.worldToLocal(P.set(0, y * bd.foot, z * bd.foot).applyMatrix4(J['foot' + k].matrixWorld)).y); } J.hips.position.y -= low * go; }
         if (joy > 0.01) {
           J.hips.position.y += air * (0.12 * thin2 + 0.45 * fizz - 0.62 * big) * joy; R('hips', 0, 0.2 * big * a * joy, 0.16 * big * a * joy); R('head', 0, 0, 0.14 * fizz * a * joy);
           for (const [k, d] of [['L', 1], ['R', -1]]) { const own2 = d * a > 0 ? Math.abs(a) : 0; R('arm' + k, -0.35 * big * joy, 0, d * (-0.75 * big * (1 - own2) + 0.12 * fizz * a * d) * joy); R('fore' + k, -0.9 * big * (1 - own2 * 0.8) * joy); R('leg' + k, (0.7 * big * u * (d * a > 0 ? 1 : 0) - 0.5 * fizz * u) * joy, 0, d * (0.12 * big + 0.55 * thin2 * u) * joy); R('shin' + k, (0.6 * fizz * u - 0.7 * thin2 * u) * joy); }
@@ -183,6 +187,10 @@ export function body(look, player) {
       for (const [i, s] of [[0, 'L'], [1, 'R']]) { const d = i ? -1 : 1, th = (1.2 + 1.94 * reach[s]) * d, fl = s === 'R' ? Math.min(1, Math.max(0, J.slam.position.x)) : 0; QA.setFromAxisAngle(YY, th * 0.5); J['fore' + s].quaternion.multiply(QA); QB.copy(QA).invert(); J['hand' + s].quaternion.premultiply(QB).multiply(QA).multiply(QA); curl[i] += ((mood === 'angry' ? 1.25 : 0.42 + 0.1 * Math.sin(lt * 1.7 + i)) * (1 - reach[s]) * (1 - fl) - 0.12 * reach[s] - curl[i]) * k; J['curl' + s].rotation.set(curl[i], 0, 0); J['thumb' + s].rotation.set(curl[i] * 0.3, 0, -d * (0.35 * reach[s] + 0.3 * fl - curl[i] * 0.3)); }
       spinV += Math.abs(ay) * 14 * steps * (acc.y > 0 ? 1 : 0.4); spinV += (2.5 - spinV) * Math.min(1, dt * 1.2); spinV = Math.min(spinV, 40); spin += spinV * dt; J.spin.rotation.set(0, spin, 0); J.flop.rotation.set(Math.max(-0.7, Math.min(0.7, sqv * -0.12)), 0, Math.max(-0.7, Math.min(0.7, (ear[0].a[0] + ear[1].a[0]) * 0.9)));
     },
+    /** lighter fur on a slow TV, at once and without a rebuild. 1: two thirds of the layers, 2: five shorter ones, 3: none */
+    thin(n) {
+      tired = n = Math.max(0, Math.min(3, n | 0)); if (!hairs) return; layers = n === 0 ? full : n === 1 ? Math.round(full * 2 / 3) : 5; hairs.visible = n < 3; F.uThin.value.set(full / layers, n === 2 ? 0.8 : 1, n < 3 ? 1 : 0); api.tris.coat = n < 3 ? (G.tris.coat / full) * layers : 0;
+    },
     dispose() { mg.dispose(); sk.dispose(); mats.forEach((m) => m.dispose()); } };
-  void player; return api;
+  if (strain || tired) api.thin(Math.max(strain || 0, tired)); void player; return api;
 }

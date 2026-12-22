@@ -32,7 +32,7 @@ function cradle(col, i) {
   const v = []; for (const d of [1, -1]) v.push(K.tube([[d * 0.43, 0.74, 0], [d * 0.4, 1.4, -0.05], [d * 0.2, 1.9, -0.1], [0, 2.3, -0.1]], 0.026, { c: 0x8a6a3a, c2: 0xd9b46a, rows: 8, seg: 5 }));
   return { cup: K.mesh(a, { double: true }), vines: K.mesh(v, { shadow: false }) };
 }
-/** a woolly dream with wings, in answer colour i */
+/** a woolly dream with wings */
 function sheep(i) {
   const c = new T.Color(CO[i]).getHex(), lt = K.mix(c, 0xffffff, 0.45), a = [K.ball(0.3, { c, c2: lt, scale: [1.2, 0.95, 0.9], seg: 12 })]; for (let k = 0; k < 14; k++) { const q = k * 2.4, y = 0.9 - (k / 13) * 1.7, r = Math.sqrt(Math.max(0, 1 - y * y)); a.push(K.ball(0.13, { c: k % 2 ? c : lt, c2: lt, at: [Math.sin(q) * r * 0.33, y * 0.24, Math.cos(q) * r * 0.27], seg: 8 })); }
   a.push(K.ball(0.16, { c: 0x4a3355, c2: 0x7a5a88, at: [0.4, 0.1, 0.08], scale: [0.9, 1.1, 0.85], seg: 12 }), K.ball(0.11, { c: lt, at: [0.37, 0.27, 0.06], seg: 8 })); for (const s of [-1, 1]) a.push(K.ball(0.07, { c: 0x4a3355, at: [0.34 + s * 0.02, 0.15, 0.08 + s * 0.17], scale: [0.6, 0.6, 1.4], seg: 7 }), K.tube([[0.46, 0.13, 0.08 + s * 0.065], [0.5, 0.1, 0.09 + s * 0.065], [0.49, 0.13, 0.12 + s * 0.09]], 0.014, { c: 0xfffaf0, rows: 4, seg: 4 }));
@@ -40,8 +40,6 @@ function sheep(i) {
   const wing = (s) => { const m = K.mesh([0, 1, 2].map((k) => K.ball(0.16, { c: 0xe6e9ff, c2: 0xffffff, at: [-k * 0.09, 0.16 + k * 0.02, 0], scale: [0.45, 1.3 - k * 0.25, 0.25], rot: [0, 0, 0.3 + k * 0.4], seg: 8 })), { glow: 0.3, shadow: false }); m.position.set(-0.02, 0.18, s * 0.16); return m; }, wings = [wing(1), wing(-1)];
   const g = group(K.mesh(a, { glow: 0.35, shadow: false }), ...wings); g.wings = wings; g.visible = false; return g;
 }
-const pillow = () => K.mesh([K.box(0.62, 0.42, 0.24, { c: 0xdfe6ff, c2: 0xffffff, round: 0.12 }), [-1, 1].map((x) => [-1, 1].map((y) => K.ball(0.05, { c: 0xff8fb8, at: [x * 0.3, y * 0.2, 0], seg: 7 }))), K.star(0.1, 0.03, { c: 0xffc931, at: [0, 0, 0.12] })], { shadow: false });
-
 export function scene(ctx, players) {
   const W = ctx.world, n = players.length, HOME = { pos: [0, 2.15, 9.0], look: [0, 1.78, 0], fov: 30 }, set = W.set; W.shot(HOME, 0); if (W.on && set && set.dress) set.dress('night');
   const fx = droplets(W, W.low ? 100 : 220), glow = new T.PointLight(0xc4d2ff, 22, 26, 1.1), lamp = new T.PointLight(0xffd08a, 0, 9, 1.2), flash = new T.DirectionalLight(0xdfe8ff, 0); glow.position.set(-3, 5, 6); flash.position.set(3, 8, 4); W.add(glow); W.add(lamp); W.add(flash);
@@ -53,8 +51,7 @@ export function scene(ctx, players) {
   players.forEach((p, i) => { const c = cradle(p.color, i), g = group(c.cup, c.vines); g.position.set(X[i], BY, 0.35); c.cup.scale.set(k, k * 0.84, k); c.vines.scale.set(k, 0.86, k); W.add(g); beds.set(p, { g, c, x: X[i], state: 'wait', asleep: false, peek: 0, nextPeek: 99, drop: 0, v: 0, tip: 0, up: 0, sway: 0, ph: i * 1.7 }); const a = W.actor(p); if (a) { a.quiet = true; a.root.scale.setScalar(k * 0.95); a.play('idle').face('happy'); } });
   const pair = () => { const s = sculpt(); for (const x of [0.137, -0.137]) s.ball(0.135, '#fffbd0', [x, 0, 0], [1, 1.05, 0.35], [0, 0, 0], 12).ball(0.06, '#1b2036', [x, 0, 0.04], [1, 1.2, 0.3], [0, 0, 0], 8); const m = new T.Mesh(s.geo(), new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false })); m.visible = false; W.add(m); return m; };
   const eyes = players.map(pair), others = Array.from({ length: 6 }, (_, i) => { const m = pair(); m.position.set((i % 2 ? 1 : -1) * (2.6 + (i >> 1) * 0.9), 0.7 + ((i * 7) % 5) * 0.35, -3.4 - (i % 3)); m.scale.setScalar(0.7 + (i % 3) * 0.25); return { m, t: i * 1.3 }; });
-  const flock = [0, 1, 2, 3].map((i) => { const m = sheep(i); W.add(m); return { m, on: false, t: 0, y: 0, to: null }; }), feathers = [], Q = v3(0, 0, 0), Z = v3(0, 0, 1), S1 = v3(1, 1, 1);
-  const headOf = (p) => v3(beds.get(p).x, 1.75, 0.7);
+  const flock = [0, 1, 2, 3].map((i) => { const m = sheep(i); W.add(m); return { m, on: false, t: 0, y: 0, to: null }; }), Q = v3(0, 0, 0), Z = v3(0, 0, 1), S1 = v3(1, 1, 1);
   W.tick((dt, t) => {
     const e = (r) => Math.min(1, dt * r); st.t += dt; st.hoot = Math.max(0, st.hoot - dt * 3); st.spin += dt * (2.2 + 2 * Math.sin(st.t * 1.3));
     O.head.rotation.set(0.2 + st.hoot * -0.15, Math.sin(st.t * 0.6) * 0.35 * (st.reveal ? 0 : 1), Math.sin(st.t * 0.43) * 0.22 + st.hoot * 0.08); O.head.scale.set(1, 1 + st.hoot * 0.07, 1); const m = st.reveal ? 'happy' : st.hoot > 0.4 ? 'shock' : Math.sin(st.t * 0.5) > 0.6 ? 'sleep' : 'smug'; if (m !== st.mood) O.face.face(st.mood = m); O.face.update(dt, t); O.wings.forEach((w, i) => { w.rotation.z = Math.sin(st.t * 1.7 + i) * 0.03; });
@@ -71,11 +68,10 @@ export function scene(ctx, players) {
       if (open) { const h = a.body.joints.head, hs = h.getWorldScale(S1).x; h.getWorldPosition(Q); h.getWorldQuaternion(y.quaternion); y.position.copy(Q).add(v3(0, 0.41 * hs, 0.38 * hs).applyQuaternion(y.quaternion)); y.scale.set(hs, hs * Math.max(0.05, Math.min(1, b.peek * 6, (0.55 - b.peek) * 10 + 0.05)), hs); }
     });
     for (const o of others) { o.t += dt; const c = o.t % 5; o.m.visible = !st.reveal && c > 3.1; o.m.scale.y = o.m.scale.x * (c > 4 && c < 4.12 ? 0.1 : 1); }
-    flock.forEach((s, i) => { if (!s.on) return; s.t += dt; const g = s.m; g.wings.forEach((w, j) => { w.rotation.x = (j ? -1 : 1) * (0.5 + Math.sin(t * 14) * 0.6); }); if (s.to) { s.k = Math.min(1, s.k + dt * 2.2); g.position.lerpVectors(s.a, headOf(s.to), s.k); g.scale.setScalar(mix(1.15, 0.25, s.k)); g.rotation.z += dt * 9; if (s.k >= 1) { s.on = false; g.visible = false; g.rotation.z = 0; fx.burst(headOf(s.to), [CO[i], '#ffffff'], 14, { up: 2.4, size: 0.05 }); } } else { const u = s.t / s.life; g.position.set(mix(-3.9, 3.9, u) * s.dir, s.y + Math.sin(s.t * 3.4) * 0.16, 1.3); g.rotation.y = s.dir > 0 ? 0 : Math.PI; g.scale.setScalar(1.15); if (u >= 1) { s.on = false; g.visible = false; } } });
-    for (const f of feathers.slice()) { f.t += dt * 1000; const u = Math.min(1, f.t / 480); f.m.position.lerpVectors(f.a, f.b, u); f.m.position.y += Math.sin(u * Math.PI) * 0.9; f.m.rotation.z += dt * 11; if (u >= 1) { W.remove(f.m); feathers.splice(feathers.indexOf(f), 1); beds.get(f.p).sway = 0.16; fx.burst(headOf(f.p), ['#ffffff', '#e6ecff', '#ffd9e8'], 30, { up: 2.4, wide: 1.8, size: 0.06, g: 2.2, life: 1.5 }); } }
+    flock.forEach((s, i) => { if (!s.on) return; s.t += dt; const g = s.m; g.wings.forEach((w, j) => { w.rotation.x = (j ? -1 : 1) * (0.5 + Math.sin(t * 14) * 0.6); }); { const u = s.t / s.life; g.position.set(mix(-5, 5, u) * s.dir, s.y + Math.sin(s.t * 3.4) * 0.16, 1.3); g.rotation.y = s.dir > 0 ? 0 : Math.PI; g.scale.setScalar(1.15); if (u >= 1) { s.on = false; g.visible = false; } } });
   });
   return {
-    /** 1 clear night, 2 dream sheep, 3 storm: everybody back into a mended cradle */
+    /** 1 clear night, 2 later, 3 storm: everybody back into a mended cradle */
     stage(s) { st.stage = s; st.reveal = false; st.bolt = 0.6; lamp.intensity = 0; moon.visible = halo.visible = s < 3; glow.intensity = s === 3 ? 13 : 22; for (const [p, b] of beds) { Object.assign(b, { state: 'wait', asleep: false, peek: 0, drop: 0, v: 0, tip: 0, up: 0, hit: false, sway: 0 }); b.c.vines.visible = true; const a = W.actor(p); if (a) a.play('idle').face('happy'); } W.shot([{ pos: [-2.6, 1.2, 10.5], look: [0, 2.0, 0], fov: 30 }, { pos: [0, 3.6, 6.6], look: [0, 3.1, -1], fov: 30 }, { pos: [3, 0.9, 10.5], look: [0, 1.9, 0], fov: 30 }][s - 1], 0); W.shot(HOME, 2200); },
     sleep(p) { const b = beds.get(p), a = W.actor(p); b.asleep = true; b.state = 'sleep'; b.nextPeek = 1.2 + Math.random() * 3; if (a) a.play('sleep', { fade: 0.12 }).face('sleep'); },
     /** the release itself: one startled peek, then back to pretending */
@@ -83,14 +79,13 @@ export function scene(ctx, players) {
     up(p) { const b = beds.get(p), a = W.actor(p); b.asleep = false; b.state = 'wait'; if (a) a.play('idle').face('idle'); },
     never(p) { const b = beds.get(p), a = W.actor(p); b.state = 'wait'; if (a) a.play('sad').face('sad'); },
     hoot() { st.hoot = 1; },
-    dream(i, life, dir) { const s = flock[i]; Object.assign(s, { on: true, t: 0, life, dir, to: null, y: 0.92 + (i % 2) * 0.16 }); s.m.visible = true; s.m.rotation.z = 0; s.m.position.set(-3.9 * dir, s.y, 1.3); },
-    dreamAt(i) { return flock[i].on && !flock[i].to ? W.project(flock[i].m.position) : null; },
-    caught(i, p) { const s = flock[i]; s.to = p; s.k = 0; s.a = s.m.position.clone(); },
-    throwPillow(from, to) { if (!W.on) return; const m = pillow(); m.position.copy(headOf(from)); W.add(m); feathers.push({ m, a: headOf(from), b: headOf(to), t: 0, p: to }); },
+    /** a woolly dream drifts by, only to put them off */
+    sheep() { const s = flock.find((x) => !x.on); if (!s) return; st.dir = -(st.dir || 1); Object.assign(s, { on: true, t: 0, life: 3.4, dir: st.dir, y: 1.0 + Math.random() * 0.25 }); s.m.visible = true; s.m.rotation.z = 0; s.m.position.set(-5 * s.dir, s.y, 1.4); },
+    mouth() { return v3(1.15, 3.35, -0.6); },
     lights(v) { st.reveal = !!v; if (v && st.stage === 3) { if (set && set.hour) set.hour(0, 1600); glow.intensity = 6; } else glow.intensity = v ? 12 : 22; }, home(ms = 500) { W.shot(HOME, ms); },
     /** kind: early | late | good. near = push the camera in */
     show(p, kind, near) {
-      const b = beds.get(p), a = W.actor(p); b.asleep = false; b.state = kind === 'late' ? 'fell' : 'awake'; lamp.position.set(b.x, 2.5, 2.8); lamp.intensity = 26; if (near) W.shot({ pos: [b.x * 0.8, 1.9, 7.0], look: [b.x * 0.95, 1.62, 0], fov: 27 }, 380);
+      const b = beds.get(p), a = W.actor(p); b.asleep = false; b.state = kind === 'late' ? 'fell' : 'awake'; lamp.position.set(b.x, 2.5, 2.8); lamp.intensity = 26; if (near) W.shot({ pos: [b.x * 0.8, 1.9, 7.2], look: [b.x * 0.95, 1.85, 0], fov: 27 }, 380);
       if (!a) return; if (kind === 'late') a.play('fall').face('shock'); else if (kind === 'early') a.play('panic').face('shock'); else { a.play('cheer').face('happy'); fx.burst(v3(b.x, 2.1, 0.9), ['#ffd23e', '#fff3c4', '#ff9fc4'], 26, { up: 3.4, floor: 0, size: 0.07 }); }
     },
     done() { for (const p of players) { const a = W.actor(p); if (a) { a.quiet = false; a.root.rotation.z = 0; } } },
