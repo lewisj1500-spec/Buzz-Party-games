@@ -2,10 +2,19 @@
 export const SHOW = { name: 'Kerfuffle!', tagline: 'The end-of-the-pier quiz', host: 'Baxter Beak', town: 'Kerfuffle-on-Sea' };
 export const MAX_PLAYERS = 12;
 
-/** The print shop's inks. Use these in canvases; the same values are CSS variables (--ink, --rock …). */
+/**
+ * THE THEME. The only place colours live: installPrint() (print.js) publishes every entry as a CSS variable (--main, --pop …)
+ * and canvases read the same object. Builders: use the semantic names in the first two rows; the paint names below them are for artwork.
+ */
 export const INK = {
-  ink: '#12213f', paper: '#fffaf0', chalk: '#dfeef2', rock: '#e5322d', candy: '#ff9dbb', custard: '#ffc931', sea: '#0b8389',
-  deep: '#0b3f5c', sky: '#9bdcf0', tango: '#ff7a1f', leaf: '#2f9a6c', wood: '#c98a4b', plank: '#8a5a37', night: '#0a1a33',
+  // text and line work · light surface · dark surface · darkest · quiet text on light
+  ink: '#12213f', paper: '#fffaf0', dark: '#0b3f5c', night: '#0a1a33', quiet: '#4a5a78',
+  // brand colour · highlight · second colour · soft third · tint for rows
+  main: '#e5322d', pop: '#ffc931', cool: '#0b8389', soft: '#ff9dbb', tint: '#dfeef2',
+  // controls that are present but not in use, and their lower lip
+  off: '#33506e', offlip: '#22395a',
+  // paint names, for artwork only
+  rock: '#e5322d', custard: '#ffc931', sea: '#0b8389', candy: '#ff9dbb', deep: '#0b3f5c', sky: '#9bdcf0', chalk: '#dfeef2', tango: '#ff7a1f', leaf: '#2f9a6c', wood: '#c98a4b', plank: '#8a5a37',
 };
 
 // Twelve characters. Colours were tuned together so that no pair collapses for red-green colour blindness,
@@ -25,9 +34,10 @@ export const PLAYER_LOOKS = [
   { name: 'Beach Hut', color: '#b9ee78', ink: '#12213f' },
 ];
 
-// Answer slots, always in this order: top-left, top-right, bottom-left, bottom-right. Class names: .a0-.a3 and .shape.<name>
-export const ANSWERS = ['star', 'fish', 'anchor', 'shell'];
+// The four answers, always in this order from top to bottom, on the TV and on every handset. `lip` is the darker lower edge of the control.
+// Nothing else may hard-code these: CSS reads --a0…--a3 (fill), --k0…--k3 (text), --lip0…--lip3; shapes are <i class="shape star">.
 export const ANSWER_LOOKS = [
-  { shape: 'star', color: '#e5322d', ink: '#fffaf0' }, { shape: 'fish', color: '#0b8389', ink: '#fffaf0' },
-  { shape: 'anchor', color: '#ffc931', ink: '#12213f' }, { shape: 'shell', color: '#ff9dbb', ink: '#12213f' },
+  { shape: 'star', color: '#e5322d', ink: '#fffaf0', lip: '#9e1713' }, { shape: 'fish', color: '#0b8389', ink: '#fffaf0', lip: '#065257' },
+  { shape: 'anchor', color: '#ffc931', ink: '#12213f', lip: '#c98a00' }, { shape: 'shell', color: '#ff9dbb', ink: '#12213f', lip: '#d0567c' },
 ];
+export const ANSWERS = ANSWER_LOOKS.map((a) => a.shape);

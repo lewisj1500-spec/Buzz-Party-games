@@ -44,16 +44,17 @@ export function ticket(fill, { plate = INK.deep } = {}) {
 }
 
 let done = false;
-/** Puts the frames and shapes into the page as CSS variables and .shape classes. Called once by tv.js and phone.js. */
+/** Publishes the theme: colours and frames as CSS variables, answer shapes as .shape classes. Called once by tv.js and phone.js. */
 export function installPrint() {
   if (done) return; done = true;
   const v = {
-    board: plaque(INK.rock), 'board-sea': plaque(INK.sea), 'board-custard': plaque(INK.custard, { pin: ink, stud: INK.rock }), 'board-night': plaque(INK.custard, { pin: INK.rock, face: INK.deep, stud: INK.rock }),
-    panel: card(paper), 'panel-ink': card(ink, { plate: INK.sea }), 'panel-custard': card(INK.custard), 'panel-rock': card(INK.rock), 'panel-sea': card(INK.sea), 'panel-candy': card(INK.candy), 'panel-sky': card(INK.sky),
-    ticket: ticket(paper), 'ticket-candy': ticket(INK.candy), 'ticket-custard': ticket(INK.custard), 'ticket-sky': ticket(INK.sky),
+    board: plaque(INK.main, { pin: INK.pop, stud: INK.pop }), 'board-cool': plaque(INK.cool, { pin: INK.pop, stud: INK.pop }), 'board-pop': plaque(INK.pop, { pin: ink, stud: INK.main }), 'board-dark': plaque(INK.pop, { pin: INK.main, face: INK.dark, stud: INK.main }),
+    panel: card(paper), 'panel-dark': card(ink, { plate: INK.cool }), 'panel-pop': card(INK.pop), 'panel-main': card(INK.main), 'panel-cool': card(INK.cool), 'panel-soft': card(INK.soft), 'panel-tint': card(INK.tint),
+    ticket: ticket(paper), 'ticket-soft': ticket(INK.soft), 'ticket-pop': ticket(INK.pop), 'ticket-tint': ticket(INK.tint),
   };
   ANSWER_LOOKS.forEach((a, i) => { v['arm' + i] = arm(a.color, { pin: a.ink === ink ? 'rgba(18,33,63,.35)' : 'rgba(255,250,240,.55)' }); });
-  let css = ':root{' + Object.entries(v).map(([k, x]) => `--f-${k}:${x}`).join(';') + '}';
+  const vars = [...Object.entries(INK).map(([k, x]) => `--${k}:${x}`), ...ANSWER_LOOKS.flatMap((a, i) => [`--a${i}:${a.color}`, `--k${i}:${a.ink}`, `--lip${i}:${a.lip}`]), ...Object.entries(v).map(([k, x]) => `--f-${k}:${x}`)];
+  let css = ':root{' + vars.join(';') + '}';
   for (const a of ANSWER_LOOKS) css += `.shape.${a.shape}{background-image:${uri(shapeSvg(a.shape, paper, a.color === INK.custard ? '#c98a00' : a.color === INK.candy ? INK.rock : a.color))}}`;
   styleOnce('print', css);
 }

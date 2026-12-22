@@ -1,0 +1,7 @@
+/* Self-hosted type, both under the SIL Open Font License (see assets/fonts/*.txt). Spicy Rice shouts, Sansita is read. */
+@font-face{font-family:"Spicy Rice";src:url(../assets/fonts/spicy-rice-latin-400-normal.woff2) format("woff2");font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:"Spicy Rice";src:url(../assets/fonts/spicy-rice-latin-ext-400-normal.woff2) format("woff2");font-display:swap;unicode-range:U+0100-02BA,U+1E00-1EFF}
+@font-face{font-family:Sansita;font-weight:800;src:url(../assets/fonts/sansita-latin-800-normal.woff2) format("woff2");font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:Sansita;font-weight:800;src:url(../assets/fonts/sansita-latin-ext-800-normal.woff2) format("woff2");font-display:swap;unicode-range:U+0100-02BA,U+1E00-1EFF}
+@font-face{font-family:Sansita;font-weight:800;font-style:italic;src:url(../assets/fonts/sansita-latin-800-italic.woff2) format("woff2");font-display:swap}
+:root{--show:"Spicy Rice","Arial Black",sans-serif;--read:Sansita,"Trebuchet MS",sans-serif}

@@ -88,8 +88,8 @@ const DEFS = {
     B.low(0, ch, [[0, 'r', 3.6]], 'sub', 0.24).low(0, ch, [[0, 'r', 0.5], [2.5, '8', 0.3], [3, '5', 0.4]], 'bass', 0.26);
     B.beat(0, 8, { kick: ['x...', 0.4], tick: ['x.x.', 0.13], snap: ['..x.', 0.16] }).beat(0, 8, { hat: ['.x.x.x.x', 0.05] }, { when: (s) => s.loop > 0 || s.tense });
     // last few seconds: same pulse, twice as busy
-    for (let b = 0; b < 32; b += 0.25) B.on(b, (g, t, s) => g.osc(t, 73.42 * Math.pow(2, s.key / 12), 0.09, { w: 'sawtooth', v: b % 1 ? 0.13 : 0.2, a: 0.004, lp: 900, q: 2, dry: 1, pri: 1 }), tense);
-    for (let b = 0; b < 32; b += 2) { const m = 69 + (b / 2) % 8; B.on(b, (g, t, s) => INST.strings(g, t, m + s.key, 0.98, 0.1), tense); }
+    for (let b = 0; b < 32; b += 0.25) B.on(b, (g, t, s) => g.osc(t, 73.42 * Math.pow(2, s.key / 12), 0.09, { w: 'sawtooth', v: b % 1 ? 0.26 : 0.38, a: 0.004, lp: 1100, q: 2, dry: 1, pri: 1 }), tense);
+    for (let b = 0; b < 32; b += 2) { const m = 69 + (b / 2) % 8; B.on(b, (g, t, s) => INST.strings(g, t, m + s.key, 0.98, 0.17), tense); }
     B.beat(0, 8, { tick: ['.x.x', 0.2], kick: ['.x....xx....', 0.3] }, { when: tense }); return B;
   },
   // Tiptoeing about while someone decides whether to buzz.
@@ -158,7 +158,7 @@ const DEFS = {
   },
 };
 // Loudness trims, dB. From tools/audio-check.mjs.
-const TRIM = { lobby: 0, sting: 0, think: 0, buzzwait: 0, mini1: 0, mini2: 0, wager: 0, finale: 0, scores: 0, winner: 0, quiet: 0 };
+const TRIM = { lobby: -6.8, sting: -0.6, think: -5.5, buzzwait: -5.0, mini1: -6.1, mini2: -7.2, wager: -9.3, finale: -4.0, scores: -3.4, winner: -2.5, quiet: -9.0 };
 const made = {};
 export const bed = (name) => made[name] || (made[name] = Object.assign(DEFS[name]().done(), { name, db: TRIM[name] }));
 /** 'mini' takes mini1 and mini2 in turn; 'tense' is think with its last-seconds layer on. */

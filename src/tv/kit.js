@@ -27,9 +27,9 @@ export function chip(p, { mood, extra, state } = {}) {
 export function place(n, { x, y, w, h } = {}) { n.style.position = 'absolute'; if (x !== undefined) n.style.left = x + 'px'; if (y !== undefined) n.style.top = y + 'px'; if (w) n.style.width = w + 'px'; if (h) n.style.height = h + 'px'; return n; }
 /** An empty stage to append placed nodes to: ctx.screen(stage('soup')) */
 export function stage(cls = '', ...kids) { const n = el('div.fillstage', kids); if (cls) n.className += ' ' + cls; return n; }
-/** Paper panel. tone: '' | ink | custard | rock | sea | candy | sky */
+/** Paper panel. tone: '' | dark | pop | main | cool | soft | tint */
 export function panel(tone = '', ...kids) { return el('div.panel' + (tone ? '.' + tone : ''), kids); }
-/** Painted fairground board with a moulding. tone: '' (rock) | sea | custard | night */
+/** Painted fairground board with a moulding. tone: '' | cool | pop | dark */
 export function board(tone = '', ...kids) { return el('div.board' + (tone ? '.' + tone : ''), kids); }
 export function note(text, tone = '') { return el('div.note' + (tone ? '.' + tone : ''), text); }
 export function bignum(n, unit) { return el('div.bignum', typeof n === 'number' ? fmt(n) : n, unit ? el('small', unit) : null); }
@@ -78,7 +78,7 @@ export function questionBoard({ q, options = [], cat, n, of, art, hold } = {}) {
   return api;
 }
 /** Admission ticket for a category (or any choice). state: '' | 'pick' | 'off' */
-export function categoryCard(cat, { tone = 'custard', sub, title } = {}) { return el('div.ticket.' + tone, { html: icon(cat) }, el('div', title || CATS[cat] || cat), sub ? el('small', sub) : null); }
+export function categoryCard(cat, { tone = 'pop', sub, title } = {}) { return el('div.ticket.' + tone, { html: icon(cat) }, el('div', title || CATS[cat] || cat), sub ? el('small', sub) : null); }
 
 /** Ranked results for any round: rows [{p, text, pts}] already in order, ties share `rank` if given. */
 export function resultsBoard({ title, rows }) {
@@ -92,10 +92,10 @@ const later = (n, ms) => { setTimeout(() => n.remove(), ms); return n; };
 /** Points (or any short text) floating up from a spot on the 1920 x 1080 screen. Podiums do this by themselves in ctx.award. */
 export function flyPoints({ x, y, pts, text, size }) { const n = el('div.fly', { className: 'fly' + (pts < 0 ? ' minus' : ''), style: { left: x + 'px', top: y + 'px' } }, text || (pts > 0 ? '+' : '−') + fmt(Math.abs(pts))); if (size) n.style.fontSize = size + 'px'; fx().append(n); return later(n, 1500); }
 /** One big line across the stage: await banner(ctx, 'Swap!') */
-export async function banner(ctx, text, { ms = 1300, tone = 'custard' } = {}) { const n = el('div.banner.' + tone, el('span', text)); fx().append(n); try { await ctx.wait(ms); } finally { n.classList.add('gone'); later(n, 350); } }
+export async function banner(ctx, text, { ms = 1300, tone = 'pop' } = {}) { const n = el('div.banner.' + tone, el('span', text)); fx().append(n); try { await ctx.wait(ms); } finally { n.classList.add('gone'); later(n, 350); } }
 /** Paper confetti in the show's inks. from: 'top' | {x, y} for a burst. Runs itself and cleans up. */
 export function confetti({ ms = 8000, n = 130, from = 'top' } = {}) {
-  const c = el('canvas', { width: 960, height: 540, className: 'fill' }); fx().append(c); const g = c.getContext('2d'); const inks = [INK.rock, INK.custard, INK.sea, INK.candy, INK.paper, INK.sky];
+  const c = el('canvas', { width: 960, height: 540, className: 'fill' }); fx().append(c); const g = c.getContext('2d'); const inks = [INK.main, INK.pop, INK.cool, INK.soft, INK.paper, INK.tint];
   const mk = (i) => { const b = typeof from === 'object'; const a = Math.random() * 6.28, v = 3 + Math.random() * 9; return { x: b ? from.x / 2 : Math.random() * 960, y: b ? from.y / 2 : -20 - Math.random() * 500, vx: b ? Math.cos(a) * v : (Math.random() - 0.5) * 1.4, vy: b ? Math.sin(a) * v - 4 : 1.6 + Math.random() * 1.8, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.22, w: 7 + Math.random() * 9, h: 4 + Math.random() * 6, f: Math.random() * 6.28, c: inks[i % inks.length] }; };
   const ps = Array.from({ length: n }, (_, i) => mk(i)), t0 = performance.now(); let last = t0;
   const step = (t) => {

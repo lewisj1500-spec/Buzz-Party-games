@@ -15,7 +15,8 @@ const EPS = 0.0004;
 
 export class Synth {
   constructor(ctx, lite) {
-    this.ctx = ctx; this.lite = lite; this.max = lite ? 16 : 24; this.maxMusic = lite ? 10 : 15;
+    this.ctx = ctx; this.lite = lite; this.max = lite ? 14 : 22; // leaves a little slack under the real budget of 16 and 24
+    this.maxMusic = lite ? 10 : 15;
     this.live = []; this.groups = []; this.waves = {}; this.bufs = {}; this.dropped = 0;
     const n = Math.floor(ctx.sampleRate * 1.7), b = this.white = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
     let s = 1234567; for (let i = 0; i < n; i++) { s = (s * 1103515245 + 12345) % 2147483648; d[i] = s / 1073741824 - 1; }
@@ -26,12 +27,14 @@ export class Synth {
     return (this.waves[name] = this.ctx.createPeriodicWave(re, im));
   }
   crowd(name) { return this.bufs[name] || (this.bufs[name] = crowd(this.ctx, name, this.lite)); }
-  count(t, music) { let n = 0; for (const v of this.live) if (v.t <= t + 0.002 && v.e > t && !(music && !v.g.music)) n++; return n; }
+  _at(t, music) { let n = 0; for (const v of this.live) if (v.t <= t + 0.002 && v.e > t + 0.002 && !v.x && !(music && !v.g.music)) n++; return n; }
+  /** Most sources sounding together between t and t + dur, counting those already booked for later. */
+  count(t, dur, music) { let n = this._at(t, music); for (const v of this.live) if (v.t > t + 0.002 && v.t < t + dur && !v.x) n = Math.max(n, this._at(v.t, music)); return n; }
   /** May group g start `n` more sources at t? pri 2 = the sound is wrong without it, 0 = garnish. */
-  room(g, t, n, pri) {
-    if (g.music) { if (this.count(t, true) + n <= this.maxMusic - (pri ? 0 : 3) && this.count(t) + n <= this.max) return true; this.dropped++; return false; }
-    if (this.count(t) + n <= this.max - (pri ? 0 : 4)) return true;
-    if (pri === 2) for (const o of this.groups) if (o !== g && !o.music && !o.dead && o.t < t - 0.12 && !o.keep) { o.kill(t, 0.012); if (this.count(t) + n <= this.max) return true; }
+  room(g, t, dur, n, pri) {
+    if (g.music) { if (this.count(t, dur, true) + n <= this.maxMusic - (pri ? 0 : 3) && this.count(t, dur) + n <= this.max) return true; this.dropped++; return false; }
+    if (this.count(t, dur) + n <= this.max - (pri ? 0 : 4)) return true;
+    if (pri === 2) for (const o of this.groups) if (o !== g && !o.music && !o.dead && !o.keep && o.t < t - 0.12) { o.kill(t, 0.012); if (this.count(t, dur) + n <= this.max) return true; }
     this.dropped++; return false;
   }
   group(o) { const g = new Group(this, o); this.groups.push(g); return g; }
@@ -55,7 +58,7 @@ class Group {
   kill(t, tau = 0.03) {
     if (this.dead) return; this.dead = true; this.running = false;
     this.a.gain.setTargetAtTime(0, t, tau); this.b.gain.setTargetAtTime(0, t, tau);
-    const e = t + tau * 8; for (const v of this.S.live) if (v.g === this) { try { v.n.stop(e); } catch (x) { /* already over */ } v.e = Math.min(v.e, e); }
+    const e = t + tau * 8; for (const v of this.S.live) if (v.g === this) { try { v.n.stop(e); } catch (x) { /* already over */ } v.e = Math.min(v.e, e); v.x = !this.music; } // x: fading, no longer counts
     this.end = e;
   }
   _on(n, t, e, off) { if (off === undefined) n.start(t); else n.start(t, off); n.stop(e); this.S.live.push({ g: this, n, t, e }); if (e > this.end) this.end = e; }
@@ -76,7 +79,7 @@ class Group {
   }
   /** One oscillator. f: Hz or a sweep. o: {w: wave, v, a, s, r, lp|bp|hp, q, det, vib:[Hz, cents, delay], dry, pri} */
   osc(t, f, dur, o = {}) {
-    const vib = o.vib && !this.S.lite, pri = o.pri === undefined ? 1 : o.pri; if (!this.S.room(this, t, vib ? 2 : 1, pri)) return;
+    const vib = o.vib && !this.S.lite, pri = o.pri === undefined ? 1 : o.pri; if (!this.S.room(this, t, dur, vib ? 2 : 1, pri)) return;
     const c = this.S.ctx, n = c.createOscillator(), { g, e } = this._env(t, dur, o), w = o.w || 'sine';
     if (WAVES[w]) n.setPeriodicWave(this.S.wave(w)); else n.type = w;
     this._sweep(n.frequency, t, f, t + dur); if (o.det) n.detune.value = o.det;
@@ -84,7 +87,7 @@ class Group {
     n.connect(this._filter(t, o, t + dur, g)); this._on(n, t, e);
   }
   noise(t, dur, o = {}) {
-    if (!this.S.room(this, t, 1, o.pri === undefined ? 1 : o.pri)) return;
+    if (!this.S.room(this, t, dur, o.am ? 2 : 1, o.pri === undefined ? 1 : o.pri)) return;
     const n = this.S.ctx.createBufferSource(), { g, e } = this._env(t, dur, o); n.buffer = this.S.white; n.loop = true; if (o.rate) n.playbackRate.value = o.rate;
     let to = this._filter(t, o, t + dur, g);
     if (o.am) to = this._am(t, e, o.am, to); // [Hz, or a sweep; shape]
@@ -93,13 +96,13 @@ class Group {
   _am(t, e, [f, shape], to) { const c = this.S.ctx, m = c.createGain(), l = c.createOscillator(), d = c.createGain(); m.gain.value = 0.5; d.gain.value = 0.5; l.type = shape || 'sine'; this._sweep(l.frequency, t, f, e); l.connect(d); d.connect(m.gain); m.connect(to); this._on(l, t, e); return m; }
   /** Two-operator FM: bells, gongs, piano. ix: [start, end, seconds] */
   fm(t, f, dur, o = {}) {
-    if (!this.S.room(this, t, 2, o.pri === undefined ? 1 : o.pri)) return;
+    if (!this.S.room(this, t, dur, 2, o.pri === undefined ? 1 : o.pri)) return;
     const c = this.S.ctx, n = c.createOscillator(), m = c.createOscillator(), d = c.createGain(), { g, e } = this._env(t, dur, o), mf = f * (o.ratio || 1), ix = o.ix || [1.4, 0.07, 0.35];
     n.frequency.value = f; m.frequency.value = mf; d.gain.setValueAtTime(ix[0] * mf, t); d.gain.exponentialRampToValueAtTime(Math.max(0.01, ix[1] * mf), t + ix[2]);
     m.connect(d); d.connect(n.frequency); n.connect(this._filter(t, o, t + dur, g)); this._on(m, t, e); this._on(n, t, e);
   }
   buf(t, b, o = {}) {
-    if (!this.S.room(this, t, 1, 2)) return;
+    if (!this.S.room(this, t, b.duration, 1, 2)) return;
     const n = this.S.ctx.createBufferSource(), g = this.S.ctx.createGain(), r = o.rate || 1; n.buffer = b; n.playbackRate.value = r; g.gain.value = o.v || 0.5; n.connect(g); g.connect(this.in); this._on(n, t, t + b.duration / r);
   }
 }

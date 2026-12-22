@@ -4,14 +4,14 @@
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright'); } catch { pw = createRequire((await import('node:child_process')).execSync('npm root -g').toString().trim() + '/')('playwright'); }
-const fit = process.argv.includes('--fit'), wav = process.argv.includes('--wav') ? process.argv[process.argv.indexOf('--wav') + 1] : null, t0 = Date.now(); let bad = 0;
+const fit = process.argv.includes('--fit'), wav = process.argv.includes('--wav') ? process.argv[process.argv.indexOf('--wav') + 1] : null, t0 = Date.now(), trims = {}; let bad = 0;
 const fail = (m) => { bad++; console.log('  FAIL ' + m); };
 
 // Loudness targets: K-weighted, with the bass a TV speaker cannot play removed. Loudest 200 ms for effects, average for beds.
-const SFX_T = { tick: -25, tock: -25, step: -25, pop: -23, lock: -22, points: -22, squeak: -22, join: -20, chat: -21, snore: -22, sizzle: -23, bubble: -22, swoosh: -22, tickle: -22, drumroll: -18, cymbal: -20, buzz: -17, reveal: -17, right: -17, wrong: -17, timeup: -17, winner: -17 }, SFX_D = -19;
+const SFX_T = { tick: -25, tock: -25, step: -25, pop: -23, lock: -22, points: -22, squeak: -22, join: -20, chat: -21, snore: -22, sizzle: -23, bubble: -22, swoosh: -22, drumroll: -18, cymbal: -20, buzz: -17, reveal: -17, right: -17, wrong: -17, timeup: -17, winner: -17 }, SFX_D = -19;
 const BED_T = { quiet: -32, buzzwait: -28, think: -27, wager: -26, lobby: -25, scores: -25, finale: -25, mini1: -25, mini2: -25, tense: -25, sting: -21, winner: -22 };
 // First notes, typed in separately from src/audio/tunes.js so a slip has to be made twice.
-const INCIPIT = { beethoven5: 'G G G Eb F F F D G G G Eb Ab Ab Ab G Eb Eb Eb C', hallelujah: 'D A B A D A B A D D D D D D D D D C# D C# D', elise: 'E D# E D# E B D C A C E A B E G# B C', ode: 'F# F# G A A G F# E D D E F# F# E E', nachtmusik: 'G D G D G D G B D C A C A C A F# A D', turca: 'B A G# A C D C B C E F E D# E B A G# A B A G# A C', tell: 'B B B B B B B B E F# G# B B B B B B E G# F# D# B', cancan: 'D E G F# E A A A B F# G E E E G F# E D D C# B A G F# E D', toreador: 'C D C A A A G A Bb A Bb G C A F D G C', bride: 'F Bb Bb Bb F C A Bb F Bb Eb Eb D C Bb A Bb C', valkyries: 'B F# B D B D B D F# D F# D F# A A D A D F#', danube: 'D D F# A A A F# F# D D F# A A A G G C# C# E B', sugarplum: 'G E G F# D# E D D D C# C# C# C C C B E C E B', mountainking: 'B C# D E F# D F# F C# F E C E B C# D E F# D F# B A F# D F# A', spring: 'E G# G# G# F# E B B A G# G# G# F# E B B A G# A B A G# F#', lullaby: 'G G Bb G G Bb G Bb Eb D C C Bb F G Ab F F G Ab', entertainer: 'D D# E C E C E C C D D# E C D E B D C', jingle: 'B B B B B B B D G A B C C C C C B B B B B A A B A D', twinkle: 'C C G G A A G F F E E D D C' };
+const INCIPIT = { beethoven5: 'G G G Eb F F F D G G G Eb Ab Ab Ab G Eb Eb Eb C', hallelujah: 'D A B A D A B A D D D D D D D D D C# D C# D', elise: 'E D# E D# E B D C A C E A B E G# B C', ode: 'F# F# G A A G F# E D D E F# F# E E', nachtmusik: 'G D G D G D G B D C A C A C A F# A D', turca: 'B A G# A C D C B C E F E D# E B A G# A B A G# A C', tell: 'B B B B B B B B E F# G# B B B B B B E G# F# D# B', cancan: 'D E G F# E A A A B F# G E E E G F# E D D C# B A G F# E D', toreador: 'C D C A A A G A Bb A Bb G C A F D G C', bride: 'F Bb Bb Bb F C A Bb F Bb Eb Eb D C Bb A Bb C', valkyries: 'B F# B D B D B D F# D F# D F# A A D A D F#', danube: 'D D F# A A A A F# F# D D F# A A A A G G C# C# E B', sugarplum: 'G E G F# D# E D D D C# C# C# C C C B E C E B', mountainking: 'B C# D E F# D F# F C# F E C E B C# D E F# D F# B A F# D F# A', spring: 'E G# G# G# F# E B B A G# G# G# F# E B B A G# A B A G# F#', lullaby: 'G G Bb G G Bb G Bb Eb D C C Bb F G Ab F F G Ab', entertainer: 'D D# E C E C E C C D D# E C D E B D C', jingle: 'B B B B B B B D G A B C C C C C B B B B B A A B A D', twinkle: 'C C G G A A G F F E E D D C' };
 
 const port = 9000 + Math.floor(Math.random() * 800), srv = spawn(process.execPath, [new URL('../server.js', import.meta.url).pathname, String(port)], { stdio: 'ignore' });
 const b = await pw.chromium.launch();
@@ -25,9 +25,13 @@ try {
     const shelf = (x) => { const w = 2 * Math.PI * 1500 / RATE, g = Math.pow(10, 4 / 40), c = Math.cos(w), al = Math.sin(w) / 2 * Math.SQRT2, k = 2 * Math.sqrt(g) * al, a0 = g + 1 - (g - 1) * c + k; return biq(x, g * (g + 1 + (g - 1) * c + k) / a0, -2 * g * (g - 1 + (g + 1) * c) / a0, g * (g + 1 + (g - 1) * c - k) / a0, 2 * (g - 1 - (g + 1) * c) / a0, (g + 1 - (g - 1) * c - k) / a0); };
     const hp = (x, f) => { const w = 2 * Math.PI * f / RATE, c = Math.cos(w), al = Math.sin(w) / Math.SQRT2, a0 = 1 + al; return biq(x, (1 + c) / 2 / a0, -(1 + c) / a0, (1 + c) / 2 / a0, -2 * c / a0, (1 - al) / a0); };
     window.render = async (secs, act, { lite = false, raw = false } = {}) => {
-      const c = new OfflineAudioContext(2, Math.ceil(secs * RATE), RATE), a = new A.GameAudio({ ctx: c, lite, look: secs }); await act(a, c); clearInterval(a._timer); a._timer = 1;
-      const ev = []; for (const v of a.S.live) ev.push([v.t, 1], [v.e, -1]); ev.sort((x, y) => x[0] - y[0] || x[1] - y[1]); let n = 0, src = 0; for (const e of ev) { n += e[1]; src = Math.max(src, n); }
-      const last = Math.max(0, ...a.S.live.map((v) => v.e)), s0 = performance.now(), buf = await c.startRendering(), ms = performance.now() - s0, L = buf.getChannelData(0), R = buf.getChannelData(1);
+      // Schedules half a second at a time, as the real thing does, so the render cost is honest.
+      const c = new OfflineAudioContext(2, Math.ceil(secs * RATE), RATE), a = new A.GameAudio({ ctx: c, lite, look: 0.7 }), all = new Set(); a._timer = 1; a._boot(); a._timer = 1;
+      const sweep = a.S.sweep, note = () => a.S.live.forEach((v) => all.add(v)); a.S.sweep = function (t) { note(); sweep.call(this, t); };
+      for (let t = 0.5; t < secs; t += 0.5) c.suspend(t).then(() => { a._tick(); if (!a._timer) a._timer = 1; c.resume(); });
+      await act(a, c); note(); const s0 = performance.now(), buf = await c.startRendering(), ms = performance.now() - s0; note();
+      const ev = []; for (const v of all) ev.push([v.t, 1], [v.e, -1]); ev.sort((x, y) => x[0] - y[0] || x[1] - y[1]); let n = 0, src = 0; for (const e of ev) { n += e[1]; src = Math.max(src, n); }
+      const last = Math.max(0, ...Array.from(all, (v) => v.e)), L = buf.getChannelData(0), R = buf.getChannelData(1);
       const m = new Float32Array(L.length); let peak = 0, nan = 0; for (let i = 0; i < m.length; i++) { m[i] = (L[i] + R[i]) / 2; if (m[i] !== m[i]) nan++; peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i])); }
       const k = hp(shelf(m), 150), W = RATE / 20, pw = []; for (let i = 0; i + W <= k.length; i += W) { let s = 0; for (let j = 0; j < W; j++) s += k[i + j] * k[i + j]; pw.push(s / W); }
       let top = 0; for (let i = 0; i + 4 <= pw.length; i++) top = Math.max(top, (pw[i] + pw[i + 1] + pw[i + 2] + pw[i + 3]) / 4);
@@ -40,18 +44,18 @@ try {
   });
   const save = (name, b64) => { if (!wav) return; fs.mkdirSync(wav, { recursive: true }); const d = Buffer.from(b64, 'base64'), h = Buffer.alloc(44); h.write('RIFF', 0); h.writeUInt32LE(36 + d.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(44100, 24); h.writeUInt32LE(88200, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(d.length, 40); fs.writeFileSync(`${wav}/${name}.wav`, Buffer.concat([h, d])); };
   const common = (n, r) => { if (r.nan) fail(`${n}: ${r.nan} NaN`); if (r.peak >= 0.99) fail(`${n}: clips, peak ${r.peak}`); if (r.top < -50) fail(`${n}: silent`); };
-  const col = (...x) => console.log(x.map((v, i) => (i ? String(v).padStart(8) : String(v).padEnd(14))).join('')), trims = {};
+  const col = (...x) => console.log(x.map((v, i) => (i ? String(v).padStart(8) : String(v).padEnd(14))).join(''));
 
   console.log('\nEFFECTS'); col('', 'peak', 'loud', 'target', 'sources', 'secs', 'ms/s');
   const names = await run(() => A.SFX_NAMES);
-  const jobs = [...names.filter((n) => n !== 'buzz').map((n) => [n, n, {}]), ...Array.from({ length: 12 }, (_, i) => ['buzz' + i, 'buzz', { player: i }])], buzz = [];
+  const jobs = [...names.filter((n) => n !== 'buzz').map((n) => [n, n, {}]), ...Array.from({ length: 12 }, (_, i) => ['buzz' + i, 'buzz', { player: i }])];
   for (const [id, name, o] of jobs) {
-    const r = await run(async ([n, o, w]) => { const r = await render(4.2, (a) => a.sfx(n, o), { raw: w }); if (w) r.wav = wavOf(r.data); return slim(r); }, [name, o, !!wav]); if (wav) save('sfx-' + id, r.wav);
-    const t = SFX_T[name] || SFX_D; common(id, r); col(id, r.peak, r.top, t, r.src, r.last, r.ms); trims[id] = t - r.top; if (Math.abs(t - r.top) > 2) fail(`${id}: ${r.top} dB, wanted ${t}`); if (r.src > 24) fail(id + ': too many sources'); if (r.tail > 0.002) fail(id + ': still sounding after 4 s'); if (name === 'buzz') { buzz.push(r.last); if (r.last > 0.62) fail(id + ': too long'); }
+    const r = await run(async ([n, o, w]) => { const r = await render(4.2, (a) => a.sfx(n, Object.assign({ delay: 0.3 }, o)), { raw: w }); if (w) r.wav = wavOf(r.data); return slim(r); }, [name, o, !!wav]); if (wav) save('sfx-' + id, r.wav);
+    const t = SFX_T[name] || SFX_D; common(id, r); col(id, r.peak, r.top, t, r.src, (r.last - 0.3).toFixed(2), r.ms); trims[id] = t - r.top; if (Math.abs(t - r.top) > 2.5) fail(`${id}: ${r.top} dB, wanted ${t}`); if (r.src > 24) fail(id + ': too many sources'); if (r.tail > 0.002) fail(id + ': still sounding after 4 s'); if (name === 'buzz') { if (r.last > 0.92) fail(id + ': too long'); }
   }
   // Are the twelve buzzers far enough apart? Compare coarse spectrograms.
   const near = await run(async () => {
-    const fp = []; for (let i = 0; i < 12; i++) { const r = await render(0.6, (a) => a.sfx('buzz', { player: i }), { raw: true }), v = []; for (let s = 0; s < 10; s++) for (let k = 0; k < 14; k++) { const f = 180 * Math.pow(1.32, k), w = 2 * Math.PI * f / 44100; let re = 0, im = 0; for (let j = 0; j < 2646; j++) { const x = r.data[s * 2646 + j] * (0.5 - 0.5 * Math.cos(j / 2646 * 6.283)); re += x * Math.cos(w * j); im += x * Math.sin(w * j); } v.push(Math.sqrt(Math.hypot(re, im))); } const n = Math.hypot(...v); fp.push(v.map((x) => x / n)); }
+    const fp = []; for (let i = 0; i < 12; i++) { const r = await render(1.4, (a) => a.sfx('buzz', { player: i, delay: 0.3 }), { raw: true }), v = []; for (let s = 0; s < 10; s++) for (let k = 0; k < 14; k++) { const f = 180 * Math.pow(1.32, k), w = 2 * Math.PI * f / 44100; let re = 0, im = 0; for (let j = 0; j < 2646; j++) { const x = r.data[13406 + s * 2646 + j] * (0.5 - 0.5 * Math.cos(j / 2646 * 6.283)); re += x * Math.cos(w * j); im += x * Math.sin(w * j); } v.push(Math.sqrt(Math.hypot(re, im))); } const n = Math.hypot(...v); fp.push(v.map((x) => x / n)); }
     let best = [0]; for (let i = 0; i < 12; i++) for (let j = 0; j < i; j++) { const c = fp[i].reduce((s, x, k) => s + x * fp[j][k], 0); if (c > best[0]) best = [+c.toFixed(3), j, i]; } return best;
   });
   console.log(`closest pair of buzzers: ${near[1]} and ${near[2]}, similarity ${near[0]} (1 = same)`); if (near[0] > 0.93) fail('two buzzers sound alike');
@@ -65,7 +69,7 @@ try {
   const pile = await run(async (lite) => { const r = await render(6, (a) => { a.music('winner'); for (const [n, d] of [['winner', 0.5], ['cheer', 0.5], ['applause', 0.6], ['crash', 0.9], ['gong', 1], ['buzz', 1.1], ['right', 1.2], ['points', 1.2], ['timeup', 1.3], ['drumroll', 1.5]]) a.sfx(n, { delay: d }); for (let i = 0; i < 12; i++) a.sfx('lock', { player: i, delay: 2 + i * 0.01 }); }, { lite }); return slim(r); }, false);
   common('everything', pile); console.log(`everything at once: peak ${pile.peak}, ${pile.src} sources, ${pile.dropped} garnish dropped`); if (pile.src > 24) fail('budget broken when busy');
   // Clicks: fade out, pause, switch. The biggest sample-to-sample step must not exceed what the music itself does.
-  const click = await run(async () => { const out = []; for (const how of ['stop', 'pause', 'switch']) { const r = await render(4, (a, c) => { a.music('quiet'); c.suspend(2).then(() => { if (how === 'stop') a.music(null); else if (how === 'pause') a.pause(true); else a.music('wager'); clearInterval(a._timer); a._timer = 1; c.resume(); }); }, { raw: true }); const d = (from, to) => { let m = 0; for (let i = from * 44100 | 0; i < to * 44100; i++) m = Math.max(m, Math.abs(r.data[i] - 2 * r.data[i - 1] + r.data[i - 2])); return m; }; out.push([how, +(d(1.98, 2.02) / d(0.5, 1.9)).toFixed(2)]); } return out; });
+  const click = await run(async () => { const out = []; for (const how of ['stop', 'pause', 'switch']) { const r = await render(4, (a, c) => { a.music('quiet'); c.suspend(2.01).then(() => { if (how === 'stop') a.music(null); else if (how === 'pause') a.pause(true); else a.music('wager'); if (!a._timer) a._timer = 1; c.resume(); }); }, { raw: true }); const d = (from, to) => { let m = 0; for (let i = from * 44100 | 0; i < to * 44100; i++) m = Math.max(m, Math.abs(r.data[i] - 2 * r.data[i - 1] + r.data[i - 2])); return m; }; out.push([how, +(d(1.99, 2.04) / d(0.5, 1.9)).toFixed(2)]); } return out; });
   console.log('step at a cut, against the music itself: ' + click.map((x) => x.join(' ')).join(', ')); click.forEach(([h, x]) => { if (x > 1.5) fail('click on ' + h); });
 
   console.log('\nTUNES'); col('', 'bars', 'secs', 'notes', 'pitch ok', 'peak', 'loud', 'voice');

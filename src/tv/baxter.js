@@ -1,4 +1,4 @@
-// Baxter Beak: a posable SVG puffin. pose(name), talk(on), at('left'|'off'|'centre'), outfit('show'|'explorer').
+// Baxter Beak: a posable SVG puffin. pose(name), talk(on), stand('left'|'off'|'centre'), outfit('show'|'explorer').
 import { el } from '../shared/util.js';
 import { styleOnce } from '../shared/print.js';
 import { part, flat, line, limb, dot, ell, g, ink, paper, rock, candy, custard, tango, INK_BLUE } from '../shared/draw.js';
@@ -78,6 +78,6 @@ export class Baxter {
   pose(name = 'idle', ms) { clearTimeout(this._hold); this.el.dataset.pose = name; if (ms) this._hold = setTimeout(() => (this.el.dataset.pose = 'idle'), ms); return this; }
   talk(on) { this.el.classList.toggle('talking', !!on); return this; }
   /** where he stands: 'left' (default), 'off' (pops up only to speak) or 'centre' */
-  at(where = 'left') { this.home = where; this.el.dataset.at = where; return this; }
+  stand(where = 'left') { this.home = where; this.el.dataset.at = where; return this; }
   outfit(name = 'show') { this.el.dataset.outfit = name; return this; }
 }
