@@ -3,10 +3,10 @@ import { Mini, rnd } from './_mini.js';
 import { crown } from './_quiz.js';
 import { bigTree } from '../../scene/games/summit.js';
 
-const TOP = 36, KNOT = 32, WARN = 1200, BLOW = 1500, GRACE = 400, STUN = 600, PEEK = 1800, LIMIT = 45000;
+const TOP = 36, KNOT = 32, WARN = 1200, BLOW = 1500, GRACE = 400, STUN = 600, PEEK = 1800, LIMIT = 50000;
 const BARS = ['Star', 'Bolt', 'Moon', 'Heart'].map((text) => ({ text })), clean = { multi: true, hold: true, dome: { label: 'Hold on!' }, bars: BARS };
 export default {
-  id: 'summit', name: 'Summit Scramble', kind: 'mini', tag: 'speed', min: 1, secs: 65, how: ['Press your next colour to climb.', 'When the tree blows, HOLD the buzzer!'],
+  id: 'summit', name: 'Summit Scramble', kind: 'mini', tag: 'speed', min: 1, secs: 70, how: ['Press your next colour to climb.', 'When the tree blows, HOLD the buzzer!'],
   practice: { ...clean, note: 'Try the colours, then hold the buzzer' },
   async play(ctx) {
     const m = new Mini(ctx), lo = Math.min(...m.ps.map((p) => p.score)), hi = Math.max(...m.ps.map((p) => p.score));

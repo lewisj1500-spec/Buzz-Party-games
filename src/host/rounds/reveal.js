@@ -13,8 +13,8 @@ export default {
     for (let i = 0; i < qs.length; i++) {
       const q = qs[i], { options, right } = deal(q), n = q.clues.length, ms = EVERY * n + 800;
       ctx.tv.clearMarks(); hoist.reset();
-      const worth = el('div', { style: { fontSize: '64px', lineHeight: '70px', color: '#ffd84a' } }), past = el('div', { style: { fontSize: '30px', lineHeight: '34px', marginTop: '8px' } });
-      const side = el('div.plate', { style: { position: 'absolute', left: '1236px', top: '272px', width: '604px', padding: '14px 26px 18px' } }, worth, past);
+      const worth = el('div', { style: { fontSize: '56px', lineHeight: '62px', color: '#ffd84a' } }), past = el('div', { style: { fontSize: '28px', lineHeight: '30px', marginTop: '8px' } });
+      const side = el('div.plate', { style: { position: 'absolute', left: '1236px', top: '272px', width: '434px', padding: '12px 22px 14px' } }, worth, past);
       const board = questionBoard({ q: 'Who or what am I?', options, cat: q.cat, n: i + 1, of: qs.length }), box = board.node.querySelector('.qboard'); board.node.append(side); ctx.screen(board.node);
       let at = -1; const seen = [];
       const clue = (k) => { // may be called late or twice; always catches up

@@ -110,17 +110,17 @@ export class Kit {
   sculpt(shapes, o) {
     const ps = [].concat(...shapes.map((s) => Array.isArray(s) ? [].concat(...s) : [s])), f = field(ps), h = (o.h || 0.04) * (LOW ? 1.5 : 1), lo = [1e3, 1e3, 1e3], hi = [-1e3, -1e3, -1e3]; for (const p of ps) if (!p.cut) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p.lo[i]); hi[i] = Math.max(hi[i], p.hi[i]); }
     const g = { f, ps, lo, hi, to: o.to, i0: this.idx.length, i1: 0, v0: this.pos.length / 3 }; if (!o.noshade) this.groups.push(g); if (o.ghost) return g;
-    const n = lo.map((v, i) => Math.ceil((hi[i] - v) / h) + 3), X = n[0], Y = n[1], Z = n[2], O = lo.map((v, i) => (v + hi[i]) / 2 - (n[i] - 1) * h / 2), D = new Float32Array(X * Y * Z).fill(FAR), id = new Int32Array(X * Y * Z).fill(-1), sy = X, sz = X * Y, M = ps.length, E = new Float64Array(M); let mk = 0; for (const p of ps) mk = Math.max(mk, p.k);
+    const n = lo.map((v, i) => Math.ceil((hi[i] - v) / h) + 4), X = n[0], Y = n[1], Z = n[2], O = lo.map((v, i) => (v + hi[i]) / 2 - (n[i] - 1) * h / 2), D = new Float32Array(X * Y * Z).fill(FAR), id = new Int32Array(X * Y * Z).fill(-1), sy = X, sz = X * Y, M = ps.length, E = new Float64Array(M); let mk = 0; for (const p of ps) mk = Math.max(mk, p.k);
     // Only space near the skin is measured, and there only against the shapes that can reach it: blocks of 4 grid points, then 2, then points.
     // all(…) measures every shape, reach(d, r) lists those that matter within r of that spot
     const all = (x, y, z, L) => { let d = 1e3; for (let i = 0; i < L.length; i++) { const p = L[i], e = p.f(x, y, z); E[i] = e; d = p.cut ? -smin(-d, e, p.k) : smin(d, e, p.k); } return d; };
     const reach = (d, r, L) => { const out = []; for (let i = 0; i < L.length; i++) { const p = L[i]; if (p.cut ? E[i] < r - d + p.k : E[i] < d + r + mk) out.push(p); } return out; };
     const B = 4, R4 = h * 2.6, R2 = h * 0.87; let near = [];
     for (let bz = 0; bz < Z; bz += B) for (let by = 0; by < Y; by += B) for (let bx = 0; bx < X; bx += B) {
-      const d4 = all(O[0] + (bx + 1.5) * h, O[1] + (by + 1.5) * h, O[2] + (bz + 1.5) * h, ps), zz = Math.min(Z, bz + B), yy = Math.min(Y, by + B), xx = Math.min(X, bx + B); if (Math.abs(d4) > R4 * 1.25 + h * 2) { if (d4 < 0) for (let z = bz; z < zz; z++) for (let y = by; y < yy; y++) for (let x = bx; x < xx; x++) D[x + y * sy + z * sz] = -FAR; continue; }
-      near = reach(d4, R4 * 2.2, ps);
+      const d4 = all(O[0] + (bx + 1.5) * h, O[1] + (by + 1.5) * h, O[2] + (bz + 1.5) * h, ps), zz = Math.min(Z, bz + B), yy = Math.min(Y, by + B), xx = Math.min(X, bx + B); if (Math.abs(d4) > R4 * 2 + h * 2) { if (d4 < 0) for (let z = bz; z < zz; z++) for (let y = by; y < yy; y++) for (let x = bx; x < xx; x++) D[x + y * sy + z * sz] = -FAR; continue; }
+      near = reach(d4, R4 * 3, ps);
       for (let cz = bz; cz < zz; cz += 2) for (let cy = by; cy < yy; cy += 2) for (let cx = bx; cx < xx; cx += 2) {
-        const d2 = all(O[0] + (cx + 0.5) * h, O[1] + (cy + 0.5) * h, O[2] + (cz + 0.5) * h, near), far = Math.abs(d2) > R2 * 1.25 + h * 2, F = far ? null : reach(d2, R2 * 2.2, near), ze = Math.min(zz, cz + 2), ye = Math.min(yy, cy + 2), xe = Math.min(xx, cx + 2);
+        const d2 = all(O[0] + (cx + 0.5) * h, O[1] + (cy + 0.5) * h, O[2] + (cz + 0.5) * h, near), far = Math.abs(d2) > R2 * 4 + h * 2, F = far ? null : reach(d2, R2 * 4, near), ze = Math.min(zz, cz + 2), ye = Math.min(yy, cy + 2), xe = Math.min(xx, cx + 2);
         for (let z = cz; z < ze; z++) for (let y = cy; y < ye; y++) for (let x = cx; x < xe; x++) D[x + y * sy + z * sz] = far ? (d2 < 0 ? -FAR : FAR) : blend(F, O[0] + x * h, O[1] + y * h, O[2] + z * h);
       }
     }
@@ -130,7 +130,7 @@ export class Kit {
     for (let z = 0; z < Z - 1; z++) for (let y = 0; y < Y - 1; y++) for (let x = 0; x < X - 1; x++) {
       const i = x + y * sy + z * sz; if (D[i] === FAR || D[i] === -FAR) continue; let neg = 0; for (let c = 0; c < 8; c++) if (D[i + cs[c]] < 0) neg++; if (!neg || neg === 8) continue;
       let a = 0, b = 0, c = 0, m = 0; for (let k = 0; k < 24; k += 2) { const u = ed[k], v = ed[k + 1], du = D[i + cs[u]], dv = D[i + cs[v]]; if ((du < 0) === (dv < 0)) continue; const t = du / (du - dv); a += (u & 1) + ((v & 1) - (u & 1)) * t; b += ((u >> 1) & 1) + (((v >> 1) & 1) - ((u >> 1) & 1)) * t; c += (u >> 2) + ((v >> 2) - (u >> 2)) * t; m++; }
-      p.set(O[0] + (x + a / m) * h, O[1] + (y + b / m) * h, O[2] + (z + c / m) * h); F = ps; let d = all(p.x, p.y, p.z, ps); F = reach(d, h * 3, ps); N.set(blend(F, p.x + e, p.y, p.z) - d, blend(F, p.x, p.y + e, p.z) - d, blend(F, p.x, p.y, p.z + e) - d); { const l = N.length() || 1, gl = Math.max(l / e, 0.4); N.multiplyScalar(1 / l); for (let s = 0; s < 2; s++) { if (s) d = blend(F, p.x, p.y, p.z); p.addScaledVector(N, -clamp(d / gl, -h * 0.6, h * 0.6)); } }
+      p.set(O[0] + (x + a / m) * h, O[1] + (y + b / m) * h, O[2] + (z + c / m) * h); F = ps; let d = all(p.x, p.y, p.z, ps); F = reach(d, h * 4, ps); N.set(blend(F, p.x + e, p.y, p.z) - d, blend(F, p.x, p.y + e, p.z) - d, blend(F, p.x, p.y, p.z + e) - d); { const l = N.length() || 1, gl = Math.max(l / e, 0.4); N.multiplyScalar(1 / l); for (let s = 0; s < 2; s++) { if (s) d = blend(F, p.x, p.y, p.z); p.addScaledVector(N, -clamp(d / gl, -h * 0.6, h * 0.6)); } }
       id[i] = who.length; who.push(F); P.push(p.x, p.y, p.z); if (o.pat) { const w = this._w(o.to, p); W.push(w); pt.push(this._pat(o, p, w)); }
     }
     const quad = (a, b, c, d, fl) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (fl) I0.push(a, c, b, a, d, c); else I0.push(a, b, c, a, c, d); };

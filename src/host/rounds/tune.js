@@ -16,8 +16,8 @@ export default {
       const t = list[i], q = { q: 'Name that tune!', a: t.title, w: t.w, cat: 'music', d: 2, fact: `${t.title}${t.aka ? ` (${t.aka})` : ''}, ${/trad/i.test(t.composer) ? t.composer : 'by ' + t.composer}` };
       const beat = 60000 / t.bpm, lo = Math.min(...t.notes.filter((x) => x[0]).map((x) => x[0])), hi = Math.max(...t.notes.map((x) => x[0] || 0)); let sum = 0; const ev = []; for (const [m, b] of t.notes) { if (m) ev.push({ at: sum * beat, len: b * beat, v: (m - lo) / Math.max(1, hi - lo) }); sum += b; } const total = sum * beat;
       // the notes run past a line: high notes high, long notes long
-      const W = 600, H = 132, cv = el('canvas', { width: W, height: H, style: { position: 'absolute', left: '1236px', top: '272px', width: W + 'px', height: H + 'px', borderRadius: '26px', background: 'rgba(24,8,60,.9)', boxShadow: '0 0 0 5px #12032c' } }), g = cv.getContext('2d');
-      const hint = el('div', { style: { position: 'absolute', left: '1236px', top: '416px', width: '600px', textAlign: 'center', fontSize: '38px', color: '#ffd84a', textShadow: '0 3px 0 #1a0f3a' } });
+      const W = 434, H = 132, cv = el('canvas', { width: W, height: H, style: { position: 'absolute', left: '1236px', top: '272px', width: W + 'px', height: H + 'px', borderRadius: '26px', background: 'rgba(24,8,60,.9)', boxShadow: '0 0 0 5px #12032c' } }), g = cv.getContext('2d');
+      const hint = el('div', { style: { position: 'absolute', left: '1236px', top: '416px', width: '434px', textAlign: 'center', fontSize: '34px', color: '#ffd84a', textShadow: '0 3px 0 #1a0f3a' } });
       const muted = !audio.ready, tip = /trad/i.test(t.composer) ? 'An old favourite' : `Composer: ${t.composer}`; if (muted) hint.textContent = tip;
       let play = null, off = null, live = true, hinted = false; const dance = (a) => a && a.play('dance', { speed: Math.max(0.7, Math.min(1.5, (t.bpm / 120) * (t.bpm > 170 ? 0.5 : 1))) }).face('happy');
       const start = () => { if (!live) return; try { play = audio.tune(t.notes, { bpm: t.bpm, voice: t.voice }); } catch (e) { console.warn('tune', e); } };
@@ -29,8 +29,8 @@ export default {
           if (ms > (loop + 1) * (total + 900)) { loop++; n = 0; if (!ctx.game.speed) start(); }
           const x = ms - loop * (total + 900); while (n < ev.length && ev[n].at <= x) { if (x - ev[n].at < 400) stage.note(ev[n].v, ev[n].len > beat); n++; }
           if (!hinted && ms > 9500) { hinted = true; hint.textContent = tip; }
-          g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(118, 8, 4, H - 16);
-          for (const e of ev) { const px = 120 + (e.at - x) * 0.17, pw = Math.max(12, e.len * 0.17 - 5); if (px > W || px + pw < 0) continue; const on = x >= e.at && x < e.at + e.len, h = on ? 26 : 16; g.fillStyle = on ? '#ffd84a' : px < 120 ? '#6a5aa8' : '#7fe3ff'; g.fillRect(px, H - 24 - e.v * (H - 48) - h / 2, pw, h); }
+          g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(88, 8, 4, H - 16);
+          for (const e of ev) { const px = 90 + (e.at - x) * 0.17, pw = Math.max(12, e.len * 0.17 - 5); if (px > W || px + pw < 0) continue; const on = x >= e.at && x < e.at + e.len, h = on ? 26 : 16; g.fillStyle = on ? '#ffd84a' : px < 90 ? '#6a5aa8' : '#7fe3ff'; g.fillRect(px, H - 24 - e.v * (H - 48) - h / 2, pw, h); }
         });
         const a = await run; live = false; if (play) play.stop(); off(); stage.spin(false); const show = a.board.reveal; a.board.reveal = (r, o) => { cv.remove(); hint.remove(); return show(r, o); };
         await reveal(ctx, a, { q, hold: 3400, score: (p, x, ok) => { return ok ? ctx.speedPoints(x.ms, MS) : 0; } });

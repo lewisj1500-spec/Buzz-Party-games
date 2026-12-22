@@ -1,6 +1,6 @@
 // The Last Lift: right answers take you up a floor. First to the top takes the show.
 import { ask, reveal, crown } from './_quiz.js';
-import { el, token, banner } from '../../tv/kit.js';
+import { el, token } from '../../tv/kit.js';
 import { lifts, FLOORS, FEET, STEP } from '../../scene/games/finale.js';
 
 const MAX = 12, MS = 10000;
@@ -11,6 +11,7 @@ export function order(ps, key) {
   const cmp = (a, b) => { const x = key(a), y = key(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return y[i] - x[i]; return 0; };
   const out = []; for (const p of ps.slice().sort(cmp)) { const g = out[out.length - 1]; if (g && !cmp(g[0], p)) g.push(p); else out.push([p]); } return out;
 }
+const names = (ps) => ps.map((p) => p.name).join(', ').replace(/, ([^,]*)$/, ' & $1');
 export default {
   id: 'finale', name: 'The Last Lift', kind: 'quiz', min: 1, secs: 180, how: ['Right answers take your lift up a floor.', 'First to the top takes the show!'],
   async play(ctx) {
@@ -24,7 +25,7 @@ export default {
     const head = (a, b) => el('div', { style: { position: 'absolute', left: '0', top: '8px', width: '1920px', textAlign: 'center', textShadow: '0 5px 0 #1a0f3a, 0 0 18px #1a0f3a' } }, el('div', { style: { fontSize: '64px', lineHeight: '70px' } }, a), b ? el('div', { style: { fontSize: '40px', color: '#ffd84a' } }, b) : null);
     const tower = (a, b) => { lift.view('tower'); ctx.screen(el('div.fill', head(a, b), Array.from({ length: FLOORS }, (_, i) => el('div', { style: { position: 'absolute', left: '30px', top: FEET - (i + 1) * STEP - 44 + 'px', fontSize: '40px', lineHeight: '44px', color: i === FLOORS - 1 ? '#ffd84a' : '#fff', textShadow: '0 3px 0 #1a0f3a, 0 0 8px #1a0f3a' } }, i === FLOORS - 1 ? '★ TOP' : String(i + 1))))); };
     // little tower beside the answers: who stands on which floor
-    const side = () => el('div.plate', { style: { position: 'absolute', left: '1236px', top: '272px', width: '604px', padding: '6px 20px 10px' } }, Array.from({ length: FLOORS }, (_, i) => FLOORS - i).map((f) => el('div', { style: { display: 'flex', alignItems: 'center', height: '40px', borderBottom: '3px solid rgba(255,255,255,.16)', fontSize: '28px' } }, el('span', { style: { width: '54px', color: f === FLOORS ? '#ffd84a' : '#fff' } }, f === FLOORS ? '★' : String(f)), ctx.players.filter((p) => of(p).step === f).map((p) => { const t = token(p, 38); t.style.borderWidth = '2px'; t.style.marginRight = '5px'; return t; }))));
+    const side = () => el('div.plate', { style: { position: 'absolute', left: '1236px', top: '272px', width: '434px', padding: '6px 20px 10px' } }, Array.from({ length: FLOORS }, (_, i) => FLOORS - i).map((f) => el('div', { style: { display: 'flex', alignItems: 'center', height: '40px', borderBottom: '3px solid rgba(255,255,255,.16)', fontSize: '28px' } }, el('span', { style: { width: '54px', color: f === FLOORS ? '#ffd84a' : '#fff' } }, f === FLOORS ? '★' : String(f)), ctx.players.filter((p) => of(p).step === f).map((p, _, all) => { const t = token(p, Math.min(38, Math.floor(330 / all.length) - 5)); t.style.borderWidth = '2px'; t.style.marginRight = '5px'; return t; }))));
 
     ctx.music('finale', { level: 0 }); for (const p of ctx.players) { lift.set(p, 0); act(p, 'idle'); }
     tower('The Last Lift', `${FLOORS} floors. First to the top wins the show!`); world.cue('cheer'); ctx.look('Going up!'); await ctx.wait(1800);
@@ -50,7 +51,7 @@ export default {
       const from = new Map(ctx.players.map((p) => [p, of(p).step])); for (const p of armed) of(p).dbl = false;
       for (const p of good) { const x = of(p); x.step = Math.min(FLOORS, x.step + (armed.has(p) ? 2 : 1)); x.last = a.got.get(p).ms; x.best = Math.min(x.best, x.last); }
       const best = Math.max(0, ...ctx.players.map((p) => of(p).step)), near = ctx.players.filter((p) => of(p).step === FLOORS - 1), top = ctx.players.filter((p) => of(p).step >= FLOORS);
-      tower(good.length ? 'Going up!' : 'Nobody moves!', top.length ? '' : near.length ? `${near.length > 3 ? near.length + ' players need' : near.map((p) => p.name).join(' & ') + (near.length > 1 ? ' need' : ' needs')} one more floor` : `Top lift: floor ${best} of ${FLOORS}`);
+      tower(good.length ? 'Going up!' : 'Nobody moves!', top.length ? '' : near.length ? `${near.length > 3 ? near.length + ' players need' : names(near) + (near.length > 1 ? ' need' : ' needs')} one more floor` : `Top lift: floor ${best} of ${FLOORS}`);
       await ctx.wait(250); if (good.length) ctx.sfx('slide', { pitch: 1 + best * 0.05 }); ctx.music('finale', { level: level() });
       for (const p of ctx.players) { lift.go(p, of(p).step); if (of(p).step > from.get(p)) { act(p, 'cheer', 'happy'); ctx.view('look', { text: `Floor ${of(p).step} of ${FLOORS}`, good: true }, p); } else { act(p, 'sad'); ctx.view('look', { text: `Still on floor ${of(p).step}` }, p); } }
       await ctx.wait(good.some((p) => of(p).step - from.get(p) > 1) ? 2100 : 1500); for (const p of armed) lift.double(p, false);
@@ -62,6 +63,6 @@ export default {
     tower(photo ? 'Photo finish!' : won ? 'Top floor!' : 'Out of questions!', photo ? `Quickest press: ${((won ? of(first[0]).last : of(first[0]).best) / 1000).toFixed(2)} seconds` : won ? '' : 'Highest lift wins'); ctx.sfx('drumroll', { dur: 1.2 }); await ctx.wait(1700);
     ctx.music(null); ctx.sfx('gong'); ctx.sfx('cheer', { delay: 0.2 }); world.cue('win'); world.bump(0.2); for (const p of ps) { const w = first.includes(p); act(p, w ? 'tada' : 'sad', w ? 'happy' : 'sad'); if (w) { lift.crown(p); ctx.fx(p, 'win'); } }
     crown(ctx, groups); ctx.look('What a finish!'); for (const p of first) ctx.view('look', { good: true, text: 'You took the last lift!' }, p);
-    await banner(ctx, `${first.map((p) => p.name).join(' & ')} take${first.length > 1 ? '' : 's'} the show!`, 3400);
+    const flag = el('div.banner', { style: { top: '470px' } }, el('span', `${names(first)} take${first.length > 1 ? '' : 's'} the show!`)); ctx.stage.append(flag); await ctx.wait(3600); // low enough to leave the winner in view
   },
 };

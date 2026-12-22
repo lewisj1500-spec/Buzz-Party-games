@@ -25,13 +25,13 @@ export function tint(p, k = 0.15) { return new T.Color(p.color).lerp(new T.Color
 export const bounce = (k) => { const n = 7.5625, d = 2.75; if (k < 1 / d) return n * k * k; if (k < 2 / d) return n * (k -= 1.5 / d) * k + 0.75; if (k < 2.5 / d) return n * (k -= 2.25 / d) * k + 0.9375; return n * (k -= 2.625 / d) * k + 0.984375; };
 
 /** chips for a stake: enough to see the difference from the sofa */
-const COINS = { 100: 1, 250: 3, 500: 6, 1000: 12 }, TH = 0.075;
+const COINS = { 100: 1, 250: 3, 500: 6, 1000: 12 }, TH = 0.088;
 export function table(ctx) {
   const s = new Stations(ctx, () => ({ lid: 0, lidTo: 0, coins: 0, mode: 'none', t: 0 }));
-  const gold = new T.MeshStandardMaterial({ color: 0xffc21f, emissive: 0x9a5a00, emissiveIntensity: 0.55, roughness: 0.28, metalness: 0.35 });
+  const gold = new T.MeshStandardMaterial({ color: 0xffc21f, emissive: 0x9a5a00, emissiveIntensity: 0.9, roughness: 0.28, metalness: 0.35 });
   const silver = new T.MeshStandardMaterial({ color: 0xe6edf7, emissive: 0x3a4660, emissiveIntensity: 0.5, roughness: 0.18, metalness: 0.45 });
   const pts = [[0.36, 0], [0.38, 0.02], [0.345, 0.05], [0.33, 0.16], [0.27, 0.28], [0.16, 0.36], [0.05, 0.39], [0.04, 0.42], [0.075, 0.45], [0.07, 0.5], [0, 0.52]].map(([x, y]) => new T.Vector2(x, y));
-  const coin = s.bunch(new T.CylinderGeometry(0.17, 0.17, TH * 0.82, 18), gold, 12 * 24), lid = s.bunch(new T.LatheGeometry(pts, 24), silver, 12);
+  const coin = s.bunch(new T.CylinderGeometry(0.2, 0.2, TH * 0.8, 20), gold, 12 * 24), lid = s.bunch(new T.LatheGeometry(pts, 24), silver, 12);
   s.each((p, a, st, i, dt) => {
     // everything stands on the top of the podium, right in front of its owner
     const { m, k } = lane(ctx), b = a.root.position, x = b.x * 0.945, z = 0.36 + 0.26 * k, y = 0.71 * Math.max(0.8, Math.min(1, m / 1.02));
@@ -41,7 +41,7 @@ export function table(ctx) {
     if (st.mode === 'none') return;
     const n = st.mode === 'win' ? st.coins * 2 : st.coins, cols = Math.ceil(n / 6);
     for (let j = 0; j < n; j++) {
-      const old = j < st.coins, jx = x + (Math.floor(j / 6) - (cols - 1) / 2) * 0.27 * k + Math.sin(j * 5) * 0.012, jy = y + TH * k * (j % 6 + 0.5), jz = z + (Math.floor(j / 6) % 2) * 0.1 * k;
+      const old = j < st.coins, jx = x + (Math.floor(j / 6) - (cols - 1) / 2) * 0.31 * k + Math.sin(j * 5) * 0.012, jy = y + TH * k * (j % 6 + 0.5), jz = z + (Math.floor(j / 6) % 2) * 0.1 * k;
       if (st.mode === 'lose') { const e = Math.max(0, st.t - (n - j) * 0.05), h = e * e * 9; if (h < 5) coin.put(jx + Math.sin(e * 14 + j) * 0.3 * Math.min(1, e * 3), jy + h, jz, { rx: e * 9, rz: e * 7, s: k }); continue; }
       const e = (old && st.mode === 'win') ? 1 : Math.min(1, Math.max(0, st.t - (j - (st.mode === 'win' ? st.coins : 0)) * 0.05) / 0.45);
       if (e > 0) coin.put(jx, jy + (1 - bounce(e)) * 1.4, jz, { ry: j, s: k });

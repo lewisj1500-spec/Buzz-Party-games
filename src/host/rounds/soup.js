@@ -26,7 +26,7 @@ export default {
         if (!over) { set.yum(); ctx.sfx('gong'); ctx.sfx('cheer', { delay: 0.3 }); m.ui.head('Delicious!', total === limit ? 'Exactly on the limit!' : `${limit - total} to spare`); for (const p of cooks) { const d = put.get(p); m.add(p, d); m.ui.text(p, d ? `+${d}` : 'None'); m.ui.state(p, d ? 'good' : ''); ctx.fx(p, d ? 'good' : 'tick'); ctx.view('look', { good: d > 0 || undefined, text: d ? `+${d}` : 'You played it safe' }, p); } await ctx.wait(2600); }
         else {
           const top = Math.max(...put.values()), hot = cooks.filter((p) => put.get(p) === top); set.boom(cooks); ctx.sfx('crash'); m.ui.head('RUINED!', `${total - limit} too many. Who was it?`); await ctx.wait(1700);
-          cooks.forEach(tell); set.blame(hot, cooks); ctx.sfx('gong'); ctx.sfx('sizzle', { delay: 0.5 }); m.ui.head(hot.length === cooks.length ? 'You’re all to blame!' : `${names(hot, 'hot heads')}!`, `Hottest ${hot.length > 1 ? 'cooks' : 'cook'}, minus 3`);
+          cooks.forEach(tell); set.blame(hot, cooks); ctx.sfx('gong'); ctx.sfx('sizzle', { delay: 0.5 }); m.ui.head(hot.length === cooks.length ? 'You’re all to blame!' : `It was ${names(hot, 'hot heads')}!`, `Hottest ${hot.length > 1 ? 'cooks' : 'cook'}, minus 3`);
           for (const p of cooks) { const bad = hot.includes(p); if (bad) m.add(p, -3); else m.add(p, put.get(p) === 0 ? 3 : 1); m.ui.state(p, bad ? 'hot' : put.get(p) === 0 ? 'good' : ''); ctx.fx(p, bad ? 'bad' : 'good'); ctx.view('look', { good: !bad, text: bad ? 'Too hot! Minus 3' : put.get(p) === 0 ? 'Innocent! +3' : '+1 for the shock' }, p); } await ctx.wait(3200);
         }
       }

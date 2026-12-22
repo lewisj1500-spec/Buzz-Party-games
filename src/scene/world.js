@@ -16,9 +16,15 @@ export class World {
   /** 'studio' | 'jungle'. Swaps scenery and everybody's body. */
   use(name) { this.busy = this.busy.then(() => this._use(name)).catch((e) => console.error('set', name, e)); return this.busy; }
   async _use(name) {
-    if (this.name === name) return; if (!this.sets[name]) { const m = await load(`./sets/${name}.js`); this.sets[name] = m ? await m.build(this) : this._plain(); }
+    if (this.name === name) return; await this._build(name);
     this.clear(); if (this.set) this.scene.remove(this.set.root); this.set = this.sets[name]; this.name = name; this.scene.add(this.set.root); this.scene.background = this.set.background || null; this.scene.fog = this.set.fog || null; this.scene.environment = this.set.environment || null; if (this.r) this.r.toneMappingExposure = this.set.exposure || 1;
     for (const a of this.actors.values()) a.setBody(await this._body(a.p)); this.shot('wide', 0); this.line();
+  }
+  /** makes a set once; the lobby asks for the other one early so the doors never wait for it */
+  _build(name) {
+    const b = this._built || (this._built = {}); return b[name] || (b[name] = load(`./sets/${name}.js`).then((m) => (m ? m.build(this) : this._plain())).catch((e) => { console.error('set', name, e); return this._plain(); }).then((s) => {
+      this.sets[name] = s; if (this.r && this.set) try { const w = new T.Scene(); w.fog = s.fog || null; w.environment = s.environment || null; w.add(s.root); this.r.compile(w, this.camera); w.remove(s.root); } catch (e) { console.warn('compile', e.message); } return s;
+    }));
   }
   _plain() { const root = new T.Group(); root.add(new T.HemisphereLight(0xffffff, 0x445577, 2)); const f = new T.Mesh(new T.CircleGeometry(14, 40), new T.MeshStandardMaterial({ color: 0x334a7a })); f.rotation.x = -Math.PI / 2; root.add(f); return { root, background: new T.Color(0x182244), shots: {} }; }
   async _body(p) { const f = this.name === 'jungle' ? './cast/tribe.js' : './cast/contestants.js', m = this.on ? await load(f) : null; try { if (m) return m.body(p.look, p); } catch (e) { console.error(e); } return placeholderBody(p.look, p.color); }
@@ -32,7 +38,7 @@ export class World {
   /** sculpt everybody for the other place too, one at a time, so the doors never wait on a slow TV. Builders remember finished sculptures */
   _warm() {
     if (!this.on || this._warming) return; const done = this._done || (this._done = new Set()), files = { studio: './cast/contestants.js', jungle: './cast/tribe.js' };
-    const next = async () => { let k = null; for (const f of [files[this.name === 'jungle' ? 'studio' : 'jungle'], files[this.name] || files.studio]) for (const p of this.players || []) if (!k && !done.has(f + p.look)) k = [f, p]; if (!k) { this._warming = false; return; } done.add(k[0] + k[1].look); const m = await load(k[0]); try { if (m) { const b = m.body(k[1].look, k[1]); if (b.dispose) b.dispose(); } } catch (e) { console.warn('warm', e.message); } setTimeout(next, 350); };
+    const next = async () => { if (this.set && !(this._built || {}).jungle) { await this._build('jungle'); setTimeout(next, 350); return; } let k = null; for (const f of [files[this.name === 'jungle' ? 'studio' : 'jungle'], files[this.name] || files.studio]) for (const p of this.players || []) if (!k && !done.has(f + p.look)) k = [f, p]; if (!k) { this._warming = false; return; } done.add(k[0] + k[1].look); const m = await load(k[0]); try { if (m) { const b = m.body(k[1].look, k[1]); if (b.dispose) b.dispose(); } } catch (e) { console.warn('warm', e.message); } setTimeout(next, 350); };
     this._warming = true; setTimeout(next, 1500);
   }
   actor(p) { return this.actors.get(p); }
