@@ -7,7 +7,7 @@ import { icon } from './icons.js';
 export { el, fmt, ordinal, ANSWERS };
 
 /** a player as a coloured disc with their portrait */
-export function token(p, size) { return el('span.tok', { style: { '--c': p.color, '--k': p.ink, ...(size ? { '--s': size + 'px' } : {}) } }, p.look >= 0 ? el('span', { html: characterSvg(p.look) }) : (Array.from(p.name)[0] || '?').toUpperCase()); }
+export function token(p, size) { return el('span.tok', { 'data-look': p.look, style: { '--c': p.color, '--k': p.ink, ...(size ? { '--s': size + 'px' } : {}) } }, p.look >= 0 ? el('span', { html: characterSvg(p.look) }) : (Array.from(p.name)[0] || '?').toUpperCase()); }
 export function chip(p) { return el('span.chip', { style: { '--c': p.color, '--k': p.ink } }, token(p), p.name); }
 export const shape = (i) => el('i.shape.' + ANSWERS[i]);
 /** a row of portraits that squeezes together to fit w */

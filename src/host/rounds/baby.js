@@ -1,70 +1,73 @@
-// Hold the Baby: cuddle for points, pass it on before the nappy goes.
+// Hold the Baby: tickle it for points, and throw it at somebody before it goes off. Then learn to dodge. Then come the twins.
 import { Mini, rnd } from './_mini.js';
+import { stageBanner } from '../../tv/kit.js';
 import { scene } from '../../scene/games/baby.js';
 import { labels } from '../../scene/games/_a.js';
 import { shuffle } from '../../shared/util.js';
 
-const LENGTH = 36000, LAST = 28000, FLIGHT = 500, CUDDLE = 700, READY = 800;
+const LENGTH = 17000, FLIGHT = 680, READY = 550, TICKLE = 280, LOSE = 5, DODGE = 1100, REST = 4200;
+const TITLE = ['Before breakfast', 'Sunrise', 'Good morning, twins!'], RULE = ['Tickle it, then throw it!', 'Turn round to dodge!', 'Twins! Double points!'];
 export default {
-  id: 'baby', name: 'Hold the Baby', kind: 'mini', min: 2, secs: 42, tag: 'nerve',
-  how: ['Cuddle the baby to score.', 'Pass it on before it blows!'], practice: { dome: { label: 'Look busy' }, bars: ['Pass', 'Pass', 'Pass', 'Pass'].map((text) => ({ text })) },
+  id: 'baby', name: 'Hold the Baby', kind: 'mini', min: 2, secs: 75, tag: 'nerve',
+  how: ['Tickle the baby for points, then throw it at somebody before it goes off!'], practice: { dome: { label: 'Tickle' }, bars: ['Throw', 'Throw', 'Throw', 'Throw'].map((text) => ({ text })) },
   async play(ctx) {
-    const m = new Mini(ctx), S = scene(ctx, m.ps), L = labels(ctx, m.ui.node, m.ps), N = m.ps.length, t0 = ctx.t(), now = () => ctx.t() - t0;
-    const st = new Map(m.ps.map((p) => [p, { turns: 0, busy: -1, ready: 0, opts: null, view: '' }])), babies = [], two = N === 2; let on = true, id = 0, joke = '';
-    const holds = (p) => babies.find((b) => b.at === p), taken = (p) => babies.some((b) => b.at === p || b.to === p), dodging = (p) => st.get(p).busy > now();
+    const m = new Mini(ctx), S = scene(ctx, m.ps), L = labels(ctx, m.ui.node, m.ps), t0 = ctx.t(), now = () => ctx.t() - t0, rivals = (p) => m.ps.filter((q) => q !== p);
+    const st = new Map(m.ps.map((p) => [p, { busy: -1, ready: 0, last: 0, view: '' }])); let stage = 0, on = false, id = 0, joke = '', babies = [];
+    const holds = (p) => babies.find((b) => b.at === p), taken = (p) => babies.some((b) => b.at === p || b.to === p), dodging = (p) => st.get(p).busy > now(), worth = () => (stage === 2 ? 2 : 1);
     const show = (p) => { // phones follow the state; sent only when something changed
       const s = st.get(p), b = holds(p); let v;
-      if (b) v = s.opts ? { dome: false, bars: [0, 1, 2, 3].map((i) => (s.opts[i] ? { text: s.opts[i].name } : null)), note: ['Cuddle time! Pass to…', 'Hmm. Pass to…', 'PASS IT ON!'][b.stage], big: b.stage > 1 } : { dome: false, note: 'You’ve got the baby!', big: true };
-      else v = dodging(p) ? { dome: false, note: 'Whistling innocently…' } : now() < s.ready ? { dome: false, note: 'Too soon to look busy again' } : { dome: { label: 'Look busy' }, note: 'Dodge a flying baby' };
+      if (!on) v = { dome: false, note: 'Eyes on the baby' }; else if (b) v = { dome: { label: 'Tickle!' }, bars: [0, 1, 2, 3].map((i) => { const q = rivals(p)[i]; return q ? { text: q.name, off: now() < b.got + READY || taken(q) || !m.here(q) } : null; }), note: ['Tickle, or throw to…', 'It is swelling…', 'THROW IT!'][b.stage], big: b.stage > 1 };
+      else v = !stage ? { dome: { label: 'Funny face' }, note: 'Make it giggle. It swells!' } : dodging(p) ? { dome: false, note: 'Whistling innocently…' } : now() < s.ready ? { dome: false, note: 'Too soon to dodge again' } : { dome: { label: 'Dodge' }, note: 'Turn round when it flies at you' };
       const key = JSON.stringify(v); if (key !== s.view) { s.view = key; h.set(p, { ...v, multi: true }); }
     };
-    const land = (b, p) => { b.at = p; b.to = null; b.got = now(); b.paid = now(); const s = st.get(p); s.turns++; s.opts = null; s.busy = -1; S.land(b.body, p); const a = ctx.world.actor(p); if (a) a.quiet = false; ctx.sfx(b.stage > 1 ? 'squeak' : 'aww', { vol: 0.5 }); ctx.fx(p, 'turn'); L.lift(p, b.stage > 1 ? 0.95 : 0); L.set(p, b.stage > 1 ? 'Oh no!' : '', 'bad'); m.ui.state(p, 'hot'); if (b.fuse < now() + READY) b.fuse = now() + READY; show(p); };
-    const fly = (b, from, to, ms = FLIGHT, arc) => { b.at = null; b.to = to; b.from = from; b.due = now() + ms; m.ui.state(from, ''); L.lift(from, 0); L.set(from, ''); S.toss(b.body, from, to, ms, arc); ctx.sfx('swoosh', { vol: 0.6 }); st.get(from).opts = null; show(from); };
-    const hatch = (p) => { const f = rnd(6500, 12000), b = { body: S.hatch(p, id++), at: null, to: p, from: null, due: now() + 700, stage: 0, born: now(), fuse: now() + 700 + f, e1: 0.45 + rnd(-0.08, 0.08), e2: 0.75 + rnd(-0.08, 0.08) }; babies.push(b); ctx.sfx('pop'); };
+    const land = (b, p) => { b.at = p; b.to = null; b.got = now(); b.gas = Math.min(b.gas, b.limit - 1.3); st.get(p).busy = -1; S.land(b.body, p); const a = ctx.world.actor(p); if (a) a.quiet = false; ctx.sfx(b.stage > 1 ? 'squeak' : 'aww', { vol: 0.5 }); ctx.fx(p, 'turn'); L.lift(p, b.stage > 1 ? 0.95 : 0); L.set(p, b.stage > 1 ? 'Oh no!' : '', 'bad'); m.ui.state(p, 'hot'); show(p); };
+    const fly = (b, from, to, arc) => { b.at = null; b.to = to; b.from = from; b.due = now() + FLIGHT; m.ui.state(from, ''); L.lift(from, 0); L.set(from, ''); S.toss(b.body, from, to, FLIGHT, arc); ctx.sfx('swoosh', { vol: 0.6 }); show(from); show(to); };
+    const hatch = (p) => { babies.push({ body: S.hatch(p, id++), at: null, to: p, from: null, due: now() + 700, stage: 0, gas: 0, limit: rnd(9, 17), e1: rnd(0.38, 0.5), e2: rnd(0.66, 0.8), got: 0 }); ctx.sfx('pop'); };
     const h = ctx.open({
-      w: 'pad', p: { dome: { label: 'Look busy' }, multi: true, note: 'Dodge a flying baby' },
+      w: 'pad', p: { dome: false, multi: true, note: 'Eyes on the baby' },
       input: (p, k, d) => {
         if (!on || k !== 'press') return; const s = st.get(p), b = holds(p);
-        if (b) { const to = s.opts && s.opts[d]; if (to && !taken(to) && m.here(to)) fly(b, p, to); }
-        else if (d === 'dome' && now() >= s.ready && !dodging(p)) { s.busy = now() + (two ? 1000 : 1500); s.ready = s.busy + (two ? 6000 : 4000); S.dodge(p, true); L.set(p, '♪ ♫', 'quiet'); ctx.sfx('whistle', { player: p.look, vol: 0.3 }); show(p); }
+        if (b) { if (d === 'dome') { if (now() - s.last < TICKLE) return; s.last = now(); b.gas += 1; m.add(p, worth()); L.pop(p, '+' + worth()); S.tickle(b.body); ctx.sfx('squeak', { pitch: 1 + b.gas / b.limit * 0.8, vol: 0.4 }); } else { const to = rivals(p)[d]; if (to && now() >= b.got + READY && !taken(to) && m.here(to)) fly(b, p, to); } }
+        else if (d === 'dome' && !stage) { if (now() - s.last < 1300) return; s.last = now(); const c = babies.find((x) => x.at); S.funny(p, c && c.body); if (c) c.gas += 0.35; }
+        else if (d === 'dome' && now() >= s.ready && !dodging(p)) { s.busy = now() + DODGE; s.ready = s.busy + (m.ps.length === 2 ? REST + 2000 : REST); S.dodge(p, true); L.set(p, '♪ ♫', 'quiet'); ctx.sfx('whistle', { player: p.look, vol: 0.3 }); show(p); }
       },
       bot: async (p, emit, wait) => {
-        let dodge = now() + rnd(2000, 9000), seen = 0, act = 0;
+        let seen = null, plan = false;
         for (;;) {
-          await wait(120); const b = holds(p), s = st.get(p); if (!b) { act = 0; seen = 0; if (now() > dodge) { dodge = now() + rnd(6000, 10000); emit('press', 'dome'); } continue; }
-          if (b.stage > seen) { seen = b.stage; if (seen === 2) act = Math.min(act || Infinity, now() + rnd(400, 900)); else if (Math.random() < p.skill) act = now() + rnd(500, 1600); }
-          if (act && now() >= act && s.opts) { const o = s.opts.map((x, i) => (x ? i : -1)).filter((i) => i >= 0); if (o.length) emit('press', o[Math.floor(Math.random() * o.length)]); }
+          await wait(rnd(60, 120)); if (!on) continue; const b = holds(p);
+          if (!b) { if (!stage && Math.random() < 0.03) emit('press', 'dome'); const f = babies.find((x) => x.to === p); if (f && f !== seen) { seen = f; plan = stage > 0 && f.stage > 0 && Math.random() < 0.15 + 0.7 * p.skill; if (plan) { await wait(rnd(120, 520)); if (on && !holds(p)) emit('press', 'dome'); } } if (!f) seen = null; continue; }
+          const go = async (ms) => { await wait(ms); const o = rivals(p).map((q, i) => i).filter((i) => !taken(rivals(p)[i]) && m.here(rivals(p)[i])); if (on && holds(p) === b && o.length) emit('press', o[Math.floor(Math.random() * o.length)]); };
+          if (b.stage > 1) { if (Math.random() < 0.35 * (1 - p.skill)) { await wait(300); emit('press', 'dome'); } else await go(rnd(150, 350) + 1000 * (1 - p.skill)); } else if (b.stage === 1 && Math.random() < 0.1) await go(200); else { await wait(rnd(250, 420) + 260 * (1 - p.skill)); emit('press', 'dome'); }
         }
       },
     });
     try {
-      const count = N <= 4 ? 1 : N <= 8 ? 2 : 3, queue = []; m.ui.head('They’ve hatched!', 'Would you mind holding this?'); shuffle(m.live).slice(0, count).forEach(hatch);
-      let bed = false;
-      while ((now() < LENGTH || babies.length) && m.live.length) {
-        await ctx.wait(50); const t = now();
-        for (let i = queue.length - 1; i >= 0; i--) if (t >= queue[i]) { queue.splice(i, 1); const free = shuffle(m.live.filter((p) => !taken(p))).sort((a, b) => m.get(a) - m.get(b)); if (free[0] && t < LAST) { hatch(free[0]); m.ui.head('Another one!', 'Who wants a cuddle?'); } }
-        for (const [p, s] of st) if (s.busy > 0 && s.busy <= t) { s.busy = -1; if (!holds(p)) { S.dodge(p, false); L.set(p, ''); } }
-        for (const b of babies.slice()) {
-          if (b.to) { // in the air: the fuse is kind enough to wait
-            if (t < b.due) continue; const p = b.to, back = b.from;
-            if (dodging(p) && back && m.here(back) && !holds(back)) { S.bounce(p); ctx.sfx('boing'); m.ui.head('Returned to sender!', ''); ctx.sfx('laugh', { vol: 0.5 }); fly(b, p, back, FLIGHT, 2.2); S.dodge(p, true); b.from = null; continue; }
-            if (!m.here(p)) { const q = shuffle(m.live.filter((x) => !taken(x)))[0]; if (q) { fly(b, p, q); b.from = null; } else { S.home(b.body); babies.splice(babies.indexOf(b), 1); } continue; }
-            land(b, p); continue;
+      for (stage = 0; stage < 3 && m.live.length; stage++) {
+        on = false; babies = []; L.clear(); m.ui.clear(); m.ps.forEach((p) => { S.free(p); L.lift(p, 0); show(p); }); S.stage(stage + 1); m.ui.head(TITLE[stage], ''); await stageBanner(ctx, stage + 1, RULE[stage], { ms: 1800 }); S.home(900); await ctx.wait(600); m.ui.sub(['Every tickle is a point', 'A dodged baby flies back', 'Two points a tickle'][stage]);
+        on = true; const first = shuffle(m.live).sort((a, b) => m.get(a) - m.get(b)), want = stage === 2 && m.ps.length > 2 ? 2 : 1; first.slice(0, want).forEach(hatch); m.ps.forEach(show); let end = now() + LENGTH, next = 0;
+        for (let was = now(); now() < end || babies.some((b) => b.to);) {
+          await ctx.wait(50); const t = now(), dt = Math.min(200, t - was); was = t; if (!m.live.length) break;
+          if (babies.length < want && t < end - 3500 && t >= next) { const free = shuffle(m.live.filter((p) => !taken(p))).sort((a, b) => m.get(a) - m.get(b)); if (free[0]) { hatch(free[0]); next = t + 900; m.ui.head('Another one!', 'Who wants a cuddle?'); } }
+          for (const [p, s] of st) if (s.busy > 0 && s.busy <= t) { s.busy = -1; if (!holds(p)) { S.dodge(p, false); L.set(p, ''); } }
+          for (const b of babies.slice()) {
+            if (b.to) { // in the air it is good as gold
+              if (t < b.due) continue; const p = b.to, back = b.from;
+              if (dodging(p) && back && m.here(back) && !holds(back)) { S.bounce(p); ctx.sfx('boing'); m.ui.head(`${p.name} dodged it!`, 'Returned to sender'); ctx.sfx('laugh', { vol: 0.5 }); m.add(p, 2 * worth()); L.pop(p, '+' + 2 * worth()); fly(b, p, back, 1.7); S.dodge(p, true); b.from = null; continue; }
+              if (!m.here(p)) { const q = shuffle(m.live.filter((x) => !taken(x)))[0]; if (q) { fly(b, p, q); b.from = null; } else { S.home1(b.body); babies.splice(babies.indexOf(b), 1); } continue; }
+              land(b, p); continue;
+            }
+            const p = b.at; if (!m.here(p)) { const q = shuffle(m.live.filter((x) => !taken(x)))[0]; if (q) { fly(b, p, q); b.from = null; } else { S.home1(b.body); babies.splice(babies.indexOf(b), 1); } continue; }
+            b.gas += dt * 0.0007; const u = b.gas / b.limit, q = u > b.e2 ? 2 : u > b.e1 ? 1 : 0; S.swell(b.body, u, q); if (q > b.stage) { b.stage = q; ctx.sfx(q > 1 ? 'honk' : 'bubble', { pitch: 1.5, vol: 0.7 }); L.lift(p, q > 1 ? 0.95 : 0); L.set(p, q > 1 ? 'Oh no!' : 'Hmm…', q > 1 ? 'bad' : ''); if (q > 1) m.ui.head('Oh no…', 'Throw it at somebody!'); }
+            if (u >= 1) { // everything stops for the close-up
+              const n = m.get(p), lose = Math.min(n, LOSE * worth()), z = now(); babies.splice(babies.indexOf(b), 1); on = false; L.clear(); S.blow(b.body, p); m.add(p, -lose); ctx.sfx('splat'); ctx.sfx('laugh', { delay: 0.3 }); ctx.fx(p, 'bad'); m.ui.state(p, 'out'); m.ui.head(`${p.name} got it. All of it.`, ''); joke = p.name; m.ps.forEach(show);
+              await ctx.wait(1150); S.drip(p); L.set(p, lose ? `−${lose}` : 'Splat!', 'bad'); await ctx.wait(750); S.home(450); await ctx.wait(450); on = true; m.ui.state(p, ''); if (!holds(p)) S.free(p); L.set(p, ''); const gone = now() - z; end += gone * 0.6; for (const x of babies) { x.got += gone; if (x.to) x.due = Math.max(now() + 60, x.due + gone); } for (const s of st.values()) if (s.busy > 0) s.busy += gone; was = now(); next = now() + 200; m.ps.forEach(show); break;
+            }
           }
-          const p = b.at, s = st.get(p); if (!m.here(p)) { const i = m.ps.indexOf(p), q = m.ps.map((x, j) => [x, Math.abs(j - i)]).filter(([x]) => x !== p && m.here(x) && !taken(x)).sort((a, c) => a[1] - c[1])[0]; if (q) { fly(b, p, q[0]); b.from = null; } continue; }
-          const u = (t - b.born) / (b.fuse - b.born), stage = u > b.e2 ? 2 : u > b.e1 ? 1 : 0; if (stage > b.stage) { b.stage = stage; S.stage(b.body, stage); ctx.sfx(stage > 1 ? 'honk' : 'bubble', { pitch: 1.5, vol: 0.7 }); L.lift(p, stage > 1 ? 0.95 : 0); L.set(p, stage > 1 ? 'Oh no!' : 'Hmm…', stage > 1 ? 'bad' : ''); if (stage > 1) m.ui.head('Oh no…', 'Somebody do something!'); show(p); }
-          if (t >= b.fuse || t > LENGTH + 3500) { // the inevitable
-            const n = m.get(p), lose = Math.min(n, Math.max(3, Math.ceil(n / 2))); m.add(p, -lose); babies.splice(babies.indexOf(b), 1); s.opts = null; L.lift(p, 0); S.blow(b.body, p); ctx.sfx('splat'); ctx.sfx('laugh', { delay: 0.3 }); ctx.fx(p, 'bad'); m.ui.state(p, ''); L.set(p, lose ? `−${lose}` : 'Splat!', 'bad'); s.mark = t; ctx.wait(1900).then(() => { if (s.mark === t && !holds(p)) { L.set(p, ''); S.free(p); } }, () => {});
-            joke = p.name; m.ui.head(`${p.name} got it. All of it.`, ''); if (t + 1200 < LAST) queue.push(t + 1200); show(p); continue;
-          }
-          if (!s.opts && t > b.got + READY) { const r = shuffle(m.live.filter((x) => x !== p && !taken(x))).sort((a, c) => st.get(a).turns - st.get(c).turns).slice(0, 4); if (r.length) { const slots = m.ps.filter((x) => r.includes(x)); s.opts = [0, 1, 2, 3].map((i) => slots[i] || null); show(p); } }
-          else if (s.opts && s.opts.every((x) => !x || taken(x) || !m.here(x))) s.opts = null; // everyone on offer has a baby by now: offer others
-          if (t - b.paid >= CUDDLE) { b.paid += CUDDLE; m.add(p, 1); L.pop(p, '+1'); }
+          for (const p of m.ps) if (m.here(p)) show(p);
         }
-        for (const p of m.ps) if (m.here(p)) show(p); if (t > LAST && !bed) { bed = true; m.ui.head('Nearly bedtime!', 'No more babies'); }
-        if (t > LAST && !babies.length) break;
+        on = false; babies.forEach((b) => S.home1(b.body)); babies = []; for (const [p, s] of st) { if (s.busy > 0) S.dodge(p, false); s.busy = -1; s.ready = 0; } L.clear(); m.ui.clear(); m.ps.forEach((p) => { S.free(p); show(p); }); m.ui.head(stage < 2 ? 'Back in the nest!' : 'Bath time!', ''); ctx.sfx('aww', { vol: 0.5 }); await ctx.wait(1000);
       }
-      on = false; h.close(); for (const [p, s] of st) if (s.busy > 0) S.dodge(p, false); await ctx.wait(1300); L.clear(); m.ui.clear(); await m.finish('Bath time!', joke ? `${joke} goes first` : '');
+      h.close(); L.clear(); await m.finish('Bath time!', joke ? `${joke} goes first` : '');
     } finally { h.close(); S.done(); }
   },
 };

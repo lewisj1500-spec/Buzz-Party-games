@@ -3,6 +3,7 @@ import { el, fmt, ordinal } from '../shared/util.js';
 import { SHOW, PLAYER_LOOKS, MAX_PLAYERS } from '../shared/brand.js';
 import { installPrint, logoSvg, favicon } from '../shared/print.js';
 import { token, laneW, fit, pop } from './kit.js';
+import { Faces } from './faces.js';
 
 const MARK = { in: 'Locked in', good: 'Correct!', bad: 'Missed', hot: 'Danger!', out: 'Out', ready: 'Ready!' };
 /** who could be sitting here */
@@ -10,7 +11,7 @@ const GHOST = '<svg viewBox="0 0 300 380" fill="#fff" fill-opacity=".24" stroke=
 const LAMPS = 12;
 export class TV {
   constructor(root, world) {
-    this.world = world; installPrint('tv'); favicon(); root.dataset.skin = 'studio';
+    this.world = world; this.faces = new Faces(world); this.faces.onface = () => this._send(); installPrint('tv'); favicon(); root.dataset.skin = 'studio';
     this.root = root; this.stage = el('div.stage'); this.pods = el('div.pods', { hidden: true });
     this.lamps = Array.from({ length: LAMPS }, (_, i) => el('u', { style: { transform: `rotate(${i * 30}deg)` } }, el('s')));
     this.timerEl = el('div.timer', { hidden: true }, el('span'), el('i'), el('div.lamps', this.lamps));
@@ -28,9 +29,9 @@ export class TV {
 
   // ---------- lobby ----------
   lobby(game) {
-    this.where('lobby'); this.root.dataset.skin = 'studio'; this.lobbyEl.hidden = false; const j = this.join || {}, w = this.world;
+    this.where('lobby'); this.net2 = game.net; this.root.dataset.skin = 'studio'; this.lobbyEl.hidden = false; const j = this.join || {}, w = this.world;
     this.pods.className = 'pods is-lobby'; this.pods.hidden = false; w.slotX = (i) => Object.getPrototypeOf(w).slotX.call(w, i, MAX_PLAYERS); // everybody keeps their own seat while the others fill up
-    w.busy.then(() => { if (this.root.dataset.at === 'lobby') w.shot('wide', 0); }); this.seats(game.players);
+    w.busy.then(() => { if (this.root.dataset.at === 'lobby') w.shot('question', 0); }); this.seats(game.players);
     const foot = this.net === 'lost' ? 'Connection lost. Trying again…' : game.vip ? el('span', el('b', game.vip.name), ' starts the show from their phone') : 'Waiting for the first player';
     if (!this.lobbyEl.firstChild) this.lobbyEl.append(el('div.logo', { html: logoSvg() }), el('div.steps'), el('div.foot'), el('div.join-card.qr'), el('div.join-card.room', el('small', 'Room code'), el('div.code')), el('div.mute', 'No sound yet: press OK or any key here'));
     const [, steps, footEl, qr, room, mute] = this.lobbyEl.children;
@@ -53,7 +54,13 @@ export class TV {
     }
     const nodes = live.map((p) => p.pod); if (lobby) { this._free = this._free || Array.from({ length: MAX_PLAYERS }, (_, i) => el('div.pod.empty', { style: { '--w': laneW(MAX_PLAYERS) + 'px' } }, el('div.ghost', { html: GHOST, style: { animationDelay: i * -0.5 + 's' } }), el('b', `Seat ${i + 1}`), el('span', 'Free'))); nodes.push(...this._free.slice(nodes.length)); }
     const old = this.pods.children; if (nodes.length !== old.length || nodes.some((n, i) => n !== old[i])) this.pods.replaceChildren(...nodes);
-    this.world.people(players);
+    this.world.people(players); this._portraits(live);
+  }
+  /** pictures of everybody for this place now, and for the other one while there is time */
+  async _portraits(live) { const w = this.world; if (!w.on) return; await w.busy; const here = w.name || 'studio', there = here === 'jungle' ? 'studio' : 'jungle'; this._send(); this.faces.want(here, live, 300); if (w._built && w._built[there]) await w._built[there]; else await new Promise((r) => setTimeout(r, 4000)); if (w.sets[there]) this.faces.want(there, live, 700); }
+  /** every phone gets the same portrait as the plate, on its buzzer. again: also to phones that already have it */
+  _send(again) {
+    if (!this.net2) return; const kind = this.root.dataset.skin; for (const p of this._list || []) { if (p.bot || p.gone || !p.cid || !p.up) continue; const f = this.faces.get(kind, p.look), k = kind + p.look + !!f; if (p._face === k && !again) continue; p._face = k; this.net2.fx(p.cid, { k: 'face', look: p.look, img: f ? f.small : '' }); }
   }
   /** bottom line of a plate: what just happened, otherwise their place in the show */
   _strip(p) {
@@ -94,9 +101,10 @@ export class TV {
 
   /** Close the doors, change the scenery behind them, open again. */
   async _change(c, set) {
-    if (this.world.name === set) { this.root.dataset.skin = set; await this.world.busy; return; } // busy: still being built or people still changing
+    this.net2 = c.game.net; const live = c.game.players.filter((p) => !p.gone);
+    if (this.world.name === set) { this.root.dataset.skin = set; await this.world.busy; this._send(true); return; } // busy: still being built or people still changing
     const d = this.doors; d.dataset.skin = set; d.className = 'doors'; d.hidden = false; void d.offsetWidth; d.classList.add('shut'); c.sfx('swoosh');
-    try { await c.wait(480); this.root.dataset.skin = set; this.overlay.hidden = true; this.stage.replaceChildren(); await this.world.use(set); c.check(); this.world.shot('title', 0); await c.wait(500); } finally { d.classList.remove('shut'); d.classList.add('open'); setTimeout(() => { if (d.classList.contains('open')) d.hidden = true; }, 600); }
+    try { await c.wait(480); this.root.dataset.skin = set; this.overlay.hidden = true; this.stage.replaceChildren(); await this.world.use(set); await this.faces.want(set, live); this._send(true); c.check(); this.world.shot('title', 0); await c.wait(500); } finally { d.classList.remove('shut'); d.classList.add('open'); setTimeout(() => { if (d.classList.contains('open')) d.hidden = true; }, 600); }
   }
   /** Round name and rule. With r.practice (pad props) the phones light up so everyone can try the control; starts early once all have. */
   async titleCard(c, r, i, n) {

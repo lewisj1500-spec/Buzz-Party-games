@@ -33,7 +33,7 @@ export class Parcels extends Floor {
   base(p) { const v = super.home(p, 0.1); v.x += 0.34; return v; }
   start(first) { this.follow = false; this.busy = new Set(); this.untag(); [...this.pins].forEach((p) => p.off()); this.asking(first ? 0 : 600); for (const [, l] of this.piles) l.forEach((b) => b && this.toss(b)); this.piles = new Map(); this.roll.clear(); this.each((a) => { a.pressClip = 'throw'; }); this.line(first ? 0 : 500, 'idle'); }
   /** the floor to themselves: closer, and everybody keeps to their column as the camera comes in */
-  tally() { this.blank(); this.playing(500); this.follow = true; }
+  tally() { this.blank(); this.view({ size: 240, y: 905, h: 2.2, ms: 500 }); this.follow = true; }
   pile(p) { let l = this.piles.get(p); if (!l) this.piles.set(p, (l = [])); return l; }
   toss(b, power = 1) { b.held = false; const r = b.r, a = r.position.clone(), dx = (Math.random() - 0.5) * 2.6 * power, dz = (0.5 + Math.random()) * power, up = 1.6 + Math.random(); this.tween(700, (k) => { r.position.set(a.x + dx * k, Math.max(0.12, a.y + up * k - 3.2 * k * k), a.z + dz * k); r.rotation.set(6 * k, 0, 4 * dx * k); r.scale.setScalar(k < 0.7 ? 1 : (1 - k) / 0.3); }, { e: ease.lin, end: () => { b.o.on = false; b.sign = -1; this.spare.push(b); } }); }
   drop(p) {
@@ -49,7 +49,7 @@ export class Parcels extends Floor {
     } });
   }
   /** no more second thoughts: glue all over the pile */
-  glue(p) { const c = this.base(p), a = this.actor(p); this.badge(p, 'Glued! Double or nothing', { bg: '#ffc21f', color: '#2a0f52', y: 0.95, size: 28 }); this.puff(V(c.x, 1.3, 0.4), 0xffffff, 0.7); if (a) a.react('press').face('smug'); }
+  glue(p) { const c = this.base(p), a = this.actor(p); this.badge(p, 'Glued!', { bg: '#ffc21f', color: '#2a0f52', y: 0.95, size: 28 }); this.puff(V(c.x, 1.3, 0.4), 0xffffff, 0.7); if (a) a.react('press').face('smug'); }
   /** layer k of every pile turns out right or wrong. order: Map(player → [bar indexes]) */
   uncover(k, right, order) {
     this.each((a, p) => {

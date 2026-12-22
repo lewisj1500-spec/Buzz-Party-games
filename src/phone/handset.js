@@ -4,7 +4,9 @@ import { el } from '../shared/util.js';
 import { ANSWERS } from '../shared/brand.js';
 import { characterSvg } from '../shared/characters.js';
 
-let H = null;
+let H = null, pic = null, drawn = null;
+/** the TV sends a photograph of your character as they look right now (your animal in the jungle); '' = back to the drawing */
+export function portrait(look, img) { pic = img && /^data:image\/jpeg;base64,/.test(img) ? { look, img } : null; if (H) { H.face = ''; if (drawn) drawn(); } }
 function build() {
   const sign = el('div.sign', { role: 'status', ariaLive: 'polite' });
   const label = el('b.dome-label'), cap = el('span.dome-cap', label);
@@ -35,15 +37,17 @@ function build() {
 export function handset(box) {
   if (!H) build();
   box.append(H.node); H.on = null;
-  return function draw(st) {
+  let state = null; drawn = () => state && draw(state);
+  function draw(st) {
+    state = st;
     H.on = st.press ? st : null;
     if (!st.press) { for (const b of H.all) b.classList.remove('is-down'); H.down.clear(); }
     const s = st.sign || {}, big = s.big !== undefined && s.big !== '' ? String(s.big) : s.pts ? (s.pts > 0 ? '+' : '−') + Math.abs(Number(s.pts)).toLocaleString('en-GB') : '';
     H.sign.dataset.good = s.good === undefined ? '' : String(s.good); H.sign.classList.toggle('has-big', !!big);
     H.sign.replaceChildren(big ? el('strong', big) : '', el('p', { className: (s.text || '').length > (big ? 22 : 34) ? 'long' : '' }, s.text || ''));
     const d = st.dome || { s: 'dark' }, word = d.label || '';
-    H.dome.dataset.s = d.s; if (word) { H.label.textContent = word; H.face = ''; } else { const f = st.look + (s.good === true ? 'happy' : s.good === false ? 'sad' : 'idle'); if (H.face !== f) { H.face = f; H.label.innerHTML = characterSvg(st.look, { mood: s.good === true ? 'happy' : s.good === false ? 'sad' : 'idle' }); } }
-    H.label.className = 'dome-label' + (d.label ? (word.length > 9 ? ' long' : word.length > 5 ? ' mid' : '') : ' face');
+    H.dome.dataset.s = d.s; if (word) { H.label.textContent = word; H.face = ''; } else { const own = pic && pic.look === st.look ? pic.img : '', f = own ? 'p' + st.look : st.look + (s.good === true ? 'happy' : s.good === false ? 'sad' : 'idle'); if (H.face !== f) { H.face = f; if (own) H.label.replaceChildren(el('img', { src: own, alt: '' })); else H.label.innerHTML = characterSvg(st.look, { mood: s.good === true ? 'happy' : s.good === false ? 'sad' : 'idle' }); } }
+    H.label.className = 'dome-label' + (d.label ? (word.length > 9 ? ' long' : word.length > 5 ? ' mid' : '') : ' face' + (H.face[0] === 'p' ? ' photo' : ''));
     H.dome.setAttribute('aria-label', d.label || (d.s === 'toy' ? 'Buzzer. Makes your character move' : 'Buzzer, not in use')); H.dome.setAttribute('aria-disabled', String(d.s !== 'lit' && d.s !== 'toy'));
     H.bars.forEach((b, i) => {
       const x = (st.bars && st.bars[i]) || { s: 'dark' }, t = x.text || '', tag = x.tag === undefined || x.tag === '' ? (x.s === 'right' ? '✓' : '') : x.tag;
@@ -51,7 +55,8 @@ export function handset(box) {
       b.setAttribute('aria-label', `${ANSWERS[i]}${t ? ': ' + t : x.s === 'toy' ? '. Makes your character move' : ', not in use'}`); b.setAttribute('aria-disabled', String(x.s !== 'lit' && x.s !== 'toy'));
     });
     return H;
-  };
+  }
+  return draw;
 }
 /** Quick lamp chase, so players see where everything is. */
 export function lampTest() { if (!H) return; H.node.classList.remove('test'); void H.node.offsetWidth; H.node.classList.add('test'); setTimeout(() => H.node.classList.remove('test'), 1500); }

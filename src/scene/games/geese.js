@@ -4,7 +4,7 @@ import { T, V, mix, cl, ease, spring, merge, solid, group, ball, cyl, caps, ring
 const PI = Math.PI, WHITE = '#fbf6ec', Z0 = -4.4, Z1 = 1.35, HIGH = 2.3;
 export function scene(ctx, ps) {
   const w = ctx.world, low = w.low, n = ps.length, crew = new Crew(ctx, ps, 0), puff = sparks(w, low ? 110 : 220); if (w.set && w.set.dress) w.set.dress('lagoon');
-  const PLAY = { pos: [0, 4.0, 10.2], look: [0, 0.98, -0.5], fov: 29.5 }, WIDE = { pos: [3.4, 2.4, 10.6], look: [-0.4, 1.2, -1.2], fov: 33 }; crew.play(PLAY); w.shot(WIDE, 0);
+  const PLAY = { pos: [0, 4.0, 10.2], look: [0, 1.62, -0.5], fov: 30 }, WIDE = { pos: [3.4, 2.4, 10.6], look: [-0.4, 1.2, -1.2], fov: 33 }; crew.play(PLAY); w.shot(WIDE, 0);
   /** height of the dune and a point on it; pct 0-110 */
   const zOf = (pct) => mix(Z0, Z1, pct / 100), hill = (z) => { const k = cl((Z1 + 0.5 - z) / (Z1 + 0.5 - Z0), 0, 1.25); return HIGH * (k < 1 ? Math.pow(k, 1.25) : 1 + 0.08 * Math.sin((k - 1) * 9)); }, on = (pct, x) => { const z = zOf(pct); return V(x, hill(z), z); }, tilt = (pct) => { const z = zOf(pct); return Math.atan2(hill(z - 0.1) - hill(z + 0.1), 0.2); };
   let stage = 1; const laneX = (l) => (stage === 1 ? (l - (n - 1) / 2) * 1.58 : (l - 1.5) * 1.95);
@@ -32,7 +32,7 @@ export function scene(ctx, ps) {
   w.add(goose); const neck = hose(goose, low ? 36 : 70, low ? 10 : 18, () => WHITE, paint(0.7, feather));
   const hd = group(goose); solid(hd, [[ball(0.42, 32, 24), WHITE, { s: [0.95, 0.95, 1.06] }], ...[-1, 1].map((s) => [ball(0.13, 16, 12), '#ffa6b8', { p: [s * 0.31, -0.08, 0.24], s: [0.7, 1, 1] }])], { rough: 0.7 });
   const bill = [1, -1].map((s) => { const q = group(hd, 0, -0.06, 0.33); solid(q, [[ball(1, 26, 16), s > 0 ? '#ffa52e' : '#f07c12', { p: [0, s * 0.035, 0.26], s: [0.22, 0.08, 0.38] }], ...(s > 0 ? [-0.07, 0.07].map((x) => [ball(0.03, 8, 6), '#b85a10', { p: [x, 0.1, 0.2] }]) : [[ball(1, 14, 8), '#ff7f8e', { p: [0, 0.03, 0.22], s: [0.13, 0.04, 0.24] }]])], { rough: 0.3 }); return q; });
-  const ey = [-1, 1].map((s) => eye(hd, 0.155, '#e8ddca', s * 0.175, 0.17, 0.3)), br = [-1, 1].map((s) => { const b = group(hd, s * 0.18, 0.38, 0.4); solid(b, [[caps(0.04, 0.19, 12), '#5b4a66', { r: [0, 0, 1.57] }]]); return b; });
+  const ey = [-1, 1].map((s) => eye(hd, 0.155, '#fff3dc', s * 0.175, 0.17, 0.3)), br = [-1, 1].map((s) => { const b = group(hd, s * 0.18, 0.38, 0.4); solid(b, [[caps(0.04, 0.19, 12), '#5b4a66', { r: [0, 0, 1.57] }]]); return b; });
   const hat = group(goose); solid(hat, [[cyl(0.62, 0.66, 0.05, 32), '#f2c869'], [ball(0.36, 26, 14), '#f7d684', { p: [0, 0.06, 0], s: [1, 0.85, 1] }], [ring(0.36, 0.05, 30, 6.283, 8), '#ff5f6d', { p: [0, 0.09, 0], r: [1.57, 0, 0], s: [1, 1, 1.4] }], [ring(0.62, 0.03, 34, 6.283, 6), '#d9a848', { r: [1.57, 0, 0] }]]);
   // ---- trays, feathers, the leader's star
   const dish = new T.LatheGeometry([[0, 0], [0.42, 0], [0.5, 0.09], [0.56, 0.12], [0.55, 0.15], [0.47, 0.11], [0.41, 0.045], [0, 0.045]].map((p) => new T.Vector2(p[0], p[1])), low ? 20 : 36);
@@ -85,7 +85,7 @@ export function scene(ctx, ps) {
     go(p) { const s = st.get(p); s.held = 0; s.sq = 0.5; pose(s, 'slide', 'happy'); dust(s, { n: 12, v: 1.8, r: 0.1 }); },
     creep(p) { const s = st.get(p); s.sq = 0.45; s.kk = -(s.kk || 1); crew.tip(p, 0.3, 0.2 * s.kk, 0.12); dust(s, { n: 2, v: 1 }); },
     bump(a, b) { const s = st.get(b), q = st.get(a), v = on(s.px, s.lx || 0); s.sq = 1; q.sq = 0.8; K.stars(w, V(v.x, v.y + 0.7, v.z - 0.2), { n: 7, size: 0.8 }); word(ctx, V(v.x, v.y + 1.7, v.z), 'BUMP!', { col: '#ffe36b', size: 70, ms: 800 }); const x = crew.a(b), y = crew.a(a); if (x) x.face('shock'); if (y) y.face('smug'); w.bump(0.1); },
-    honk(p, by, close) { const s = st.get(p), h = crew.head(p, 0.3); s.off = { t: 0, close }; prey = s; wakeT = 1; hatV.vy = 5; hatV.y = 0.05; const id = (s.id = (s.id || 0) + 1); ctx.wait(950).then(() => { if (prey === s && s.id === id) sleepy(); }, () => {}); word(ctx, h, 'HONK!', { col: '#ffb03a', size: 110, ms: 1100 }); for (let j = 0; j < 8; j++) bits.toss(bits.add('feather', h.x, h.y, h.z + 0.3), (Math.random() - 0.5) * 5, 3 + Math.random() * 2, 1.5, { floor: 0.2 }); const b = by && crew.a(by); if (b) b.react('laugh'); },
+    honk(p, by, close) { const s = st.get(p), h = crew.head(p, 0.3); s.off = { t: 0, close }; prey = s; wakeT = 1; hatV.vy = 5; hatV.y = 0.05; const id = (s.id = (s.id || 0) + 1); ctx.wait(700).then(() => { if (prey === s && s.id === id) sleepy(); }, () => {}); word(ctx, h, 'HONK!', { col: '#ffb03a', size: 110, ms: 1100 }); for (let j = 0; j < 8; j++) bits.toss(bits.add('feather', h.x, h.y, h.z + 0.3), (Math.random() - 0.5) * 5, 3 + Math.random() * 2, 1.5, { floor: 0.2 }); const b = by && crew.a(by); if (b) b.react('laugh'); },
     back(p) { const s = st.get(p); land(s); s.px = -8; pose(s, 'sit', 'angry'); },
     score(p, text, best) { const a = crew.a(p), s = st.get(p); if (!a || s.off) return; pose(s, best ? 'tada' : 'sit', best ? 'happy' : 'smug'); word(ctx, crew.head(p, 0.75), text, { col: best ? '#ffe04a' : '#ffffff', size: best ? 96 : 66, ms: 1500 }); if (best) K.stars(w, crew.head(p, 0.3), { n: 8 }); },
     result(star) { if (star && !st.get(star).off) crew.close(star, 1500, { d: 4.4, y: 0.75, in: 380 }); },

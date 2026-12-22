@@ -4,10 +4,10 @@ import { Stations, tint, lane } from './brass.js';
 
 export function poles(ctx, notches = 5) {
   const LOW = 1.3, HIGH = 1.9, s = new Stations(ctx, () => ({ n: 0, y: LOW, pop: 0 })), at = (n) => LOW + (HIGH - LOW) * n / notches;
-  const pole = s.bunch(new T.CylinderGeometry(0.025, 0.03, 2.05, 6), new T.MeshStandardMaterial({ color: 0xf4f0ff, roughness: 0.3 }), 12), ball = s.bunch(new T.SphereGeometry(0.075, 10, 8), new T.MeshStandardMaterial({ color: 0xffc930, emissive: 0x9a5a00, emissiveIntensity: 0.6, roughness: 0.3 }), 12);
-  const ring = s.bunch(new T.TorusGeometry(0.045, 0.014, 4, 8), new T.MeshStandardMaterial({ color: 0xffd23a, emissive: 0x9a6a00, emissiveIntensity: 0.6 }), 60);
+  const pole = s.bunch(new T.CylinderGeometry(0.025, 0.03, 2.05, 6), new T.MeshStandardMaterial({ color: 0xf4f0ff, roughness: 0.3 }), 5), ball = s.bunch(new T.SphereGeometry(0.075, 10, 8), new T.MeshStandardMaterial({ color: 0xffc930, emissive: 0x9a5a00, emissiveIntensity: 0.6, roughness: 0.3 }), 5);
+  const ring = s.bunch(new T.TorusGeometry(0.045, 0.014, 4, 8), new T.MeshStandardMaterial({ color: 0xffd23a, emissive: 0x9a6a00, emissiveIntensity: 0.6 }), 30);
   // pennant: cloth in three hinged strips, so it ripples without moving vertices
-  const strip = s.bunch(new T.BoxGeometry(0.165, 1, 0.02), new T.MeshStandardMaterial({ roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0.02 }), 36);
+  const strip = s.bunch(new T.BoxGeometry(0.165, 1, 0.02), new T.MeshStandardMaterial({ roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0.02 }), 15);
   s.each((p, a, st, i, dt, t) => {
     const { m, k } = lane(ctx), b = a.root.position, x = b.x - 0.47 * m, z = b.z + 0.3; if (!st.col) st.col = tint(p, 0); st.y += (at(st.n) - st.y) * Math.min(1, dt * 4.5); st.pop *= Math.exp(-3 * dt);
     pole.put(x, 1.0, z); ball.put(x, 2.05, z, { s: 1 + st.pop }); for (let j = 1; j <= notches; j++) ring.put(x, at(j), z, { rx: Math.PI / 2 });

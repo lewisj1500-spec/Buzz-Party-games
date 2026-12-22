@@ -23,14 +23,13 @@ export function lane(ctx) { const w = ctx.world, n = ctx.players.length, a = w.p
 export function tint(p, k = 0.15) { return new T.Color(p.color).lerp(new T.Color(0xffffff), k); }
 export const bounce = (k) => { const n = 7.5625, d = 2.75; if (k < 1 / d) return n * k * k; if (k < 2 / d) return n * (k -= 1.5 / d) * k + 0.75; if (k < 2.5 / d) return n * (k -= 2.25 / d) * k + 0.9375; return n * (k -= 2.625 / d) * k + 0.984375; };
 
-/** chips for a stake: enough to see the difference from the sofa */
-const COINS = { 100: 1, 250: 3, 500: 6, 1000: 12 }, TH = 0.088;
+const TH = 0.088;
 export function table(ctx) {
   const s = new Stations(ctx, () => ({ lid: 0, lidTo: 0, coins: 0, mode: 'none', t: 0 }));
   const gold = new T.MeshStandardMaterial({ color: 0xffc21f, emissive: 0x9a5a00, emissiveIntensity: 0.9, roughness: 0.28, metalness: 0.35 });
   const silver = new T.MeshStandardMaterial({ color: 0xe6edf7, emissive: 0x3a4660, emissiveIntensity: 0.5, roughness: 0.18, metalness: 0.45 });
   const pts = [[0.36, 0], [0.38, 0.02], [0.345, 0.05], [0.33, 0.16], [0.27, 0.28], [0.16, 0.36], [0.05, 0.39], [0.04, 0.42], [0.075, 0.45], [0.07, 0.5], [0, 0.52]].map(([x, y]) => new T.Vector2(x, y));
-  const coin = s.bunch(new T.CylinderGeometry(0.2, 0.2, TH * 0.8, 20), gold, 12 * 24), lid = s.bunch(new T.LatheGeometry(pts, 24), silver, 12);
+  const coin = s.bunch(new T.CylinderGeometry(0.2, 0.2, TH * 0.8, 20), gold, 5 * 24), lid = s.bunch(new T.LatheGeometry(pts, 24), silver, 5);
   s.each((p, a, st, i, dt) => {
     // everything stands on the top of the podium, right in front of its owner
     const { m, k } = lane(ctx), b = a.root.position, x = b.x * 0.945, z = 0.36 + 0.26 * k, y = 0.71 * Math.max(0.8, Math.min(1, m / 1.02));
@@ -49,7 +48,8 @@ export function table(ctx) {
   return {
     clear() { for (const st of s.st.values()) { st.mode = 'none'; st.lidTo = st.lid = 0; } },
     cover(p) { const st = s.of(p); st.lid = 0; st.lidTo = 1; },
-    show(p, stake) { const st = s.of(p); st.lid = Math.max(st.lid, 1); st.lidTo = 2; st.coins = COINS[stake]; st.mode = 'in'; st.t = 0; },
+    /** n coins, 1-12: enough to see the difference from the sofa */
+    show(p, n) { const st = s.of(p); st.lid = Math.max(st.lid, 1); st.lidTo = 2; st.coins = n; st.mode = 'in'; st.t = 0; },
     settle(p, good) { const st = s.of(p); if (!st.coins) return; st.mode = good ? 'win' : 'lose'; st.t = 0; },
   };
 }

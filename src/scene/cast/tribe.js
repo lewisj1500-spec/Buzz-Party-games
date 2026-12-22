@@ -4,7 +4,7 @@ import * as T from '../vendor/three.js';
 import { makeRig } from '../rig.js';
 import { PLAYER_LOOKS } from '../../shared/brand.js';
 import { Part, blob, limb, both, field, sculpt, thin, shells, place, curve } from './tribe-sculpt.js';
-import { BUILD, EARS, HOP, STANCE, STYLE, gear, hair } from './tribe-gear.js';
+import { BUILD, EARS, GAIT, HOP, STANCE, STYLE, gear, hair } from './tribe-gear.js';
 import { MOODS as M, nums, mouth } from './tribe-face.js';
 import { faceUniforms, skinMat, coatMat, shineMat, eyeMat, mouthMat } from './tribe-fur.js';
 
@@ -45,7 +45,7 @@ function pawShapes() {
   [[-0.046, -0.178, 0.029], [0.012, -0.196, 0.031], [0.066, -0.17, 0.028]].forEach(([x, y, q]) => { hand.push(limb('curlL', [x * 0.78, -0.085, 0], [x * 1.12, (y - 0.085) / 2, 0.004], 0.029, 0.027, { k: 0.008, col: 2 }), limb('curlL', [x * 1.12, (y - 0.085) / 2, 0.004], [x * 1.25, y, -0.006], 0.027, q, { k: 0.008, col: 2 }), blob('curlL', [x * 1.25, y - 0.004, -0.022], [0.021, 0.024, 0.017], { k: 0.005, col: 5 })); });
   hand.push(limb('thumbL', [-0.042, -0.03, -0.006], [-0.085, -0.066, -0.014], 0.03, 0.028, { k: 0.014, col: 2 }), limb('thumbL', [-0.085, -0.066, -0.014], [-0.103, -0.105, -0.018], 0.028, 0.031, { k: 0.01, col: 2 }), blob('thumbL', [-0.102, -0.11, -0.035], [0.02, 0.023, 0.015], { k: 0.005, col: 5 }));
   const foot = [limb('footL', [0, 0.0, -0.045], [0.008, -0.01, 0.17], 0.048, 0.058, { k: 0.03, col: 2 }), limb('footL', [0, 0.05, 0], [0, 0, 0], 0.04, 0.05, { k: 0.02, col: 2 }), blob('footL', [0.006, -0.05, 0.13], [0.045, 0.014, 0.045], { k: 0.006, col: 5 })]; [[-0.062, 0.205, 0.042], [0.006, 0.24, 0.045], [0.072, 0.21, 0.04]].forEach(([x, z, q]) => foot.push(blob('footL', [x, -0.012, z], [q, q * 1.08, 0.058], { k: 0.01, col: 2 }), blob('footL', [x, -0.035, z + 0.024], [0.026, 0.02, 0.03], { k: 0.005, col: 5 })));
-  const h = LOW ? 0.036 : 0.017, f = LOW ? 0.046 : 0.025, S = (l, c) => thin(sculpt(l, c, 0.012, 0.006), LOW ? 0.42 : 0.42); return (paws = { hands: [S(hand, h), S(mirror(hand), h)], feet: [S(foot, f), S(mirror(foot), f)] });
+  const h = LOW ? 0.027 : 0.017, f = LOW ? 0.04 : 0.025, S = (l, c) => thin(sculpt(l, c, 0.012, 0.006), LOW ? 0.32 : 0.62); return (paws = { hands: [S(hand, h), S(mirror(hand), h)], feet: [S(foot, f), S(mirror(foot), f)] });
 }
 function trunk(bind, b) {
   const at = (j, x, y, z) => { const v = new T.Vector3(x, y, z).applyMatrix4(bind[j]); return [v.x, v.y, v.z]; }, O = (j) => at(j, 0, 0, 0), A = (j, x, y, z, r, o) => blob(j, at(j, x, y, z), r, o), [bx, by, bz] = b.bel, c = b.che, t = b.tor, w = b.thick, L = b.leg, F = b.arm;
@@ -62,7 +62,7 @@ const skull = () => [
 ];
 
 const QA = new T.Quaternion(), EA = new T.Euler(), IM = new T.Matrix4(), ZZ = new T.Vector3(0, 0, 1), YY = new T.Vector3(0, 1, 0), QB = new T.Quaternion();
-const SHELLS = 12, cache = [];
+const BUDGET = 23000, cache = [];
 /** geometry of one look, kept for the whole evening */
 function build(look) {
   if (cache[look]) return cache[look];
@@ -114,16 +114,16 @@ function build(look) {
   const surf = (x, y) => { const a = Math.max(0, Math.min(GX - 1.001, (x - x0) / gx)), b = Math.max(0, Math.min(GY - 1.001, (y - y0) / gy)), i = a | 0, j = b | 0, u = a - i, v = b - j, q = j * GX + i; return (H[q] * (1 - u) + H[q + 1] * u) * (1 - v) + (H[q + GX] * (1 - u) + H[q + GX + 1] * u) * v; };
   shine.surf = [0.6, 0]; const cr = []; for (let q = 0; q <= 4; q++) { const y = 0.16 - q * 0.013; cr.push([0, y, surf(0, y) + 0.0015]); } shine.tube(cr, 0.0045, 4, mix(C.dark, INK, 0.4), 'head', null, { n: 5 });
   const fg = fur.geometry(LOW ? 0.25 : 0.2), sg = shine.geometry(), ey = eyes.geometry(); ey.setAttribute('aEye', new T.Float32BufferAttribute(eg, 4)); const hd = new T.Vector3().setFromMatrixPosition(bind.head);
-  const coat = LOW ? null : shells(fur, fg, SHELLS, 0.31, (x, y, z, i) => (y > hd.y ? 1.3 : 1) * (fur.keep[i] || 1));
+  const coat = LOW ? null : shells(fur, fg, BUDGET - shine.tris - eyes.tris, 0.31, (x, y, z, i) => (y > hd.y + 0.5 * bd.head ? 2.4 : y > hd.y ? 1.3 : 1) * (fur.keep[i] || 1));
   const out = { fur: fg, shine: sg, eyes: ey, coat, inv, surf, head: new T.Vector4(hd.x, hd.y, hd.z, bd.head), tris: { skin: fg.userData.full / 3, shine: shine.tris, eyes: eyes.tris, coat: coat ? coat.userData.tris : 0, shadow: fg.userData.shadow / 3 } }; return (cache[look] = out);
 }
 
 export function body(look, player) {
   look = ((look % 12) + 12) % 12; const G = build(look), { rig, J, names } = skeleton(look), sk = new T.Skeleton(names.map((n) => J[n]), G.inv), F = faceUniforms(), pal = palette(look), st = STYLE[look], E = EARS[look], bd = BUILD[look];
-  rig.joints.stance = new T.Group(); rig.rest.stance = new T.Vector3(); J.stance = rig.joints.stance; rig.joints.slam = new T.Group(); rig.rest.slam = new T.Vector3(); J.slam = rig.joints.slam; F.uHead.value.copy(G.head); F.uIris.value.copy(pal.iris); F.uCoat.value.fromArray(st.fur || [3.7, 0, 0.3, 0.12]);
+  rig.joints.stance = new T.Group(); rig.rest.stance = new T.Vector3(); J.stance = rig.joints.stance; rig.joints.slam = new T.Group(); rig.rest.slam = new T.Vector3(); J.slam = rig.joints.slam; for (const n of ['gait', 'beat']) { J[n] = rig.joints[n] = new T.Group(); rig.rest[n] = new T.Vector3(); } F.uHead.value.copy(G.head); F.uIris.value.copy(pal.iris); F.uCoat.value.fromArray(st.fur || [3.7, 0, 0.3, 0.12]);
   const add = (g, m, cast) => { const x = new T.SkinnedMesh(g, m); x.frustumCulled = false; x.castShadow = cast; x.receiveShadow = true; rig.root.add(x); x.bind(sk, new T.Matrix4()); return x; };
   const fm = add(G.fur, skinMat(F, LOW), true); fm.onBeforeShadow = (r, o, c, sc, g) => g.setDrawRange(g.userData.full, g.userData.shadow); fm.onAfterShadow = (r, o, c, sc, g) => g.setDrawRange(0, g.userData.full); add(G.shine, shineMat(F, LOW), !LOW && G.tris.shine < 4000).receiveShadow = true; add(G.eyes, eyeMat(F), false).receiveShadow = false; if (G.coat) add(G.coat, coatMat(F), false);
-  const mo = mouth(LOW, mix(mix(pal.dark, pal.pad, 0.4), INK, 0.25), col('#f4687c')), mg = mo.g, mm = new T.Mesh(mg, mouthMat()); mm.frustumCulled = false; J.head.add(mm); const mats = rig.root.children.filter((x) => x.isSkinnedMesh).map((x) => x.material).concat(mm.material);
+  const mo = mouth(LOW, mix(mix(col('#b5405a'), pal.dark, 0.5), INK, 0.2), col('#f4687c')), mg = mo.g, mm = new T.Mesh(mg, mouthMat()); mm.frustumCulled = false; J.head.add(mm); const mats = rig.root.children.filter((x) => x.isSkinnedMesh).map((x) => x.material).concat(mm.material);
   let seed = look * 1.7 + 0.3, own = Object.assign({}, M.idle, st.idle), want = nums(own), mood = 'idle', blink = 1 + seed % 3, gaze = [0, 0], look2 = [0, 0], nextGaze = 1, reach = { L: 0, R: 0 }, sq = 0, sqv = 0, spin = 0, spinV = 3, first = true; const rnd = () => { seed = (seed * 16.807 + 0.137) % 1; return seed; };
   const cur = want.slice(), sway = new T.Vector3(), swayV = new T.Vector3(), IQ = new T.Quaternion(), curl = [0.4, 0.4], drawn = new Float32Array(8).fill(9), P = new T.Vector3(), L = new T.Vector3(), V = new T.Vector3(), LV = new T.Vector3(), acc = new T.Vector3(), ear = [0, 1].map(() => ({ a: [0, 0, 0], v: [0, 0, 0] })), tail = [0, 1, 2, 3].map(() => ({ x: 0.6, y: 0, vx: 0, vy: 0 }));
   const spr = (x, v, to, k, d, h) => { const nv = (v + (to - x) * k * h) * Math.exp(-d * h); return [x + nv * h, nv]; };
@@ -133,6 +133,18 @@ export function body(look, player) {
       dt = Math.min(dt, 0.1); const k = 1 - Math.exp(-dt * 16), lt = t + look * 0.61; for (let i = 0; i < cur.length; i++) cur[i] += (want[i] - cur[i]) * (first ? 1 : k);
       const hy = J.hips.position.y - rig.rest.hips.y; if (hy < 0) J.hips.position.y = rig.rest.hips.y + hy * (bd.leg / 0.28);
       const w = Math.min(1, Math.max(0, J.stance.position.x)); if (w > 0.01) { STANCE[look](lt, (n, x = 0, y = 0, z = 0) => J[n].quaternion.multiply(QA.setFromEuler(EA.set(x * w, y * w, z * w)))); if (HOP[look]) J.hips.position.y += Math.abs(Math.sin(lt * HOP[look][1])) * HOP[look][0] * w; }
+      // the same walk, run and cheer on a wardrobe, a beanpole and a flea
+      const GT = J.gait.position, go = Math.min(1, GT.x + GT.y), joy = Math.min(1, Math.max(0, GT.z)); if (go > 0.01 || joy > 0.01) {
+        const [big, thin2, fizz] = GAIT[look], a = J.beat.position.x, c = J.beat.position.y, u = J.beat.position.z, R = (n, x, y = 0, z = 0) => J[n].quaternion.multiply(QA.setFromEuler(EA.set(x, y, z))), air = Math.max(0, J.hips.position.y - rig.rest.hips.y);
+        if (go > 0.01) {
+          R('hips', -0.05 * big * go, 0, (0.17 * big * c) * go); R('chest', (-0.12 * big + 0.16 * thin2 - 0.06 * fizz) * go, 0, -0.1 * big * c * go); R('head', (0.08 * big - 0.14 * thin2 + 0.14 * thin2 * u - 0.1 * fizz) * go, 0, (-0.08 * big * c + 0.14 * fizz * a) * go); J.hips.position.y += (0.035 * thin2 * u + 0.07 * fizz * u - 0.035 * big * (1 - u)) * go;
+          for (const [k, d] of [['L', 1], ['R', -1]]) { const sw = a * d; R('arm' + k, 0.3 * thin2 * sw * go, 0, d * (0.42 * big + 0.95 * fizz) * go); R('fore' + k, (0.45 * thin2 - 0.35 * big) * go, 0, d * (0.3 * fizz + 0.45 * fizz * u) * go); R('hand' + k, (0.5 * thin2 * c * d) * go, 0, d * (0.5 * fizz * (1 - 2 * u)) * go); R('leg' + k, (-0.24 * thin2 * sw - 0.25 * fizz * Math.max(0, -sw)) * go, 0, d * 0.13 * big * go); R('shin' + k, 0.35 * thin2 * Math.max(0, c * d) * go); R('foot' + k, 0, d * 0.22 * big * go); }
+        }
+        if (joy > 0.01) {
+          J.hips.position.y += air * (0.12 * thin2 + 0.45 * fizz - 0.62 * big) * joy; R('hips', 0, 0.2 * big * a * joy, 0.16 * big * a * joy); R('head', 0, 0, 0.14 * fizz * a * joy);
+          for (const [k, d] of [['L', 1], ['R', -1]]) { const own2 = d * a > 0 ? Math.abs(a) : 0; R('arm' + k, -0.35 * big * joy, 0, d * (-0.75 * big * (1 - own2) + 0.12 * fizz * a * d) * joy); R('fore' + k, -0.9 * big * (1 - own2 * 0.8) * joy); R('leg' + k, (0.7 * big * u * (d * a > 0 ? 1 : 0) - 0.5 * fizz * u) * joy, 0, d * (0.12 * big + 0.55 * thin2 * u) * joy); R('shin' + k, (0.6 * fizz * u - 0.7 * thin2 * u) * joy); }
+        }
+      }
       // rubber arms: reaching up makes them longer, enough to clear a head this size; then they part to go round it
       for (const s of ['L', 'R']) {
         const d = s === 'L' ? 1 : -1; J['hand' + s].updateWorldMatrix(true, false); J.neck.updateWorldMatrix(true, false); P.setFromMatrixPosition(J['hand' + s].matrixWorld); IM.copy(J.chest.matrixWorld).invert(); P.applyMatrix4(IM); const up = Math.max(0, Math.min(1, (P.y - 0.08) / (bd.arm * 1.5))), far = 1 + up * Math.max(0, 0.4 / bd.arm - 1.05); reach[s] = up; if (up <= 0) continue; J['fore' + s].position.multiplyScalar(far); J['hand' + s].position.multiplyScalar(far);

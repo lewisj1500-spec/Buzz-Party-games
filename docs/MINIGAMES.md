@@ -76,31 +76,30 @@ Background: `docs/research/07-junior-line.md`. Numbers are starting values: `swa
 - **Edges.** Two players: one name only; dodge is 1 s with 6 s cooldown. Holder drops out: baby moves to a neighbour. A player holds one baby at most.
 
 ## 5. `sandwich`: Feed the Flytrap
-**Colour memory.** *Watch the layers. Build the same sandwich.*
+**Colour memory, with cheating allowed.** *Watch the order. Build the same sandwich.*
 
-- **Play.** A sulky flytrap orders lunch. Layers drop past in the four colours; everyone then builds from memory. In rounds 3 and 4 it may call "Upside down!" *after* showing: build in reverse. During the bite, the round's best chef secretly picks the next order's final layer.
-- **Input.** Four bars, `multi`.
-- **Time.** Lengths 3, 4, 5, 6. Show 700 ms per layer, build `1500 + 800*length` ms, bite 2.2 s. ~42 s.
-- **Score.** 1 pip per correct layer from the start until the first mistake; perfect +2; first perfect +1.
-- **Bots.** Correct per layer with chance `.75 + .23*s`; 500–900 ms each.
-- **TV at 12.** Flytrap centre top, plates in lanes. Layers are 34 px high and wrapped until the bite, so nobody copies.
-- **Sound.** `pop` with four pitches, `boing` for upside down, `splat` for rejects.
-- **Laugh.** The plant chews, considers, then spits lunch at its chef.
-- **Edges.** Picker silent or gone: random layer. Never use the same colour three times running.
+- **Place.** An old glasshouse in the swamp. The star is a sulky flytrap as tall as a tree, with a pot, a napkin and opinions. It holds up its order on its tongue, one fruit slice at a time, in the four colours. Everybody then stacks the same from memory, under a wrapped leaf so that nobody can copy.
+- **Every order.** 650 ms a slice, then `1500 + 800*length` ms to build. 1 pip for each right slice from the bottom until the first mistake, perfect +2, first perfect +1. Never the same colour three times running.
+- **Stage 1: "Copy the order."** Three slices, then four.
+- **Stage 2: "Dome: peek at a rival."** Four slices, then five. The dome lifts the leaf of whoever has stacked most (their name is on the dome) for 1.5 s. Everybody sees it. It costs up to 2 pips, and the rival you peeked at pockets them. They might be wrong, of course.
+- **Stage 3, double pips: "Build it backwards."** The flytrap swings upside down *after* showing six slices: last one first. Peeking still works.
+- **Bots.** Each slice right with chance `.74+.23*s`, 500–900 ms each. When unsure and somebody is ahead, half of them peek.
+- **Camera.** Close-ups on the worst sandwich as it comes flying back.
+- **Laugh.** The plant chews, considers, and spits lunch at its chef. Better still: when the chef had paid to copy it.
+- **Edges.** Nobody ahead of you: the dome is dark. No pips: no peeking. One player: no peeking.
 
 ## 6. `butler`: High Tea
-**Reaction to the right colour.** *A corner dips. Press its colour, save the cups.*
+**Reaction with a wager.** *A corner dips. Press its colour, save your cups.*
 
-- **Play.** Tea in a swaying treehouse. Each explorer's tray has corners matching the bars. A fat toucan lands on one corner of the big master tray; press it to stay level. Saves add cups to your stack, mistakes drop them: the stack *is* the score.
-- **Decoys.** Four of 14 turns are a butterfly: press nothing.
-- **Input.** Four bars; first press per turn counts.
-- **Time.** 14 turns. Creak 300 ms before landing. Windows shrink from 1,500 to 850 ms; pauses vary from 700 to 1,300 ms. ~34 s.
-- **Score.** Right in the first half of the window +2, later +1. Wrong, missed, or pressing for a butterfly: −2. Ignoring it: +1.
-- **Bots.** Right with chance `.7 + .28*s`, after `400 + 500*(1-s)` ms.
-- **TV at 12.** Master tray 700 px wide at centre top, corners shaped and placed like the answer grid. Lanes below, with 12 px cups.
-- **Sound.** `step` creak, `quack` landing, `clang` saves, `crash` drops.
-- **Laugh.** A towering stack undone by a butterfly.
-- **Edges.** Presses before landing count as wrong. No immediate repeat corner more than once.
+- **Place.** Tea on the top deck of a treetop village, while the sun goes down. A huge tea tray hangs from the branches, its four corners marked like the four bars. The star is a very fat toucan. Every player balances a stack of cups: the stack *is* the score. Everybody starts with three.
+- **Every turn.** Creak, 300 ms, then the toucan drops on a corner. Right colour in the first half of the window +2, later +1. Wrong, too soon or too slow: −2. Sometimes it is only a butterfly: press nothing, +1 (only for people who have pressed something this game).
+- **Stage 1, five turns: "Press the corner that dips."** Window 1,500 to 1,250 ms, one butterfly.
+- **Stage 2, five turns: "Dome: stack extra cups."** Between turns every dome tap adds a cup, up to four a turn. They are loose: each one takes 90 ms off your own window, and a miss loses them all. A save makes them safe. Window 1,250 to 1,050 ms, one butterfly.
+- **Stage 3, five turns, saves +3 and +2, misses −3: "Quickest sends the chick visiting."** Whoever saved first picks a rival on the bars (1.7 s). The toucan's chick lands on that stack and eats a cup every 1.1 s until six dome taps shoo it off. Everybody else is stacking cups meanwhile.
+- **Bots.** Right with chance `.76+.21*s` after 330–600 ms plus `360*(1-s)`. Good ones stack one or two loose cups, poor ones nought to four.
+- **Camera.** Close-up on the biggest crash of a turn (four cups or more).
+- **Laugh.** A towering stack, undone by a butterfly.
+- **Edges.** Presses before the landing count as wrong. No corner three times running. Nobody pressed at all: nobody wins.
 
 ## 7. `geese`: Mind the Goose
 **Curling with a goose.** *Slide close to the goose. Don't touch it!*

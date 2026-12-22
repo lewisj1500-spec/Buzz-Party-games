@@ -15,8 +15,14 @@ function gramophone() {
   const pts = [[0.05, 0], [0.06, 0.3], [0.11, 0.55], [0.22, 0.78], [0.42, 0.95], [0.62, 1.02]].map(([x, y]) => new T.Vector2(x, y)), h = new T.Mesh(new T.LatheGeometry(pts, 12), brass); h.rotation.set(0.95, 0, 0.25); horn.position.set(-0.05, 0.5, -0.3); horn.add(h); g.add(horn);
   return { g, disc, horn };
 }
+/** woolly earmuffs as big as cushions */
+function earmuffs() {
+  const g = new T.Group(), wool = new T.MeshStandardMaterial({ color: 0xff5fb0, roughness: 1, flatShading: true }), band = new T.Mesh(new T.TorusGeometry(0.42, 0.045, 8, 22, Math.PI), new T.MeshStandardMaterial({ color: 0xffc930, roughness: 0.3, metalness: 0.4 })); band.position.y = 0.24; g.add(band);
+  for (const x of [-1, 1]) { const m = new T.Mesh(new T.IcosahedronGeometry(0.23, 2), wool), p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.12 * Math.sin(p.getX(i) * 60) * Math.cos(p.getY(i) * 55 + p.getZ(i) * 50); p.setXYZ(i, p.getX(i) * k * 0.72, p.getY(i) * k, p.getZ(i) * k); } m.geometry.computeVertexNormals(); m.position.set(x * 0.44, 0.2, 0.02); m.castShadow = true; g.add(m); }
+  return g;
+}
 export function floor(ctx) {
-  const w = ctx.world, s = new Stations(ctx, () => ({ hop: 0 })), col = s.bunch(new T.BoxGeometry(0.1, 1, 0.1), new T.MeshBasicMaterial({ toneMapped: false }), 48), dark = new T.Color(0x3a1d8a);
+  const w = ctx.world, s = new Stations(ctx, () => ({ hop: 0 })), col = s.bunch(new T.BoxGeometry(0.1, 1, 0.1), new T.MeshBasicMaterial({ toneMapped: false }), 20), dark = new T.Color(0x3a1d8a);
   // a crotchet as one flat shape
   const sh = new T.Shape(); sh.absellipse(0, 0, 0.13, 0.095, 0, Math.PI * 2, false, 0.35); const head = new T.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false, curveSegments: 8 }), stem = new T.BoxGeometry(0.035, 0.42, 0.05), flag = new T.BoxGeometry(0.17, 0.06, 0.05);
   const nm = new T.MeshStandardMaterial({ roughness: 0.4, emissive: 0xffffff, emissiveIntensity: 0.25 }), parts = [s.bunch(head, nm, 60), s.bunch(stem, nm, 60), s.bunch(flag, nm, 60)], COL = [0xff4f6d, 0x35d0c8, 0xffd23a, 0xff9de0].map((c) => new T.Color(c));
@@ -33,6 +39,7 @@ export function floor(ctx) {
     spin(on) { spin = on; },
     /** v: 0 low - 1 high */
     note(v, long) { kick = long ? 1 : 0.7; pitch = v; const h = box.g.position; notes.push({ t: 0, x: h.x - 0.1, y: h.y + 1 + v * 0.5, z: h.z + 0.6, vx: (v - 0.5) * 1.6, c: Math.min(3, Math.floor(v * 4)) }); if (notes.length > 55) notes.shift(); },
+    muff(p, on) { const a = w.actor(p); if (a) a.hold(on ? earmuffs() : null, 'head'); },
     listen(p, on) { const a = w.actor(p); if (a) a.hold(on ? headphones(p.color) : null, 'head'); },
   };
 }

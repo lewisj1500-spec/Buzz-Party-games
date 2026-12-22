@@ -70,7 +70,7 @@ h1,h2,h3,p{margin:0;font-weight:inherit}
 .dome-cap::after{content:"";position:absolute;inset:0;border-radius:50%;background:#12032c;opacity:0;transition:opacity .16s}
 .dome-label{position:relative;padding-top:14%;font-size:44px;line-height:1;font-style:italic;text-align:center;text-shadow:0 2px 0 rgba(255,255,255,.28),0 -1px 1px rgba(20,0,50,.45)}
 .dome-label.mid{font-size:32px;max-width:84%}.dome-label.long{font-size:26px;max-width:82%}
-.dome-label.face{position:absolute;left:13%;right:13%;bottom:-3%;padding:0}.dome-label.face svg{display:block;width:100%;height:auto}
+.dome-label.face{position:absolute;left:13%;right:13%;bottom:-3%;padding:0}.dome-label.face svg{display:block;width:100%;height:auto}.dome-label.photo{left:9%;right:9%;top:9%;bottom:9%}.dome-label.photo img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
 .dome[data-s=lit]::before{opacity:.72;animation:breathe 1.5s ease-in-out infinite}
 @keyframes breathe{0%,100%{opacity:.72;transform:scale(1)}50%{opacity:.42;transform:scale(.94)}}
 .dome[data-s=lit] .dome-ring i::after{animation:chase 1.2s linear calc(var(--n)*.1s - 1.2s) infinite}

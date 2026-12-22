@@ -2,14 +2,14 @@
 import { T, V, K, Clay, Show, ease, eyes, foot, glow, lumpy, seeded } from './_craft.js';
 import { el } from '../../shared/util.js';
 
-const PZ = -2.4, BASE = 1.55, K0 = 1.12, RIM = BASE + 2.5 * K0, BIG = 1.22, CAM = { pos: [0, 4.0, 10.3], look: [0, 2.32, -0.6], fov: 30 }, NOSE = { pos: [0, 3.5, 5.4], look: [0, 2.95, PZ], fov: 32 };
+const PZ = -4.3, BASE = 1.62, K0 = 0.96, RIM = BASE + 2.5 * K0, BIG = 1.22, CAM = { pos: [0, 4.0, 10.3], look: [0, 2.32, -0.6], fov: 30 }, NOSE = { pos: [0, 3.5, 3.6], look: [0, 3.0, PZ], fov: 34 };
 export function stew(ctx, m) {
   const w = ctx.world, s = new Show(ctx, m), root = w.add(new T.Group()), n = m.ps.length; if (w.set && w.set.dress) w.set.dress('kitchen'); w.shot(CAM, 0);
   const pot = grumble(); pot.g.position.set(0, BASE, PZ); root.add(pot.g); hearth(root); let heat = 0, want = 0, mood = 'calm', gaze = null, stage = 1;
   // the score board beside the pot
-  const board = plank(); board.position.set(3.55, 0.55, -2.0); board.rotation.y = -0.18; root.add(board);
+  const board = plank(); board.position.set(3.75, 1.15, -3.9); board.rotation.y = -0.18; root.add(board);
   const num = el('div', { style: { font: '800 140px/1 Sansita,sans-serif', color: '#fffaf0', textAlign: 'center', width: '260px', textShadow: '0 5px 0 #3a1c08' } }, '0'), lim = el('div', { style: { font: '800 48px/1.1 Sansita,sans-serif', color: '#ffe27a', textAlign: 'center', width: '260px', whiteSpace: 'nowrap' } });
-  const tag = s.pin(el('div', num, lim), V(3.53, 3.1, -1.85));
+  const tag = s.pin(el('div', num, lim), V(3.73, 3.72, -3.75));
   // chillies and leaf parcels, instanced
   const chil = new T.InstancedMesh(pepper(), K.mat(0xffffff, { vc: true, glossy: true }), 20), par = new T.InstancedMesh(parcel(), K.mat(0xffffff, { vc: true }), 6); chil.frustumCulled = par.frustumCulled = false; root.add(chil, par);
   const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), S = new T.Vector3(), P = new T.Vector3(), chs = [], pars = []; const setAt = (mesh, i, o) => { if (o) M.compose(P.copy(o.p), Q.setFromEuler(E.set(o.r, o.a, o.q || 0)), S.setScalar(o.s)); else M.makeScale(0, 0, 0); mesh.setMatrixAt(i, M); };
@@ -55,7 +55,7 @@ export function stew(ctx, m) {
   };
 }
 /** Gloria tastes; if her model is not there the pot manages alone */
-function gloria(w) { let a = null; if (w.on) import('../cast/hosts.js').then((h) => { a = w.guest(h.gloria({ jungle: true })); a.root.scale.setScalar(1.1); a.put(V(-3.35, 0.6, -2.7), 0.5).play('idle'); }).catch(() => {}); return { play(c, f) { if (a) { a.play(c); a.face(f); } } }; }
+function gloria(w) { let a = null; if (w.on) import('../cast/hosts.js').then((h) => { a = w.guest(h.gloria({ jungle: true })); a.root.scale.setScalar(1.1); a.put(V(-3.35, 1.15, -4.4), 0.5).play('idle'); }).catch(() => {}); return { play(c, f) { if (a) { a.play(c); a.face(f); } } }; }
 
 /** one smooth, tapering, hooked chilli with a green cap */
 function pepper() { return K.merge([K.tube([[-0.42, 0.17, 0], [-0.3, 0.03, 0], [-0.1, -0.04, 0], [0.1, -0.01, 0], [0.26, 0.05, 0]], [0.008, 0.055, 0.092, 0.115, 0.1], { c: 0xc40f12, c2: 0xe8231a, rows: 13, seg: 9 }), K.ball(0.108, { c: 0x3f9a35, at: [0.27, 0.055, 0], scale: [0.55, 1.02, 1.02], rot: [0, 0, 0.3], seg: 9 }), K.tube([[0.3, 0.06, 0], [0.4, 0.11, 0], [0.45, 0.2, 0]], [0.03, 0.024, 0.034], { c: 0x2f7d2c, c2: 0x7fbf45, rows: 4, seg: 5 })]); }
@@ -83,6 +83,7 @@ function grumble() {
 function hearth(root) {
   const r = seeded(5), c = new Clay(), ring = (cnt, y, rad, big) => { for (let k = 0; k < cnt; k++) { const a = (k / cnt) * 6.28 + y; c.add(lumpy(new T.SphereGeometry(1, 11, 8), 0.12, 3, k + y * 9), ['#4c4650', '#a59a98'], [Math.sin(a) * rad, y, PZ + Math.cos(a) * rad * 0.95], [0, a, 0], [0.62 * big, (0.5 + r() * 0.14) * big, 0.5 * big]); } }; ring(14, 0.32, 2.35, 1.05); ring(13, 0.95, 2.12, 0.92);
   c.cyl('#2a1a16', [0, 0.7, PZ], 1.9, 1.8, 1.4, undefined, 20); for (let k = 0; k < 7; k++) { const a = k * 0.9; c.cyl(['#4a2c18', '#8a5a30'], [Math.sin(a) * 1.2, 1.42, PZ + Math.cos(a) * 1.2], 0.17, 0.15, 2.0, [1.45, a, 0]); } root.add(c.mesh({ receive: true, rough: 0.85 }));
-  const f = new Clay(); for (let k = 0; k < 18; k++) { const a = (k / 18) * 6.28; f.add(new T.ConeGeometry(0.26, 0.8 + r() * 0.5, 8), ['#ffd23e', '#ff4a1a'], [Math.sin(a) * 1.75, 1.6, PZ + Math.cos(a) * 1.7], [0.15 * Math.cos(a), 0, -0.15 * Math.sin(a)]); } const fm = f.mesh({ cast: false, glow: 0xff5a10, glowK: 0.8, key: 'fire' }); root.add(fm); const h = glow('#ff7a2a', 7.5, 0.5); h.position.set(0, 1.5, PZ + 1.2); root.add(h);
-  const b = K.mesh([K.blob(1.25, { c: 0x6d6470, c2: 0x9a8f92, scale: [1, 0.5, 0.8], at: [-3.35, 0.05, -2.8], seed: 3 }), K.blob(1.1, { c: 0x6d6470, c2: 0x9a8f92, scale: [1.2, 0.6, 0.8], at: [3.55, 0.1, -2.2], seed: 5 })], { matte: true }); b.receiveShadow = true; root.add(b);
+  const f = new Clay(), flame = (x, z, h, q) => { f.leaf(['#ff7a1a', '#ff3a10'], [x, 1.25, z], [0.05, q, 0], h, h * 0.42, 0.12); f.leaf(['#fff0a0', '#ffb52a'], [x, 1.25, z + 0.06], [0.05, q, 0], h * 0.62, h * 0.26, 0.12); }; for (let k = 0; k < 20; k++) { const a = (k / 20) * 6.28; flame(Math.sin(a) * 1.75, PZ + Math.cos(a) * 1.7, 0.75 + r() * 0.55, a); }
+  const fire = new T.Mesh(f.geometry(), new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, toneMapped: false })); fire.onBeforeRender = () => { const t = performance.now() / 1000; fire.scale.y = 1 + 0.07 * Math.sin(t * 11) + 0.05 * Math.sin(t * 17); fire.position.y = 1.25 * (1 - fire.scale.y); }; root.add(fire); const h = glow('#ff7a2a', 7.5, 0.5); h.position.set(0, 1.5, PZ + 1.2); root.add(h);
+  const b = K.mesh([K.blob(1.25, { c: 0x6d6470, c2: 0x9a8f92, scale: [1, 0.62, 0.8], at: [-3.35, 0.55, -4.5], seed: 3 }), K.blob(1.1, { c: 0x6d6470, c2: 0x9a8f92, scale: [1.2, 0.6, 0.8], at: [3.75, 0.5, -4.1], seed: 5 })], { matte: true }); b.receiveShadow = true; root.add(b);
 }

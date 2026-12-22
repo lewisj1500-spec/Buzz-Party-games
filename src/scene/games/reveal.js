@@ -6,8 +6,8 @@ const NOTCH = 0.17;
 export function hoists(ctx, notches = 5) {
   const w = ctx.world; w.busyLine = true; if (w.set && w.set.seat) w.set.seat([]);
   const s = new Stations(ctx, () => ({ n: 0, y: 0, v: 0, lock: false, flash: 0, hide: 0 })), white = new T.Color(0xffffff), gold = new T.Color(0xffd23a), hot = new T.Color(0xff3fa4);
-  const glow = (o) => new T.MeshBasicMaterial({ toneMapped: false, ...o }), rim = s.bunch(new T.TorusGeometry(0.5, 0.055, 8, 32), new T.MeshStandardMaterial({ roughness: 0.25 }), 12), hoop = s.bunch(new T.TorusGeometry(0.43, 0.03, 6, 32), glow({ color: 0xffffff }), 12);
-  const wall = s.bunch(new T.CylinderGeometry(0.5, 0.42, 0.7, 32), new T.MeshStandardMaterial({ roughness: 0.3 }), 12), rail = s.bunch(new T.BoxGeometry(0.035, 1.05, 0.035), new T.MeshStandardMaterial({ color: 0xd9ccff, roughness: 0.3 }), 24), lamp = s.bunch(new T.OctahedronGeometry(0.05, 1), glow({ color: 0xffffff }), 12 * 5 * 2), dim = new T.Color(0x3a2470);
+  const glow = (o) => new T.MeshBasicMaterial({ toneMapped: false, ...o }), rim = s.bunch(new T.TorusGeometry(0.5, 0.055, 8, 32), new T.MeshStandardMaterial({ roughness: 0.25 }), 5), hoop = s.bunch(new T.TorusGeometry(0.43, 0.03, 6, 32), glow({ color: 0xffffff }), 5);
+  const wall = s.bunch(new T.CylinderGeometry(0.5, 0.42, 0.7, 32), new T.MeshStandardMaterial({ roughness: 0.3 }), 5), rail = s.bunch(new T.BoxGeometry(0.035, 1.05, 0.035), new T.MeshStandardMaterial({ color: 0xd9ccff, roughness: 0.3 }), 10), lamp = s.bunch(new T.OctahedronGeometry(0.05, 1), glow({ color: 0xffffff }), 5 * 5 * 2), dim = new T.Color(0x3a2470);
   const puff = s.bunch(new T.OctahedronGeometry(0.06), glow({ color: 0xffffff }), 120), bits = [];
   w.tick((dt) => { for (let i = bits.length - 1; i >= 0; i--) { const o = bits[i]; o.t += dt; if (o.t > 0.8) bits.splice(i, 1); else puff.put(o.x + o.vx * o.t, 0.62 + o.vy * o.t - 4 * o.t * o.t, 0.5, { c: o.c, s: 1.5 * (1 - o.t / 0.8), rz: o.t * 8 }); } });
   const pop = (x, c, n) => { for (let i = 0; i < n && bits.length < 115; i++) bits.push({ t: 0, x, vx: (Math.random() - 0.5) * 2.4, vy: 1.5 + Math.random() * 2, c }); };
@@ -25,6 +25,9 @@ export function hoists(ctx, notches = 5) {
     lock(p) { const st = s.of(p); st.lock = true; st.flash = 0; pop(st.x || 0, gold, 8); act(p, 'think', 'smug'); },
     /** next clue: everybody still thinking drops a notch. Returns who dropped */
     drop() { const list = ctx.players.filter((p) => !s.of(p).lock); for (const p of list) { const st = s.of(p); st.n = Math.min(notches - 1, st.n + 1); st.flash = 1; const a = w.actor(p); if (a) a.face('shock').react('jump', { len: 0.45 }); } return list; },
+    /** a rival leans over and gives them a push */
+    shove(p, r) { const st = s.of(r); st.n = Math.min(notches - 1, st.n + 1); st.v = -3; st.flash = 1.6; pop(st.x || 0, hot, 14); w.bump(0.12); const a = w.actor(p), b = w.actor(r); if (a) { a.react('throw'); a.face('smug'); } if (b) b.face('shock').react('panic', { len: 1.1 }); },
+    front() { w.shot('question'); }, /** out of the hole for a close-up */ close(p) { const st = s.of(p); st.n = 0; st.v = 2; },
     /** wrong: down the hole and out of sight, then a sorry face comes back up */
     crash(p) { const st = s.of(p); st.lock = false; st.n = 8; st.flash = 1; act(p, 'panic', 'shock'); ctx.wait(1300).then(() => { st.n = 3; act(p, 'sad', 'sad'); }).catch(() => {}); },
     win(p) { const st = s.of(p); st.n = 0; st.v = 2.6; pop(st.x || 0, gold, 14); act(p, 'cheer', 'happy'); },

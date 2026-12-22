@@ -5,6 +5,7 @@ import { connectPhone } from '../net/connect.js';
 import { PLAYER_LOOKS } from '../shared/brand.js';
 import { characterSvg } from '../shared/characters.js';
 import { installPrint, logoSvg, favicon } from '../shared/print.js';
+import { portrait } from './handset.js';
 import { buzz, blip, unlockAudio } from './feel.js';
 
 const root = document.getElementById('phone');
@@ -34,7 +35,7 @@ function start(c, key, name) {
   ses = new ClientSession(clientId(c), { name, look: store.get('look', null) }, {
     view: onView,
     patch: (m) => { if (cur && last && m.vid === last.vid && cur.patch) cur.patch(m.p); },
-    fx: (m) => { buzz(m.k); blip(m.k); root.dataset.fx = ''; void root.offsetWidth; root.dataset.fx = m.k; },
+    fx: (m) => { if (m.k === 'face') { portrait(m.look, m.img); return; } buzz(m.k); blip(m.k); root.dataset.fx = ''; void root.offsetWidth; root.dataset.fx = m.k; },
     status: (s) => { if (s === 'up') setCover(null); else setCover('Reconnecting…'); },
     refused: (why) => { ses.nets.forEach((n) => n.close()); ses = null; cur = last = null; joinScreen({ full: 'This game is full (5 players).', removed: 'You left the game. Join again any time.', version: 'The TV has a newer version. Refresh this page.' }[why] || 'Could not join.'); },
   });

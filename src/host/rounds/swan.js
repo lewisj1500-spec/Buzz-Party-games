@@ -52,7 +52,7 @@ export default {
     try {
       for (stage = 1; stage <= 3 && m.live.length; stage++) {
         aboard = m.live; water = 0; sunkAt = Infinity; leaks = [0, 0, 0, 0]; bags = new Map(aboard.map((p) => [p, []])); S.board(aboard, stage); m.ps.forEach((p) => { L.lift(p, 0); L.pin(p, 846); }); L.clear(); m.ui.clear(); m.ui.head(say[stage][0], ''); ctx.sfx('honk', { pitch: 1.3 - stage * 0.15 }); m.ps.forEach((p) => pad(p, 'All aboard!', true));
-        await stageBanner(ctx, stage, say[stage][1]); m.ui.sub(['Fewer riders, more fruit each', 'Press the leak’s colour to plug it', 'Last one off gets the treasure'][stage - 1]); await ctx.wait(400); sailing = true; pads(); let warned = false, n = 0, next = 2;
+        await stageBanner(ctx, stage, say[stage][1], { ms: 1800 }); S.home(1000); await ctx.wait(700); m.ui.sub(['Fewer riders, more fruit each', 'Press the leak’s colour to plug it', 'Last one off gets the treasure'][stage - 1]); await ctx.wait(400); sailing = true; pads(); let warned = false, n = 0, next = 2;
         while (aboard.length) {
           await ctx.wait(TICK); for (const p of aboard.slice()) if (!m.here(p)) bank(p, now()); if (!aboard.length) break; n++;
           const open = leaks.filter(Boolean).length, gulp = stage !== 2 && Math.random() < 0.12; water += stage === 2 ? rnd(0.01, 0.03) + n * 0.0016 + open * LEAK : (gulp ? 0.17 : rnd(0.03, 0.095));
