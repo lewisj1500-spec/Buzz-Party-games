@@ -17,11 +17,11 @@ void main(){ vec2 p = vP; float r = length(p); vec3 c = mix(pat(uFrom, p, uT), p
  float ring = smoothstep(0.16, 0.0, abs(r - (1.0 - uHit) * 1.3)); c = mix(c, uHitC, clamp(uHit * 0.55 + ring * step(0.01, uHit), 0.0, 1.0));
  vec2 g = fract(p * 64.0) - 0.5; c *= 0.8 + 0.32 * smoothstep(0.52, 0.2, length(g)); c *= smoothstep(1.02, 0.96, r) * 0.35 + 0.65;
  float l = dot(c, vec3(0.3, 0.55, 0.15)); c = mix(c, mix(DK, VI, l * 0.8), uCalm * 0.72); gl_FragColor = vec4(c * uDim, 1.0); }`;
-const BLADE = `uniform float uT, uDim, uUp, uHit, uCalm; uniform vec3 uHitC; varying vec3 c; varying float k, em; varying vec2 q; varying vec3 n; void main(){
+const BLADE = `uniform float uTwin, uT, uDim, uUp, uHit, uCalm; uniform vec3 uHitC; varying vec3 c; varying float k, em; varying vec2 q; varying vec3 n; void main(){
  float w = 0.5 + 0.5 * sin(k * 0.55 - uT * (1.6 + 4.0 * uUp)), run = smoothstep(0.35, 0.0, abs(fract(q.y - uT * (0.35 + 0.6 * uUp) + abs(k) * 0.07) - 0.5));
  vec3 o = c * (em > 0.5 ? (0.45 + 0.45 * w + 0.7 * run) : 0.6 + 0.5 * n.z); if (em > 0.5) { float mid = smoothstep(0.5, 0.0, abs(q.x - 0.5)); o *= 0.62 + 0.6 * mid; o += vec3(1.0, 0.9, 0.8) * run * mid * 0.45; }
- o = mix(o, uHitC, uHit * 0.5 * em); o = mix(o, vec3(0.2, 0.05, 0.5) * dot(o, vec3(0.4)), uCalm * 0.62); gl_FragColor = vec4(o * uDim, 1.0); }`;
-export function wall(low, U) {
+ o = mix(o, uHitC, uHit * 0.5 * em); o = mix(o, vec3(0.2, 0.05, 0.5) * dot(o, vec3(0.4)), uCalm * 0.62); if (uTwin > 0.5) o *= (1.0 - q.y) * (1.0 - q.y) * em; gl_FragColor = vec4(o * uDim, 1.0); }`;
+export function wall(low, U, twin) {
   const g = new T.Group(); g.position.set(0, WALL.y, WALL.z); const { R, R2 } = WALL;
   const sg = new T.CircleGeometry(R, 64, 0, PI); sg.userData.shared = true;
   g.add(new T.Mesh(sg, new T.ShaderMaterial({ uniforms: U, vertexShader: `varying vec2 vP; void main(){ vP = position.xy / ${R.toFixed(2)}; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: SCREEN })));
@@ -35,7 +35,7 @@ export function wall(low, U) {
     quad([at(r2, a1 - pad, z - 0.3), at(r2, a0 + pad, z - 0.3), at(r2 + 0.16, a0 + pad, z - 0.3), at(r2 + 0.16, a1 - pad, z - 0.3)], [0, 0, 1], gold, i, 0); quad([at(r1, a1 + 0.012, z + 0.02), at(r1, a1 - 0.012, z + 0.02), at(r2, a1 - 0.012, z - 0.3), at(r2, a1 + 0.012, z - 0.3)], [0, 0, 0.6], gold, i, 0);
   }
   const bg = new T.BufferGeometry(); [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['aK', K, 1], ['aQ', Q, 2], ['aE', E, 1]].forEach(([k, a, s]) => bg.setAttribute(k, new T.Float32BufferAttribute(a, s))); bg.setIndex(I); bg.userData.shared = true;
-  g.add(new T.Mesh(bg, new T.ShaderMaterial({ uniforms: U, side: T.DoubleSide, vertexShader: 'attribute vec3 color; attribute float aK, aE; attribute vec2 aQ; varying vec3 c, n; varying float k, em; varying vec2 q; void main(){ c = color; k = aK; em = aE; q = aQ; n = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: BLADE })));
+  g.add(new T.Mesh(bg, new T.ShaderMaterial({ uniforms: Object.assign({ uTwin: { value: twin ? 1 : 0 } }, U), side: T.DoubleSide, vertexShader: 'attribute vec3 color; attribute float aK, aE; attribute vec2 aQ; varying vec3 c, n; varying float k, em; varying vec2 q; void main(){ c = color; k = aK; em = aE; q = aQ; n = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: BLADE })));
   // glossy arches round the screen
   g.add(new T.Mesh(melt([part(new T.TorusGeometry(R + 0.16, 0.2, 10, 56, PI), '#ffb629'), part(new T.TorusGeometry(R + 0.5, 0.15, 8, 56, PI), '#6a1fe6')]), new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.22 })));
   return g;

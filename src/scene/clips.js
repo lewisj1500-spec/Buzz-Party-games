@@ -14,7 +14,9 @@ const arms = (P, rx, rz, fx = 0, fz = 0) => { P('armL', rx, 0, rz); P('armR', rx
 const step = (P, h, a, k) => { P('legL', -a * s(h) - k * 0.35); P('legR', a * s(h) - k * 0.35); P('shinL', k * (0.35 + Math.max(0, c(h)))); P('shinR', k * (0.35 + Math.max(0, -c(h)))); P('footL', -0.25 * c(h)); P('footR', 0.25 * c(h)); };
 
 export const CLIPS = {
+  // The made-up joint 'stance' only tells a body how much of this resting pose is showing, so it can add its own way of standing (see tribe.js).
   idle: { loop: true, f: (t, P) => {
+    P.move('stance', 1, 0, 0);
     const b = s(t * 2.4), w = s(t * 1.2); crouch(P, 0.12 + 0.06 * b, 0.1); P.move('hips', 0.025 * w, 0, 0); P('hips', 0, 0, -0.04 * w); P('spine', 0.02, 0, 0.05 * w); P('chest', 0.03 + 0.035 * b); P('head', -0.03 * b, 0.14 * s(t * 0.7), 0.06 * s(t * 1.2 + 0.8));
     P('armL', 0.08 * w, 0, 0.32 + 0.06 * b); P('armR', -0.08 * w, 0, -0.32 - 0.06 * b); P('foreL', -0.45, 0, 0.1); P('foreR', -0.45, 0, -0.1);
   } },
@@ -32,7 +34,7 @@ export const CLIPS = {
     P('chest', -0.16 * u + 0.2 * land); P('spine', 0, 0, 0.12 * side * u); P('head', -0.25 * u, 0, -0.18 * side * u); arms(P, 0, 2.65 - 0.7 * land + 0.15 * s(t * 20), 0, 0.3 + 0.5 * land); P.face('happy');
   } },
   sad: { loop: true, f: (t, P) => {
-    const sob = Math.max(0, s(t * 5.5)) * (s(t * 0.9) > -0.2 ? 1 : 0.2), w = s(t * 1.4); crouch(P, 0.34, -0.04); P('footL', 0, 0.4); P('footR', 0, -0.4); P('spine', 0.28); P('chest', 0.42 - 0.12 * sob); P.move('chest', 0, 0.03 * sob, 0); P('head', 0.38 - 0.12 * sob, 0.25 * w, 0.08 * w); P('armL', -0.72 + 0.12 * w, 0, 0.02); P('armR', -0.72 - 0.12 * w, 0, -0.02); P('foreL', 0.05); P('foreR', 0.05); P.face('sad');
+    const sob = Math.max(0, s(t * 5.5)) * (s(t * 0.9) > -0.2 ? 1 : 0.2), w = s(t * 1.4); crouch(P, 0.34, -0.04); P('footL', 0, 0.4); P('footR', 0, -0.4); P('spine', 0.2); P('chest', 0.32 - 0.12 * sob); P.move('chest', 0, 0.03 * sob, 0); P('head', 0.08 - 0.1 * sob, 0.25 * w, 0.08 * w); P('armL', -0.72 + 0.12 * w, 0, 0.02); P('armR', -0.72 - 0.12 * w, 0, -0.02); P('foreL', 0.05); P('foreR', 0.05); P.face('sad');
   } },
   // Hands clapped to the head, sprinting on the spot
   panic: { loop: true, f: (t, P) => {
@@ -42,7 +44,7 @@ export const CLIPS = {
     const k = key(t, 0, 0, 0.14, 1.12, 0.24, 1, 1.05, 1, 1.3, 0), w = s(t * 17); crouch(P, 0.15 + 0.1 * s(t * 8.5), 0.12 * k); P.move('hips', -0.05 * k, 0.05 * abs(w) * k, 0); P('spine', 0, 0, 0.14 * k); P('chest', 0, 0, 0.12 * k); P('head', -0.08, 0, -0.26 * k); P('armR', 0, 0, -0.3 - 2.25 * k); P('foreR', 0, 0, (-0.25 + 0.75 * w) * k); P('handR', 0, 0, 0.4 * w * k); P('armL', 0.2, 0, 0.55); P('foreL', -0.9); P.face('happy');
   } },
   sleep: { loop: true, f: (t, P) => {
-    const b = s(t * 1.5), n = t % 6, jerk = key(n, 5.1, 0, 5.2, 1, 5.7, 0); crouch(P, 0.3 + 0.05 * b, 0.02); P.move('hips', 0.04 * s(t * 0.75), 0, 0); P('spine', 0.14 + 0.05 * b, 0, 0.1 * s(t * 0.75)); P('chest', 0.24 + 0.07 * b); P.move('chest', 0, 0.02 * b, 0); P('head', 0.5 - 0.1 * b - 0.6 * jerk, 0, 0.32); P('armL', -0.4, 0, 0.08); P('armR', -0.4, 0, -0.08); P.face('sleep');
+    const b = s(t * 1.5), n = t % 6, jerk = key(n, 5.1, 0, 5.2, 1, 5.7, 0); crouch(P, 0.3 + 0.05 * b, 0.02); P.move('hips', 0.04 * s(t * 0.75), 0, 0); P('spine', 0.14 + 0.05 * b, 0, 0.1 * s(t * 0.75)); P('chest', 0.24 + 0.07 * b); P.move('chest', 0, 0.02 * b, 0); P('head', 0.26 - 0.08 * b - 0.5 * jerk, 0, 0.32); P('armL', -0.4, 0, 0.08); P('armR', -0.4, 0, -0.08); P.face('sleep');
   } },
   run: { loop: true, f: (t, P) => {
     const h = t * 13, u = abs(c(h)); step(P, h, 1.05, 1.15); P.move('hips', 0, 0.11 * u - 0.05, 0); P('hips', 0.1, 0.22 * s(h), 0); P('chest', 0.24, -0.35 * s(h)); P('head', -0.26, 0.12 * s(h), 0.07 * s(h)); P('armL', 1.15 * s(h), 0, 0.3); P('armR', -1.15 * s(h), 0, -0.3); P('foreL', -1.55); P('foreR', -1.55);

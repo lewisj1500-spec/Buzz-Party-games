@@ -36,7 +36,7 @@ export default {
         ctx.music(null); ctx.look('Here is the right order'); await ctx.wait(400); const top = board.opts.map((o) => o.offsetTop), at = [0, 1, 2, 3]; board.tags(options.map((_, i) => q.vals[idx[i]])); const vals = board.opts.map((o) => o.querySelector('em')); vals.forEach((v) => { if (v) v.style.opacity = 0; });
         for (let k = 0; k < 4; k++) {
           const i = right[k], from = at.indexOf(i); at.splice(from, 1); at.splice(k, 0, i); at.forEach((o, slot) => { board.opts[o].style.transform = `translateY(${top[slot] - top[o]}px)`; }); await ctx.wait(330);
-          if (vals[i]) vals[i].style.opacity = 1; ctx.sfx('step', { pitch: 1 + k * 0.15 }); pit.layer(k, i, order); await ctx.wait(620);
+          if (vals[i]) vals[i].style.opacity = 1; ctx.sfx('step', { pitch: 1 + k * 0.15 }); pit.uncover(k, i, order); await ctx.wait(620);
         }
         let any = false; for (const p of ctx.players) {
           const l = order.get(p) || [], hits = l.filter((b, k) => b === right[k]).length, all = hits === 4, s = p.stats; s.asked++; if (all) { s.right++; s.streak++; s.best = Math.max(s.best, s.streak); } else s.streak = 0; any = any || hits > 0;

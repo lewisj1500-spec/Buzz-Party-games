@@ -1,14 +1,14 @@
 // Sculpting kit for the studio cast. Forms are blended signed-distance shapes turned into smooth meshes, so heads, hair and clothes flow
 // instead of looking like balls stuck together. A whole person is ONE skinned mesh (one draw call) on the shared rig, face included.
 //   const k = new Kit(proportions); k.sculpt([k.ell('head', [0,.3,0], [.27,.26,.25]), …], {color, h: .035, to: 'head'}); k.face({…}); return k.finish();
-// Points are in joint coordinates. Arms are sculpted 50 degrees out from the body and hang down when worn.
+// Points are in joint coordinates. Arms are sculpted 35 degrees out from the body and hang down when worn.
 import * as T from '../vendor/three.js';
 import { makeRig } from '../rig.js';
 
 const V = (a) => new T.Vector3(a[0], a[1], a[2]), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 export const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 /** surface kinds: [roughness, metalness, glow]; glow 2 = sequins */
-export const SURF = { skin: [0.55, 0, 0.05], cloth: [0.78, 0, 0], satin: [0.4, 0, 0], gloss: [0.2, 0, 0], hair: [0.5, 0, 0], metal: [0.25, 0.6, 0.12], eye: [0.12, 0, 0.12], light: [0.5, 0, 0.9], sequin: [0.35, 0.25, 2], matte: [0.95, 0, 0] };
+export const SURF = { skin: [0.5, 0, 0.1], cloth: [0.78, 0, 0], satin: [0.4, 0, 0], gloss: [0.2, 0, 0], hair: [0.5, 0, 0], metal: [0.25, 0.6, 0.12], eye: [0.12, 0, 0.12], light: [0.5, 0, 0.9], sequin: [0.35, 0.25, 2], matte: [0.95, 0, 0] };
 
 let MAT = null;
 /** one material for everybody. Extra vertex data: surf = roughness, metalness, glow; col2 + pat = second colour with a sharp edge */
@@ -34,11 +34,11 @@ const smin = (a, b, k) => { if (k <= 0) return a < b ? a : b; const h = Math.max
 const field = (ps) => (x, y, z) => { let d = 1e3; for (let i = 0; i < ps.length; i++) { const p = ps[i], e = p.f(x, y, z); d = p.cut ? -smin(-d, e, p.k) : smin(d, e, p.k); } return d; };
 
 const MOODS = { // lid = closed 0-1, low = lower lid, bl/br = brow [height, tilt] (tilt + = angry), eye = [x, y], pupil size, mouth
-  idle: { lid: 0.1, low: 0, bl: [0, 0], br: [0.006, 0], eye: [0, 0], p: 1, m: 'smile' }, happy: { lid: 0.02, low: 0.3, bl: [0.032, -0.05], br: [0.032, -0.05], eye: [0, 0.05], p: 1.12, m: 'grin' },
-  sad: { lid: 0.3, low: 0, bl: [0.014, -0.42], br: [0.014, -0.42], eye: [0, -0.28], p: 1.08, m: 'frown' }, shock: { lid: -0.12, low: -0.2, bl: [0.055, -0.12], br: [0.055, -0.12], eye: [0, 0], p: 0.62, m: 'oh' },
-  think: { lid: 0.12, low: 0.12, bl: [0.045, -0.1], br: [-0.018, 0.16], eye: [0.42, 0.36], p: 0.95, m: 'skew' }, sleep: { lid: 1, low: 0, bl: [-0.008, -0.12], br: [-0.008, -0.12], eye: [0, 0], p: 1, m: 'ooh' },
-  angry: { lid: 0.24, low: 0.25, bl: [-0.026, 0.45], br: [-0.026, 0.45], eye: [0, -0.05], p: 0.8, m: 'grit' }, dizzy: { lid: 0.12, low: 0, bl: [0.03, -0.25], br: [-0.005, 0.1], eye: [0, 0], p: 0.6, m: 'wobble', spin: 1 },
-  smug: { lid: 0.4, low: 0.28, bl: [0.05, -0.06], br: [-0.014, 0.12], eye: [0.25, 0], p: 1, m: 'smirk' },
+  idle: { t: 0.1, lid: 0.04, low: 0, bl: [0.01, -0.08], br: [0.016, -0.08], eye: [0, 0], p: 0.92, m: 'smile' }, happy: { t: 0.12, lid: 0, low: 0.3, bl: [0.032, -0.05], br: [0.032, -0.05], eye: [0, 0.05], p: 1, m: 'grin' },
+  sad: { t: 0.34, lid: 0.24, low: 0, bl: [0.014, -0.42], br: [0.014, -0.42], eye: [0, -0.28], p: 1, m: 'frown' }, shock: { t: 0, lid: -0.12, low: -0.2, bl: [0.055, -0.12], br: [0.055, -0.12], eye: [0, 0], p: 0.62, m: 'oh' },
+  think: { t: 0.05, lid: 0.06, low: 0.12, bl: [0.045, -0.1], br: [-0.018, 0.16], eye: [0.42, 0.36], p: 0.95, m: 'skew' }, sleep: { t: 0.05, lid: 1, low: 0, bl: [-0.008, -0.12], br: [-0.008, -0.12], eye: [0, 0], p: 1, m: 'ooh' },
+  angry: { t: -0.4, lid: 0.2, low: 0.25, bl: [-0.026, 0.45], br: [-0.026, 0.45], eye: [0, -0.05], p: 0.8, m: 'grit' }, dizzy: { t: 0.1, lid: 0.1, low: 0, bl: [0.03, -0.25], br: [-0.005, 0.1], eye: [0, 0], p: 0.6, m: 'wobble', spin: 1 },
+  smug: { t: 0.02, lid: 0.34, low: 0.28, bl: [0.05, -0.06], br: [-0.014, 0.12], eye: [0.25, 0], p: 1, m: 'smirk' },
 };
 MOODS.out = MOODS.dizzy;
 const TWO = Math.PI * 2;
@@ -49,8 +49,8 @@ export class Kit {
     const leg = o.leg || 0.25, arm = o.arm || 0.25, sh = o.sh || 0.22, hw = o.hipw || 0.105, sy = o.shY === undefined ? 0.13 : o.shY;
     this.rig = makeRig(Object.assign({ hips: [0, leg * 2 + 0.07, 0], chest: [0, o.spine || 0.2, 0], neck: [0, o.neck || 0.19, 0], head: [0, o.headY || 0.05, 0], armL: [sh, sy, 0], armR: [-sh, sy, 0], foreL: [0, -arm, 0], foreR: [0, -arm, 0], handL: [0, -arm, 0], handR: [0, -arm, 0],
       legL: [hw, -0.02, 0], legR: [-hw, -0.02, 0], shinL: [0, -leg, 0], shinR: [0, -leg, 0], footL: [0, -leg, 0], footR: [0, -leg, 0] }, o.joints));
-    const J = (this.J = this.rig.joints); J.armL.rotation.z = 0.87; J.armR.rotation.z = -0.87; this.rig.root.updateMatrixWorld(true);
-    this.b = {}; this.list = []; for (const n in J) this._reg(n, J[n]); this.pos = []; this.nor = []; this.col = []; this.col2 = []; this.surf = []; this.pat = []; this.si = []; this.sw = []; this.idx = []; this.groups = []; this.springs = []; this.free = [];
+    const J = (this.J = this.rig.joints); J.armL.rotation.z = 0.62; J.armR.rotation.z = -0.62; this.rig.root.updateMatrixWorld(true);
+    this.b = {}; this.list = []; for (const n in J) this._reg(n, J[n]); this.pos = []; this.nor = []; this.col = []; this.col2 = []; this.surf = []; this.pat = []; this.si = []; this.sw = []; this.idx = []; this.groups = []; this.springs = []; this.free = []; this.big = o.big || 1.22;
   }
   _reg(n, g) { this.b[n] = this.list.length; this.list.push(g); }
   /** an extra moving part: hat, puffs, propeller. spring: {len, k, max} makes it wobble when the head moves */
@@ -81,7 +81,7 @@ export class Kit {
   /** ring lying flat (rot to stand it up); rx, rz radii */
   ring(j, c, rx, rz, t, o = {}) {
     const m = new T.Matrix4().multiplyMatrices(this.list[this.b[j]].matrixWorld, new T.Matrix4().compose(V(c), new T.Quaternion().setFromEuler(new T.Euler(...(o.rot || [0, 0, 0]))), new T.Vector3(1, 1, 1))), w = new T.Vector3().setFromMatrixPosition(m), i = m.clone().invert().elements, R = Math.max(rx, rz) + t;
-    return { k: o.k === undefined ? 0.03 : o.k, cut: o.cut, lo: [w.x - R, w.y - R, w.z - R], hi: [w.x + R, w.y + R, w.z + R], f: (x, y, z) => { const X = i[0] * x + i[4] * y + i[8] * z + i[12], Y = (i[1] * x + i[5] * y + i[9] * z + i[13]) * (o.flat || 1), Z = i[2] * x + i[6] * y + i[10] * z + i[14], n = Math.hypot(X / rx, Z / rz) || 1e-6, q = Math.hypot(X, Z) * (1 - 1 / n); return Math.sqrt(q * q + Y * Y) - t; } };
+    return { k: o.k === undefined ? 0.03 : o.k, cut: o.cut, lo: [w.x - R, w.y - R, w.z - R], hi: [w.x + R, w.y + R, w.z + R], f: (x, y, z) => { const X = i[0] * x + i[4] * y + i[8] * z + i[12], Y = i[1] * x + i[5] * y + i[9] * z + i[13], Z = i[2] * x + i[6] * y + i[10] * z + i[14], n = Math.hypot(X / rx, Z / rz) || 1e-6, q = Math.hypot(X, Z) * (1 - 1 / n); const b = t / (o.flat || 1), k0 = Math.hypot(q / t, Y / b), k1 = Math.hypot(q / (t * t), Y / (b * b)); return k1 < 1e-6 ? -t : k0 * (k0 - 1) / k1; } };
   }
   // ---- turning shapes into skin
   _w(to, p) {
@@ -94,14 +94,14 @@ export class Kit {
   }
   _vert(p, n, o, C, C2) {
     const w = this._w(o.to, p); this.pos.push(p.x, p.y, p.z); this.nor.push(n.x, n.y, n.z); const s = o.surf || SURF.satin; this.surf.push(s[0], s[1], s[2]);
-    this.col.push(C.r, C.g, C.b); this.col2.push(C2.r, C2.g, C2.b); this.pat.push(o.pat ? o.pat(p.x, p.y, p.z) : -1); this.free.push(o.ao === false ? 1 : 0);
+    this.col.push(C.r, C.g, C.b); this.col2.push(C2.r, C2.g, C2.b); let arm = 0; if (o.pat && typeof o.to !== 'string') for (const q of w) if (/^(arm|fore)/.test(q[0])) arm += q[1]; this.pat.push(o.pat ? o.pat(p.x, p.y, p.z, arm) : -1); this.free.push(o.ao === false ? 1 : 0);
     for (let i = 0; i < 4; i++) { this.si.push(w[i] ? this.b[w[i][0]] : 0); this.sw.push(w[i] ? w[i][1] : 0); }
   }
   /** shapes → smooth mesh. o: {color, color2, pat(x,y,z) > 0 where color2 shows (body coordinates), surf, h: detail in metres, to: joint | [joints] | fn(point), ghost: only shapes light and faces, no mesh} */
   sculpt(shapes, o) {
     const ps = [].concat(...shapes.map((s) => Array.isArray(s) ? [].concat(...s) : [s])), f = field(ps), h = o.h || 0.04, lo = [1e3, 1e3, 1e3], hi = [-1e3, -1e3, -1e3]; for (const p of ps) if (!p.cut) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p.lo[i]); hi[i] = Math.max(hi[i], p.hi[i]); }
-    const g = { f, lo, hi }; if (!o.noshade) this.groups.push(g); if (o.ghost) return g;
-    const n = lo.map((v, i) => Math.ceil((hi[i] - v) / h) + 3), X = n[0], Y = n[1], Z = n[2], O = lo.map((v, i) => (v + hi[i]) / 2 - (n[i] - 1) * h / 2), D = new Float32Array(X * Y * Z), id = new Int32Array(X * Y * Z).fill(-1); let q = 0;
+    const g = { f, lo, hi, to: o.to, i0: this.idx.length, i1: 0 }; if (!o.noshade) this.groups.push(g); if (o.ghost) return g;
+    const i0 = this.idx.length, n = lo.map((v, i) => Math.ceil((hi[i] - v) / h) + 3), X = n[0], Y = n[1], Z = n[2], O = lo.map((v, i) => (v + hi[i]) / 2 - (n[i] - 1) * h / 2), D = new Float32Array(X * Y * Z), id = new Int32Array(X * Y * Z).fill(-1); let q = 0;
     for (let z = 0; z < Z; z++) for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++) D[q++] = f(O[0] + x * h, O[1] + y * h, O[2] + z * h);
     const C = new T.Color(o.color), C2 = new T.Color(o.color2 || o.color), p = new T.Vector3(), N = new T.Vector3(), sx = 1, sy = X, sz = X * Y, e = h * 0.2, cs = [0, sx, sy, sx + sy, sz, sx + sz, sy + sz, sx + sy + sz], ed = [0, 1, 0, 2, 0, 4, 1, 3, 1, 5, 2, 3, 2, 6, 3, 7, 4, 5, 4, 6, 5, 7, 6, 7];
     const grad = () => { N.set(f(p.x + e, p.y, p.z) - f(p.x - e, p.y, p.z), f(p.x, p.y + e, p.z) - f(p.x, p.y - e, p.z), f(p.x, p.y, p.z + e) - f(p.x, p.y, p.z - e)); const l = N.length() || 1; N.multiplyScalar(1 / l); return l / (2 * e); };
@@ -113,11 +113,11 @@ export class Kit {
     }
     const quad = (a, b, c, d, fl) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (fl) this.idx.push(a, c, b, a, d, c); else this.idx.push(a, b, c, a, c, d); };
     for (let z = 1; z < Z - 1; z++) for (let y = 1; y < Y - 1; y++) for (let x = 1; x < X - 1; x++) { const i = x + y * sy + z * sz, d = D[i] < 0; if (d !== D[i + sx] < 0) quad(id[i - sy - sz], id[i - sz], id[i], id[i - sy], !d); if (d !== D[i + sy] < 0) quad(id[i - sx - sz], id[i - sx], id[i], id[i - sz], !d); if (d !== D[i + sz] < 0) quad(id[i - sx - sy], id[i - sy], id[i], id[i - sx], !d); }
-    return g;
+    if (Kit.stats) Kit.stats.push([o.h, o.to, (this.idx.length - i0) / 3]); g.i1 = this.idx.length; return g;
   }
   /** any three.js geometry, placed in joint coordinates */
   geo(G, o) {
-    const m = new T.Matrix4().multiplyMatrices(this.list[this.b[typeof o.to === 'string' ? o.to : o.on]].matrixWorld, new T.Matrix4().compose(V(o.at || [0, 0, 0]), new T.Quaternion().setFromEuler(new T.Euler(...(o.rot || [0, 0, 0]))), V(o.scale || [1, 1, 1]))), nm = new T.Matrix3().getNormalMatrix(m), P = G.attributes.position, Q = G.attributes.normal, s = this.pos.length / 3, C = new T.Color(o.color), C2 = new T.Color(o.color2 || o.color), p = new T.Vector3(), n = new T.Vector3();
+    const m = new T.Matrix4().multiplyMatrices(this.list[this.b[o.on || o.to]].matrixWorld, new T.Matrix4().compose(V(o.at || [0, 0, 0]), new T.Quaternion().setFromEuler(new T.Euler(...(o.rot || [0, 0, 0]))), V(o.scale || [1, 1, 1]))), nm = new T.Matrix3().getNormalMatrix(m), P = G.attributes.position, Q = G.attributes.normal, s = this.pos.length / 3, C = new T.Color(o.color), C2 = new T.Color(o.color2 || o.color), p = new T.Vector3(), n = new T.Vector3();
     for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i).applyMatrix4(m); n.fromBufferAttribute(Q, i).applyMatrix3(nm).normalize(); this._vert(p, n, o, C, C2); }
     const I = G.index, c = I ? I.count : P.count; for (let i = 0; i < c; i++) this.idx.push(s + (I ? I.getX(i) : i)); G.dispose(); return this;
   }
@@ -128,6 +128,24 @@ export class Kit {
     for (let i = 0; i <= seg; i++) { curve.getPointAt(i / seg, c); const u = i / seg * ((Array.isArray(r) ? r.length : 1) - 1), a = Math.floor(u), R = Array.isArray(r) ? lerp(r[a], r[Math.min(a + 1, r.length - 1)], u - a) : r; for (let j = 0; j <= rad; j++) { const q = i * (rad + 1) + j; P.setXYZ(q, c.x + N.getX(q) * R, c.y + N.getY(q) * R, c.z + N.getZ(q) * R); } }
     return this.geo(G, o);
   }
+  /** belt, cuff, headband, hoop: an elliptic ring with an oval section. t = thickness, o.tall = height/thickness */
+  band(j, c, rx, rz, t, o) {
+    const seg = o.seg || 22, rad = o.rad || 7, P = [], N = [], I = [], a = t, b = t * (o.tall || 1); for (let i = 0; i <= seg; i++) { const u = i / seg * TWO, cu = Math.cos(u), su = Math.sin(u), nl = Math.hypot(cu / rx, su / rz), nx = cu / rx / nl, nz = su / rz / nl, wv = o.wave ? o.wave(u) : 0; for (let k = 0; k <= rad; k++) { const v = k / rad * TWO, x = Math.cos(v) * a, y = Math.sin(v) * b, n = Math.hypot(Math.cos(v) / a, Math.sin(v) / b); P.push(cu * rx + nx * x, y + wv, su * rz + nz * x); N.push(nx * Math.cos(v) / a / n, Math.sin(v) / b / n, nz * Math.cos(v) / a / n); } }
+    for (let i = 0; i < seg; i++) for (let k = 0; k < rad; k++) { const q = i * (rad + 1) + k, w = q + rad + 1; I.push(q, q + 1, w, q + 1, w + 1, w); } return this._raw(P, N, I, Object.assign({ to: j, on: j, at: c }, o));
+  }
+  _raw(P, N, I, o) { const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(P, 3)); G.setIndex(I); if (N) G.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); else G.computeVertexNormals(); return this.geo(G, o); }
+  /** turned shape: profile [[radius, y]…] from bottom centre round to top centre. sz: depth/width, wave(angle, r, y) lifts it, rough edges stay crisp where points are doubled */
+  lathe(j, prof, o) {
+    const seg = o.seg || 24, P = [], I = [], n = prof.length; for (let i = 0; i < n; i++) for (let k = 0; k < seg; k++) { const u = k / seg * TWO, [r, y] = prof[i]; P.push(Math.sin(u) * r, y + (o.wave ? o.wave(u, r, y) : 0), Math.cos(u) * r * (o.sz || 1)); }
+    for (let i = 0; i + 1 < n; i++) for (let k = 0; k < seg; k++) { const a = i * seg + k, b = i * seg + (k + 1) % seg; I.push(a, b, b + seg, a, b + seg, a + seg); } return this._raw(P, null, I, Object.assign({ to: j, on: j }, o));
+  }
+  /** cloth: fn(u, v) → [x, y, z] in joint coordinates, u and v 0-1; o.color outside, o.lining inside, o.t thickness */
+  sheet(j, fn, nu, nv, o) {
+    const P = [], I = [], J2 = []; for (let i = 0; i <= nv; i++) for (let k = 0; k <= nu; k++) P.push(...fn(k / nu, i / nv)); for (let i = 0; i < nv; i++) for (let k = 0; k < nu; k++) { const a = i * (nu + 1) + k, b = a + nu + 1; I.push(a, b, a + 1, a + 1, b, b + 1); J2.push(a, a + 1, b, a + 1, b + 1, b); }
+    const q = Object.assign({ to: j, on: j }, o); this._raw(P, null, I, q); return this._raw(P, null, J2, Object.assign({}, q, { color: o.lining || o.color }));
+  }
+  /** chunky star (or any outline) with bevelled edges */
+  badge(j, at, pts, depth, o) { const sh = new T.Shape(pts.map(([x, y]) => new T.Vector2(x, y))); return this.geo(new T.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelSize: depth * 0.5, bevelThickness: depth * 0.5, bevelSegments: 2, curveSegments: 1 }), Object.assign({ to: j, on: j, at }, o)); }
   /** joint-space z of a sculpted surface at x, y, seen from the front (back: true from behind) */
   front(g, j, x, y, back) { const p = this.at(j, [x, y, 0]), s = back ? -1 : 1; let z = s > 0 ? g.hi[2] + 0.05 : g.lo[2] - 0.05; const z0 = z; for (let i = 0; i < 40; i++) { const d = g.f(p.x, p.y, z); if (d < 0.0006) break; z -= s * d * 0.8; if (Math.abs(z - z0) > 1.2) { z = p.z; break; } } return z - p.z; }
   /** flat shape laid on a surface like a print: pts = outline [[x, y]…] around c, both in joint coordinates */
@@ -136,7 +154,8 @@ export class Kit {
     for (let r = 1; r <= rings; r++) for (const q of pts) { const x = lerp(c[0], q[0], r / rings), y = lerp(c[1], q[1], r / rings); P.push(x, y, z(x, y)); }
     const v = (r, i) => (r ? 1 + (r - 1) * n + (i % n) : 0); for (let r = 0; r < rings; r++) for (let i = 0; i < n; i++) { if (r) I.push(v(r, i), v(r + 1, i), v(r + 1, i + 1), v(r, i), v(r + 1, i + 1), v(r, i + 1)); else I.push(0, v(1, i), v(1, i + 1)); }
     let ar = 0; for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; ar += a[0] * b[1] - b[0] * a[1]; } if ((ar < 0) !== !!o.back) for (let i = 0; i < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; }
-    const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(P, 3)); G.setIndex(I); G.computeVertexNormals(); return this._onto(G, j, o);
+    const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(P, 3)); G.setIndex(I); G.computeVertexNormals(); if (o.fade) { const C = new T.Color(o.color), E2 = new T.Color(o.fade), c0 = this.col.length; this._onto(G, j, o); for (let i = 0; i < P.length / 3; i++) { const r = i ? Math.ceil(i / n) / rings : 0, q = 1 - r * r * (3 - 2 * r); this.col[c0 + i * 3] = lerp(E2.r, C.r, q); this.col[c0 + i * 3 + 1] = lerp(E2.g, C.g, q); this.col[c0 + i * 3 + 2] = lerp(E2.b, C.b, q); } return this; }
+    return this._onto(G, j, o);
   }
   _onto(G, j, o) { const to = o.to || j; if (typeof to !== 'string' || to === j) return this.geo(G, Object.assign({}, o, { to, on: j })); return this.geo(G, Object.assign({}, o, { to: () => [[to, 1]], on: j })); }
   /** line drawn on a surface */
@@ -145,25 +164,25 @@ export class Kit {
 
   /** eyes, brows and mouths on a sculpted head g. All sizes in head coordinates */
   face(g, o) {
-    const e = Object.assign({ x: 0.104, y: 0.3, r: [0.088, 0.106, 0.062], sink: 0.036, iris: '#5a3517', isz: 0.62 }, o.eye), skin = new T.Color(o.skin), lidC = e.lid || '#' + skin.clone().multiplyScalar(0.8).getHexString(), F = (this.f = { look: [], lids: [], lows: [], brows: [], mouths: {}, o: e });
-    const cap = (th, R) => { const c = new T.SphereGeometry(R, 16, 4, 0, TWO, 0, th); c.rotateX(Math.PI / 2); return c; }, half = (R, low) => { const s = new T.SphereGeometry(R, 16, 5, 0, TWO, low ? Math.PI / 2 : 0, Math.PI / 2); return s; };
+    const e = Object.assign({ x: 0.104, y: 0.3, r: [0.096, 0.116, 0.066], sink: 0.038, iris: '#5a3517', isz: 0.66 }, o.eye), skin = new T.Color(o.skin), lidC = e.lid || '#' + skin.clone().multiplyScalar(0.8).getHexString(), F = (this.f = { glints: [], look: [], lids: [], lows: [], brows: [], mouths: {}, o: e });
+    const cap = (th, R) => { const c = new T.SphereGeometry(R, th < 0.3 ? 9 : 14, th > 1 ? 6 : th < 0.3 ? 1 : 2, 0, TWO, 0, th); c.rotateX(Math.PI / 2); return c; }, half = (R, low) => { const s = new T.SphereGeometry(R, 14, 4, 0, TWO, low ? Math.PI / 2 : 0, Math.PI / 2); return s; };
     [1, -1].forEach((s, i) => {
       const z = this.front(g, 'head', s * e.x, e.y) - e.sink, n = 'eye' + i; this.bone(n, 'head', [s * e.x, e.y, z], { rot: [-0.02, s * 0.2, 0], scale: e.r });
-      this.geo(new T.SphereGeometry(1, 20, 12), { to: n, color: '#fbfbff', surf: SURF.eye, ao: false }); F.look.push(this.bone('pupil' + i, n, [0, 0, 0]));
+      this.geo(cap(1.75, 1), { to: n, color: '#fbfbff', surf: SURF.eye, ao: false }); F.look.push(this.bone('pupil' + i, n, [0, 0, 0]));
       const k = e.isz; this.geo(cap(k, 1.012), { to: 'pupil' + i, color: '#' + new T.Color(e.iris).multiplyScalar(0.35).getHexString(), surf: SURF.eye, ao: false }); this.geo(cap(k * 0.86, 1.022), { to: 'pupil' + i, color: e.iris, surf: [0.12, 0, 0.35], ao: false }); this.geo(cap(k * 0.52, 1.034), { to: 'pupil' + i, color: '#0b0714', surf: SURF.eye, ao: false });
-      this.geo(cap(0.2, 1.05), { to: n, rot: [-0.42, 0.34, 0], color: '#ffffff', surf: SURF.light, ao: false }); this.geo(cap(0.09, 1.05), { to: n, rot: [0.36, -0.3, 0], color: '#ffffff', surf: SURF.light, ao: false });
+      F.glints.push(this.bone('glint' + i, n, [0, 0, 0])); this.geo(cap(0.21, 1.13), { to: 'glint' + i, rot: [-0.36, 0.3, 0], color: '#ffffff', surf: SURF.light, ao: false }); this.geo(cap(0.1, 1.12), { to: 'glint' + i, rot: [0.34, -0.28, 0], color: '#ffffff', surf: SURF.light, ao: false });
       F.lids.push(this.bone('lid' + i, n, [0, 0, 0])); F.lows.push(this.bone('low' + i, n, [0, 0, 0])); this.geo(half(1.075), { to: 'lid' + i, color: lidC, surf: SURF.skin, ao: false }); this.geo(half(1.07, true), { to: 'low' + i, color: o.skin, surf: SURF.skin, ao: false });
-      const L = []; for (let a = -4; a <= 4; a++) { const t = a / 4 * 1.45; L.push([Math.sin(t) * 1.09, 0, Math.cos(t) * 1.09]); } this.tube(L, e.lash ? [0.05, 0.1, 0.11, 0.1, 0.05] : [0.03, 0.06, 0.07, 0.06, 0.03], { to: 'lid' + i, color: e.line || '#2a1720', surf: SURF.satin, rad: 5, seg: 10, ao: false });
+      const L = []; for (let a = -4; a <= 4; a++) { const t = a / 4 * 1.45; L.push([Math.sin(t) * 1.09, 0, Math.cos(t) * 1.09]); } this.tube(L, e.lash ? [0.05, 0.1, 0.12, 0.1, 0.05] : [0.03, 0.05, 0.06, 0.05, 0.03], { to: 'lid' + i, color: e.line || '#2a1720', surf: SURF.satin, rad: 5, seg: 10, ao: false });
       if (e.lash) for (const t of [0.75, 1.08, 1.4]) this.tube([[s * Math.sin(t) * 1.06, 0, Math.cos(t) * 1.06], [s * Math.sin(t) * 1.32, 0.06, Math.cos(t) * 1.3], [s * Math.sin(t) * 1.5, 0.26, Math.cos(t) * 1.4]], [0.09, 0.07, 0.01], { to: 'lid' + i, color: e.line || '#2a1720', surf: SURF.satin, rad: 4, seg: 4, ao: false });
       const b = Object.assign({ y: 0.15, w: 0.075, t: 0.02, arch: 0.022, color: '#3a2114', lift: 0.012 }, o.brow), by = e.y + b.y, N = 'brow' + i, bz = this.front(g, 'head', s * e.x, by); this.bone(N, 'head', [s * e.x, by, bz]); F.brows.push(this.list[this.b[N]]); F.browY = by;
       const bp = []; for (let a = 0; a <= 6; a++) { const u = a / 3 - 1, x = u * b.w; bp.push([s * x, b.arch * (1 - u * u) - (u > 0 ? u * u * b.arch * 0.5 : 0), this.front(g, 'head', s * (e.x + x), by) - bz + b.lift]); } this.tube(bp, b.r || [b.t * 0.75, b.t * 1.15, b.t * 1.1, b.t * 0.85, b.t * 0.25], { to: N, color: b.color, surf: SURF.hair, rad: 7, seg: 9, ao: false });
     });
     // mouths: one ready-made shape per expression, shown one at a time
     const M = Object.assign({ y: 0.085, w: 0.1, r: 0.0125, lip: '#' + skin.clone().multiplyScalar(0.36).getHexString(), lift: 0 }, o.mouth), w = M.w, my = M.y, on = M.on || g, add = (n, fn) => { this.bone('m_' + n, 'head', [0, my, 0]); F.mouths[n] = this.list[this.b['m_' + n]]; fn('m_' + n); };
-    const line = (n, pts, r = 1) => add(n, (b) => this.stroke(on, 'head', pts.map(([x, y]) => [x * w, my + y * w]), [0.4 * r, 1.05 * r, 1.1 * r, 1.05 * r, 0.4 * r].map((k) => k * M.r), { to: b, color: M.lip, surf: SURF.satin, seg: 12, rad: 5, lift: M.lift + 0.002, ao: false }));
+    const line = (n, pts, r = 1) => add(n, (b) => this.stroke(on, 'head', pts.map(([x, y]) => [x * w, my + y * w]), [0.4 * r, 1.05 * r, 1.1 * r, 1.05 * r, 0.4 * r].map((k) => k * M.r), { to: b, color: M.lip, surf: SURF.satin, seg: 9, rad: 5, lift: M.lift + 0.002, ao: false }));
     line('smile', [[-0.86, 0.18], [-0.45, -0.1], [0, -0.2], [0.45, -0.1], [0.9, 0.22]]); line('smirk', [[-0.6, -0.08], [-0.1, -0.13], [0.4, -0.02], [0.85, 0.32]], 1.1); line('frown', [[-0.7, -0.28], [-0.35, 0.02], [0, 0.1], [0.35, 0.02], [0.7, -0.28]], 1.1); line('skew', [[-0.1, -0.1], [0.2, 0.04], [0.5, 0.02], [0.75, 0.14]], 1.2); line('wobble', [[-0.8, 0], [-0.55, 0.16], [-0.27, -0.12], [0, 0.14], [0.27, -0.12], [0.55, 0.14], [0.8, -0.04]], 1.1);
     const inside = (b, out, c, teeth, tongue) => { const m = (p) => p.map(([x, y]) => [x * w, my + y * w]), q = { to: b, surf: SURF.satin, ao: false }; this.print(on, 'head', m(out), [c[0] * w, my + c[1] * w], Object.assign({ color: '#4d0c1e', lift: M.lift + 0.004 }, q)); if (tongue) this.print(on, 'head', m(tongue), [0, my - 0.62 * w * (tongue.k || 1)], Object.assign({ color: '#e8506a', lift: M.lift + 0.007, rings: 2 }, q)); for (const t of teeth) { let cx = 0, cy = 0; for (const v of t) { cx += v[0] / t.length; cy += v[1] / t.length; } this.print(on, 'head', m(t), [cx * w, my + cy * w], Object.assign({ color: '#fffdf4', lift: M.lift + 0.009, rings: 1 }, q, { surf: SURF.gloss })); }
-      const lp = m(out).filter((_, i) => i % 2 === 0); this.stroke(on, 'head', lp, M.r * (M.full || 0.8), { to: b, color: M.lip, surf: SURF.satin, seg: 20, rad: 5, closed: true, lift: M.lift + 0.004, ao: false }); };
+      const lp = m(out).filter((_, i) => i % 2 === 0); this.stroke(on, 'head', lp, M.r * (M.full || 0.8), { to: b, color: M.lip, surf: SURF.satin, seg: 16, rad: 4, closed: true, lift: M.lift + 0.004, ao: false }); };
     const D = [], n = 10; for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1; D.push([u * 1.05, 0.2 * u * u - 0.02 + 0.1]); } for (let i = 1; i < n; i++) { const a = i / n * Math.PI; D.push([Math.cos(a) * 0.98, 0.18 - Math.sin(a) * 1.08 + 0.1 * Math.cos(a) * Math.cos(a)]); }
     const tt = []; for (let i = 0; i <= 8; i++) { const u = i / 4 - 1; tt.push([u * 0.9, 0.17 * u * u + 0.055]); } for (let i = 8; i >= 0; i--) { const u = i / 4 - 1; tt.push([u * 0.84, 0.12 * u * u - 0.2]); }
     const tg = []; for (let i = 0; i < 14; i++) { const a = i / 14 * TWO; tg.push([Math.cos(a) * 0.52, -0.64 + Math.sin(a) * 0.2]); }
@@ -180,9 +199,12 @@ export class Kit {
     // soft contact shadows baked into the colours: brim over face, chin over collar, arm over chest
     const N = this.pos.length / 3, gs = this.groups, near = (x, y, z, r) => { let d = r; for (const g of gs) if (x > g.lo[0] - r && x < g.hi[0] + r && y > g.lo[1] - r && y < g.hi[1] + r && z > g.lo[2] - r && z < g.hi[2] + r) d = Math.min(d, g.f(x, y, z)); return clamp(d / r, 0, 1); };
     for (let i = 0; i < N; i++) { if (this.free[i]) continue; const a = i * 3, x = this.pos[a], y = this.pos[a + 1], z = this.pos[a + 2], nx = this.nor[a], ny = this.nor[a + 1], nz = this.nor[a + 2]; const q = 0.45 * near(x + nx * 0.035, y + ny * 0.035, z + nz * 0.035, 0.035) + 0.55 * near(x + nx * 0.1, y + ny * 0.1, z + nz * 0.1, 0.1), k = lerp(0.3, 1, q); for (const c of [this.col, this.col2]) { c[a] *= lerp(k, 1, 0.12); c[a + 1] *= k; c[a + 2] *= lerp(k, 1, 0.1); } }
+    // drop what can never be seen: skull inside a hat, hair inside a helmet
+    const gone = new Set(); for (const g of gs) { if (g.to !== 'head' || !g.i1) continue; for (let i = g.i0; i < g.i1; i += 3) { for (const q of gs) { if (q === g || !q.i1 || q.to !== 'head' && typeof q.to !== 'function') continue; let all = true; for (let c = 0; c < 3 && all; c++) { const a = this.idx[i + c] * 3; all = q.f(this.pos[a], this.pos[a + 1], this.pos[a + 2]) < -0.014; } if (all) { gone.add(i); break; } } } }
+    if (gone.size) { const I = []; for (let i = 0; i < this.idx.length; i += 3) if (!gone.has(i)) I.push(this.idx[i], this.idx[i + 1], this.idx[i + 2]); this.idx = I; }
     const G = new T.BufferGeometry(), A = (n, d, s) => G.setAttribute(n, new T.Float32BufferAttribute(d, s)); A('position', this.pos, 3); A('normal', this.nor, 3); A('color', this.col, 3); A('col2', this.col2, 3); A('surf', this.surf, 3); A('pat', this.pat, 1); G.setAttribute('skinIndex', new T.Uint8BufferAttribute(this.si, 4)); A('skinWeight', this.sw, 4); G.setIndex(this.idx);
-    const J = this.J, root = this.rig.root, sk = new T.Skeleton(this.list), mesh = new T.SkinnedMesh(G, peopleMaterial()); root.add(mesh); root.updateMatrixWorld(true); mesh.bind(sk, mesh.matrixWorld); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; J.armL.rotation.z = J.armR.rotation.z = 0;
-    const F = this.f, S = this.springs, cur = { lid: 0.1, low: 0, a: 0, at: 0, b: 0, bt: 0, x: 0, y: 0, p: 1 }; let mood = MOODS.idle, blink = 1 + Math.random() * 3, bt = 9, sac = 1, sx = 0, sy = 0, talking = false, tk = 0, pop = 1, shown = ''; const ph = Math.random() * 9;
+    const J = this.J, root = this.rig.root, sk = new T.Skeleton(this.list), mesh = new T.SkinnedMesh(G, peopleMaterial()); root.add(mesh); root.updateMatrixWorld(true); mesh.bind(sk, mesh.matrixWorld); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; J.armL.rotation.z = J.armR.rotation.z = 0; J.head.scale.setScalar(this.big); // caricature: a big head
+    const F = this.f, S = this.springs, cur = { t: 0.1, lid: 0.1, low: 0, a: 0, at: 0, b: 0, bt: 0, x: 0, y: 0, p: 0.92 }; let mood = MOODS.idle, blink = 1 + Math.random() * 3, bt = 9, sac = 1, sx = 0, sy = 0, talking = false, tk = 0, pop = 1, shown = ''; const ph = Math.random() * 9;
     const mouth = (n) => { if (n === shown) return; shown = n; pop = 0; for (const m in F.mouths) F.mouths[m].scale.setScalar(m === n ? 1 : 0); }; if (F) mouth('smile');
     const tip = new T.Vector3(), q = new T.Quaternion(), v = new T.Vector3();
     const body = { root, joints: J, rest: this.rig.rest, mesh, tris: this.idx.length / 3, bones: this.b, list: this.list,
@@ -191,8 +213,8 @@ export class Kit {
         dt = Math.min(dt, 0.1); const m = mood, k = 1 - Math.exp(-dt * 18);
         if (F) {
           blink -= dt; if (blink < 0) { blink = 1.6 + Math.random() * 3.6; bt = 0; } bt += dt; const bl = bt < 0.16 ? Math.sin(bt / 0.16 * Math.PI) : 0; sac -= dt; if (sac < 0) { sac = 0.6 + Math.random() * 2.2; sx = (Math.random() - 0.5) * 0.4; sy = (Math.random() - 0.5) * 0.16; }
-          const to = { lid: m.lid, low: m.low, a: m.bl[0], at: m.bl[1], b: m.br[0], bt: m.br[1], x: m.eye[0] + (m === MOODS.idle || m === MOODS.happy ? sx : 0), y: m.eye[1] + (m === MOODS.idle ? sy : 0), p: m.p }; for (const n in to) cur[n] += (to[n] - cur[n]) * k;
-          for (let i = 0; i < 2; i++) { const lid = Math.max(cur.lid, bl); F.lids[i].rotation.x = lerp(-0.72, 1.5, lid); F.lows[i].rotation.x = -lerp(-0.95, 0.6, cur.low + bl * 0.2); const e = F.look[i], sp = m.spin ? t * 9 * (i ? -1 : 1) : 0; e.rotation.set(m.spin ? Math.sin(sp) * 0.36 : -cur.y, m.spin ? Math.cos(sp) * 0.36 : cur.x, 0); e.scale.set(cur.p, cur.p, 1 / Math.sqrt(cur.p) * 0 + 1); const b = F.brows[i], s = i ? -1 : 1; b.position.y = F.browY + (i ? cur.b : cur.a) + (talking ? Math.sin(t * 5.3 + ph) * 0.008 + 0.008 : 0); b.rotation.z = (i ? cur.bt : cur.at) * s; }
+          const to = { t: m.t, lid: m.lid, low: m.low, a: m.bl[0], at: m.bl[1], b: m.br[0], bt: m.br[1], x: m.eye[0] + (m === MOODS.idle || m === MOODS.happy ? sx : 0), y: m.eye[1] + (m === MOODS.idle ? sy : 0), p: m.p }; for (const n in to) cur[n] += (to[n] - cur[n]) * k;
+          for (let i = 0; i < 2; i++) { const lid = Math.max(cur.lid, bl); F.lids[i].rotation.set(lerp(-0.78, 1.5, lid), 0, (i ? 1 : -1) * cur.t * (1 - lid * 0.8)); F.lows[i].rotation.x = -lerp(-0.95, 0.6, cur.low + bl * 0.2); const e = F.look[i], sp = m.spin ? t * 9 * (i ? -1 : 1) : 0; e.rotation.set(m.spin ? Math.sin(sp) * 0.36 : -cur.y, m.spin ? Math.cos(sp) * 0.36 : cur.x, 0); { const c = clamp(cur.p, 0.5, 1); e.scale.set(c, c, Math.sqrt(1 - 0.376 * c * c) / 0.79); } F.glints[i].scale.setScalar(1 - smooth(0.2, 0.36, lid)); const b = F.brows[i], s = i ? -1 : 1; b.position.y = F.browY + (i ? cur.b : cur.a) + (talking ? Math.sin(t * 5.3 + ph) * 0.008 + 0.008 : 0); b.rotation.z = (i ? cur.bt : cur.at) * s; }
           mouth(talking ? 'grin' : m.m); pop = Math.min(1, pop + dt * 9); const B = F.mouths[shown], wob = 1 + Math.sin(pop * Math.PI) * 0.22; if (talking) { tk += dt; const y = 0.5 + 0.5 * Math.sin(tk * 21 + Math.sin(tk * 7.3) * 2.4), z = 0.5 + 0.5 * Math.sin(tk * 9.1); B.scale.set(0.8 + 0.25 * z, 0.16 + 0.8 * y * (0.55 + 0.45 * z), 1); } else B.scale.set(wob, wob, 1);
         }
         for (const s of S) { const g = s.g; g.parent.matrixWorld.decompose(v, q, tip); tip.copy(g.position).add(v.set(0, s.len, 0)).applyMatrix4(g.parent.matrixWorld); if (!s.p || s.p.distanceTo(tip) > 0.7) { s.p = tip.clone(); s.v.set(0, 0, 0); } const n = Math.max(1, Math.ceil(dt / 0.02)), h = dt / n; for (let i = 0; i < n; i++) { v.subVectors(tip, s.p); s.v.addScaledVector(v, s.k * h).multiplyScalar(Math.exp(-s.c * h)); s.p.addScaledVector(s.v, h); } v.subVectors(s.p, tip).applyQuaternion(q.invert()).multiplyScalar(1 / s.len); g.rotation.set(s.r0.x + clamp(v.z, -s.max, s.max), s.r0.y, s.r0.z - clamp(v.x, -s.max, s.max)); }

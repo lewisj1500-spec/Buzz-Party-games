@@ -41,7 +41,7 @@ class Bed {
   }
 }
 
-// ---- The show tune, "Kerfuffle on the Pier" ----
+// ---- The show tune, "Kerfuffle!" ----
 const A_CH = 'F | F Abo | Gm7 | C7 | F | D7 | G7 C7 | F', A2_CH = 'F | F Abo | Gm7 | C7 | F7 | Bb Bbm | F C7 | F', B_CH = 'Bb | Bbmaj7 | F | Dm | G7 | G7 | C7 | C7', C_CH = 'Dm | Dm | Gm | A7 | Bb | Bbm | F D7 | G7 C7';
 const HOOK = 'C5:.5 F5 A5 F5 C6:1 A5 | Ab5:.5 F5 D5 F5 Ab5:1 -:1 | G5:.5 Bb5 D6 Bb5 G5:1 D5 | E5:.5 F5 F#5 G5 -:2';
 const A_MEL = HOOK + ' | C5:.5 F5 A5 F5 C6:1 A5 | D6:.5 C6 A5 F#5 D5:1 F#5 | G5:.5 B5 D6 B5 C6 Bb5 G5 E5 | F5:1 A5:.5 C6 F6:1 -:1';
@@ -88,9 +88,9 @@ const DEFS = {
     B.low(0, ch, [[0, 'r', 3.6]], 'sub', 0.24).low(0, ch, [[0, 'r', 0.5], [2.5, '8', 0.3], [3, '5', 0.4]], 'bass', 0.26);
     B.beat(0, 8, { kick: ['x...', 0.4], tick: ['x.x.', 0.13], snap: ['..x.', 0.16] }).beat(0, 8, { hat: ['.x.x.x.x', 0.05] }, { when: (s) => s.loop > 0 || s.tense });
     // last few seconds: same pulse, twice as busy
-    for (let b = 0; b < 32; b += 0.25) B.on(b, (g, t, s) => g.osc(t, 73.42 * Math.pow(2, s.key / 12), 0.09, { w: 'sawtooth', v: b % 1 ? 0.13 : 0.2, a: 0.004, lp: 900, q: 2, dry: 1, pri: 1 }), tense);
-    for (let b = 0; b < 32; b += 2) { const m = 69 + (b / 2) % 8; B.on(b, (g, t, s) => INST.strings(g, t, m + s.key, 0.98, 0.1), tense); }
-    B.beat(0, 8, { tick: ['.x.x', 0.2], kick: ['.x....xx....', 0.3] }, { when: tense }); return B;
+    for (let b = 0; b < 32; b += 0.25) B.on(b, (g, t, s) => g.osc(t, 73.42 * Math.pow(2, s.key / 12), 0.09, { w: 'sawtooth', v: b % 1 ? 0.2 : 0.3, a: 0.004, lp: 900, q: 2, dry: 1, pri: 1 }), tense);
+    for (let b = 0; b < 32; b += 2) { const m = 69 + (b / 2) % 8; B.on(b, (g, t, s) => INST.strings(g, t, m + s.key, 0.98, 0.16), tense); }
+    B.beat(0, 8, { tick: ['.x.x', 0.3], kick: ['.x....xx....', 0.45] }, { when: tense }); return B;
   },
   // Tiptoeing about while someone decides whether to buzz.
   buzzwait() {
@@ -158,7 +158,7 @@ const DEFS = {
   },
 };
 // Loudness trims, dB. From tools/audio-check.mjs.
-const TRIM = { lobby: -6.8, sting: -0.5, think: -5.5, tense: -3.5, buzzwait: -5.0, mini1: -5.9, mini2: -7.1, wager: -9.2, finale: -3.9, scores: -3.3, winner: -2.4, quiet: -8.7 };
+const TRIM = { lobby: -6.8, sting: -0.5, think: -5.5, buzzwait: -5.0, mini1: -5.9, mini2: -7.1, wager: -9.2, finale: -3.9, scores: -3.3, winner: -2.4, quiet: -8.7 };
 const made = {};
 export const bed = (name) => made[name] || (made[name] = Object.assign(DEFS[name]().done(), { name, db: TRIM[name] }));
 /** 'mini' takes mini1 and mini2 in turn; 'tense' is think with its last-seconds layer on. */

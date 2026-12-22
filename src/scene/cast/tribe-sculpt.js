@@ -28,13 +28,13 @@ export function sculpt(prims, cell, soft = 0.03, edge = 0.01) {
     const m = B / 2 - 0.5, d = f(lo[0] + (i + m) * cell, lo[1] + (j + m) * cell, lo[2] + (k + m) * cell), far = Math.abs(d) > reach;
     for (let c = k; c < k + B; c++) for (let b = j; b < j + B; b++) for (let a = i; a < i + B; a++) F[at(a, b, c)] = far ? d : f(lo[0] + a * cell, lo[1] + b * cell, lo[2] + c * cell);
   }
-  const id = new Int32Array(F.length).fill(-1), pos = [], nrm = [], idx = [], mix = [], w = [], E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], v = new Float32Array(8), g = [0, 0, 0], eps = cell * 0.2;
-  const grad = (x, y, z) => { g[0] = f(x + eps, y, z) - f(x - eps, y, z); g[1] = f(x, y + eps, z) - f(x, y - eps, z); g[2] = f(x, y, z + eps) - f(x, y, z - eps); const l = Math.hypot(g[0], g[1], g[2]) || 1; g[0] /= l; g[1] /= l; g[2] /= l; return l / (2 * eps); };
+  const id = new Int32Array(F.length).fill(-1), pos = [], nrm = [], idx = [], mix = [], w = [], E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], v = new Float32Array(8), g = [0, 0, 0], eps = cell * 0.15; let mid = 0;
+  const grad = (x, y, z) => { const a = f(x + eps, y - eps, z - eps), b = f(x - eps, y - eps, z + eps), c = f(x - eps, y + eps, z - eps), d = f(x + eps, y + eps, z + eps); mid = (a + b + c + d) / 4; g[0] = a - b - c + d; g[1] = c + d - a - b; g[2] = b + d - a - c; const l = Math.sqrt(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]) || 1; g[0] /= l; g[1] /= l; g[2] /= l; return l / (4 * eps); };
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
     let mask = 0; for (let q = 0; q < 8; q++) { v[q] = F[at(i + (q & 1), j + ((q >> 1) & 1), k + (q >> 2))]; if (v[q] < 0) mask |= 1 << q; } if (mask === 0 || mask === 255) continue;
     let x = 0, y = 0, z = 0, c = 0; for (const [a, b] of E) if ((v[a] < 0) !== (v[b] < 0)) { const t = v[a] / (v[a] - v[b]); x += (a & 1) + ((b & 1) - (a & 1)) * t; y += ((a >> 1) & 1) + (((b >> 1) & 1) - ((a >> 1) & 1)) * t; z += (a >> 2) + ((b >> 2) - (a >> 2)) * t; c++; }
     x = lo[0] + (i + x / c) * cell; y = lo[1] + (j + y / c) * cell; z = lo[2] + (k + z / c) * cell;
-    for (let q = 0; q < 2; q++) { const s = grad(x, y, z), d = Math.max(-cell * 0.5, Math.min(cell * 0.5, f(x, y, z) / Math.max(0.4, s))); x -= g[0] * d; y -= g[1] * d; z -= g[2] * d; } grad(x, y, z);
+    const s = grad(x, y, z), d = Math.max(-cell * 0.5, Math.min(cell * 0.5, mid / Math.max(0.4, s))); x -= g[0] * d; y -= g[1] * d; z -= g[2] * d; grad(x, y, z);
     id[at(i, j, k)] = pos.length / 3; pos.push(x, y, z); nrm.push(g[0], g[1], g[2]);
     const ds = add.map((p) => dist(p, x, y, z)), min = Math.min(...ds), bw = {}, m = [0, 0, 0, 0, 0, 0]; let ms = 0; add.forEach((p, q) => { bw[p.bone] = (bw[p.bone] || 0) + Math.exp(-(ds[q] - min) / soft); const e = Math.exp(-(ds[q] - min) / edge); m[p.col] += e; ms += e; });
     mix.push(...m.map((e) => e / ms)); w.push(Object.entries(bw));
@@ -49,8 +49,8 @@ export class Part {
   get tris() { return this.i.length / 3; }
   _skin(list) { const l = list.slice().sort((a, b) => b[1] - a[1]).slice(0, 4); let s = 0; for (const e of l) s += e[1]; for (let i = 0; i < 4; i++) { this.si.push(l[i] ? this.bones[l[i][0]] : 0); this.sw.push(l[i] ? l[i][1] / s : 0); } }
   /** sculpted shape. pal: up to 6 T.Color. bone: shape is in that joint's space; tint(x,y,z,color) may repaint a vertex */
-  sculpt(m, pal, bone, tint) {
-    const o = this.p.length / 3, M = bone ? this.bind[bone] : null, N = M ? new T.Matrix3().getNormalMatrix(M) : null, a = new T.Vector3(), c = new T.Color();
+  sculpt(m, pal, bone, tint, size = 1) {
+    const o = this.p.length / 3, M = bone ? this.bind[bone].clone().multiply(new T.Matrix4().makeScale(size, size, size)) : null, N = M ? new T.Matrix3().getNormalMatrix(M) : null, a = new T.Vector3(), c = new T.Color();
     for (let i = 0; i < m.w.length; i++) {
       a.fromArray(m.pos, i * 3); c.setRGB(0, 0, 0); for (let q = 0; q < 6; q++) { const k = m.mix[i * 6 + q]; if (k > 0.001 && pal[q]) { c.r += pal[q].r * k; c.g += pal[q].g * k; c.b += pal[q].b * k; } } if (tint) tint(a.x, a.y, a.z, c, m.w[i]);
       if (M) a.applyMatrix4(M); this.p.push(a.x, a.y, a.z); a.fromArray(m.nrm, i * 3); if (N) a.applyMatrix3(N).normalize(); this.n.push(a.x, a.y, a.z); this.c.push(c.r, c.g, c.b); this._skin(m.w[i]);
@@ -78,13 +78,13 @@ export class Part {
   }
   /** flat rounded leaf/ear/petal growing up +Y, cupped towards +Z. w(u) half width; o: {thick, cup, bend(u) → z, sway(u) → x, rows, seg, bone(u) weights} */
   petal(len, w, col, bone, M, o = {}) {
-    const rows = o.rows || 9, seg = o.seg || 12, th = o.thick === undefined ? 0.02 : o.thick, cup = o.cup === undefined ? 0.5 : o.cup;
-    return this.sheet(rows, seg, (i, j) => { const u = i / (rows - 1), a = (j / seg) * Math.PI * 2, x = Math.cos(a), W = i === rows - 1 ? 1e-6 : Math.max(1e-6, w(u)), t = Math.min(th, W * 0.8); return [x * W + (o.sway ? o.sway(u) : 0), u * len, Math.sin(a) * t + cup * x * x * W + (o.bend ? o.bend(u) : 0)]; },
-      (i, j) => { const a = (j / seg) * Math.PI * 2; return typeof col === 'function' ? col(i / (rows - 1), Math.cos(a), Math.sin(a) > 0.01) : col; }, o.weights ? (i) => o.weights(i / (rows - 1)) : bone, M, Object.assign({ home: bone, flip: true }, o.weights ? {} : {}));
+    const rows = o.rows || 9, seg = o.seg || 12, along = (i) => { const k = i / (rows - 1); return o.fine ? 1 - Math.pow(1 - k, 1.7) : k; }, th = o.thick === undefined ? 0.02 : o.thick, cup = o.cup === undefined ? 0.5 : o.cup;
+    return this.sheet(rows, seg, (i, j) => { const u = along(i), a = (j / seg) * Math.PI * 2, x = Math.cos(a), W = i === rows - 1 ? 1e-6 : Math.max(1e-6, w(u)), t = Math.min(th, W * 0.8); return [x * W + (o.sway ? o.sway(u) : 0), u * len, Math.sin(a) * t + cup * x * x * W + (o.bend ? o.bend(u) : 0)]; },
+      (i, j) => { const a = (j / seg) * Math.PI * 2; return typeof col === 'function' ? col(along(i), Math.cos(a), Math.sin(a) > 0.01) : col; }, o.weights ? (i) => o.weights(along(i)) : bone, M, Object.assign({ home: bone, flip: true }));
   }
   geometry() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(this.si, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(this.sw, 4)); g.setIndex(this.i); g.userData.shared = true; return g; }
 }
 /** place(x, y, z, rx, ry, rz, scale) → Matrix4 */
 export const place = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) => new T.Matrix4().compose(new T.Vector3(x, y, z), rx || ry || rz ? new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)) : Q0, Array.isArray(s) ? new T.Vector3(...s) : new T.Vector3(s, s, s));
-/** smooth curve through [u, value] stops */
-export const curve = (...k) => (u) => { if (u <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (u <= k[i][0]) { const a = k[i - 1], b = k[i], t = (u - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * t * t * (3 - 2 * t); } return k[k.length - 1][1]; };
+/** smooth curve through [u, value] stops, never below zero */
+export const curve = (...k) => (u) => { let i = 1; while (i < k.length - 1 && u > k[i][0]) i++; const a = k[i - 1], b = k[i], p = k[i - 2] || a, n = k[i + 1] || b, w = b[0] - a[0], t = Math.max(0, Math.min(1, (u - a[0]) / w)), m0 = ((b[1] - p[1]) / (b[0] - p[0])) * w, m1 = ((n[1] - a[1]) / (n[0] - a[0])) * w, q = t * t, c = q * t; return Math.max(0, (2 * c - 3 * q + 1) * a[1] + (c - 2 * q + t) * m0 + (3 * q - 2 * c) * b[1] + (c - q) * m1); };

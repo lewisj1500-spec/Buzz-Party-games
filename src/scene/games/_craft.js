@@ -1,10 +1,11 @@
 // Workshop for bridge, soup, windows and summit: merged clay models, answer signs, sparks, tweens on show time and labels pinned to the 3D.
 import { T } from '../world.js';
+import * as K from '../props.js';
 import { shapeSvg } from '../../shared/print.js';
 import { ANSWERS, ANSWER_LOOKS } from '../../shared/brand.js';
 import { el } from '../../shared/util.js';
 
-export { T };
+export { T, K };
 export const V = (x, y, z) => new T.Vector3(x, y, z);
 export const ease = { io: (k) => k * k * (3 - 2 * k), in: (k) => k * k, out: (k) => 1 - (1 - k) * (1 - k), back: (k) => { const c = 1.9, q = k - 1; return 1 + (c + 1) * q * q * q + c * q * q; }, lin: (k) => k, bounce: (k) => { const n = 7.56, d = 2.75; if (k < 1 / d) return n * k * k; if (k < 2 / d) return n * (k -= 1.5 / d) * k + 0.75; if (k < 2.5 / d) return n * (k -= 2.25 / d) * k + 0.9375; return n * (k -= 2.625 / d) * k + 0.984; } };
 /** repeatable random numbers, so scenery looks the same every time */
@@ -34,7 +35,8 @@ export class Clay {
   geometry() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); g.computeBoundingSphere(); return g; }
   mesh(o = {}) { const m = new T.Mesh(this.geometry(), mat(o)); m.castShadow = o.cast !== false; m.receiveShadow = !!o.receive; return m; }
 }
-export function mat(o = {}) { return new T.MeshStandardMaterial({ vertexColors: true, roughness: o.rough === undefined ? 0.7 : o.rough, metalness: o.metal || 0, side: o.double ? T.DoubleSide : T.FrontSide, flatShading: !!o.flat, transparent: !!o.clear, opacity: o.clear || 1, emissive: o.glow || 0, emissiveIntensity: o.glowK === undefined ? 1 : o.glowK }); }
+/** the jungle's own painted look (props.js). key: a private copy for parts whose glow changes */
+export function mat(o = {}) { const r = o.rough === undefined ? 0.6 : o.rough, m = K.mat(0xffffff, { vc: true, glossy: r < 0.45, matte: r > 0.75, double: !!o.double, flat: !!o.flat, glow: o.shine || 0, wind: o.wind || 0, key: o.key }); if (o.glow) { m.emissive.set(o.glow); m.emissiveIntensity = o.glowK === undefined ? 1 : o.glowK; } return m; }
 function leafGeo(w, bend) {
   const p = [], i = [], n = 6; for (let k = 0; k <= n; k++) { const u = k / n, h = w * Math.sin(Math.PI * Math.pow(u, 0.75)) * 0.5, z = bend * u * u; p.push(-h, u, z + h * 0.35, 0, u, z, h, u, z + h * 0.35); }
   for (let k = 0; k < n; k++) for (const s of [0, 1]) { const a = k * 3 + s, b = a + 1, c = a + 3, d = a + 4; i.push(a, b, c, b, d, c, c, b, a, c, d, b); }
@@ -94,7 +96,7 @@ export class Show {
 }
 /** one instanced pool for splashes, steam, leaves and stars */
 class Sparks {
-  constructor(world) { const n = (this.n = world.low ? 90 : 180); this.m = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ roughness: 0.5 }), n); this.m.frustumCulled = false; this.list = []; this.k = 0; const z = new T.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < n; i++) { this.m.setMatrixAt(i, z); this.m.setColorAt(i, C0.set(0xffffff)); this.list.push(null); } world.add(this.m); }
+  constructor(world) { const n = (this.n = world.low ? 90 : 180); this.m = new T.InstancedMesh(new T.SphereGeometry(1, 9, 7), K.mat(0xffffff, { rim: 0.5, glow: 0.25 }), n); this.m.frustumCulled = false; this.list = []; this.k = 0; const z = new T.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < n; i++) { this.m.setMatrixAt(i, z); this.m.setColorAt(i, C0.set(0xffffff)); this.list.push(null); } world.add(this.m); }
   /** o: {at, n, v: [x,y,z] mean, s: spread, color: one or list, size, life, g: gravity, flat: leaf-shaped, grow} */
   burst(o) { const cs = [].concat(o.color || '#ffffff'); for (let q = 0; q < (o.n || 10); q++) { const i = this.k++ % this.n, r = () => (Math.random() - 0.5) * 2, s = o.s === undefined ? 1 : o.s, v = o.v || [0, 3, 0], a = o.area || 0; this.list[i] = { p: V(o.at.x + r() * a, o.at.y + r() * a * 0.3, o.at.z + r() * a * 0.5), v: V(v[0] + r() * s, v[1] + r() * s, v[2] + r() * s), t: 0, life: (o.life || 0.9) * (0.7 + Math.random() * 0.6), g: o.g === undefined ? 9 : o.g, z: (o.size || 0.08) * (0.6 + Math.random() * 0.8), flat: o.flat, grow: o.grow || 0, r: Math.random() * 6 }; this.m.setColorAt(i, C0.set(cs[q % cs.length])); } this.m.instanceColor.needsUpdate = true; }
   step(dt) { for (let i = 0; i < this.n; i++) { const p = this.list[i]; if (!p) continue; p.t += dt; const k = p.t / p.life; if (k >= 1) { this.list[i] = null; S0.setScalar(0); } else { p.v.y -= p.g * dt; p.p.addScaledVector(p.v, dt); const z = p.z * (1 + p.grow * k) * Math.min(1, (1 - k) * 3); p.flat ? S0.set(z * 1.6, z * 0.25, z) : S0.setScalar(z); } EU.set(p.r + p.t * 5 * (p.flat ? 1 : 0), p.r, p.t * 3); this.m.setMatrixAt(i, M4.compose(p.p, QQ.setFromEuler(EU), S0)); } this.m.instanceMatrix.needsUpdate = true; }

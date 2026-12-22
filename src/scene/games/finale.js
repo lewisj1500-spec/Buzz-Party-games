@@ -5,8 +5,8 @@ import { Stations, tint } from './brass.js';
 
 export const FLOORS = 8;
 // board pixels: where feet stand in each view, and how far apart floors are in the tower view
-const VIEW = { close: { y: 895, step: 0, wide: 1.15 }, tower: { y: 860, step: 71, wide: 1.5 } }, Z = 3;
-const SHOT = { close: { pos: [0, 2.2, 13.5], look: [0, 1.75, 0], fov: 34 }, tower: { pos: [0, 5.2, 19.5], look: [0, 5.0, 0], fov: 42 } };
+const VIEW = { close: { y: 985, step: 0, wide: 1.1 }, tower: { y: 860, step: 71, wide: 1.5 } }, Z = 3;
+const SHOT = { close: { pos: [0, 1.9, 16], look: [0, 2.29, 0], fov: 23.5 }, tower: { pos: [0, 5.2, 19.5], look: [0, 5.0, 0], fov: 42 } };
 export function crownMesh() {
   const g = new T.Group(), m = new T.MeshStandardMaterial({ color: 0xffc81f, emissive: 0xa86400, emissiveIntensity: 0.6, roughness: 0.25, metalness: 0.3 }), r = new T.MeshStandardMaterial({ color: 0xff3f7a, emissive: 0x80103a, roughness: 0.2 });
   const b = new T.Mesh(new T.CylinderGeometry(0.25, 0.23, 0.12, 20, 1, true), m); m.side = T.DoubleSide; g.add(b);
@@ -14,9 +14,9 @@ export function crownMesh() {
   return g;
 }
 export function lifts(ctx) {
-  const w = ctx.world; w.busyLine = true; const s = new Stations(ctx, () => ({ step: 0, y: 0, v: 0, glow: 0, shake: 0, double: false, win: false }));
+  const w = ctx.world; w.busyLine = true; if (w.set && w.set.seat) w.set.seat([]); const s = new Stations(ctx, () => ({ step: 0, y: 0, v: 0, glow: 0, shake: 0, double: false, win: false }));
   const glowMat = (o) => new T.MeshBasicMaterial({ toneMapped: false, ...o });
-  const plate = s.bunch(new T.CylinderGeometry(0.62, 0.5, 0.2, 28), new T.MeshStandardMaterial({ roughness: 0.3 }), 12), ring = s.bunch(new T.TorusGeometry(0.62, 0.05, 8, 36), glowMat({ color: 0xffffff }), 24);
+  const plate = s.bunch(new T.CylinderGeometry(0.62, 0.5, 0.2, 28), new T.MeshStandardMaterial({ roughness: 0.3 }), 12), ring = s.bunch(new T.TorusGeometry(0.62, 0.05, 8, 36), glowMat({ color: 0xffffff }), 48);
   const glass = s.bunch(new T.CylinderGeometry(0.6, 0.6, 1, 24, 1, true), new T.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.13, side: T.DoubleSide, depthWrite: false }), 12);
   const rail = s.bunch(new T.BoxGeometry(0.05, 1, 0.05), new T.MeshStandardMaterial({ roughness: 0.4, emissive: 0xffffff, emissiveIntensity: 0.08 }), 24), beam = s.bunch(new T.CylinderGeometry(0.34, 0.5, 1, 20, 1, true), new T.MeshBasicMaterial({ transparent: true, opacity: 0.4, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide }), 12);
   const bar = s.bunch(new T.BoxGeometry(1, 0.045, 0.05), glowMat({ color: 0xffffff }), 12), landing = s.bunch(new T.BoxGeometry(1, 0.16, 1.1), new T.MeshStandardMaterial({ color: 0xffc81f, emissive: 0xa86400, emissiveIntensity: 0.7, roughness: 0.3 }), 1), wall = s.bunch(new T.BoxGeometry(1, 1, 0.1), new T.MeshStandardMaterial({ color: 0x1b0d47, emissive: 0x160a3c, emissiveIntensity: 0.8, roughness: 0.9 }), 1);
@@ -40,6 +40,7 @@ export function lifts(ctx) {
     const v = spot(i, n, st.y), size = Math.min(1, lane(n) / (VIEW[mode].wide * 1.12)), jx = Math.sin(t * 60) * st.shake * 0.09; st.x = v.x; st.at = v.y; const rising = st.step - st.y > 0.02;
     a.root.position.set(v.x + jx, v.y, v.z); a.root.rotation.y = 0;
     plate.put(v.x + jx, v.y - 0.1, v.z, { c: st.col, sx: size, sz: size }); const rc = st.double ? gold : rising || st.glow > 0.15 ? white : st.lit; ring.put(v.x + jx, v.y - 0.03, v.z, { rx: Math.PI / 2, sx: size, sy: size, c: rc }); if (st.double) ring.put(v.x + jx, v.y - 0.17 + Math.sin(t * 10) * 0.03, v.z, { rx: Math.PI / 2, sx: size * 1.08, sy: size * 1.08, c: hot });
+    if (mode === 'close') { ring.put(v.x + jx, v.y + 0.57, v.z, { rx: Math.PI / 2, sx: size, sy: size, c: rc }); if (st.double) ring.put(v.x + jx, v.y + 0.72 + Math.sin(t * 10) * 0.05, v.z, { rx: Math.PI / 2, sx: size, sy: size, c: gold }); }
     glass.put(v.x + jx, v.y + 1.02, v.z, { sx: size, sz: size, sy: 2.05 });
     if (mode === 'tower') { const lo = w.point(960, VIEW.tower.y + 20, Z).y, hi = w.point(960, VIEW.tower.y - FLOORS * VIEW.tower.step, Z).y; for (const k of [-1, 1]) rail.put(v.x + k * 0.66 * size, (lo + hi) / 2, Z - 0.55, { sy: hi - lo, c: st.col }); if (v.y - lo > 0.15) beam.put(v.x, (lo + v.y - 0.2) / 2, Z, { c: st.lit, sx: size * (rising ? 1.15 : 0.8), sz: size * 0.8, sy: Math.max(0.05, v.y - 0.2 - lo) }); } else beam.put(v.x, v.y - 0.75, Z, { c: st.lit, sx: size, sz: size, sy: 1.1 });
     if (rising && Math.random() < dt * 14) pop(st, st.double ? gold : st.lit, 1);

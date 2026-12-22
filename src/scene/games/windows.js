@@ -1,0 +1,76 @@
+// Something Moved: a giant tree with four carved hollows that blink like eyes, and the odd creatures who live in them.
+import { T, V, K, Clay, Show, colorOf, ease, foot, lumpy, seeded, sign, mat } from './_craft.js';
+
+/** how many values each detail has */
+export const OPTIONS = { hat: 5, prop: 5, pose: 3, count: 3, plant: 4, facing: 3, mood: 3, size: 2 };
+export const SAY = { hat: (n) => (n.hat ? 'A different hat!' : 'The hat has gone!'), prop: (n) => (n.prop ? 'New thing in hand!' : 'It dropped something!'), pose: (n) => (n.pose === 2 ? 'Upside down!' : 'It changed its pose!'), count: (n, o) => (n.count > o.count ? 'Little ones moved in!' : 'Somebody left!'), plant: () => 'The plant was swapped!', facing: () => 'It turned round!', mood: () => 'It pulled a face!', size: (n) => (n.size ? 'It shrank!' : 'It grew!') };
+const HX = [-4.62, -1.54, 1.54, 4.62], HY = 3.72, R = 1.24, CAM = { pos: [0, 3.35, 13], look: [0, 2.72, 0], fov: 30 };
+
+export function hollows(ctx, m) {
+  const w = ctx.world, s = new Show(ctx, m), root = w.add(new T.Group()), n = m.ps.length; w.shot(CAM, 0); tree(root);
+  const holes = HX.map((x, i) => { const g = new T.Group(); g.position.set(x, HY, 0); root.add(g); const lid = lidMesh(); lid.scale.y = 0.001; lid.position.set(0, R * 1.02, 0.02); g.add(lid); const sg = sign(i, 0.34); sg.position.set(0, -R - 0.12, 0.34); g.add(sg); return { g, lid, sg, mesh: null, st: null }; });
+  const put = (h, st) => { if (h.mesh) { h.g.remove(h.mesh); h.mesh.geometry.dispose(); } h.st = st; h.mesh = scene(st); h.g.add(h.mesh); };
+  const lids = (v, only) => holes.forEach((h, i) => { if (only === undefined || only(i)) h.lid.scale.y = Math.max(0.001, v); });
+  s.every((dt, t) => holes.forEach((h, i) => { if (h.mesh) { const st = h.st, b = st.mood === 1 ? 0.012 * Math.sin(t * 2 + i) : 0.02 * Math.abs(Math.sin(t * 4 + i)); h.mesh.position.y = b; h.mesh.rotation.z = 0.02 * Math.sin(t * 1.8 + i * 2); } }));
+  const places = m.ps.map((p, i) => foot(w, w.slotX(i, n), 892)), who = (p) => m.ps.indexOf(p), caps = new Map(); m.ps.forEach((p, i) => { const a = s.actor(p); if (a) { a.root.rotation.set(0, 0, 0); a.put(places[i], 0).play('idle').face('idle'); a.lookAt(V(places[i].x * 0.6, 4.4, 4)); } });
+  const nut = K.mesh([K.dome(0.36, { c: 0x6b3f20, c2: 0xa8703c, scale: [1, 0.85, 1] }), K.torus(0.35, 0.055, { c: 0xfff0d0, rot: [Math.PI / 2, 0, 0] })], {}).geometry; nut.userData.shared = true;
+  const stack = (k) => { const g = new T.Group(); if (k) { const c = new T.InstancedMesh(nut, K.mat(0xffffff, { vc: true }), k), M = new T.Matrix4(); for (let i = 0; i < k; i++) c.setMatrixAt(i, M.makeRotationZ((i % 2 ? 1 : -1) * 0.09).setPosition((i % 2 ? 1 : -1) * 0.03, i * 0.2, 0)); c.frustumCulled = false; g.add(c); } g.position.set(0, 0.68, 0); return g; };
+  const fly = (p) => { const me = places[who(p)], c = new T.Mesh(nut, K.mat(0xffffff, { vc: true })); root.add(c); const d = Math.random() < 0.5 ? -1 : 1; s.tween(1100, (k, r) => { c.position.set(me.x + d * 1.3 * k, 1.9 + Math.sin(r * 2.6) * 1.6 - r * 1.2, me.z + 0.8 * k); c.rotation.set(r * 9, r * 4, r * 7 * d); }, { e: ease.lin, end: () => root.remove(c) }); };
+  return {
+    show(st) { st.forEach((x, i) => { if (holes[i].st !== x) put(holes[i], x); }); },
+    /** eyelids down, swap in the dark, eyelids up */
+    blink(ms, swap) { s.tween(130, (k) => lids(k), { end: () => {} }); s.later(150, () => { lids(1); }); s.later(ms / 2 + 60, swap); s.later(ms - 40, () => s.tween(130, (k) => lids(1 - k))); if (!w.on) swap(); },
+    helmets(p, k) { const a = s.actor(p); if (a) a.hold(stack(k), 'head'); caps.set(p, k); },
+    reveal(i, old, neu) {
+      s.tween(200, (k) => lids(k, (j) => j !== i)); const h = holes[i]; [220, 460, 700, 940].forEach((t, q) => s.later(t, () => { put(h, q % 2 ? neu : old); h.g.scale.setScalar(1.06); })); s.later(1150, () => { put(h, neu); s.sparks.burst({ at: V(HX[i], HY, 1), n: 22, color: [colorOf(i), '#fff3b0', '#ffffff'], v: [0, 2.5, 2], s: 2.8, size: 0.1 }); });
+      s.tween(1500, (k, r) => { const q = 1 + 0.07 * Math.sin(r * 22) * (1 - r); h.g.scale.setScalar(q); h.sg.scale.setScalar(1 + 0.6 * Math.sin(r * Math.PI)); }, { e: ease.lin }); s.later(1980, () => s.tween(150, (k) => lids(1 - k, (j) => j !== i)));
+    },
+    right(p) { const a = s.actor(p); if (a) { a.play('idle').face('happy'); a.react('jump'); s.later(1700, () => a.face('idle')); } },
+    bonk(p, left, delay) {
+      const a = s.actor(p), at = places[who(p)]; if (!a) return; const c = new T.Mesh(new T.SphereGeometry(0.24, 12, 9), K.mat(0x7a4a26, {})); root.add(c); s.tween(330, (k) => c.position.set(at.x, 6.5 - 4.5 * k, at.z), { e: ease.in, delay, end: () => {
+        root.remove(c); if (!s.actor(p)) return; this.helmets(p, left); fly(p); s.sparks.burst({ at: V(at.x, 2, at.z + 0.2), n: 9, color: ['#ffe066', '#ffffff'], v: [0, 2, 1], s: 2.2, size: 0.08 }); a.play(left ? 'dizzy' : 'faint', { restart: true }).face('dizzy'); s.tween(260, (k) => a.root.scale.set(1 + 0.3 * (1 - k), 0.6 + 0.4 * k, 1), { e: ease.back }); if (left) s.later(1300, () => a.play('idle').face('idle')); else s.later(1700, () => a.play('sit').face('sad'));
+      } });
+    },
+    nap(p) { const a = s.actor(p); if (a) a.play('sleep'); }, rest() { m.ps.forEach((p) => { const a = s.actor(p); if (a) a.lookAt(null); }); }, done() { m.ps.forEach((p) => { const a = s.actor(p); if (a) a.hold(null, 'head'); }); nut.dispose(); },
+  };
+}
+
+function lidMesh() { const c = new Clay(), g = new T.CircleGeometry(R * 1.04, 30); c.add(g, ['#6d4227', '#a9713f'], [0, -R * 1.02, 0]); for (let k = 0; k < 5; k++) c.rod('#5a351f', [[-R * 0.85, -R * (0.5 + k * 0.26), 0.02], [0, -R * (0.62 + k * 0.27), 0.05], [R * 0.85, -R * (0.5 + k * 0.26), 0.02]], 0.035); return c.mesh({ cast: false, rough: 0.8 }); }
+
+function tree(root) {
+  const c = new Clay(), r = seeded(21), sh = new T.Shape(); sh.moveTo(-8.4, -0.6); for (let k = 0; k <= 24; k++) sh.lineTo(-8.4 + (k / 24) * 16.8, 7.6); sh.lineTo(8.4, -0.6);
+  for (const x of HX) { const h = new T.Path(); for (let k = 0; k < 34; k++) { const a = (-k / 34) * Math.PI * 2, q = R * (1 + 0.02 * Math.sin(a * 5 + x)); h[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, HY + Math.sin(a) * q); } h.closePath(); sh.holes.push(h); }
+  c.add(new T.ExtrudeGeometry(sh, { depth: 0.6, bevelEnabled: false }), ['#5d3820', '#a56c3c'], [0, 0, -0.6]);
+  // bark: long ribs that flow round the hollows
+  const ribs = 58; for (let k = 0; k < ribs; k++) { const x0 = -8 + (k / (ribs - 1)) * 16, pts = []; let near = HX.reduce((b, x) => (Math.abs(x - x0) < Math.abs(b - x0) ? x : b)), d = x0 - near; if (Math.abs(d) < 0.001) d = 0.01; for (let q = 0; q <= 14; q++) { const y = -0.4 + q * 0.58, dy = (y - HY) / (R + 0.5), room = Math.sqrt(Math.max(0, 1 - dy * dy)) * (R + 0.22), lim = 1.54; const ad = Math.max(Math.abs(d), room + (Math.abs(d) / lim) * (lim - room) * 0.95); pts.push([near + Math.sign(d) * Math.min(ad, Math.max(lim, Math.abs(d))) + 0.04 * Math.sin(y * 3 + k), y, 0.02]); } c.rod(['#6b4226', '#8a5631', '#b67d49'][Math.floor(r() * 3)], pts, 0.05 + r() * 0.06, 28, 5); }
+  HX.forEach((x, i) => { c.add(new T.TorusGeometry(R + 0.1, 0.17, 12, 44), colorOf(i), [x, HY, 0.1]); c.add(new T.TorusGeometry(R + 0.27, 0.09, 8, 44), '#f3d9a4', [x, HY, 0.05]); for (let k = 0; k < 12; k++) { const a = (k / 12) * 6.283; c.ball('#fff3cf', [x + Math.cos(a) * (R + 0.1), HY + Math.sin(a) * (R + 0.1), 0.26], [0.05, 0.05, 0.04], undefined, 7); } });
+  for (let k = 0; k < 13; k++) { const x = -8 + k * 1.33; c.add(lumpy(new T.SphereGeometry(1, 12, 9), 0.1, 2, k), ['#4f2f1b', '#9a6538'], [x, 0.1, 0.25], [0.3, 0, (r() - 0.5) * 0.6], [0.55, 1 + r() * 0.7, 0.5]); }
+  root.add(c.mesh({ receive: true, rough: 0.85 }));
+  // inside: warm little caves
+  const f = new Clay(); for (const x of HX) { f.add(new T.SphereGeometry(R * 1.04, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), ['#ffcf82', '#c7803d'], [x, HY, 0], [-Math.PI / 2, 0, 0], [1, 0.8, 1]); } const fm = f.mesh({ cast: false, double: true, shine: 0.45 }); root.add(fm); const fl = new Clay(); for (const x of HX) fl.ball(['#5f9a36', '#9ad24c'], [x, HY - 1.02, -0.35], [0.95, 0.24, 0.55]); root.add(fl.mesh({ cast: false }));
+  const l = new Clay(), g = ['#2f8f3f', '#4fb548', '#7fd14f', '#24744a']; for (let k = 0; k < 60; k++) { const x = -8 + r() * 16; l.leaf([g[3], g[Math.floor(r() * 3)]], [x, 6.35 + r() * 0.5, 0.1 + r() * 0.3], [Math.PI - 0.5 - r() * 0.4, 0, (r() - 0.5) * 0.9], 0.7 + r() * 0.6, 0.42, 0.25); } for (const [x, y] of [[-8, 2], [8, 2.2], [-7.9, 4.4], [7.9, 4.8], [0, 1.1], [-3.1, 1.2], [3.1, 1.1]]) for (let q = 0; q < 5; q++) l.leaf([g[0], g[2]], [x, y, 0.2], [0.8, 0, -1.2 + q * 0.6], 0.55, 0.26, 0.2); root.add(l.mesh({ double: true, cast: false }));
+}
+
+// ---------- the residents ----------
+const BODY = [['#2f9a45', '#8fdc55'], ['#2f7fd6', '#63c6f2'], ['#7a4fc0', '#b48bea'], ['#8a5733', '#c88f58']], TUM = ['#e9f7b0', '#fff3d6', '#f2d9ff', '#ffe8c4'], TOP = [0.78, 0.98, 0.94, 0.9];
+function critter(c, st, tiny) {
+  const k = st.kind, skin = BODY[k], mood = st.mood, B = (...a) => c.ball(...a);
+  if (k === 0) { B(skin, [0, 0.36, 0], [0.5, 0.38, 0.4]); B(TUM[0], [0, 0.27, 0.12], [0.36, 0.27, 0.31]); for (const d of [-1, 1]) { B(skin, [d * 0.23, 0.72, 0.06], [0.2, 0.2, 0.18]); B(skin, [d * 0.42, 0.1, 0.12], [0.2, 0.1, 0.26]); } }
+  if (k === 1) { B(skin, [0, 0.48, 0], [0.38, 0.48, 0.36]); B(TUM[1], [0, 0.36, 0.1], [0.28, 0.32, 0.29]); c.add(new T.ConeGeometry(0.17, 0.5, 12), ['#ff8a1f', '#ffd23e'], [0, 0.55, 0.52], [1.65, 0, 0], [1.2, 1, 0.85]); for (const d of [-1, 0, 1]) c.leaf('#ffd23e', [0, 0.92, -0.02], [-0.2, 0, d * 0.5], 0.34, 0.14); for (const d of [-1, 1]) B('#ff8a1f', [d * 0.17, 0.03, 0.12], [0.13, 0.05, 0.2]); }
+  if (k === 2) { B(skin, [0, 0.46, 0], [0.43, 0.48, 0.38]); B(TUM[2], [0, 0.3, 0.12], [0.3, 0.28, 0.29]); B('#ff7fa8', [0, 0.55, 0.42], [0.15, 0.12, 0.13]); for (const d of [-1, 1]) { B(skin, [d * 0.34, 0.86, -0.04], [0.17, 0.17, 0.08]); B('#ff9fc0', [d * 0.34, 0.86, 0.02], [0.1, 0.1, 0.05]); B('#ff9fc0', [d * 0.24, 0.05, 0.14], [0.14, 0.07, 0.2]); } }
+  if (k === 3) { for (let a = 0; a < 26; a++) { const u = 1 - ((a + 0.5) / 26) * 1.35, t = a * 2.4, r = Math.sqrt(Math.max(0, 1 - u * u)), x = Math.cos(t) * r, z = Math.sin(t) * r - 0.35; c.add(new T.ConeGeometry(0.09, 0.34, 5), ['#fff0d0', '#6b3f20'], [x * 0.5, 0.45 + u * 0.46, z * 0.42 - 0.02], new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(V(0, 1, 0), V(x, u, z).normalize())).toArray().slice(0, 3)); } B(skin, [0, 0.43, -0.06], [0.46, 0.43, 0.36]); B('#ffe8c4', [0, 0.45, 0.14], [0.34, 0.34, 0.26]); B('#3a2318', [0, 0.45, 0.42], [0.08, 0.07, 0.07]); for (const d of [-1, 1]) B('#ffe8c4', [d * 0.2, 0.04, 0.16], [0.13, 0.06, 0.18]); }
+  const ey = [0.74, 0.74, 0.7, 0.6][k], ex = [0.23, 0.16, 0.18, 0.15][k], ez = [0.17, 0.27, 0.3, 0.34][k], er = [0.17, 0.15, 0.14, 0.13][k];
+  for (const d of [-1, 1]) if (mood === 1) c.rod('#23130a', [[d * ex - er * 0.8, ey, ez + 0.09], [d * ex, ey - er * 0.5, ez + 0.13], [d * ex + er * 0.8, ey, ez + 0.09]], 0.032); else { const big = mood === 2 ? 1.4 : 1; B('#fffdf4', [d * ex * (mood === 2 ? 1.12 : 1), ey, ez], [er * big, er * big, er * 0.7]); B('#1c0f08', [d * ex * (mood === 2 ? 1.12 : 1), ey, ez + er * 0.52], [er * (mood === 2 ? 0.3 : 0.58), er * (mood === 2 ? 0.3 : 0.58), er * 0.34]); if (mood !== 2) B('#ffffff', [d * ex + er * 0.2, ey + er * 0.24, ez + er * 0.84], er * 0.17, undefined, 6); }
+  if (k !== 1) { const my = [0.42, 0, 0.36, 0.3][k], mz = [0.41, 0, 0.41, 0.4][k], mw = [0.26, 0, 0.13, 0.12][k]; if (mood === 2) B('#5a1420', [0, my - 0.03, mz], [0.1, 0.13, 0.05]); else c.rod('#4a1a14', [[-mw, my + 0.05, mz - 0.04], [0, my - 0.03, mz + 0.02], [mw, my + 0.05, mz - 0.04]], 0.028); }
+  const arm = (d, up) => { const col = skin[1]; up ? c.rod(col, [[d * 0.36, 0.46, 0.05], [d * 0.56, 0.62, 0.12], [d * 0.6, 0.92, 0.12]], 0.075) : c.rod(col, [[d * 0.36, 0.46, 0.05], [d * 0.54, 0.34, 0.2], [d * 0.56, 0.24, 0.34]], 0.075); }; const up = st.pose === 1; arm(-1, up); arm(1, up);
+  if (tiny) return; const ty = TOP[k];
+  if (st.hat === 1) { c.add(new T.ConeGeometry(0.24, 0.52, 14), ['#ff4f8b', '#ffd23e'], [0, ty + 0.22, 0]); B('#fffaf0', [0, ty + 0.5, 0], 0.09); } if (st.hat === 2) { c.cyl('#2a1c3f', [0, ty, 0], 0.4, 0.4, 0.06, undefined, 20); c.cyl('#2a1c3f', [0, ty + 0.24, 0], 0.24, 0.28, 0.46, undefined, 18); c.cyl('#ff4f3f', [0, ty + 0.08, 0], 0.255, 0.255, 0.1, undefined, 18); } if (st.hat === 3) { c.cyl('#ffcf2e', [0, ty + 0.06, 0], 0.27, 0.3, 0.2, undefined, 16); for (let a = 0; a < 7; a++) { const t = (a / 7) * 6.283; c.add(new T.ConeGeometry(0.075, 0.22, 6), '#ffcf2e', [Math.cos(t) * 0.27, ty + 0.25, Math.sin(t) * 0.27]); B('#ff4f8b', [Math.cos(t) * 0.3, ty + 0.07, Math.sin(t) * 0.3], 0.045, undefined, 6); } } if (st.hat === 4) { c.add(new T.SphereGeometry(0.42, 18, 9, 0, 7, 0, Math.PI / 2), ['#e8482f', '#ff6a4a'], [0, ty - 0.04, 0], [0, 0, 0], [1, 0.8, 1]); for (let a = 0; a < 6; a++) B('#fff6e0', [Math.cos(a * 1.05) * 0.3, ty + 0.17, Math.sin(a * 1.05) * 0.3], 0.07, undefined, 7); }
+  const px = 0.58, py = up ? 0.98 : 0.26, pz = up ? 0.14 : 0.38;
+  if (st.prop === 1) { c.rod('#7a4a26', [[px, py - 0.1, pz], [px, py + 0.75, pz]], 0.03); c.add(new T.ConeGeometry(0.46, 0.26, 10), ['#19b5a5', '#fff3b0'], [px, py + 0.72, pz]); } if (st.prop === 2) c.rod('#ffdf3a', [[px - 0.12, py - 0.12, pz], [px + 0.1, py + 0.08, pz + 0.05], [px + 0.08, py + 0.4, pz]], 0.095); if (st.prop === 3) { c.rod('#ffffff', [[px, py, pz], [px + 0.05, py + 0.3, pz], [px, py + 0.55, pz]], 0.012); B(['#d81f3f', '#ff6a7a'], [px, py + 0.75, pz], [0.22, 0.27, 0.22]); } if (st.prop === 4) { c.rod('#c98a4b', [[px, py - 0.12, pz], [px, py + 0.24, pz]], 0.05); for (const [x, y] of [[0, 0.34], [-0.13, 0.42], [0.13, 0.42]]) B(['#ff9fd0', '#fff0fa'], [px + x, py + y + 0.02, pz], 0.15); }
+}
+function scene(st) {
+  const c = new Clay(), big = st.size ? 0.62 : 1.06, yaw = [0, -0.95, 0.95][st.facing], flip = st.pose === 2, B = (y, x, s, ry, rz) => c.base.compose(V(x, y, -0.32), new T.Quaternion().setFromEuler(new T.Euler(0, ry, rz)), V(s, s, s)), fl = -0.84;
+  B(flip ? 1.02 : fl, 0, big, yaw, flip ? Math.PI : 0); critter(c, st); for (let i = 0; i < st.count; i++) { B(fl - 0.02, i ? 0.7 : -0.62, 0.4, i ? -0.4 : 0.4, 0); c.base.elements[14] = 0.08; critter(c, { kind: st.kind, mood: 0, pose: 1 }, true); } c.base.identity();
+  const x = -0.66, y = fl + 0.05, z = -0.5; if (st.plant === 1) { c.cyl('#fff0d8', [x, y + 0.24, z], 0.09, 0.07, 0.5); c.add(new T.SphereGeometry(0.3, 14, 8, 0, 7, 0, Math.PI / 2), '#b445d6', [x, y + 0.44, z], [0, 0, 0], [1, 0.85, 1]); } if (st.plant === 2) { c.ball(['#1f7a4a', '#49b86a'], [x, y + 0.4, z], [0.17, 0.46, 0.17]); c.rod('#49b86a', [[x, y + 0.35, z], [x - 0.24, y + 0.38, z], [x - 0.26, y + 0.62, z]], 0.08); c.ball('#ff5f8f', [x, y + 0.88, z], 0.09); } if (st.plant === 3) { c.rod('#2f9a45', [[x, y, z], [x + 0.03, y + 0.6, z]], 0.035); for (let a = 0; a < 7; a++) c.ball('#ffb01f', [x + Math.cos(a * 0.9) * 0.19, y + 0.72 + Math.sin(a * 0.9) * 0.19, z], [0.11, 0.11, 0.05], undefined, 7); c.ball('#6b3a1c', [x, y + 0.72, z + 0.04], 0.12); }
+  const me = new T.Mesh(c.geometry(), mat({ rough: 0.4, shine: 0.12 })); return me;
+}

@@ -13,7 +13,7 @@ function owl() {
   b.cyl(0.66, 0.66, 0.12, '#ffc931', [0, 1.02, 0.8], [Math.PI / 2, 0, 0], 32).cyl(0.56, 0.56, 0.14, '#fffaf0', [0, 1.02, 0.81], [Math.PI / 2, 0, 0], 32);
   for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + (i * 7 % 5) * 0.05; b.ball(i % 3 ? 0.03 : 0.055, '#26314f', [Math.sin(a) * 0.46, 1.02 + Math.cos(a) * 0.46, 0.885], [1, 1, 0.4], [0, 0, 0], 8); }
   const hand = (l, w, c) => { const h = sculpt().pill(w, l, c, [0, l / 2, 0], [0, 0, 0], [1, 1, 0.5]).mesh({ rough: 0.4 }); h.position.set(0, 1.02, 0.92); return h; };
-  const eye = (s) => { const e = group(sculpt().ball(0.36, '#fff9d8', [0, 0, 0], [1, 1, 0.5]).mesh({ rough: 0.2, glow: '#6b5a20' })), pu = sculpt().ball(0.17, '#1b2036', [0, 0, 0], [1, 1, 0.45]).ball(0.05, '#ffffff', [0.05, 0.07, 0.07]).mesh({ rough: 0.2 }), lid = sculpt().half(0.385, B, [0, 0, 0], [1, 1, 0.58]).mesh(); pu.position.z = 0.14; e.add(pu); e.add(lid); e.pu = pu; e.lid = lid; e.position.set(s * 0.4, 2.04, 0.66); return e; };
+  const eye = (s) => { const e = group(sculpt().ball(0.36, '#fff9d8', [0, 0, 0], [1, 1, 0.5]).mesh({ rough: 0.2, glow: 0.35 })), pu = sculpt().ball(0.17, '#1b2036', [0, 0, 0], [1, 1, 0.45]).ball(0.05, '#ffffff', [0.05, 0.07, 0.07]).mesh({ rough: 0.2 }), lid = sculpt().half(0.385, B, [0, 0, 0], [1, 1, 0.58]).mesh(); pu.position.z = 0.14; e.add(pu); e.add(lid); e.pu = pu; e.lid = lid; e.position.set(s * 0.4, 2.04, 0.66); return e; };
   const big = hand(0.36, 0.035, '#26314f'), small = hand(0.24, 0.045, '#e8344e'), eyes = [eye(1), eye(-1)];
   return { root: group(b.mesh({ rough: 0.75 }), big, small, eyes[0], eyes[1]), big, small, eyes };
 }

@@ -1,6 +1,6 @@
-// Tune In: a dance floor that lights up with every note, a big brass-horned music box, and headphones for whoever has locked in.
+// Tune In: columns of light that jump with every note, a big brass-horned music box, and headphones for whoever has locked in.
 import { T } from '../world.js';
-import { Stations, tint } from './brass.js';
+import { Stations, tint, lane } from './brass.js';
 
 function headphones(col) { // sized for the shared head: 0.28 radius around y 0.2
   const g = new T.Group(), m = new T.MeshStandardMaterial({ color: col, roughness: 0.35, emissive: col, emissiveIntensity: 0.15 }), d = new T.MeshStandardMaterial({ color: 0x20163f, roughness: 0.5 });
@@ -16,14 +16,15 @@ function gramophone() {
   return { g, disc, horn };
 }
 export function floor(ctx) {
-  const w = ctx.world, s = new Stations(ctx, () => ({ hop: 0 })), tile = s.bunch(new T.CylinderGeometry(0.5, 0.54, 0.07, 6), new T.MeshStandardMaterial({ roughness: 0.3, emissive: 0xffffff, emissiveIntensity: 0.1 }), 12), dark = new T.Color(0x2a1d55);
+  const w = ctx.world, s = new Stations(ctx, () => ({ hop: 0 })), col = s.bunch(new T.BoxGeometry(0.1, 1, 0.1), new T.MeshBasicMaterial({ toneMapped: false }), 48), dark = new T.Color(0x3a1d8a);
   // a crotchet as one flat shape
   const sh = new T.Shape(); sh.absellipse(0, 0, 0.13, 0.095, 0, Math.PI * 2, false, 0.35); const head = new T.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false, curveSegments: 8 }), stem = new T.BoxGeometry(0.035, 0.42, 0.05), flag = new T.BoxGeometry(0.17, 0.06, 0.05);
   const nm = new T.MeshStandardMaterial({ roughness: 0.4, emissive: 0xffffff, emissiveIntensity: 0.25 }), parts = [s.bunch(head, nm, 60), s.bunch(stem, nm, 60), s.bunch(flag, nm, 60)], COL = [0xff4f6d, 0x35d0c8, 0xffd23a, 0xff9de0].map((c) => new T.Color(c));
   const box = gramophone(); s.root.add(box.g); let kick = 0, spin = false, pitch = 0.5; const notes = [];
   w.tick((dt) => { kick *= Math.exp(-9 * dt); if (spin) box.disc.rotation.y -= dt * 4; box.horn.scale.setScalar(1 + kick * 0.18); box.g.rotation.z = kick * 0.05 * Math.sin(pitch * 20); });
-  s.each((p, a, st, i, dt) => {
-    if (!st.col) st.col = tint(p, 0.2); const b = a.root.position; tile.put(b.x, b.y - 0.02, b.z, { c: st.c2 ? st.c2.copy(dark).lerp(st.col, 0.35 + Math.min(1, kick) * 0.65) : (st.c2 = new T.Color()), sy: 1 + kick * 0.5 });
+  s.each((p, a, st, i, dt, t) => {
+    if (!st.col) { st.col = tint(p, 0.25); st.c = [0, 1, 2, 3].map(() => new T.Color()); st.h = [0, 0, 0, 0]; } const b = a.root.position, { m } = lane(ctx), n = ctx.players.length;
+    for (let j = 0; j < 4; j++) { const at = (i * 4 + j + 0.5) / (n * 4), near = Math.max(0, 1 - Math.abs(at - pitch) * 2.2), want = 0.62 + 0.12 * Math.sin(t * 5 + i * 4 + j) + Math.min(1, kick) * (0.25 + near * 0.95); st.h[j] += (want - st.h[j]) * Math.min(1, dt * (want > st.h[j] ? 22 : 7)); col.put(b.x + (j - 1.5) * m * 0.25, 0.2 + st.h[j] / 2, -0.75, { sy: st.h[j], sx: Math.min(1.4, m), c: st.c[j].copy(dark).lerp(st.col, Math.min(1, 0.25 + st.h[j] * 0.55)) }); }
     if (i) return; for (let k = notes.length - 1; k >= 0; k--) { const n = notes[k]; n.t += dt; if (n.t > 2.4) { notes.splice(k, 1); continue; } const x = n.x + n.vx * n.t, y = n.y + n.t * 0.9 + Math.sin(n.t * 5) * 0.06, z = n.z + n.t * 0.5, sc = Math.min(1, n.t * 6) * Math.min(1, (2.4 - n.t) * 2) * 0.95; const o = { c: COL[n.c], s: sc }; parts[0].put(x, y, z, o); parts[1].put(x + 0.11 * sc, y + 0.2 * sc, z + 0.02, o); if (n.c % 2) parts[2].put(x + 0.18 * sc, y + 0.38 * sc, z + 0.02, o); }
   });
   return {

@@ -1,5 +1,6 @@
 // Workshop for the nerve games (swan, nap, photo, baby): one-mesh sculpting with vertex colours, droplets, floating labels.
 import { T } from '../world.js';
+import { mat } from '../props.js';
 import { el } from '../../shared/util.js';
 export { T };
 export const v3 = (x, y, z) => new T.Vector3(x, y, z);
@@ -28,7 +29,8 @@ export function sculpt() {
   };
   return s;
 }
-export function paint(o = {}) { return new T.MeshStandardMaterial({ vertexColors: true, roughness: o.rough === undefined ? 0.6 : o.rough, metalness: 0, side: o.double ? T.DoubleSide : T.FrontSide, transparent: !!o.alpha, opacity: o.alpha || 1, emissive: o.glow || 0x000000, emissiveIntensity: o.glowK || 1 }); }
+/** the jungle's own material (rim light, painted mottling), so these games match the set. own = a private copy that may be recoloured */
+export function paint(o = {}) { const r = o.rough === undefined ? 0.6 : o.rough, q = { vc: true, double: !!o.double, glossy: r < 0.35, matte: r > 0.68 }; if (o.glow) q.glow = o.glow; const m = mat(0xffffff, q); if (!o.own) return m; const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; return c; }
 export const group = (...kids) => { const g = new T.Group(); kids.forEach((k) => g.add(k)); return g; };
 
 /** Shared pool of flying blobs: splashes, slime, juice, feathers. fx.burst(pos, colour, n, {up, wide, size, floor}) */

@@ -26,6 +26,7 @@ export class Floor extends Show {
   }
   /** camera h up and d back, with the floor at depth z passing under board line y, so feet meet the name plates */
   cam(h, d, { z = 0, y = 900, fov = 30, ms = 700 } = {}) { const off = Math.atan((y - 540) / 540 * Math.tan(fov * Math.PI / 360)), pitch = Math.atan(h / (d - z)) - off; this.w.shot({ pos: [0, h, d], look: [0, h - 10 * Math.tan(pitch), d - 10], fov }, ms); return this; }
+  soon(ms, fn) { return this.tween(ms, () => {}, { end: fn }); }
   screen(node) { this.ctx.screen(node); node.append(this.layer); return node; }
   blank() { return this.screen(el('div.fill')); }
   px(p) { const l = this.ctx.players; return this.w.slotX(l.indexOf(p), l.length); }
@@ -64,7 +65,7 @@ export class Herd extends Floor {
   /** a press is a hurdle: a real leap, ahead of the pack */
   leap(p) { this.move(p, this.home(p, 0.35), 420, { arc: 0.55, e: ease.out }); }
   gather() { this.blank(); this.speed = 9; this.finish.visible = true; this.cam(3.7, 13.4, { z: 1.5, ms: 550 }); this.each((a, p) => { this.move(p, this.home(p, -0.3), 450, {}); a.play('run', { speed: 1.4 }); }); this.st.forEach((s) => { const z0 = s.z; this.tween(500, (k) => { s.z = z0 + (-1.9 - z0) * k; }); }); }
-  cross(p, place, secs) { const a = this.actor(p); if (!a) return; this.move(p, this.home(p, 1.15), 380, { e: ease.in, end: () => { const b = this.actor(p); if (b) b.play('cheer').face('happy'); } }); this.at(330, () => { this.sparks.burst({ at: V(this.home(p, 1.3).x, 0.7, 1.4), n: 12, color: [p.color, '#ffd75e', '#fffaf0'], v: [0, 3.4, 1], s: 1.6, size: 0.07, flat: true }); this.tag(p, place, secs, { y: 420 }); }); }
+  cross(p, place, secs) { const a = this.actor(p); if (!a) return; this.move(p, this.home(p, 1.15), 380, { e: ease.in, end: () => { const b = this.actor(p); if (b) b.play('cheer').face('happy'); } }); this.soon(330, () => { this.sparks.burst({ at: V(this.home(p, 1.3).x, 0.7, 1.4), n: 12, color: [p.color, '#ffd75e', '#fffaf0'], v: [0, 3.4, 1], s: 1.6, size: 0.07, flat: true }); this.tag(p, place, secs, { y: 420 }); }); }
   /** the sofa catches them up, scoops them and trundles off the wrong way */
   scoop(p, i) { const s = this.st[this.ctx.players.indexOf(p)], a = this.actor(p); if (!s || !a) return; const z0 = s.z, d = i * 60; this.still(p); a.face('shock'); this.tween(300, (k) => { s.z = z0 + (-0.55 - z0) * k; }, { delay: d, e: ease.in, end: () => { const b = this.actor(p); if (!b) return; s.ride = true; b.play('sit').face('dizzy'); this.sparks.burst({ at: V(b.root.position.x, 0.5, 0), n: 8, color: ['#fffaf0', '#ff9dbb'], s: 1.8, v: [0, 2.4, 0], size: 0.08 }); this.w.bump(0.1); this.tween(1500, (k) => { s.z = -0.55 - 3.1 * k; }, { e: ease.io, delay: 160 }); } }); }
 }

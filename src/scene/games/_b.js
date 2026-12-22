@@ -1,17 +1,20 @@
 // Workshop for four of the jungle games (sandwich, butler, geese, yak): merged geometry, colour-and-shape signs, eyes, instanced bits, sparks and floating words.
 import { T } from '../world.js';
+import * as K from '../props.js';
 import { ANSWER_LOOKS } from '../../shared/brand.js';
 import { el } from '../../shared/util.js';
-export { T };
+export { T, K };
 export const V = (x, y, z) => new T.Vector3(x, y, z);
 export const CREAM = '#fff6e0', COL = ANSWER_LOOKS.map((a) => a.color);
 export const mix = (a, b, k) => a + (b - a) * k, cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /** frame-rate independent ease towards a value */
 export const ease = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
 
-const mats = {};
-/** shared vertex-coloured material */
-export function paint(rough = 0.6, o = {}) { const k = rough + JSON.stringify(o); return mats[k] || (mats[k] = new T.MeshStandardMaterial({ vertexColors: true, roughness: rough, ...o })); }
+/** springy follow that stays calm at any frame rate: o[k] chases `to`, speed kept in o['v' + k] */
+export function spring(o, k, to, stiff, damp, dt) { const v = 'v' + k, n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; for (let i = 0; i < n; i++) { o[v] = (o[v] || 0) + ((to - o[k]) * stiff - (o[v] || 0) * damp) * h; o[k] += o[v] * h; } return o[k]; }
+
+/** the jungle's own vertex-coloured material, so our pieces sit in the same light and paintwork. rough < 0.4 = shiny */
+export const paint = (rough = 0.6, o = {}) => K.mat(0xffffff, { vc: true, ...(rough < 0.4 ? { glossy: true } : {}), ...o });
 /** one geometry out of many: [[geometry, colour, {p:[x,y,z], r:[x,y,z], s:number|[x,y,z]}], …] */
 export function merge(parts) {
   const P = [], N = [], C = [], I = [], m = new T.Matrix4(), q = new T.Quaternion(), c = new T.Color(); let base = 0;
@@ -95,9 +98,9 @@ export function sparks(world, cap = 220) {
 /** The players in this game, lined up over their name plates. Handles leavers and people who join halfway. */
 export class Crew {
   constructor(ctx, ps, z = 0) {
-    this.ctx = ctx; this.w = ctx.world; this.ps = ps; this.z = z; this.n = ps.length; this.fit = this.n <= 5 ? 1 : this.n <= 7 ? 0.92 : this.n <= 9 ? 0.82 : 0.7; this.lean = new Map(ps.map((p) => [p, { x: 0, z: 0, tx: 0, tz: 0, vx: 0, vz: 0, back: 0 }]));
+    this.ctx = ctx; this.w = ctx.world; this.ps = ps; this.z = z; this.n = ps.length; this.fit = this.n <= 5 ? 1 : this.n <= 7 ? 0.92 : this.n <= 9 ? 0.84 : 0.78; this.lean = new Map(ps.map((p) => [p, { x: 0, z: 0, tx: 0, tz: 0, vx: 0, vz: 0, back: 0 }]));
     for (const p of ps) { const a = this.a(p); if (a) { a.root.scale.setScalar(this.fit); a.quiet = false; a.pressClip = 'press'; } }
-    this.w.tick((dt) => { for (const [p, a] of this.w.actors) if (this.ps.indexOf(p) < 0) a.root.visible = false; for (const [p, l] of this.lean) { const a = this.a(p); if (!a) continue; l.back -= dt; if (l.back < 0) l.tx = l.tz = 0; l.vx += ((l.tx - l.x) * 190 - l.vx * 13) * dt; l.vz += ((l.tz - l.z) * 190 - l.vz * 13) * dt; l.x += l.vx * dt; l.z += l.vz * dt; a.root.rotation.x = cl(l.x, -1, 1); a.root.rotation.z = cl(l.z, -1, 1); } });
+    this.w.tick((dt) => { for (const [p, a] of this.w.actors) if (this.ps.indexOf(p) < 0) a.root.visible = false; for (const [p, l] of this.lean) { const a = this.a(p); if (!a) continue; l.back -= dt; if (l.back < 0) l.tx = l.tz = 0; spring(l, 'x', l.tx, 190, 13, dt); spring(l, 'z', l.tz, 190, 13, dt); a.root.rotation.x = cl(l.x, -1, 1); a.root.rotation.z = cl(l.z, -1, 1); } });
   }
   a(p) { return this.w.actor(p); }
   /** plate centre in board pixels, following the plates as people leave */

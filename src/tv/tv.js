@@ -15,10 +15,10 @@ export class TV {
     this.overlay = el('div.overlay', { hidden: true }); this.pauseEl = el('div.pause', { hidden: true }); this.lobbyEl = el('div.lobby'); this.bubbleText = el('p'); this.bubble = el('div.bubble', { hidden: true }, el('b', SHOW.host.split(' ')[0]), this.bubbleText);
     this.doors = el('div.doors', { hidden: true }, el('div.door.l'), el('div.door.r'), el('div.crest', { html: logoSvg() }));
     root.append(world.canvas, this.lobbyEl, this.stage, this.pods, this.timerEl, this.overlay, this.bubble, this.doors, this.pauseEl);
-    const size = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); root.style.transform = `translate(${(innerWidth - 1920 * k) / 2}px,${(innerHeight - 1080 * k) / 2}px) scale(${k})`; }; size(); addEventListener('resize', size); this.at('lobby');
+    const size = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); root.style.transform = `translate(${(innerWidth - 1920 * k) / 2}px,${(innerHeight - 1080 * k) / 2}px) scale(${k})`; }; size(); addEventListener('resize', size); this.where('lobby');
   }
   /** which screen is up: decides where the host's caption goes */
-  at(s) { this.root.dataset.at = s; }
+  where(s) { this.root.dataset.at = s; }
   setJoin({ code, url, qr }) { this.join = { code, url, qr }; }
   netStatus(s) { this.net = s; }
   /** browsers keep a page silent until someone presses a key */
@@ -26,7 +26,7 @@ export class TV {
 
   // ---------- lobby ----------
   lobby(game) {
-    this.at('lobby'); this.root.dataset.skin = 'studio'; this.lobbyEl.hidden = false; const j = this.join || {}, live = game.players.filter((p) => !p.gone);
+    this.where('lobby'); this.root.dataset.skin = 'studio'; this.lobbyEl.hidden = false; const j = this.join || {}, live = game.players.filter((p) => !p.gone);
     this.pods.className = 'pods is-lobby'; this.pods.hidden = !live.length; this.world.people(game.players); this.seats(game.players);
     const foot = this.net === 'lost' ? 'Connection lost. Trying again…' : game.vip ? el('span', el('b', game.vip.name), ' starts the show from their phone') : 'Waiting for the first player';
     if (!this.lobbyEl.firstChild) this.lobbyEl.append(el('div.logo', { html: logoSvg() }), el('div.steps'), el('div.foot'), el('div.join-card', el('div.qr'), el('small', 'Room code'), el('div.code')), el('div.mute', 'No sound yet: press OK or any key here'));
@@ -35,7 +35,7 @@ export class TV {
     card.hidden = !j.qr; footEl.replaceChildren(foot); mute.hidden = !!this.soundOn;
   }
   toLobby(game) { this.world.use('studio'); this.stage.replaceChildren(); this.lobby(game); }
-  showtime(players) { this.lobbyEl.hidden = true; this.pods.hidden = false; this.pods.className = 'pods'; this.at('free'); this.seats(players); }
+  showtime(players) { this.lobbyEl.hidden = true; this.pods.hidden = false; this.pods.className = 'pods'; this.where('free'); this.seats(players); }
 
   // ---------- name plates ----------
   joined(p) { if (this.pods.hidden) return; this.seats(this._list.concat(this._list.includes(p) ? [] : p)); if (p.pod) pop(p.pod); }
@@ -67,7 +67,7 @@ export class TV {
   _mark(p, state) { p.pod.dataset.state = state || ''; this._strip(p); if (state) pop(p.pod); }
   clearMarks() { (this._list || []).forEach((p) => this.mark(p, '')); }
 
-  show(node) { this.stage.replaceChildren(node); this.at(node.querySelector && node.querySelector('.lanes') ? 'mini' : node.querySelector && node.querySelector('.opts') ? 'quiz' : 'free'); return node; }
+  show(node) { this.stage.replaceChildren(node); this.where(node.querySelector && node.querySelector('.lanes') ? 'mini' : node.querySelector && node.querySelector('.opts') ? 'quiz' : 'free'); return node; }
 
   // ---------- clock: twelve lamps go out (studio), twelve petals drop (jungle) ----------
   timer(ms, clock) {
@@ -96,14 +96,14 @@ export class TV {
   }
   /** Round name and rule. With r.practice (pad props) the phones light up so everyone can try the control; starts early once all have. */
   async titleCard(c, r, i, n) {
-    const set = r.kind === 'mini' ? 'jungle' : 'studio'; this.clearMarks(); this.at('title'); await this._change(c, set); this.stage.replaceChildren(); this.world.shot('title'); this.overlay.hidden = false;
-    this.overlay.replaceChildren(el('div.veil'), el('small', `Round ${i + 1} of ${n}`), el('h1', { className: r.name.length > 13 ? 'long' : '', 'data-text': r.name }, r.name), el('div.rules', (r.how || []).map((x) => el('p', x))), r.practice ? el('div.try', 'Have a go! Press your button') : null);
+    const set = r.kind === 'mini' ? 'jungle' : 'studio'; this.clearMarks(); this.where('title'); await this._change(c, set); this.stage.replaceChildren(); this.world.shot('title'); this.overlay.hidden = false;
+    this.overlay.replaceChildren(el('div.veil'), el('small', `Round ${i + 1} of ${n}`), el('h1', { className: r.name.length > 13 ? 'long' : '', 'data-text': r.name }, r.name), el('div.rules', (r.how || []).map((x) => el('p', x))), r.practice ? el('div.try', 'Have a go! Press your button') : '');
     let h = null; const got = new Set();
     try {
       if (r.practice) h = c.open({ w: 'pad', p: { note: 'Try it!', ...r.practice, multi: true }, input: (p, k) => { if (k !== 'press' || got.has(p)) return; got.add(p); if (p.pod) this._mark(p, 'ready'); c.sfx('pop', { player: p.look }); }, bot: async (p, emit, wait) => { await wait(600 + Math.random() * 1800); emit('press', 'dome'); } });
       const full = r.practice ? 7000 : 4500, t0 = c.t(); while (c.t() - t0 < full && !(h && c.t() - t0 > 3500 && [...h.who].every((p) => got.has(p) || (!p.up && !p.bot)))) await c.wait(200);
       if (h) { h.close(); c.look('Here we go!'); } this.world.shot('wide', 700);
-    } finally { this.overlay.hidden = true; this.clearMarks(); this.at('free'); }
+    } finally { this.overlay.hidden = true; this.clearMarks(); this.where('free'); }
   }
 
   // ---------- scores ----------
@@ -114,7 +114,7 @@ export class TV {
     this.clearMarks(); c.music('scores'); const g = (p) => (gains && gains.get(p)) || 0, was = (p) => Math.max(0, p.score - g(p)), old = list.slice().sort((a, b) => was(b) - was(a)), n = list.length, two = n > 6, per = two ? Math.ceil(n / 2) : n;
     const spot = (k) => `translate(${two && k >= per ? 830 : 0}px,${(two ? k % per : k) * 88}px)`, placeOf = (p, key) => 1 + list.filter((x) => key(x) > key(p)).length, now = (p) => p.score;
     const li = new Map(old.map((p, k) => { const e = this.row(p, placeOf(p, was), was(p), g(p) ? el('em', (g(p) > 0 ? '+' : '−') + fmt(Math.abs(g(p)))) : null); e.style.transform = spot(k); e.style.zIndex = n - list.indexOf(p); return [p, e]; }));
-    c.screen(el('div.board', { className: 'board race' + (two ? ' two' : '') }, el('h1', left === 1 ? 'One round to go!' : 'Scores'), el('ol', [...li.values()]))); this.at('scores'); this.world.shot('wide'); c.look('Scores on the TV');
+    c.screen(el('div.board', { className: 'board race' + (two ? ' two' : '') }, el('h1', left === 1 ? 'One round to go!' : 'Scores'), el('ol', [...li.values()]))); this.where('scores'); this.world.shot('wide'); c.look('Scores on the TV');
     await c.wait(1100); for (const [p, e] of li) if (g(p)) { e.classList.add('paid'); e.lastChild.textContent = fmt(p.score); } c.sfx('points', { n: 8 });
     await c.wait(900); let moved = false; list.forEach((p, k) => { const e = li.get(p), a = placeOf(p, was), b = placeOf(p, now); e.style.transform = spot(k); e.firstChild.textContent = b; e.classList.toggle('first', b === 1); if (b !== a) { moved = true; e.append(el('u', { className: b < a ? 'climb' : 'slide' }, b < a ? '▲' : '▼')); } });
     if (moved) c.sfx('swoosh'); await c.wait(3000);
@@ -123,6 +123,6 @@ export class TV {
     this.clearMarks(); const top = list.filter((p) => p.score === list[0].score), rest = list.filter((p) => !top.includes(p)); await this._change(c, 'studio'); c.music('winner'); c.sfx('winner'); top.forEach((p) => c.fx(p, 'win'));
     this.world.shot('winner'); this.world.cue('win', { player: top[0], players: top }); this.pods.hidden = true;
     const name = top.length > 3 ? `${top.length} winners!` : top.map((p) => p.name).join(' & ');
-    c.screen(el('div.crown', el('small', top.length > 1 ? 'It’s a tie!' : 'Winner of the show'), el('h1', { className: name.length > 9 ? 'long' : '', 'data-text': name }, name), el('div.sum', fmt(top[0].score) + ' points'), el('div.board', { className: 'board rest' + (rest.length > 5 ? ' two' : '') }, el('ol', rest.map((p) => this.row(p, 1 + list.filter((x) => x.score > p.score).length, p.score)))))); this.at('win'); await c.wait(5000);
+    c.screen(el('div.crown', el('small', top.length > 1 ? 'It’s a tie!' : 'Winner of the show'), el('h1', { className: name.length > 9 ? 'long' : '', 'data-text': name }, name), el('div.sum', fmt(top[0].score) + ' points'), el('div.board', { className: 'board rest' + (rest.length > 5 ? ' two' : '') }, el('ol', rest.map((p) => this.row(p, 1 + list.filter((x) => x.score > p.score).length, p.score)))))); this.where('win'); await c.wait(5000);
   }
 }

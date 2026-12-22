@@ -28,7 +28,7 @@ export function questionBoard({ q, options = [], cat, n, of, art, hold }) {
     node: root, opts,
     open() { post.classList.remove('held'); return api; },
     set(i, s) { opts[i].dataset.s = s; return api; },
-    setPicks(picks) { opts.forEach((o, i) => { const old = o.querySelector('.heads'); if (old) old.remove(); const who = [...picks].filter(([, v]) => (v && v.d !== undefined ? v.d : v) === i); o.append(heads(who.map(([p]) => p), art ? 300 : 420, 76)); }); return api; },
+    setPicks(picks) { post.classList.add('picked'); opts.forEach((o, i) => { const old = o.querySelector('.heads'); if (old) old.remove(); const who = [...picks].filter(([, v]) => (v && v.d !== undefined ? v.d : v) === i); o.append(heads(who.map(([p]) => p), art ? 300 : 420, 76)); }); return api; },
     tags(list) { post.classList.add('vals'); opts.forEach((o, i) => o.append(el('em', list[i]))); return api; },
     reveal(right, { fact, picks } = {}) { api.open(); opts.forEach((o, i) => (o.dataset.s = i === right ? 'right' : 'wrong')); if (picks) api.setPicks(picks); if (fact) root.append(el('div.qfact', fact)); return api; },
   };
@@ -63,7 +63,7 @@ export function meter() { const i = el('i'); i.style.transform = 'scaleX(0)'; co
 /** four panels in the answer colours, first to fourth */
 export function tiles(content) {
   const list = content.map((c, i) => el(`div.tile.c${i}`, c && c.svg ? { html: c.svg } : null, c && c.svg ? null : [shape(i), el('span', c)]));
-  return { node: el('div.tiles', list), list, set: (i, s) => (list[i].dataset.s = s || ''), picks(map) { list.forEach((t, i) => { const o = t.querySelector('.heads'); if (o) o.remove(); t.append(heads([...map].filter(([, v]) => v === i).map(([p]) => p), 340, 60)); }); } };
+  return { node: el('div.tiles', list), list, set: (i, s) => (list[i].dataset.s = s || ''), picks(map) { list.forEach((t, i) => { const o = t.querySelector('.heads'); if (o) o.remove(); t.append(heads([...map].filter(([, v]) => v === i).map(([p]) => p), 250, 60)); }); } };
 }
 /** one big line across the screen for a moment */
 export async function banner(ctx, text, ms = 1300) { const n = el('div.banner', el('span', text)); ctx.stage.append(n); try { await ctx.wait(ms); } finally { n.remove(); } }

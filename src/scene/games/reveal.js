@@ -1,25 +1,32 @@
-// Slow Reveal: everybody stands on five glowing blocks. Each new clue knocks one out from under whoever hasn't answered.
+// Slow Reveal: everybody rides a glowing hoist. Each new clue drops whoever hasn't answered a notch lower, until only their eyes are left.
 import { T } from '../world.js';
-import { Stations, tint } from './brass.js';
+import { Stations, tint, lane } from './brass.js';
 
-export const BLOCK = 0.13;
-export function towers(ctx, floor = 5) {
-  const s = new Stations(ctx, () => ({ n: floor, y: floor * BLOCK, v: 0, lock: false, out: [], last: null, base: 0, gone: false }));
-  const block = s.bunch(new T.CylinderGeometry(0.42, 0.42, BLOCK * 0.88, 28), new T.MeshStandardMaterial({ roughness: 0.3, emissive: 0xffffff, emissiveIntensity: 0.12 }), 12 * 10), gold = new T.Color(0xffd23a), white = new T.Color(0xffffff);
+const NOTCH = 0.17;
+export function hoists(ctx, notches = 5) {
+  const w = ctx.world; w.busyLine = true; if (w.set && w.set.seat) w.set.seat([]);
+  const s = new Stations(ctx, () => ({ n: 0, y: 0, v: 0, lock: false, flash: 0, hide: 0 })), white = new T.Color(0xffffff), gold = new T.Color(0xffd23a), hot = new T.Color(0xff3fa4);
+  const glow = (o) => new T.MeshBasicMaterial({ toneMapped: false, ...o }), rim = s.bunch(new T.TorusGeometry(0.5, 0.055, 10, 40), new T.MeshStandardMaterial({ roughness: 0.25 }), 12), hoop = s.bunch(new T.TorusGeometry(0.43, 0.03, 8, 40), glow({ color: 0xffffff }), 12);
+  const wall = s.bunch(new T.CylinderGeometry(0.5, 0.42, 0.7, 32), new T.MeshStandardMaterial({ roughness: 0.3 }), 12), rail = s.bunch(new T.BoxGeometry(0.035, 1.05, 0.035), new T.MeshStandardMaterial({ color: 0xd9ccff, roughness: 0.3 }), 24), lamp = s.bunch(new T.SphereGeometry(0.045, 10, 8), glow({ color: 0xffffff }), 12 * 5 * 2), dim = new T.Color(0x3a2470);
+  const puff = s.bunch(new T.OctahedronGeometry(0.06), glow({ color: 0xffffff }), 120), bits = [];
+  w.tick((dt) => { for (let i = bits.length - 1; i >= 0; i--) { const o = bits[i]; o.t += dt; if (o.t > 0.8) bits.splice(i, 1); else puff.put(o.x + o.vx * o.t, 0.62 + o.vy * o.t - 4 * o.t * o.t, 0.5, { c: o.c, s: 1.5 * (1 - o.t / 0.8), rz: o.t * 8 }); } });
+  const pop = (x, c, n) => { for (let i = 0; i < n && bits.length < 115; i++) bits.push({ t: 0, x, vx: (Math.random() - 0.5) * 2.4, vy: 1.5 + Math.random() * 2, c }); };
   s.each((p, a, st, i, dt, t) => {
-    const r = a.root.position; if (st.last === null || Math.abs(r.y - st.last) > 1e-4) st.base = r.y - (st.last === null ? 0 : 0); // the set moved them: take the new floor
-    if (!st.col) st.col = tint(p, 0.1);
-    const to = st.n * BLOCK; if (st.y > to) { st.v -= 12 * dt; st.y += st.v * dt; if (st.y <= to) { st.y = to; st.v = st.v < -0.6 ? -st.v * 0.3 : 0; } } else if (st.v > 0) { st.v -= 12 * dt; st.y += st.v * dt; if (st.y < to) st.y = to; } else st.y += (to - st.y) * Math.min(1, dt * 9);
-    r.y = st.last = st.base + st.y;
-    for (let j = 0; j < st.n; j++) { const c = st.lock ? (Math.floor(t * 6) % 6 === j ? white : gold) : j % 2 ? st.col : st.col2 || (st.col2 = tint(p, 0.55)); block.put(r.x, st.base + (j + 0.5) * BLOCK, r.z, { c }); }
-    st.out = st.out.filter((o) => (o.t += dt) < 0.9); for (const o of st.out) block.put(r.x + o.dir * o.t * 3.2, st.base + BLOCK * (0.5 + o.j) + o.t * 1.1 - o.t * o.t * 4, r.z + 0.3 + o.t * 1.5, { c: st.col, rz: -o.dir * o.t * 7, s: 1 - o.t * 0.5 });
+    const { k } = lane(ctx), n = ctx.players.length, x = (w.slotX(i, n) - 960) / 200, r = a.root; if (!st.col) { st.col = tint(p, 0.08); st.lit = tint(p, 0.5); st.x = x; }
+    st.x += (x - st.x) * Math.min(1, dt * 8); r.position.x = st.x; r.position.z = 0; r.rotation.y = 0; r.scale.setScalar(Math.max(0.78, k)); st.flash *= Math.exp(-4 * dt);
+    const to = -st.n * NOTCH; if (st.v || st.y > to + 0.002) { st.v -= 11 * dt; st.y += st.v * dt; if (st.y <= to) { st.y = to; st.v = st.v < -0.7 ? -st.v * 0.35 : 0; } } else st.y += (to - st.y) * Math.min(1, dt * 7);
+    r.position.y = st.y; const top = 0.56, hc = st.lock ? (Math.sin(t * 9 + i) > 0 ? gold : white) : st.flash > 0.2 ? hot : st.lit;
+    wall.put(st.x, top - 0.36, 0.05, { c: st.col, sx: k, sz: k }); rim.put(st.x, top, 0.05, { c: st.col, rx: Math.PI / 2, s: k }); hoop.put(st.x, top + 0.045, 0.05, { c: hc, rx: Math.PI / 2, s: k });
+    for (const q of [-1, 1]) { const rx = st.x + q * 0.52 * k; rail.put(rx, top + 0.5, -0.12); for (let j = 0; j < notches; j++) lamp.put(rx, top + 0.12 + j * 0.2, -0.08, { c: j < notches - st.n ? (st.lock ? gold : st.lit) : dim }); }
   });
-  const knock = (st, all) => { const n = all ? st.n : Math.min(1, st.n); for (let j = 0; j < n; j++) st.out.push({ t: 0, j, dir: (j + (all ? 0 : st.n)) % 2 ? 1 : -1 }); st.n -= n; };
+  const act = (p, clip, mood) => { const a = w.actor(p); if (a) a.play(clip).face(mood || 'idle'); };
   return {
-    reset() { for (const p of ctx.players) { const st = s.of(p); st.n = floor; st.lock = false; st.v = 0; } },
-    lock(p) { s.of(p).lock = true; },
-    /** next clue: one block goes. Returns who dropped */
-    drop() { const list = ctx.players.filter((p) => !s.of(p).lock && s.of(p).n > 1); for (const p of list) { knock(s.of(p)); const a = ctx.world.actor(p); if (a) a.react('jump', { len: 0.4 }); } return list; },
-    crash(p) { const st = s.of(p); st.lock = false; knock(st, true); }, win(p) { const st = s.of(p); st.v = 2.2; },
+    act, reset() { w.shot('question'); for (const p of ctx.players) { const st = s.of(p); st.n = 0; st.lock = false; st.v = 0; act(p, 'idle'); } },
+    lock(p) { const st = s.of(p); st.lock = true; st.flash = 0; pop(st.x || 0, gold, 8); act(p, 'think', 'smug'); },
+    /** next clue: everybody still thinking drops a notch. Returns who dropped */
+    drop() { const list = ctx.players.filter((p) => !s.of(p).lock); for (const p of list) { const st = s.of(p); st.n = Math.min(notches - 1, st.n + 1); st.flash = 1; const a = w.actor(p); if (a) a.face('shock').react('jump', { len: 0.45 }); } return list; },
+    /** wrong: down the hole and out of sight, then a sorry face comes back up */
+    crash(p) { const st = s.of(p); st.lock = false; st.n = 8; st.flash = 1; act(p, 'panic', 'shock'); ctx.wait(1300).then(() => { st.n = 3; act(p, 'sad', 'sad'); }).catch(() => {}); },
+    win(p) { const st = s.of(p); st.n = 0; st.v = 2.6; pop(st.x || 0, gold, 14); act(p, 'cheer', 'happy'); },
   };
 }
