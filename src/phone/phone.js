@@ -1,0 +1,75 @@
+// Phone page. It draws whatever single "view" the TV asks for; widgets live one per file in ./widgets/.
+import { el, store, cleanName, now } from '../shared/util.js';
+import { ClientSession, clientId } from '../net/session.js';
+import { connectPhone } from '../net/connect.js';
+import { SHOW, PLAYER_LOOKS } from '../shared/brand.js';
+import { buzz, blip, unlockAudio } from './feel.js';
+
+const root = document.getElementById('phone');
+const top = el('header.top'), main = el('main.pad'), cover = el('div.cover', { hidden: true });
+let ses = null, cur = null, last = null, me = null, code = '', mounting = 0;
+const loaded = {};
+
+export function parseCode() { const h = location.hash.slice(1).split('.'); return { code: (h[0] || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), key: h[1] || '' }; }
+
+function joinScreen(msg) {
+  const known = parseCode(); const name = store.get('name', '');
+  const nameIn = el('input.field', { id: 'name', value: name, maxLength: 12, placeholder: 'Your name', autocomplete: 'off', autocapitalize: 'words', enterKeyHint: 'go', spellcheck: false });
+  const codeIn = known.code ? null : el('input.field.code', { id: 'code', maxLength: 6, placeholder: 'Code on the TV', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, value: store.get('code', '') });
+  const err = el('p.err', { role: 'alert' }, msg || '');
+  const go = (e) => {
+    e.preventDefault(); const n = cleanName(nameIn.value); const c = known.code || codeIn.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!n) { err.textContent = 'Pop your name in first.'; nameIn.focus(); return; }
+    if (c.length < 4) { err.textContent = 'The code is on the TV screen.'; codeIn && codeIn.focus(); return; }
+    unlockAudio(); store.set('name', n); if (codeIn) store.set('code', c); start(c, known.key, n);
+  };
+  root.replaceChildren(el('form.join', { onsubmit: go }, el('h1.logo', SHOW.name), codeIn && el('label', 'Room code', codeIn), el('label', 'Your name', nameIn), err, el('button.big', { type: 'submit' }, 'Join the game')));
+}
+
+function start(c, key, name) {
+  code = c; root.replaceChildren(top, main, cover); setCover('Finding the TV…');
+  ses = new ClientSession(clientId(c), { name, look: store.get('look', null) }, {
+    view: onView,
+    patch: (m) => { if (cur && last && m.vid === last.vid && cur.patch) cur.patch(m.p); },
+    fx: (m) => { buzz(m.k); blip(m.k); root.dataset.fx = ''; void root.offsetWidth; root.dataset.fx = m.k; },
+    status: (s) => { if (s === 'up') setCover(null); else setCover('Reconnecting…'); },
+    refused: (why) => { ses.nets.forEach((n) => n.close()); ses = null; cur = last = null; joinScreen({ full: 'This game is full (12 players).', removed: 'You left the game. Join again any time.', version: 'The TV has a newer version. Refresh this page.' }[why] || 'Could not join.'); },
+  });
+  window.__ses = ses;
+  connectPhone(ses, { code: c, key, status: (t) => { if (ses && ses.state !== 'up') setCover(t); } });
+  keepAwake();
+}
+function setCover(t) { cover.hidden = !t; cover.textContent = t || ''; }
+
+async function onView(v) {
+  me = v.me; root.style.setProperty('--me', PLAYER_LOOKS[me.look].color); root.style.setProperty('--me-ink', PLAYER_LOOKS[me.look].ink);
+  top.replaceChildren(el('b', me.name), el('span', v.phase === 'lobby' ? '' : `${me.score.toLocaleString('en-GB')}`), v.vip && v.phase === 'show' ? el('button.menu', { onclick: menu, ariaLabel: 'Game controls' }, v.paused ? '▶' : 'II') : null);
+  root.dataset.paused = v.paused ? 1 : '';
+  const same = last && last.w === v.w && last.vid === v.vid && cur; last = v;
+  if (same && cur.update) { cur.update(v.p, v); return; }
+  if (same && !cur.update && v.w !== 'look') return;
+  const turn = ++mounting;
+  let mod; try { mod = loaded[v.w] || (loaded[v.w] = await import(`./widgets/${v.w}.js`)); } catch (e) { console.error(e); delete loaded[v.w]; mod = await import('./widgets/look.js'); }
+  if (turn !== mounting) return; // a newer view arrived while loading
+  if (cur && cur.destroy) cur.destroy();
+  const box = el('div.widget.w-' + v.w); main.replaceChildren(box);
+  const vid = v.vid;
+  cur = mod.mount(box, v.p, {
+    /** send one reliable input: kind + data */
+    send: (k, d) => { if (last.vid === vid && !last.paused) ses.input(vid, k, d); },
+    /** send a lossy sample (at most ~25 a second) */
+    fast: (d) => { const t = now(); if (last.vid === vid && t - (box._f || 0) > 38) { box._f = t; ses.fast(vid, d); } },
+    cmd: (c, a) => ses.cmd(c, a), buzz, blip, get me() { return me; }, get view() { return last; }, hostNow: () => ses.hostNow(),
+  }) || {};
+}
+function menu() {
+  const close = () => sheet.remove(); const b = (t, c) => el('button.big', { onclick: () => { ses.cmd(c); close(); } }, t);
+  const sheet = el('div.sheet', { onclick: (e) => e.target === sheet && close() }, el('div', b(last.paused ? 'Resume' : 'Pause', 'pause'), b('Skip this round', 'skip'), b('End the game', 'quit'), el('button.big.quiet', { onclick: close }, 'Back')));
+  root.append(sheet);
+}
+let lock; async function keepAwake() { try { lock = await navigator.wakeLock.request('screen'); } catch { /* needs https; the player just taps to wake */ } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ses) keepAwake(); });
+addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+const auto = new URLSearchParams(location.search).get('auto');
+if (auto && parseCode().code) start(parseCode().code, parseCode().key, auto); else joinScreen();
