@@ -44,6 +44,18 @@ Use `pointerdown`, never `click`, for anything timed. Interactive non-button are
 (so a widget must be able to rebuild from `p` alone; when state matters, `handle.set(player, props)` after each accepted input).
 Never put secrets (the right answer, someone's hidden role) in props before the reveal.
 
+## The handset (binding, asked for by the client)
+During the show a phone is ALWAYS the same handset: one big buzzer dome on top, four full-width answer bars stacked below it, in a fixed colour and shape order
+that exactly matches the TV (top to bottom on the phone = first to fourth on the TV). Nothing moves between rounds, so people can play without looking down.
+Unused controls stay in place but go dark. No sliders, drawing, dragging, tilting, typing or custom layouts in any round or mini-game.
+The look is our own: our own housing, our own four colours, dome in the player's colour, no imitation of any real product.
+One widget, `pad`, covers everything: `ctx.ask/open({w:'pad', p:{dome: false|{label}, bars: [null|{text, off?}, x4], note?, picked?: [indexes], multi?: bool, hold?: bool}})`.
+Inputs: `ask` pads send `a` with 0-3 for a bar or `'dome'` for the buzzer (first press locks unless `multi`). With `multi:true` every press is sent as `press` with the same data; with `hold:true` also `release`
+({b, held: ms measured on the phone}). `picked` shows accepted presses after a reconnect. Answer bars carry the answer text as well as the colour.
+
+How rounds use five controls: ordering = press the colours in order; estimates = bars are −big / −small / +small / +big and the dome locks it in; stealing = four candidate victims on the bars;
+betting = four stakes; buzz-in = dome first, then bars; minis = hold, release, mash or time the dome, and pick or repeat colours.
+
 ## Rules of thumb (from docs/research)
 Question ≤110 characters, readable at 3 m: ≥56px questions, ≥40px answers, ≥28px anything else. Colour is never the only cue. Rules in ≤10 words. Rounds ≤3 min, minis 20–45 s.
 2–12 players and every seat always has something to do. Timing windows ≥400 ms. Nobody goes below zero. Every round must work with only bots and one human, with 12 players, and when someone drops out mid-round.
