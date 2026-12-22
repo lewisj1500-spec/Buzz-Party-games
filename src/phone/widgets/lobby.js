@@ -1,15 +1,21 @@
 import { el, store } from '../../shared/util.js';
 import { PLAYER_LOOKS } from '../../shared/brand.js';
-// Waiting room, plus the lead player's show settings.
+import { characterSvg } from '../../shared/characters.js';
+// Waiting room: pick your character. The lead player also sets the show up and starts it.
 export function mount(box, p, api) {
   const draw = (p, v) => {
-    v = v || api.view; const s = p.settings;
-    const seg = (k, label, opts) => el('fieldset.seg', el('legend', label), opts.map(([val, t]) => el('button', { type: 'button', ariaPressed: String(s[k] === val), onclick: () => api.cmd('set', { k, v: val }) }, t)));
-    box.replaceChildren(el('div.waiting', el('h2', 'You’re in!'),
-      el('div.looks', PLAYER_LOOKS.map((l, i) => el('button', { type: 'button', ariaLabel: l.name, ariaPressed: String(i === v.me.look), style: { '--c': l.color }, onclick: () => { store.set('look', i); api.cmd('look', i); } }))),
-      v.vip ? el('div.vip', seg('length', 'Show length', [['quick', 'Quick'], ['standard', 'Standard'], ['long', 'Long']]), seg('level', 'Questions', [['easy', 'Family'], ['mixed', 'Mixed'], ['hard', 'Tricky']]), seg('mode', 'Show type', [['mix', 'Full mix'], ['quiz', 'Quiz only'], ['jungle', 'Jungle party']]), seg('voice', 'Host voice', [[true, 'On'], [false, 'Off']]),
+    v = v || api.view; const s = p.settings, old = box.querySelector('.waiting'), at = old ? old.scrollTop : 0, taken = p.taken || [];
+    const seg = (k, label, opts) => el('fieldset.seg', el('legend', label), opts.map(([val, t]) => el('button', { type: 'button', ariaPressed: String(s[k] === val), onclick: () => { api.buzz('tick'); api.cmd('set', { k, v: val }); } }, t)));
+    const w = el('div.waiting', el('h2', 'Pick your character'),
+      el('div.looks', PLAYER_LOOKS.map((l, i) => el('button', { type: 'button', ariaLabel: l.name, title: l.name, disabled: i !== v.me.look && taken.includes(i), ariaPressed: String(i === v.me.look), style: { '--c': l.color }, html: characterSvg(i, { mood: i === v.me.look ? 'happy' : 'idle' }), onclick: () => { api.buzz('tap'); api.blip('tap'); if (i === v.me.look) { api.cmd('react', 0); return; } store.set('look', i); api.cmd('look', i); } }))),
+      v.vip ? el('div.vip',
+        seg('mode', 'Show type', [['mix', 'Full mix'], ['quiz', 'Quiz only'], ['jungle', 'Jungle party']]),
+        seg('length', 'Show length', [['quick', 'Quick'], ['standard', 'Standard'], ['long', 'Long']]),
+        seg('level', 'Questions', [['easy', 'Family'], ['mixed', 'Mixed'], ['hard', 'Tricky']]),
+        seg('voice', 'Host voice', [[true, 'On'], [false, 'Off']]),
         el('div.row', el('button.quiet', { type: 'button', onclick: () => api.cmd('bot') }, 'Add a robot'), p.bots ? el('button.quiet', { type: 'button', onclick: () => api.cmd('unbot') }, 'Remove one') : null),
-        el('button.big', { type: 'button', onclick: () => api.cmd('start') }, 'Start the show')) : el('p', `${p.vipName || 'The first player'} starts the show when everyone’s in.`)));
+        el('div.start', el('button.big', { type: 'button', onclick: () => api.cmd('start') }, 'Start the show'))) : el('p.note', { style: { marginTop: '18px' } }, `${p.vipName || 'The first player'} starts the show when everyone’s in.`));
+    box.replaceChildren(w); w.scrollTop = at;
   };
   draw(p); return { update: draw };
 }

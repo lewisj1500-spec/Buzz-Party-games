@@ -3,10 +3,13 @@ import { el, store, cleanName, now } from '../shared/util.js';
 import { ClientSession, clientId } from '../net/session.js';
 import { connectPhone } from '../net/connect.js';
 import { SHOW, PLAYER_LOOKS } from '../shared/brand.js';
+import { characterSvg } from '../shared/characters.js';
+import { installPrint } from '../shared/print.js';
 import { buzz, blip, unlockAudio } from './feel.js';
 
 const root = document.getElementById('phone');
-const top = el('header.top'), main = el('main.pad'), cover = el('div.cover', { hidden: true });
+installPrint();
+const top = el('header.top'), main = el('main.main'), cover = el('div.cover', { hidden: true });
 let ses = null, cur = null, last = null, me = null, code = '', mounting = 0;
 const loaded = {};
 
@@ -39,11 +42,15 @@ function start(c, key, name) {
   connectPhone(ses, { code: c, key, status: (t) => { if (ses && ses.state !== 'up') setCover(t); } });
   keepAwake();
 }
-function setCover(t) { cover.hidden = !t; cover.textContent = t || ''; }
+function setCover(t) {
+  cover.hidden = !t; if (!t) { cover.replaceChildren(); return; }
+  cover.replaceChildren(el('div', { html: characterSvg(me ? me.look : 1, { mood: 'think' }) }), el('div', t), el('p', me ? 'Your seat and score are safe.' : 'Keep the TV page open and stay on the same Wi-Fi if you can.'));
+}
+const ICON = { pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h5v18H5zM14 3h5v18h-5z" fill="currentColor"/></svg>', play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2l16 10L5 22z" fill="currentColor"/></svg>' };
 
 async function onView(v) {
   me = v.me; root.style.setProperty('--me', PLAYER_LOOKS[me.look].color); root.style.setProperty('--me-ink', PLAYER_LOOKS[me.look].ink);
-  top.replaceChildren(el('b', me.name), el('span', v.phase === 'lobby' ? '' : `${me.score.toLocaleString('en-GB')}`), v.vip && v.phase === 'show' ? el('button.menu', { onclick: menu, ariaLabel: 'Game controls' }, v.paused ? '▶' : 'II') : null);
+  top.hidden = false; top.replaceChildren(el('b', me.name), v.phase === 'lobby' ? '' : el('span.score', me.score.toLocaleString('en-GB')), v.vip && v.phase === 'show' ? el('button.menu', { type: 'button', onclick: menu, ariaLabel: 'Game controls', html: v.paused ? ICON.play : ICON.pause }) : '');
   root.dataset.paused = v.paused ? 1 : '';
   const same = last && last.w === v.w && last.vid === v.vid && cur; last = v;
   if (same && cur.update) { cur.update(v.p, v); return; }

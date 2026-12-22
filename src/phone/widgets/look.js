@@ -1,6 +1,13 @@
-import { el } from '../../shared/util.js';
-// Heads up: look at the TV. {text, big?, good?: true|false, pts?}
+import { handset, lampTest } from '../handset.js';
+// Eyes on the TV, and results: the same handset with its lamps off, and one line on the sign.
+// p: {text, big?, good?: true|false, pts?, right?: index of the bar to light, bars?: [text x4]}
+let tested = false;
 export function mount(box, p, api) {
-  const draw = (p) => box.replaceChildren(el('div.look', { 'data-good': p.good === undefined ? '' : String(p.good) }, p.big && el('strong', p.big), el('p', p.text || 'Eyes on the TV'), p.pts ? el('span.pts', (p.pts > 0 ? '+' : '') + p.pts) : null));
-  draw(p); return { update: draw };
+  const draw = handset(box);
+  const paint = (p) => draw({
+    look: api.me.look, sign: { text: p.text === undefined ? 'Eyes on the TV' : p.text, big: p.big, good: p.good, pts: p.pts },
+    bars: [0, 1, 2, 3].map((i) => (i === p.right ? { s: 'right', text: p.bars ? p.bars[i] : '' } : { s: 'dark' })),
+  });
+  paint(p); if (!tested) { tested = true; lampTest(); }
+  return { update: paint };
 }

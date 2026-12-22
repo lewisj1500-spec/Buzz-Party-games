@@ -1,0 +1,56 @@
+// The handset: one dome and four answer bars, on screen for the whole show and never moving.
+// There is a single DOM instance; the pad, look and end widgets all borrow it, so switching view only changes what is lit.
+import { el } from '../shared/util.js';
+import { ANSWERS } from '../shared/brand.js';
+import { characterSvg } from '../shared/characters.js';
+
+let H = null;
+function build() {
+  const sign = el('div.sign', { role: 'status', ariaLive: 'polite' });
+  const cap = el('span.dome-cap'), label = el('b.dome-label');
+  const dome = el('button.dome', { type: 'button' }, el('span.dome-ring', Array.from({ length: 12 }, (_, i) => el('i', { style: { transform: `rotate(${i * 30}deg)` } }))), cap, label);
+  const bars = ANSWERS.map((s, i) => { const text = el('span.bar-text'), tag = el('em.bar-tag'); const b = el('button.bar.b' + i, { type: 'button' }, el('span.medal', el('i.shape.' + s)), text, tag); b._text = text; b._tag = tag; return b; });
+  const node = el('div.set', sign, el('div.dome-well', dome), el('div.bars', bars));
+  const all = [...bars, dome], down = new Map();
+  H = { node, sign, dome, cap, label, bars, all, down, on: null, look: -1 };
+  all.forEach((b, i) => {
+    const id = i === 4 ? 'dome' : i;
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); if (down.has(id) || !H.on || !H.on.press(id, e)) return;
+      down.set(id, performance.now()); b.classList.add('is-down'); try { b.setPointerCapture(e.pointerId); } catch { /* synthetic event */ }
+    });
+    const lift = () => { if (!down.has(id)) return; const ms = performance.now() - down.get(id); down.delete(id); b.classList.remove('is-down'); if (H.on && H.on.release) H.on.release(id, ms); };
+    b.addEventListener('pointerup', lift); b.addEventListener('pointercancel', lift); b.addEventListener('lostpointercapture', lift);
+    // keyboard and screen-reader presses arrive as a click with no pointer behind them
+    b.addEventListener('click', (e) => { if (e.detail === 0 && H.on && H.on.press(id, e) && H.on.release) H.on.release(id, 60); });
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) for (const id of [...down.keys()]) { const b = id === 'dome' ? dome : bars[id]; const ms = performance.now() - down.get(id); down.delete(id); b.classList.remove('is-down'); if (H.on && H.on.release) H.on.release(id, ms); } });
+}
+
+/**
+ * Borrow the handset. Returns draw(state) where state is
+ * { sign: {text, big?, good?, pts?}, dome: {s, label}, bars: [{s, text, tag}] x4, look, press(id, event) -> accepted?, release(id, ms) }
+ * s: 'lit' (press me) | 'dark' (not in use) | 'off' (shown but not available) | 'picked' | 'dim' (you chose another) | 'right'
+ */
+export function handset(box) {
+  if (!H) build();
+  box.append(H.node); H.on = null;
+  return function draw(st) {
+    H.on = st.press ? st : null;
+    if (!st.press) { for (const b of H.all) b.classList.remove('is-down'); H.down.clear(); }
+    const s = st.sign || {};
+    H.sign.dataset.good = s.good === undefined ? '' : String(s.good); H.sign.classList.toggle('has-big', !!(s.big || s.pts));
+    H.sign.replaceChildren(s.big || s.pts ? el('strong', s.big !== undefined && s.big !== '' ? String(s.big) : (s.pts > 0 ? '+' : '') + Number(s.pts).toLocaleString('en-GB')) : '', el('p', { className: (s.text || '').length > 34 ? 'long' : '' }, s.text || ''));
+    if (H.look !== st.look) { H.look = st.look; H.cap.innerHTML = characterSvg(st.look); }
+    const d = st.dome || { s: 'dark' };
+    H.dome.dataset.s = d.s; H.label.textContent = d.label || ''; H.label.hidden = !d.label; H.dome.setAttribute('aria-label', d.label || 'Buzzer, not in use'); H.dome.setAttribute('aria-disabled', String(d.s !== 'lit'));
+    H.bars.forEach((b, i) => {
+      const x = (st.bars && st.bars[i]) || { s: 'dark' }, t = x.text || '';
+      b.dataset.s = x.s; b._text.textContent = t; b._text.className = 'bar-text' + (t.length > 26 ? ' xlong' : t.length > 16 ? ' long' : ''); b._tag.textContent = x.tag === undefined ? '' : x.tag; b._tag.hidden = x.tag === undefined || x.tag === '';
+      b.setAttribute('aria-label', `${ANSWERS[i]}${t ? ': ' + t : ', not in use'}`); b.setAttribute('aria-disabled', String(x.s !== 'lit'));
+    });
+    return H;
+  };
+}
+/** Quick lamp chase, so players see where everything is. */
+export function lampTest() { if (!H) return; H.node.classList.remove('test'); void H.node.offsetWidth; H.node.classList.add('test'); setTimeout(() => H.node.classList.remove('test'), 1500); }
