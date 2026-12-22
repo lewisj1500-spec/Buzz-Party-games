@@ -16,9 +16,9 @@ export default {
     for (const p of m.ps) m.add(p, START);
     // butterflies: four of them, never first, never two together
     let decoy; do { decoy = shuffle(Array.from({ length: TURNS - 1 }, (_, i) => i + 1)).slice(0, 4); } while (decoy.some((x) => decoy.includes(x + 1)));
-    let phase = 'idle', at = 0, win = 0, corner = -1, fake = false, done = new Set(), last = -1, prev = -2;
+    let phase = 'idle', at = 0, win = 0, corner = -1, fake = false, done = new Set(), played = new Set(), last = -1, prev = -2;
     const judge = (p, d, ms) => {
-      done.add(p); const right = phase === 'land' && !fake && d === corner; let n;
+      done.add(p); played.add(p); const right = phase === 'land' && !fake && d === corner; let n;
       if (right) n = ms - at <= win / 2 ? 2 : 1; else n = -2;
       const was = m.add(p, n); S.press(p, d, right, was, n === 2); S.cups(p, m.get(p)); ctx.fx(p, right ? 'good' : 'bad'); ui.state(p, right ? 'good' : 'hot');
       ui.text(p, right ? (n === 2 ? 'Quick! +2' : 'Saved +1') : phase === 'creak' ? 'Too soon!' : fake ? 'Butterfly!' : 'Wrong!');
@@ -46,6 +46,7 @@ export default {
         while (now() < at + win + 260) { if (!fake && m.live.length && m.live.every((p) => done.has(p))) break; await ctx.wait(40); }
         phase = 'idle'; let missed = 0;
         for (const p of m.ps) if (!done.has(p) && m.here(p)) {
+          if (fake && !played.has(p)) continue; // only people who are playing get paid for keeping calm
           if (fake) { m.add(p, 1); S.calm(p); S.cups(p, m.get(p)); ui.text(p, 'Calm +1'); ui.state(p, 'good'); }
           else { const n = m.add(p, -2); S.press(p, -1, false, n); S.cups(p, m.get(p)); ui.text(p, 'Too slow!'); ui.state(p, 'hot'); ctx.fx(p, 'bad'); missed++; }
         }

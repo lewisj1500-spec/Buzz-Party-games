@@ -11,7 +11,7 @@ function headphones(col) { // sized for the shared head: 0.28 radius around y 0.
 function gramophone() {
   const g = new T.Group(), horn = new T.Group(), brass = new T.MeshStandardMaterial({ color: 0xffb930, emissive: 0x8a4a00, emissiveIntensity: 0.45, roughness: 0.3, metalness: 0.3, side: T.DoubleSide });
   const box = new T.Mesh(new T.BoxGeometry(1.1, 0.42, 0.8), new T.MeshStandardMaterial({ color: 0x7a2bd6, roughness: 0.4 })), disc = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 0.04, 28), new T.MeshStandardMaterial({ color: 0x1c1030, roughness: 0.3 })), label = new T.Mesh(new T.BoxGeometry(0.3, 0.05, 0.16), new T.MeshStandardMaterial({ color: 0xff4fa0 }));
-  box.position.y = 0.21; disc.position.y = 0.45; label.position.y = 0.46; disc.add(label); label.position.set(0.1, 0.01, 0); g.add(box, disc, horn);
+  box.position.y = 0.21; disc.position.y = 0.45; label.position.y = 0.46; disc.add(label); label.position.set(0.1, 0.01, 0); const post = new T.Mesh(new T.CylinderGeometry(0.3, 0.42, 2.2, 20), new T.MeshStandardMaterial({ color: 0xff3fa0, roughness: 0.35 })); post.position.y = -1.1; g.add(box, disc, horn, post);
   const pts = [[0.05, 0], [0.06, 0.3], [0.11, 0.55], [0.22, 0.78], [0.42, 0.95], [0.62, 1.02]].map(([x, y]) => new T.Vector2(x, y)), h = new T.Mesh(new T.LatheGeometry(pts, 12), brass); h.rotation.set(0.95, 0, 0.25); horn.position.set(-0.05, 0.5, -0.3); horn.add(h); g.add(horn);
   return { g, disc, horn };
 }
@@ -29,7 +29,7 @@ export function floor(ctx) {
   });
   return {
     /** stand the music box in the free corner beside the answers */
-    place() { const v = w.point(1322, 662, -1.2); box.g.position.copy(v); box.g.rotation.y = 0.2; box.g.scale.setScalar(0.82); },
+    place() { const v = w.point(1330, 612, -1.6); box.g.position.copy(v); box.g.rotation.y = 0.2; box.g.scale.setScalar(0.76); },
     spin(on) { spin = on; },
     /** v: 0 low - 1 high */
     note(v, long) { kick = long ? 1 : 0.7; pitch = v; const h = box.g.position; notes.push({ t: 0, x: h.x - 0.1, y: h.y + 1 + v * 0.5, z: h.z + 0.6, vx: (v - 0.5) * 1.6, c: Math.min(3, Math.floor(v * 4)) }); if (notes.length > 55) notes.shift(); },

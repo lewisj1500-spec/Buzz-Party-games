@@ -1,6 +1,6 @@
 // Workshop for the nerve games (swan, nap, photo, baby): one-mesh sculpting with vertex colours, droplets, floating labels.
 import { T } from '../world.js';
-import { mat } from '../props.js';
+import { mat, droplets as pool, placeDrop } from '../props.js';
 import { el } from '../../shared/util.js';
 export { T };
 export const v3 = (x, y, z) => new T.Vector3(x, y, z);
@@ -34,14 +34,14 @@ export function paint(o = {}) { const r = o.rough === undefined ? 0.6 : o.rough,
 export const group = (...kids) => { const g = new T.Group(); kids.forEach((k) => g.add(k)); return g; };
 
 /** Shared pool of flying blobs: splashes, slime, juice, feathers. fx.burst(pos, colour, n, {up, wide, size, floor}) */
-export function droplets(world, max = 260, round = 9) {
-  const m = new T.InstancedMesh(new T.SphereGeometry(1, round, Math.round(round * 0.7)), new T.MeshStandardMaterial({ roughness: 0.35 }), max), D = new T.Object3D(), c = new T.Color(), ps = []; let at = 0;
-  m.frustumCulled = false; for (let i = 0; i < max; i++) { ps.push({ on: false }); D.scale.setScalar(0); D.updateMatrix(); m.setMatrixAt(i, D.matrix); m.setColorAt(i, c); } world.add(m);
+export function droplets(world, max = 260) {
+  const m = pool(max, { glossy: true, glow: 0.15 }), c = new T.Color(), ps = []; let at = 0;
+  m.frustumCulled = false; for (let i = 0; i < max; i++) { ps.push({ on: false }); m.setColorAt(i, c); } world.add(m);
   const api = {
     one(p, v, col, size, o = {}) { const i = at++ % max, x = ps[i]; x.on = true; x.p = p.clone(); x.v = v; x.s = size; x.t = 0; x.life = o.life || 1.6; x.g = o.g === undefined ? 9 : o.g; x.floor = o.floor === undefined ? -0.3 : o.floor; x.stick = o.stick; x.c = col; },
     burst(p, col, n = 20, o = {}) { const cs = Array.isArray(col) ? col : [col], up = o.up || 4, w = o.wide || 2.2; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, k = Math.random() * w; api.one(p, v3(Math.cos(a) * k, up * (0.45 + Math.random() * 0.55), Math.sin(a) * k * 0.7), cs[i % cs.length], (o.size || 0.09) * (0.5 + Math.random()), o); } },
   };
-  m.count = 0; world.tick((dt) => { let n = 0; for (const x of ps) { if (!x.on) continue; x.t += dt; if (x.t > x.life) { x.on = false; continue; } x.v.y -= x.g * dt; x.p.addScaledVector(x.v, dt); if (x.p.y < x.floor) { x.p.y = x.floor; x.v.set(0, 0, 0); if (!x.stick) x.t += dt * 6; } D.position.copy(x.p); D.scale.setScalar(x.s * Math.min(1, (x.life - x.t) * 4)); D.updateMatrix(); m.setMatrixAt(n, D.matrix); m.setColorAt(n, c.set(x.c)); n++; } if (n || m.count) { m.count = n; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } });
+  m.count = 0; world.tick((dt) => { let n = 0; for (const x of ps) { if (!x.on) continue; x.t += dt; if (x.t > x.life) { x.on = false; continue; } x.v.y -= x.g * dt; x.p.addScaledVector(x.v, dt); if (x.p.y < x.floor) { x.p.y = x.floor; x.v.set(0, 0, 0); if (!x.stick) x.t += dt * 6; } placeDrop(m, n, x.p, x.s * Math.min(1, (x.life - x.t) * 4), x.v, 0.6); m.setColorAt(n, c.set(x.c)); n++; } if (n || m.count) { m.count = n; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } });
   return api;
 }
 

@@ -9,7 +9,7 @@ try {
   tv.on('pageerror', (e) => errs.add(e.message)); tv.on('console', (m) => m.type() === 'error' && errs.add(m.text()));
   await tv.goto(`http://localhost:${port}/?net=bc&code=${code}&round=${round}&gfx=high&res=${res}`); await tv.waitForFunction(() => window.game && game.tv.join);
   const ph = await c.newPage(); await ph.setViewportSize({ width: 390, height: 780 }); await ph.goto(`http://localhost:${port}/play.html?net=bc&p=0&auto=Ada#${code}`); await ph.waitForFunction(() => window.__ses && __ses.state === 'up', null, { timeout: 60000 });
-  await tv.evaluate((k) => { for (let i = 0; i < k; i++) game.addBot(); const w = game.tv.world, r = w.r.render.bind(w.r); w.r.render = (s, cam) => { if (w._want) { w._want = 0; r(s, cam); w._got = (w._got || 0) + 1; w.lastInfo = { calls: w.r.info.render.calls, tris: w.r.info.render.triangles }; game.clock.pause(); } }; w.__off = r; game.players[0].bot = true; game.players[0].skill = 0.6; }, +bots);
+  await tv.evaluate((k) => { for (let i = 0; i < k; i++) game.addBot(); const w = game.tv.world, r = w.r.render.bind(w.r); w.r.render = (s, cam) => { if (s !== w.scene) return r(s, cam); if (w._want) { w._want = 0; r(s, cam); w._got = (w._got || 0) + 1; w.lastInfo = { calls: w.r.info.render.calls, tris: w.r.info.render.triangles }; game.clock.pause(); } }; w.__off = r; game.players[0].bot = true; game.players[0].skill = 0.6; }, +bots);
   if (js) await tv.evaluate(js); await tv.evaluate(() => game.control('start')); const wait = (ms) => tv.evaluate((m) => new Promise((r) => { const t = game.clock.t() + m, f = () => (game.clock.t() >= t ? r() : setTimeout(f, 15)); f(); }), ms);
   await wait(+from); let last;
   for (let i = 0; i < +count; i++) {

@@ -61,11 +61,12 @@ export function eye(parent, r, lid, x = 0, y = 0, z = 0) {
   return api.open(1);
 }
 
-/** Many small things in few draw calls. kinds: {name: [geometry, material?]}. add() gives an item you can move freely; fly() throws it */
+const P1 = new T.Vector3(), V1 = new T.Vector3();
+/** Many small things in few draw calls. kinds: {name: [geometry, material?] or {drops: [[x, y, z, radius], …], look} = a clump of round drops}. add() gives an item you can move freely; fly() throws it */
 export class Bits {
   constructor(world, kinds, cap = 200) {
     this.items = new Set(); this.pools = {}; this.world = world; const d = (this.d = new T.Object3D()); d.rotation.order = 'YXZ';
-    for (const k in kinds) { const m = new T.InstancedMesh(kinds[k][0], kinds[k][1] || paint(), cap); m.count = 0; m.frustumCulled = false; m.castShadow = kinds[k][2] !== false; m.receiveShadow = true; this.pools[k] = m; world.add(m); }
+    for (const k in kinds) { if (kinds[k].drops) { const m = K.droplets(cap * kinds[k].drops.length, kinds[k].look); m.count = 0; m.userData.drops = kinds[k].drops; this.pools[k] = m; world.add(m); continue; } const m = new T.InstancedMesh(kinds[k][0], kinds[k][1] || paint(), cap); m.count = 0; m.frustumCulled = false; m.castShadow = kinds[k][2] !== false; m.receiveShadow = true; this.pools[k] = m; world.add(m); }
     this.cap = cap; world.tick((dt) => this._up(dt));
   }
   add(kind, x, y, z, s = 1) { const it = { kind, x, y, z, rx: 0, ry: 0, rz: 0, s, sx: 1, sy: 1, sz: 1, pop: 0, col: null }; this.items.add(it); return it; }
@@ -81,16 +82,15 @@ export class Bits {
       else if (it.v) { it.v[1] -= 11 * dt; it.x += it.v[0] * dt; it.y += it.v[1] * dt; it.z += it.v[2] * dt; it.rx += it.w[0] * dt; it.rz += it.w[2] * dt; it.life -= dt; if (it.y < it.floor && it.v[1] < 0) { it.y = it.floor; it.v[1] *= -0.35; it.v[0] *= 0.6; it.v[2] *= 0.6; if (it.then) { it.then(it); it.then = null; } } if (it.life < 0.25) it.s *= Math.max(0, 1 - 9 * dt); if (it.life <= 0) this.drop(it); }
       if (it.pop > 0) it.pop = Math.max(0, it.pop - dt * 4);
       const m = this.pools[it.kind], i = n[it.kind]; if (!m || i >= this.cap || it.hide) continue; n[it.kind]++; const b = 1 + Math.sin(it.pop * Math.PI) * 0.35;
-      d.position.set(it.x, it.y, it.z); d.rotation.set(it.rx, it.ry, it.rz); d.scale.set(it.s * it.sx * b, it.s * it.sy * (2 - b), it.s * it.sz * b); d.updateMatrix(); m.setMatrixAt(i, d.matrix); if (it.col) m.setColorAt(i, it.col);
+      d.position.set(it.x, it.y, it.z); d.rotation.set(it.rx, it.ry, it.rz); d.scale.set(it.s * it.sx * b, it.s * it.sy * (2 - b), it.s * it.sz * b); d.updateMatrix(); const D = m.userData.drops; if (D) { D.forEach((q, j) => { P1.set(q[0], q[1], q[2]).applyMatrix4(d.matrix); K.placeDrop(m, i * D.length + j, P1, q[3] * it.s); }); continue; } m.setMatrixAt(i, d.matrix); if (it.col) m.setColorAt(i, it.col);
     }
-    for (const k in this.pools) { const m = this.pools[k]; m.count = n[k]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    for (const k in this.pools) { const m = this.pools[k]; m.count = n[k] * (m.userData.drops ? m.userData.drops.length : 1); m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
 }
 /** soft round sparks, drops and puffs */
 export function sparks(world, cap = 220) {
-  const mat = new T.MeshStandardMaterial({ roughness: 0.35 }), m = new T.InstancedMesh(ball(1, 8, 6), mat, cap); m.frustumCulled = false; m.count = cap; world.add(m); const d = new T.Object3D(), list = Array.from({ length: cap }, () => ({ t: 1, l: 1 })), c = new T.Color(); let at = 0;
-  for (let i = 0; i < cap; i++) { m.setColorAt(i, c.set('#fff')); d.scale.setScalar(0); d.updateMatrix(); m.setMatrixAt(i, d.matrix); }
-  world.tick((dt) => { let any = false; list.forEach((s, i) => { if (s.t >= s.l) return; any = true; s.t += dt; s.v[1] -= s.g * dt; for (let k = 0; k < 3; k++) s.p[k] += s.v[k] * dt; const k = s.t / s.l; d.position.set(...s.p); d.scale.setScalar(k >= 1 ? 0 : s.r * (s.puff ? 0.5 + k : 1) * Math.min(1, (1 - k) * 3)); d.updateMatrix(); m.setMatrixAt(i, d.matrix); }); if (any) m.instanceMatrix.needsUpdate = true; });
+  const m = K.droplets(cap, { glossy: true, glow: 0.12 }), list = Array.from({ length: cap }, () => ({ t: 1, l: 1 })), c = new T.Color(); let at = 0; world.add(m); for (let i = 0; i < cap; i++) m.setColorAt(i, c.set('#fff'));
+  world.tick((dt) => list.forEach((s, i) => { if (s.t >= s.l) return; s.t += dt; s.v[1] -= s.g * dt; for (let k = 0; k < 3; k++) s.p[k] += s.v[k] * dt; const k = s.t / s.l; K.placeDrop(m, i, P1.set(...s.p), k >= 1 ? 0 : s.r * (s.puff ? 0.5 + k : 1) * Math.min(1, (1 - k) * 3), V1.set(...s.v), s.puff ? 0 : 0.4); }));
   /** o: {n, col: colour or list, v: speed, up, r: size, l: life s, g: gravity, puff, wide} */
   return (x, y, z, o = {}) => { const cs = [].concat(o.col || CREAM); for (let i = 0; i < (o.n || 10); i++) { const j = (at = (at + 1) % cap), a = Math.random() * 6.28, v = (o.v === undefined ? 2 : o.v) * (0.4 + Math.random() * 0.8); list[j] = { p: [x + (Math.random() - 0.5) * (o.wide || 0.1), y, z + (Math.random() - 0.5) * 0.1], v: [Math.cos(a) * v, (o.up === undefined ? 2.5 : o.up) * (0.5 + Math.random() * 0.8), Math.sin(a) * v * 0.7], t: 0, l: (o.l || 0.8) * (0.7 + Math.random() * 0.5), r: (o.r || 0.07) * (0.6 + Math.random() * 0.8), g: o.g === undefined ? 9 : o.g, puff: o.puff }; m.setColorAt(j, c.set(cs[i % cs.length])); } m.instanceColor.needsUpdate = true; };
 }

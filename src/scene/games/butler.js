@@ -19,7 +19,7 @@ function butterfly(parent) {
 export function scene(ctx, ps, start) {
   const w = ctx.world; w.shot({ pos: [0, 2.8, 12.4], look: [0, 1.94, 0], fov: 30 }, 0);
   if (w.set && w.set.dress) w.set.dress('treetop');
-  const crew = new Crew(ctx, ps), puff = sparks(w), S = crew.fit, root = group(null, 0, 3.2, -2.9), sway = group(root), tray = group(sway);
+  const crew = new Crew(ctx, ps), puff = sparks(w), S = crew.fit, root = group(null, 0, 3.05, -2.9), sway = group(root), tray = group(sway);
   // deck under everyone's feet
   const deck = group(null); const planks = []; for (let i = 0; i < 9; i++) planks.push([box(15, 0.16, 0.56), i % 2 ? '#c78a4a' : '#b67739', { p: [0, -0.09, 1.7 - i * 0.6], r: [0, (i % 3 - 1) * 0.006, 0] }]); for (let i = -3; i <= 3; i++) planks.push([ball(0.05, 6, 5), '#6a3f1c', { p: [i * 2.2, 0, 1.7] }]); solid(deck, planks, { cast: false }); w.add(deck);
   // the great tray

@@ -37,7 +37,7 @@ export default {
         if (r === 1) { beak = clamp(beak + (Math.random() < 0.5 ? -1 : 1) * rnd(4, 8), 56, 97); S.shuffle(beak); ctx.sfx('quack', { pitch: 0.7 }); ui.head('It shuffled!', ''); await ctx.wait(700); }
         if (r === 2) { S.mist(true); ctx.sfx('swoosh'); ui.head('Mist!', 'Where was it?'); await ctx.wait(700); }
         ui.head('Hold… and let go!', 'Longer hold, longer slide'); phase = 'aim'; t1 = now(); for (const p of m.ps) h.set(p, pad('Hold, then let go', true));
-        for (const p of m.live) if (p.bot) { const held = clamp(300 + 17 * (beak - 4 + err(12 * (1 - p.skill) + 2)), 320, MAX), at = rnd(300, 1500); ctx.wait(at).then(() => { h.input(p, 'press', 'dome', 0, wall()); return ctx.wait(held); }).then(() => h.input(p, 'release', { b: 'dome', held: held / ctx.k }, 0, wall()), () => {}); }
+        for (const p of m.live) if (p.bot) { const held = clamp(300 + 17 * (beak - 4 + err(12 * (1 - p.skill) + 2)), 320, MAX), at = rnd(300, 1500); ctx.wait(at).then(() => { h.input(p, 'press', 'dome', 0, wall()); return ctx.wait(held); }).then(() => h.input(p, 'release', { b: 'dome', held }, 0, wall()), () => {}); }
         const bar = ctx.tv.timer(AIM / ctx.k, ctx.clock);
         try {
           while (now() < t1 + AIM && m.live.some((p) => !aim.get(p).done)) { await ctx.wait(30); for (const p of m.ps) { const a = aim.get(p); if (a.from && !a.done && (now() - a.from > MAX + (p.bot ? 60 : 260) || (!p.up && !p.bot))) lock(p, now() - a.from); } }
@@ -54,7 +54,7 @@ export default {
         }
         const honk = runs.some((q) => q.touch); ui.head(honk ? 'HONK!' : good.length ? 'Phew!' : 'Nobody moved', honk ? 'Somebody woke the goose' : ''); ctx.sfx(honk ? 'honk' : 'aww'); if (honk) { S.wake(runs.filter((q) => q.touch).map((q) => q.p)); ctx.wait(500).then(() => ctx.sfx('honk', { pitch: 1.2 }), () => {}); } else S.stretch(); await ctx.wait(2300);
       }
-      h.close(); ui.clear(); await m.finish('Goodnight, goose!', '');
+      h.close(); ui.clear(); S.rest(); await m.finish('Goodnight, goose!', '');
     } finally { h.close(); S.done(); }
   },
 };

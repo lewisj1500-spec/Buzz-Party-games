@@ -5,13 +5,15 @@ const FUR = '#8a4f2a', DARK = '#5f3119', LITE = '#c17a3f', FACE = '#e8b98a';
 export function scene(ctx, ps) {
   const w = ctx.world; w.shot({ pos: [0, 2.9, 12.6], look: [0, 2.0, 0], fov: 30 }, 0);
   const crew = new Crew(ctx, ps), puff = sparks(w, 300), n = ps.length, S = crew.fit, up = (i) => n > 5 && i % 2 === 1;
+  // nobody can see past the hill, so do not draw what is there
+  const parts = w.set && w.set.parts; if (parts) for (const k of ['ground', 'litter', 'hills', 'life']) if (parts[k]) parts[k].visible = false;
   // the spring
   const pool = K.water({ w: 20, d: 11, c: 0x36cfd0, deep: 0x0d8f9f, wave: 0.05, flow: [0.1, 0.1], edge: 0.5 }); pool.position.set(0, 0.22, -1); w.add(pool);
-  const R = K.rng(5), rocks = []; for (let i = 0; i < 17; i++) { const x = -8 + i; rocks.push({ at: [x, 0.05, 2.5 + R() * 0.3], scale: 0.7 + R() * 0.5, rot: [0, R() * 6, 0], c: [0xffffff, 0xe6ecff, 0xfff0dd][i % 3] }); } w.add(K.many(K.parts.rock(0.62, { seed: 4 }), rocks, { matte: true })); const steam = K.bubbles(w, [0, 0.3, 1], { rate: 5, w: 11, d: 3, h: 2.5 });
+  const R = K.rng(5), steam = K.bubbles(w, [0, 0.3, 1], { rate: 5, w: 11, d: 3, h: 2.5 });
   // body: a shaggy hill
-  const yak = group(null, 0, 0, -2.6), hill = group(yak); solid(hill, [[ball(1, 44, 24), FUR, { p: [0, 0.9, -0.2], s: [6.5, 2.35, 1.9] }], [ball(1, 36, 18), DARK, { p: [0, 0.35, 0.1], s: [6.9, 1.35, 2] }], [ball(1, 24, 14), LITE, { p: [0, 2.35, -0.3], s: [3.4, 0.95, 1.3] }], [ball(1, 22, 14), FUR, { p: [-5.1, 1.7, -0.2], s: [2, 1.3, 1.45] }], [ball(1, 22, 14), FUR, { p: [5.1, 1.7, -0.2], s: [2, 1.3, 1.45] }]], { mat: paint(0.8, { matte: true, paint: 0.5 }) });
+  const yak = group(null, 0, 0, -2.6), hill = group(yak); solid(hill, [[ball(1, 32, 14), FUR, { p: [0, 0.9, -0.2], s: [6.5, 2.35, 1.9] }], [ball(1, 28, 10), DARK, { p: [0, 0.35, 0.1], s: [6.9, 1.35, 2] }], [ball(1, 24, 14), LITE, { p: [0, 2.35, -0.3], s: [3.4, 0.95, 1.3] }], [ball(1, 22, 14), FUR, { p: [-5.1, 1.7, -0.2], s: [2, 1.3, 1.45] }], [ball(1, 22, 14), FUR, { p: [5.1, 1.7, -0.2], s: [2, 1.3, 1.45] }]], { mat: paint(0.8, { matte: true, paint: 0.5 }) });
   // locks of hair in rows, instanced, all swaying
-  const lock = merge([[ball(1, 8, 6), '#ffffff', { p: [0, -0.35, 0], s: [0.2, 0.48, 0.13] }], [cone(0.13, 0.4, 5), '#ffffff', { p: [0, -0.86, 0], r: [Math.PI, 0, 0] }]]), locks = [], cs = [FUR, '#74401f', '#a4633a', '#935530'], place = (x, y, z, s, c) => locks.push({ x, y, z, s, c, a: R() * 6, r: (R() - 0.5) * 0.3 });
+  const lock = merge([[ball(1, w.low ? 5 : 6, w.low ? 4 : 5), '#ffffff', { p: [0, -0.35, 0], s: [0.2, 0.48, 0.13] }], [cone(0.13, 0.4, w.low ? 3 : 4), '#ffffff', { p: [0, -0.86, 0], r: [Math.PI, 0, 0] }]]), locks = [], cs = [FUR, '#74401f', '#a4633a', '#935530'], place = (x, y, z, s, c) => { if (!w.low || tuft++ % 3) locks.push({ x, y, z, s: w.low ? s * 1.15 : s, c, a: R() * 6, r: (R() - 0.5) * 0.3 }); }; let tuft = 0;
   for (let row = 0; row < 5; row++) for (let i = 0; i < 30; i++) { const a = mix(-1, 1, (i + (row % 2) * 0.5) / 29.5), x = a * (6.6 - row * 0.12), y = 0.95 + row * 0.42 - Math.abs(a) * 0.15, z = Math.sqrt(Math.max(0, 1 - a * a * 0.85)) * (1.95 - row * 0.2) - 0.05; if (Math.abs(x) < 1.1 && row < 4) continue; place(x, y, z, 1 + R() * 0.35, cs[(i * 7 + row * 3) % 4]); }
   for (const hx of [-5.1, 5.1, 0]) for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) { const a = mix(-1.25, 1.25, (i + (r % 2) * 0.5) / 8.5), b = 0.35 + r * 0.42, wd = hx ? 1.9 : 3.1; place(hx + Math.sin(a) * wd * Math.cos(b * 0.6), (hx ? 1.75 : 2.4) + Math.sin(b) * (hx ? 1.2 : 0.9) * Math.cos(a * 0.7) + 0.2, (hx ? -0.2 : -0.3) + Math.cos(b) * Math.cos(a) * 1.4, 0.85 + R() * 0.3, cs[(i * 5 + r) % 4]); }
   const hair = new T.InstancedMesh(lock, paint(0.7, { matte: true }), locks.length), d = new T.Object3D(), col = new T.Color(); hair.receiveShadow = true; hair.frustumCulled = false; locks.forEach((l, i) => hair.setColorAt(i, col.set(l.c))); hill.add(hair);
@@ -27,7 +29,7 @@ export function scene(ctx, ps) {
   solid(head, [[ball(1, 22, 12), '#ffffff', { p: [0, 0.82, 0.05], s: [0.74, 0.36, 0.55] }], [ring(0.56, 0.16, 26), '#ff6fae', { p: [0, 0.68, 0.06], r: [1.57, 0, 0], s: [1.2, 0.95, 1] }], [ball(0.26, 14, 10), '#ff9fcb', { p: [0.1, 1.1, 0.12], s: [1.2, 0.8, 1] }]]);
   w.add(yak);
   // brushes and foam
-  const bits = new Bits(w, { foam: [merge([[ball(0.2, 9, 6), '#ffffff'], [ball(0.13, 7, 5), '#f3fbff', { p: [0.17, -0.03, 0.03] }], [ball(0.12, 7, 5), '#ffffff', { p: [-0.15, -0.04, 0.05] }], [ball(0.1, 6, 5), '#ffe9f6', { p: [0.03, 0.05, 0.14] }]]), paint(0.35, { glow: 0.2 }), false] }, 420);
+  const bits = new Bits(w, { foam: { drops: [[0, 0, 0, 0.2], [0.17, -0.03, 0.03, 0.13], [-0.15, -0.04, 0.05, 0.12], [0.03, 0.05, 0.14, 0.1]], look: { matte: true, glow: 0.22 } } }, 420);
   const brush = () => K.mesh([K.box(0.34, 0.1, 0.18, { c: 0xffc53d, round: 0.04, at: [0, -0.1, 0.05] }), K.box(0.3, 0.1, 0.14, { c: 0xffffff, at: [0, -0.18, 0.05], round: 0.02 })]);
   const st = new Map(ps.map((p, i) => [p, { p, i, up: up(i), foam: 0, hat: [], spot: [], pose: '', fly: null }]));
   const ground = (s) => { const z = s.up ? -2.75 : 0.45, x = crew.x(s.p, z), q = s.up ? hillTop(x) : -0.12; return V(x, q, z); }, hillTop = (x) => Math.max(1.6, 0.9 + 2.35 * Math.sqrt(Math.max(0, 1 - (x / 6.5) * (x / 6.5))) - 0.05, 2.35 + 0.95 * Math.sqrt(Math.max(0, 1 - (x / 3.4) * (x / 3.4))) - 0.05, 1.7 + 1.28 * Math.sqrt(Math.max(0, 1 - Math.pow((Math.abs(x) - 5.1) / 2, 2))) - 0.05);

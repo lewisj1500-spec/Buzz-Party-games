@@ -5,7 +5,7 @@ import { Stations, tint, lane } from './brass.js';
 export function poles(ctx, notches = 5) {
   const LOW = 0.72, HIGH = 1.52, s = new Stations(ctx, () => ({ n: 0, y: LOW, pop: 0 })), at = (n) => LOW + (HIGH - LOW) * n / notches;
   const pole = s.bunch(new T.CylinderGeometry(0.025, 0.03, 1.9, 8), new T.MeshStandardMaterial({ color: 0xf4f0ff, roughness: 0.3 }), 12), ball = s.bunch(new T.SphereGeometry(0.075, 14, 10), new T.MeshStandardMaterial({ color: 0xffc930, emissive: 0x9a5a00, emissiveIntensity: 0.6, roughness: 0.3 }), 12);
-  const ring = s.bunch(new T.TorusGeometry(0.045, 0.014, 6, 12), new T.MeshStandardMaterial({ color: 0xffd23a, emissive: 0x9a6a00, emissiveIntensity: 0.6 }), 60);
+  const ring = s.bunch(new T.TorusGeometry(0.045, 0.014, 4, 8), new T.MeshStandardMaterial({ color: 0xffd23a, emissive: 0x9a6a00, emissiveIntensity: 0.6 }), 60);
   // pennant: cloth in three hinged strips, so it ripples without moving vertices
   const strip = s.bunch(new T.BoxGeometry(0.165, 1, 0.02), new T.MeshStandardMaterial({ roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0.02 }), 36);
   s.each((p, a, st, i, dt, t) => {

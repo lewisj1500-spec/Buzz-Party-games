@@ -3,7 +3,7 @@ import { T, V, Clay, Show, clearing, colorOf, ease, eyes, foot, lumpy, seeded, s
 
 const NEAR = -0.6, FAR = -9, HI = 1, WATER = -2.75, LEN = NEAR - FAR, PLANKS = 17;
 const X = (i, u) => (i - 1.5) * (3.1 + 0.75 * u), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), S = new T.Vector3(), A = new T.Vector3(), B = new T.Vector3(), UP = V(0, 1, 0);
-const CHOOSE = { pos: [0, 5.2, 13], look: [0, 1.75, -3], fov: 32 }, WALK = { pos: [0, 9, 8.6], look: [0, 0.15, -5.5], fov: 35 };
+const CHOOSE = { pos: [0, 5.2, 13], look: [0, 1.75, -3], fov: 32 }, WALK = { pos: [0, 9, 8.6], look: [0, 0.75, -5.5], fov: 35 };
 
 export function bridges(ctx, m) {
   const w = ctx.world, s = new Show(ctx, m), undo = clearing(w, ['ground', 'foliage', 'litter', 'pool', 'life']), root = w.add(new T.Group()), n = m.ps.length, wood = w.set && w.set.parts && w.set.parts.trees;
@@ -29,7 +29,9 @@ export function bridges(ctx, m) {
     planks.instanceMatrix.needsUpdate = ropes.instanceMatrix.needsUpdate = true; if (planks.instanceColor) planks.instanceColor.needsUpdate = true;
   };
   // fruit: one heap per bridge, made fresh when the prices change
-  const heaps = [0, 1, 2, 3].map((i) => { const g = new T.Group(); g.position.set(X(i, 1.08), HI + 0.28, FAR - 0.75); root.add(g); const sg = sign(i, 0.62); sg.position.set(X(i, 1.1), HI + 3.1, FAR - 1.35); root.add(sg); return { g, tag: s.word('', V(X(i, 1.08) + 1.4, HI + 0.75, FAR - 0.6), { size: 66, color: '#ffe27a' }) }; });
+  const heaps = [0, 1, 2, 3].map((i) => { const g = new T.Group(); g.position.set(X(i, 1.08), HI + 0.28, FAR - 0.75); root.add(g); const sg = sign(i, 0.62); sg.position.set(X(i, 1.1), HI + 3.1, FAR - 1.35); root.add(sg); return { g, sg, tag: s.word('', V(X(i, 1.08) + 1.4, HI + 0.75, FAR - 0.6), { size: 66, color: '#ffe27a' }) }; });
+  // the high camera puts the title over the tall signs, so they swing down beside the fruit while everyone is on the bridges
+  let low = 0; const signs = (to) => { const from = low; if (from === to) return; s.tween(700, (k) => { low = from + (to - from) * k; heaps.forEach((h, i) => { h.sg.position.set(X(i, 1.1) - 1.3 * low, HI + 3.1 - 1.75 * low, FAR - 1.35 + 1.7 * low); h.sg.scale.setScalar(1 - 0.3 * low); }); }); };
   const beast = bertha(); root.add(beast.g); beast.g.position.set(0, -6, -5.4);
   const crate = crateBox(); root.add(crate); crate.visible = false; let crateOn = -1; const spot = new Map();
   s.every((dt, t) => {
@@ -41,16 +43,17 @@ export function bridges(ctx, m) {
   lineUp();
   return {
     ready(worth, cr) {
+      signs(0);
       br.forEach((b) => Object.assign(b, { sag: 0.35, wob: 0.03, cut: 0 })); lineUp(); beast.g.position.set(0, -6, -5.4);
       heaps.forEach((h, i) => { h.g.clear(); h.g.add(fruit(worth[i])); h.g.scale.setScalar(0.01); h.g.visible = true; s.tween(450, (k) => h.g.scale.setScalar(Math.max(0.01, k)), { delay: i * 90, e: ease.back }); h.tag.n.textContent = '×' + worth[i]; h.tag.n.style.opacity = 1; });
       crateOn = cr ? cr.on : -1; crate.visible = !!cr; crate.userData.fly = true; crate.rotation.set(0, 0.1, 0); if (cr) { const to = at(cr.on, 0.14, 0, 0.55).clone(); s.tween(600, (k) => crate.position.set(to.x, to.y + 6 * (1 - k), to.z), { e: ease.bounce, end: () => { crate.userData.fly = false; br[cr.on].sag = 0.7; } }); }
     },
     walk(on) {
-      w.shot(WALK, 1100);
+      w.shot(WALK, 1100); signs(1);
       m.ps.forEach((p, i) => { const a = s.actor(p); if (a && !on.some((l) => l.includes(p))) { a.play(p.up || p.bot ? 'think' : 'sleep'); s.move(p, V(places[i].x * 0.8, 0, 0.5), 600); } });
       on.forEach((list, i) => list.forEach((p, k) => {
-        // zigzag: every second one steps half a row forward, so no face hides behind a neighbour
-        const size = list.length, x = size < 3 ? 0 : k % 2 ? 0.52 : -0.52, u = size === 1 ? 0.5 : 0.82 - k * Math.min(size < 3 ? 0.18 : 0.085, 0.66 / (size - 1)), q = { i, u: 0, x, on: false }; spot.set(p, q); a.play('run');
+        const a = s.actor(p); if (!a) return; // zigzag: every second one steps half a row forward, so no face hides behind a neighbour
+        const size = list.length, x = size < 3 ? 0 : k % 2 ? 0.52 : -0.52, gap = Math.min(size < 3 ? 0.2 : 0.11, 0.62 / Math.max(1, size - 1)), u = 0.52 + gap * ((size - 1) / 2 - k), q = { i, u: 0, x, on: false }; spot.set(p, q); a.play('run');
         s.move(p, at(i, 0, x), 450, { ry: Math.PI, end: () => { q.on = true; br[i].wob = 0.09; s.tween(1050 - k * 20, (e) => (q.u = u * e), { e: ease.lin, end: () => a.play('balance').face('idle') }); } });
       }));
     },

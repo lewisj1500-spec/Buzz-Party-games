@@ -94,12 +94,22 @@ export class Show {
   /** big number or word in the house lettering */
   word(text, at, { size = 64, color = '#fffaf0', bg } = {}) { return this.pin(el('div', { style: { font: `800 ${size}px/1 Sansita,sans-serif`, color, whiteSpace: 'nowrap', textShadow: bg ? 'none' : '0 0 6px #1a0f05,0 4px 0 #1a0f05,3px 0 0 #1a0f05,-3px 0 0 #1a0f05,0 -3px 0 #1a0f05', background: bg || 'none', padding: bg ? '8px 22px' : '0', borderRadius: '40px' } }, text), at); }
 }
-/** one instanced pool for splashes, steam, leaves and stars */
+/** one pool for splashes, steam, leaves and stars: `d` draws the round drops, `m` the leaf-shaped ones */
 class Sparks {
-  constructor(world) { const n = (this.n = world.low ? 90 : 180); this.m = new T.InstancedMesh(new T.SphereGeometry(1, 8, 5), K.mat(0xffffff, { rim: 0.5, glow: 0.25 }), n); this.m.frustumCulled = false; this.list = []; this.k = 0; const z = new T.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < n; i++) { this.m.setMatrixAt(i, z); this.m.setColorAt(i, C0.set(0xffffff)); this.list.push(null); } world.add(this.m); }
+  constructor(world) { const n = (this.n = world.low ? 90 : 180); this.m = new T.InstancedMesh(new T.SphereGeometry(1, 8, 5), K.mat(0xffffff, { rim: 0.5, glow: 0.25 }), n); this.m.frustumCulled = false; this.d = K.droplets(n, { glossy: true, glow: 0.25 }); this.list = []; this.k = 0; const z = new T.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < n; i++) { this.m.setMatrixAt(i, z); this.m.setColorAt(i, C0.set(0xffffff)); this.d.setColorAt(i, C0); this.list.push(null); } world.add(this.m); world.add(this.d); }
   /** o: {at, n, v: [x,y,z] mean, s: spread, color: one or list, size, life, g: gravity, flat: leaf-shaped, grow} */
-  burst(o) { const cs = [].concat(o.color || '#ffffff'); for (let q = 0; q < (o.n || 10); q++) { const i = this.k++ % this.n, r = () => (Math.random() - 0.5) * 2, s = o.s === undefined ? 1 : o.s, v = o.v || [0, 3, 0], a = o.area || 0; this.list[i] = { p: V(o.at.x + r() * a, o.at.y + r() * a * 0.3, o.at.z + r() * a * 0.5), v: V(v[0] + r() * s, v[1] + r() * s, v[2] + r() * s), t: 0, life: (o.life || 0.9) * (0.7 + Math.random() * 0.6), g: o.g === undefined ? 9 : o.g, z: (o.size || 0.08) * (0.6 + Math.random() * 0.8), flat: o.flat, grow: o.grow || 0, r: Math.random() * 6 }; this.m.setColorAt(i, C0.set(cs[q % cs.length])); } this.m.instanceColor.needsUpdate = true; }
-  step(dt) { for (let i = 0; i < this.n; i++) { const p = this.list[i]; if (!p) continue; p.t += dt; const k = p.t / p.life; if (k >= 1) { this.list[i] = null; S0.setScalar(0); } else { p.v.y -= p.g * dt; p.p.addScaledVector(p.v, dt); const z = p.z * (1 + p.grow * k) * Math.min(1, (1 - k) * 3); p.flat ? S0.set(z * 1.6, z * 0.25, z) : S0.setScalar(z); } EU.set(p.r + p.t * 5 * (p.flat ? 1 : 0), p.r, p.t * 3); this.m.setMatrixAt(i, M4.compose(p.p, QQ.setFromEuler(EU), S0)); } this.m.instanceMatrix.needsUpdate = true; }
+  burst(o) { const cs = [].concat(o.color || '#ffffff'); for (let q = 0; q < (o.n || 10); q++) { const i = this.k++ % this.n, r = () => (Math.random() - 0.5) * 2, s = o.s === undefined ? 1 : o.s, v = o.v || [0, 3, 0], a = o.area || 0; this.hide(i); this.list[i] = { p: V(o.at.x + r() * a, o.at.y + r() * a * 0.3, o.at.z + r() * a * 0.5), v: V(v[0] + r() * s, v[1] + r() * s, v[2] + r() * s), t: 0, life: (o.life || 0.9) * (0.7 + Math.random() * 0.6), g: o.g === undefined ? 9 : o.g, z: (o.size || 0.08) * (0.6 + Math.random() * 0.8), flat: o.flat, c: cs[q % cs.length], grow: o.grow || 0, r: Math.random() * 6 }; this.d.setColorAt(i, C0.set(cs[q % cs.length])); } this.d.instanceColor.needsUpdate = true; }
+  hide(i) { K.placeDrop(this.d, i, S0.setScalar(0), 0); this.list[i] = null; }
+  step(dt) {
+    let flat = 0, round = false; // only live leaves are drawn: hidden ones would still cost their triangles
+    for (let i = 0; i < this.n; i++) {
+      const p = this.list[i]; if (!p) continue; p.t += dt; const k = p.t / p.life; if (k >= 1) { this.hide(i); continue; }
+      p.v.y -= p.g * dt; p.p.addScaledVector(p.v, dt); const z = p.z * (1 + p.grow * k) * Math.min(1, (1 - k) * 3);
+      if (!p.flat) { round = true; K.placeDrop(this.d, i, p.p, z, p.v, 0.5); continue; }
+      EU.set(p.r + p.t * 5, p.r, p.t * 3); this.m.setMatrixAt(flat, M4.compose(p.p, QQ.setFromEuler(EU), S0.set(z * 1.6, z * 0.25, z))); this.m.setColorAt(flat++, C0.set(p.c));
+    }
+    this.m.count = flat; this.m.visible = flat > 0; if (flat) this.m.instanceMatrix.needsUpdate = this.m.instanceColor.needsUpdate = true; this.d.visible = round;
+  }
 }
 /** hide the shared set's floor or trees while a game brings its own; world.clear() at the end of the round is not enough, so call the returned function */
 export function clearing(world, names) { const hid = [], hide = (o) => { if (o && o.visible) { o.visible = false; hid.push(o); } }, set = world.set || {}; if (set.parts) names.forEach((n) => hide(set.parts[n] || set.root.getObjectByName(n))); else if (set.root) set.root.children.forEach((o) => { if (!o.isLight && !o.target) hide(o); }); return () => hid.forEach((o) => (o.visible = true)); }

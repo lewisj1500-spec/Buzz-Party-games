@@ -17,9 +17,8 @@ export class Stations {
     this.bunches.push(b); return b;
   }
 }
-/** metres of floor per contestant in the question view, and how much to shrink props for a full house */
-export const PXM = 200;
-export function lane(ctx) { const n = ctx.players.length, m = n > 1 ? (ctx.world.slotX(1, n) - ctx.world.slotX(0, n)) / PXM : 1.25; return { m, k: Math.min(1, m / 1.05) }; }
+/** the question view, whatever its zoom: m = metres of floor per contestant, k = shrink factor for props in a full house, x(i) = where contestant i stands */
+export function lane(ctx) { const w = ctx.world, n = ctx.players.length, a = w.point(960, 880, 0).x, x = (i) => w.point(w.slotX(i, n), 880, 0).x, m = n > 1 ? x(1) - x(0) : w.point(1210, 880, 0).x - a; return { m, k: Math.min(1, m / 1.05), x }; }
 /** a player's colour, a little lifted so dark ones still glow */
 export function tint(p, k = 0.15) { return new T.Color(p.color).lerp(new T.Color(0xffffff), k); }
 export const bounce = (k) => { const n = 7.5625, d = 2.75; if (k < 1 / d) return n * k * k; if (k < 2 / d) return n * (k -= 1.5 / d) * k + 0.75; if (k < 2.5 / d) return n * (k -= 2.25 / d) * k + 0.9375; return n * (k -= 2.625 / d) * k + 0.984375; };
