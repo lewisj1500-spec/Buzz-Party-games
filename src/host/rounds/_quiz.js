@@ -28,7 +28,7 @@ export async function reveal(ctx, a, { q, score, to, hold = 2200, streaks = true
     ctx.tv.mark(p, ok ? 'good' : 'bad'); ctx.fx(p, ok ? 'good' : 'bad'); ctx.view('look', { good: ok, pts: pts || undefined, text: ok ? (s.streak >= 3 && streaks ? `${s.streak} in a row!` : 'Correct!') : x ? 'Not this time' : 'Too slow', right: a.right, bars: a.options }, p);
   }
   const hot = good.find((p) => p.stats.streak === 4), bank = hot ? 'streak' : !good.length && a.got.size ? 'allwrong' : good.length === who.length && who.length > 2 ? 'allright' : good.length ? 'right' : 'wrong';
-  if (hot || Math.random() < 0.4) ctx.line(bank, { name: hot ? hot.name : '' }, { wait: false });
+  if (hot || bank.startsWith('all') || Math.random() < 0.55) ctx.line(bank, { p: hot }, { wait: false });
   await ctx.wait(hold); return good;
 }
 /** Final round: the finishing order decides the show. groups best first, ties share. */

@@ -46,3 +46,9 @@ One-shots (used with react): `press wave jump laugh throw catch point splash tad
 ## Testing
 `node tools/play.mjs --round <id> --phones 2 --bots 4 --secs 40 --every 3000 --res 0.5 --shots <dir>`: real pages, software 3D, slow (a few frames a second; that is the test machine, not a bug). **Look at the pictures.**
 Logic only, fast: add `--gfx off --speed 6`. Check 2 players, 12 players (`--phones 2 --bots 10`) and `--idle`. `node tools/lint.mjs` must pass. The machine is shared: at most one browser run at a time each, and keep runs short.
+
+## Smoothness
+- `world.next(round)` (called by the show) builds the place and compiles the shaders of the coming round while the scores or title are up. If your round dresses a place or adds lamps of its own, give it a line in `PLAN` in `src/scene/ahead.js`; another number of lamps means another set of shaders for everything.
+- Prefer `K.mat` / `K.mesh`: their amounts (glow, rim, paint, wind) share one shader. A material with its own `onBeforeCompile` is compiled the first time it is drawn, which can freeze the picture.
+- Long scenery builders: `await world.breathe()` between steps.
+- `node tools/perf.mjs --mode mix --shows 3` lists every stall, new shaders during play (`--keys 1` says which) and whether graphics memory climbs.

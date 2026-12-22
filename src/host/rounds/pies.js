@@ -2,6 +2,7 @@
 // Everybody right earns a little, out or not. From the third pie on (the second, with four or five players) they are whoppers and count double, and everything gets faster, until one face is left. Two players: the sight also visits the gaps, so a throw can miss.
 // Alone: right answers are thrown at the television (centre is best), wrong ones come back at you.
 import { reveal } from './_quiz.js';
+import { gloat } from './_mini.js';
 import { shuffle } from '../../shared/util.js';
 import { climb, quiz, gather, here } from './_floor.js';
 import { Pies } from '../../scene/games/pies.js';
@@ -29,7 +30,7 @@ export default {
           async bot(p, emit, wait) { const list = [...Array(steps).keys()].filter((n) => (solo ? spot(n).x === 0 : spot(n).p)), lead = Math.max(...rivals.map((r) => r.score), 0), aim = list.filter((n) => spot(n).p && (count(spot(n).p) === 1 || spot(n).p.score === lead)), pool = aim.length && Math.random() < p.skill ? aim : list, n = pool[Math.floor(Math.random() * pool.length)]; await wait(n * HOLD + LATE + 130 + Math.random() * (720 - p.skill * 250)); emit('press', 'dome'); } });
         stop(); if (shot === null) shot = k; let at = spot(shot); if (at.p && (at.p.gone || !ctx.players.includes(at.p))) at = { x: set.x(at) }; ctx.look('Incoming!', ctx.players.filter((p) => p !== thrower)); set.toss(at, FLIGHT); ctx.sfx('swoosh', { player: thrower.look }); await ctx.wait(FLIGHT);
         if (at.glass) { const bull = at.x === 0; set.tv(bull ? 8 : 3); ctx.sfx('splat'); const pts = bull ? ctx.award(thrower, SMALL * 2 * worth) : 0; ctx.view('look', { good: bull || undefined, pts: pts || undefined, text: bull ? 'All over the TV!' : 'Only caught the edge' }, thrower); await ctx.wait(1500); }
-        else if (at.p && !at.p.gone) { hit(at.p, worth); ctx.view('look', { good: true, text: `Got ${at.p.name}!` }, thrower); await ctx.wait(1250); }
+        else if (at.p && !at.p.gone) { hit(at.p, worth); if (count(at.p) >= 2) gloat(ctx, [at.p], up().length, ctx.players.length); ctx.view('look', { good: true, text: `Got ${at.p.name}!` }, thrower); await ctx.wait(1250); }
         else { set.miss(at); ctx.sfx('splat', { vol: 0.6 }); ctx.world.cue('laugh'); ctx.view('look', { good: false, text: 'Missed!' }, thrower); await ctx.wait(1200); }
         if (!solo && up().length <= 1) break;
       }

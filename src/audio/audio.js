@@ -7,6 +7,7 @@
 //   audio.music(bed, {key, tense, level, restart})     null stops
 //        key: semitones up, stings follow it · tense: last-seconds layer of 'think' · level 0-3: 'finale' layers (default: one more every 16 s)
 //   audio.tune(notes, {bpm, voice, key, vol}) → {stop(), done, secs}     the bed is silent meanwhile; done also resolves when there is no sound
+//   audio.load(url) → clip · audio.speak(clip) → stop()     the host's recordings, voice/*.mp3
 //   audio.duck(true|false) · audio.pause(true|false) · audio.setVolume(music, fx) 0-1 · audio.ready · audio.onstate = (ready) => …
 import { parse } from './score.js';
 import { Synth, INST } from './synth.js';
@@ -159,6 +160,20 @@ export class GameAudio {
     try { d[2](g, t, x); } catch (e) { warn(name + ': ' + e.message); }
     if (d[1].duck) { const l = d[1].long && x.dur ? x.dur : d[1].duck; ride(this.bus.side, 0.42, t, 0.012); ride(this.bus.side, 1, t + l, 0.16); }
     this._tick();
+  }
+
+  // ---- the host's recordings ----
+  /** → decoded clip, or null when it can't be had */
+  load(url) {
+    if (!this._boot() || !G.fetch) return Promise.resolve(null);
+    return fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => new Promise((res, rej) => this.ctx.decodeAudioData(b, res, rej))).catch((e) => { warn(url + ': ' + (e && e.message)); return null; });
+  }
+  /** play a loaded clip now → a function that cuts it short, or null when there is no sound */
+  speak(buf) {
+    if (!this._boot() || !this.ready || this.paused) return null; const c = this.ctx, g = c.createGain(), s = c.createBufferSource(); s.buffer = buf; g.gain.value = 1.15; s.connect(g); g.connect(this.bus.fxVol);
+    if (this.bus.sendF) { const w = c.createGain(); w.gain.value = 0.35; g.connect(w); w.connect(this.bus.sendF); } // a little of the room
+    s.onended = () => g.disconnect(); s.start();
+    return () => { const t = c.currentTime; g.gain.setTargetAtTime(0, t, 0.025); try { s.stop(t + 0.15); } catch (e) { /* already over */ } };
   }
 
   // ---- name that tune ----

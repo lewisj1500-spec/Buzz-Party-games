@@ -32,7 +32,7 @@ Phone widgets are one file each, `src/phone/widgets/<name>.js`, loaded on demand
 | `ctx.speedPoints(ms, limit, max=1000)` | 70% flat + 30% speed |
 | `ctx.tv.mark(player, state)` | podium state: `in` `good` `bad` `out` `hot` `''`; `ctx.tv.clearMarks()` |
 | `ctx.tv.timer(ms, ctx.clock)` | countdown; `ask` does this itself |
-| `ctx.line(bank, vars, {wait:false})` / `ctx.say(text)` | host speaks (await it, or `wait:false`) |
+| `ctx.line(bank, vars, {wait:false})` / `ctx.say(text)` | host speaks (await it, or `wait:false`). `vars.p` = the player it is about, `bare` = no caption, `polite` = not over herself. New lines need a recording: `tools/voice.md` |
 | `ctx.sfx(name, {player, pitch, vol})` / `ctx.music(bed)` | see `src/audio/audio.js` for names |
 | `ctx.fx(player, kind, o?)` | the player feels, hears and sees it on the phone. `good` `bad` `win` `turn` (you're on) `tick` `hit` (something struck you) `robbed` `boom`, and `fuse` with `{ms, from, to}` = ticks closing from `from` ms apart to `to`. See `src/phone/feel.js` for what an iPhone can and cannot do |
 | `ctx.questions.take({type,n,cat,level})`, `deal(q)` | questions; use `level: ctx.game.settings.level` |

@@ -107,7 +107,7 @@ export class Game {
     else if (c === 'again' && this.phase === 'end') this._again && this._again();
     else if (c === 'quit' && this.phase !== 'lobby') { this.quit = true; if (this.clock.paused) this.resume(); if (this.ctx) this.ctx.end(); this._again && this._again(); }
   }
-  pause(why) { if (this.phase === 'lobby' || this.clock.paused) return; this.autoPaused = why !== 'Paused'; this.clock.pause(); this.audio.pause(true); this.tv.paused(why); this.sendAll(); }
+  pause(why) { if (this.phase === 'lobby' || this.clock.paused) return; this.autoPaused = why !== 'Paused'; if (this.host.stop) this.host.stop(); this.clock.pause(); this.audio.pause(true); this.tv.paused(why); this.sendAll(); }
   resume() { if (!this.clock.paused) return; this.autoPaused = false; this.clock.resume(); this.audio.pause(false); this.tv.paused(null); this.sendAll(); }
 
   // ---------- show ----------
@@ -122,7 +122,7 @@ export class Game {
     this.tv.showtime(this.players);
     const only = this.params.get('round');
     const show = only ? only.split(',').map((id) => ROUNDS.find((r) => r.id === id)).filter(Boolean) : buildShow(this.settings, this.players.length);
-    this.tv.world.next(show[0]);
+    this.tv.world.next(show[0]); this.host.ahead([`intro_${show[0].id}`]);
     if (!only) await this._segment({ id: 'open' }, (c) => this.host.opening(c));
     for (let i = 0; i < show.length && !this.quit; i++) {
       const r = show[i]; if (this.players.filter((p) => !p.gone).length < (r.min || 1)) continue;
@@ -133,16 +133,17 @@ export class Game {
         await r.play(c);
       });
       if (this.quit) break;
-      this.tv.world.next(show[i + 1]);
+      this.tv.world.next(show[i + 1]); this.host.ahead(show[i + 1] ? [`intro_${show[i + 1].id}`, 'leader', 'last', i === show.length - 2 ? 'beforefinale' : 'halfway'] : ['winner', 'tie', 'goodbye']);
       if (i < show.length - 1) await this._segment({ id: 'scores' }, (c) => { this._gossip(c, show.length - i - 1); return this.tv.scoreboard(c, this.standings(), done && done.gains, show.length - i - 1); });
     }
-    if (!this.quit) { this.phase = 'end'; await this._segment({ id: 'podium' }, (c) => { const s = this.standings(), tie = s[1] && s[1].score === s[0].score; c.line(tie ? 'tie' : 'winner', { name: s[0].name }, { wait: false }); return this.tv.podium(c, s); }); }
+    if (!this.quit) { this.phase = 'end'; await this._segment({ id: 'podium' }, (c) => { const s = this.standings(), tie = s[1] && s[1].score === s[0].score; c.line(tie ? 'tie' : 'winner', { p: s[0] }, { wait: false }); return this.tv.podium(c, s); }); }
+    if (!this.quit) this.host.line('goodbye', {}, { wait: false, polite: true });
     if (!this.quit) await new Promise((r) => { this._again = r; this.players.forEach((p) => { p.view = { w: 'end', vid: 0, p: { rank: 1 + this.standings().findIndex((x) => x === p), name: p.name } }; this._send(p); }); });
     this._again = null; this.phase = 'lobby'; this.players = this.players.filter((p) => !p.gone); this.handles.clear();
     if (this._wake) { this._wake.release().catch(() => {}); this._wake = null; }
     this.tv.world.clear(); this.tv.world.line(); this.audio.music('lobby'); this.tv.toLobby(this); this._lobbyAll();
   }
-  _gossip(c, left) { const s = this.standings(), last = s[s.length - 1], r = Math.random(); if (left === 1) c.line('beforefinale', {}, { wait: false }); else if (s.length > 2 && r < 0.3 && last.score < s[0].score) c.line('last', { name: last.name }, { wait: false }); else if (r < 0.75 && s[0].score) c.line('leader', { name: s[0].name }, { wait: false }); else if (this.index === Math.floor(this.total / 2)) c.line('halfway', {}, { wait: false }); }
+  _gossip(c, left) { const s = this.standings(), last = s[s.length - 1], r = Math.random(); if (left === 1) c.line('beforefinale', {}, { wait: false }); else if (s.length > 2 && r < 0.3 && last.score < s[0].score) c.line('last', { p: last }, { wait: false }); else if (r < 0.75 && s[0].score) c.line('leader', { p: s[0] }, { wait: false }); else if (this.index === Math.floor(this.total / 2)) c.line('halfway', {}, { wait: false }); }
   /** Run one part of the show. A crash or a skip in one part never ends the evening. */
   async _segment(r, fn) {
     const c = (this.ctx = new RoundCtx(this, r));

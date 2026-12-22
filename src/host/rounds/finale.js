@@ -1,5 +1,6 @@
 // The Last Lift: your score is your starting height. Every lift sinks all the time, faster and faster. Right answers lift you, the quickest most; a wrong one drops a weight on you. Into the cream and you are out. Last one up takes the show.
 import { ask, crown } from './_quiz.js';
+import { gloat } from './_mini.js';
 import { names, sign, answer, toys } from './_drama.js';
 import { lifts } from '../../scene/games/finale.js';
 
@@ -21,11 +22,12 @@ export default {
       show(); lift.race(); ctx.music('finale', { level: 0 }); for (const p of ctx.players) act(p, 'wave', 'happy'); sign(ctx, 'Last one up wins!').append(lift.dom); world.cue('cheer'); ctx.look('Stay up there!'); await ctx.wait(2200); moving = true;
       for (let i = 0; i < 20 && !over(); i++) {
         const q = ctx.questions.take({ type: 'mc', n: 1, level: ctx.game.settings.level })[0]; if (!q) break; const lv = clock > 40 ? 3 : clock > 20 ? 2 : 1; lift.stage(lv); lift.race(); for (const p of up()) act(p, low(p) ? 'panic' : 'idle', low(p) ? 'shock' : 'idle');
+        if (i === 2) ctx.line('sinking', {}, { wait: false, bare: true, polite: true }).catch(() => {});
         const run = ask(ctx, { q, ms: Math.max(3000, 5600 - i * 300), to: up(), read: 300 + q.q.length * 32, music: 'finale', musicOpts: { level: Math.min(3, lv) }, until: (m) => over() || up().every((p) => m.has(p)), onAnswer: (p) => { lift.press(p); act(p, 'think', 'smug'); } }); run.catch(() => {}); toy.again(); ctx.stage.firstChild.append(lift.dom);
         const a = await run; if (over()) break; const live = up(), good = (await answer(ctx, a, live, 0)).filter((p) => live.includes(p) && !gone.includes(p)), bad = live.filter((p) => a.got.has(p) && !good.includes(p));
         good.forEach((p, k) => { h.set(p, Math.min(1, h.get(p) + (k ? RULES.right : RULES.first))); lift.up(p); act(p, 'cheer', 'happy'); }); if (good.length) ctx.sfx('slide', { pitch: 1.1 });
         for (const p of bad) { lift.squash(p); act(p, 'dizzy', 'shock'); h.set(p, Math.max(0.004, h.get(p) - RULES.wrong)); } if (bad.length) ctx.sfx('clang', { delay: 0.3 }); await ctx.wait(1250);
-        if (fell.length && !over()) { const list = fell.splice(0).filter((p) => ctx.players.includes(p)); if (list.length) { moving = false; sign(ctx, `${names(list)} ${list.length > 1 ? 'are' : 'is'} out!`).append(lift.dom); lift.focus(list, true); for (const p of list) act(p, 'dizzy', 'sad'); await ctx.wait(1300); moving = true; } }
+        if (fell.length && !over()) { const list = fell.splice(0).filter((p) => ctx.players.includes(p)); if (list.length) { moving = false; sign(ctx, `${names(list)} ${list.length > 1 ? 'are' : 'is'} out!`).append(lift.dom); lift.focus(list, true); gloat(ctx, list, up().length, ctx.players.length); for (const p of list) act(p, 'dizzy', 'sad'); await ctx.wait(1300); moving = true; } }
       }
       moving = false; toy.close();
       // the last to go in is the next best; whoever is still up is ordered by height

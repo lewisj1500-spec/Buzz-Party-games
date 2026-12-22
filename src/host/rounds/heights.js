@@ -1,5 +1,6 @@
 // Head Room: everybody stands on a spring under a glass roof. The first right answer bounces every rival a step up; a wrong one bounces you. Five steps and you are through the glass. Paid by how long you last.
 import { ask } from './_quiz.js';
+import { gloat } from './_mini.js';
 import { names, sign, answer, toys } from './_drama.js';
 import { deal } from '../questions.js';
 import { springs, STEPS } from '../../scene/games/heights.js';
@@ -22,12 +23,12 @@ export default {
       if (hero) { rig.cheer(hero); act(hero, 'cheer', 'happy'); await ctx.wait(250); if (!solo) lift(live.filter((p) => p !== hero)); }
       else { const idle = live.filter((p) => !a.got.has(p)); if (solo || idle.length < live.length || idle.some((p) => rig.steps(p) < STEPS - 1)) lift(idle); } // nobody had it: whoever has not paid yet goes up too, unless that would empty the house
       await ctx.wait(1250);
-      if (fresh.length) { const list = fresh.splice(0).filter((p) => ctx.players.includes(p)); if (list.length) { sign(ctx, `${names(list)} ${list.length > 1 ? 'are' : 'is'} out!`).append(rig.dom); rig.focus(list, true); await ctx.wait(1400); } }
+      if (fresh.length) { const list = fresh.splice(0).filter((p) => ctx.players.includes(p)); if (list.length) { sign(ctx, `${names(list)} ${list.length > 1 ? 'are' : 'is'} out!`).append(rig.dom); rig.focus(list, true); gloat(ctx, list, up().length, ctx.players.length); await ctx.wait(1400); } }
     }
     toy.close(); ctx.music(null); const left = up(), by = new Map(); for (const p of left) by.set(rig.steps(p), [...(by.get(rig.steps(p)) || []), p]); // the lowest still standing did best
     const groups = [...[...by].sort((a, b) => a[0] - b[0]).map((x) => x[1]), ...exits.reverse()].map((g) => g.filter((p) => ctx.players.includes(p))).filter((g) => g.length); let k = 0;
     const best = groups[0]; if (!best) return; const safe = left.includes(best[0]); for (const g of groups) { const pts = solo ? (safe ? 1000 - 150 * rig.steps(g[0]) : 150) : PAY[k]; for (const p of g) { const got = ctx.award(p, pts); ctx.view('look', { good: g === best, pts: got || undefined, text: g === best && safe ? 'You kept your head!' : 'Mind your head' }, p); } k += g.length; }
-    if (safe) { for (const p of best) { act(p, 'dance', 'happy'); rig.cheer(p); ctx.fx(p, 'win'); } sign(ctx, `${names(best)} ${best.length > 1 ? 'win' : 'wins'}!`).append(rig.dom); rig.focus(best, true); ctx.sfx('cheer'); ctx.sfx('gong'); world.cue('cheer'); } else { sign(ctx, 'Nobody stayed in!').append(rig.dom); rig.race(); ctx.sfx('laugh'); }
+    if (safe) { for (const p of best) { act(p, 'dance', 'happy'); rig.cheer(p); ctx.fx(p, 'win'); } sign(ctx, `${names(best)} ${best.length > 1 ? 'win' : 'wins'}!`).append(rig.dom); rig.focus(best, true); if (best.length === 1 && !solo) ctx.line('minigood', {}, { wait: false, bare: true }).catch(() => {}); ctx.sfx('cheer'); ctx.sfx('gong'); world.cue('cheer'); } else { sign(ctx, 'Nobody stayed in!').append(rig.dom); rig.race(); ctx.sfx('laugh'); }
     await ctx.wait(2200);
   },
 };

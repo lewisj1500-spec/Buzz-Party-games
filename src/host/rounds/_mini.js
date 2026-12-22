@@ -3,6 +3,12 @@ import { arena } from '../../tv/kit.js';
 export const rnd = (a, b) => a + Math.random() * (b - a);
 /** normal noise */
 export const err = (s) => s * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.2832 * Math.random());
+/** the host relishes a knockout: the last two first, then who went. A beat after the bang, without a caption: the panels say it already */
+export function gloat(ctx, out, left, all) {
+  if (left < 2 || !out.length) return; const key = left === 2 && all > 2 ? 'lasttwo' : out.length === 1 && Math.random() < 0.4 ? 'outwho' : 'out';
+  ctx.clock.after(450, () => { if (!ctx.signal.aborted) ctx.line(key, { p: out[0] }, { wait: false, bare: true }).catch(() => {}); });
+}
+export const mercy = (ctx, ok) => { if (!ok && (ctx.spared = (ctx.spared || 0) + 1) < 3) ctx.line('spare', {}, { wait: false, bare: true, polite: true }).catch(() => {}); return ok; };
 export class Mini {
   /** overlay: arena() from tv/kit.js, one lane tag per player plus a headline. this.ps = players fixed at the start */
   constructor(ctx) { this.ctx = ctx; this.ps = ctx.players.slice(); this.pips = new Map(this.ps.map((p) => [p, 0])); this.ui = arena(this.ps); const { head } = this.ui, sign = this.ui.node.querySelector('.sign'); sign.style.visibility = 'hidden'; this.ui.head = (t, s2) => { sign.style.visibility = t || s2 ? '' : 'hidden'; return head(t, s2); }; /* no empty caption slab */ ctx.screen(this.ui.node); ctx.world.busyLine = true; ctx.world.shot('front', 0); ctx.music('mini'); }
@@ -18,7 +24,7 @@ export class Mini {
     ctx.payout(win.length ? groups : [[]]); if (!win.length) for (const p of this.ps) if (!p.gone) ctx.award(p, 500);
     this.ui.head(win.length ? (win.length > 3 ? `${win.length} winners!` : win.map((p) => p.name).join(' & ') + (win.length > 1 ? ' win!' : ' wins!')) : 'Nobody wins!', '');
     for (const p of this.ps) { const w = win.includes(p), a = ctx.world.actor(p); if (a) a.play(w ? 'cheer' : 'sad'); ctx.fx(p, w ? 'win' : 'tick'); ctx.view('look', { good: w || undefined, text: w ? 'You won that one!' : 'Nice try!', pts: ctx.gains.get(p) }, p); }
-    ctx.sfx(win.length ? 'cheer' : 'aww'); ctx.world.cue(win.length ? 'cheer' : 'gasp'); ctx.line(win.length === 1 ? 'minigood' : 'minibad', { name: win[0] ? win[0].name : '' }, { wait: false }); await ctx.wait(3200);
+    ctx.sfx(win.length ? 'cheer' : 'aww'); ctx.world.cue(win.length ? 'cheer' : 'gasp'); ctx.line(win.length === 1 ? 'minigood' : 'minibad', {}, { wait: false }); await ctx.wait(3200);
   }
 }
 /**
@@ -36,13 +42,14 @@ export class Knockout extends Mini {
   is(p) { return this.left.get(p) > 0 && !p.gone; }
   get alive() { return this.ps.filter((p) => this.is(p)); }
   over() { return this.alive.length <= (this.solo ? 0 : 1); }
-  spare(list) { return this.solo || this.alive.some((p) => !list.includes(p)); }
+  spare(list) { return mercy(this.ctx, this.solo || this.alive.some((p) => !list.includes(p))); }
   /** take lives; returns true when that puts them out */
   lose(p, n = 1) { if (!this.is(p)) return false; const v = Math.max(0, this.left.get(p) - n); this.left.set(p, v); this.ui.lives(p, v, this.most); if (!v) { this.left.set(p, 1); this.out([p]); return true; } this.ctx.fx(p, 'hit'); return false; }
   /** out together = they share the place */
   out(list) {
     const l = list.filter((p) => this.is(p)); if (!l.length) return; this.gone.push(l); this.ctx.sfx('gong', { vol: 0.5, pitch: 0.7 });
     for (const p of l) { this.left.set(p, 0); this.ui.lives(p, 0, this.most); this.ui.state(p, 'out'); this.ui.text(p, 'Out!'); this.ctx.fx(p, 'boom'); }
+    gloat(this.ctx, l, this.alive.length, this.ps.length);
   }
   /** what to put on the phone of somebody who is out */
   static get toy() { return { dome: { label: 'Boo!' }, bars: [], note: 'You are out. Heckle!', multi: true }; }

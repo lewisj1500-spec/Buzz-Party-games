@@ -29,13 +29,14 @@ export default {
           const g = Math.random() < gulp(k); water += g ? rnd(0.14, 0.26) : rise(k) * rnd(0.4, 1.6); if (water >= 1) { sunkAt = t; break; } S.level(water); S.mood(aboard, water); if (g) S.bite(); if (aboard.length) S.stare(aboard[Math.floor(Math.random() * aboard.length)]); ctx.sfx(g ? 'splat' : 'bubble', { pitch: g ? 0.6 : 0.7 + water * 0.8 });
         }
         if (sunkAt < Infinity) await ctx.wait(170); // a jump pressed just in time may still be on its way
-        sailing = false; m.ui.head('', ''); const early = Math.min(...jumps.values()), chicken = m.solo ? [...jumps.keys()].filter(() => water < RED) : [...jumps].filter(([, ms]) => ms === early).map(([p]) => p), sunk = crew.length === 2 && jumps.size ? [] : aboard.slice(), outs = [...chicken, ...sunk].filter((p) => m.is(p)); hush = true;
+        sailing = false; m.ui.head('', ''); const early = Math.min(...jumps.values()), chicken = m.solo ? [...jumps.keys()].filter(() => water < RED) : [...jumps].filter(([, ms]) => ms === early).map(([p]) => p), sunk = crew.length === 2 && jumps.size ? [] : aboard.slice(); let outs = [...chicken, ...sunk].filter((p) => m.is(p)); hush = true;
         if (sunk.length) { ctx.sfx('crash'); S.level(1); if (place === 3) S.over(sunk); else S.sink(sunk); }
+        if (again > 1 && chicken.length && chicken.length < crew.length) outs = chicken; // twice nobody was left: from now on she lets the swimmers back on
         if (outs.length && !m.spare(outs)) { // that would be everybody. Once: again, and faster. After that she keeps them
-          if (jumps.size || !again) { if (!jumps.size) again++; if (place === 3) { await ctx.wait(400); S.plunge(sunk); await ctx.wait(800); } else await ctx.wait(1000); m.ps.forEach((p) => pad(p, 'Again!')); await stageBanner(ctx, 3, '', { ms: 900, title: jumps.size ? 'Again!' : 'Again! Last mercy!' }); continue; }
+          if (jumps.size || again < 2) { again++; if (place === 3) { await ctx.wait(400); S.plunge(sunk); await ctx.wait(800); } else await ctx.wait(1000); m.ps.forEach((p) => pad(p, 'Again!')); await stageBanner(ctx, 3, '', { ms: 900, title: jumps.size || again < 2 ? 'Again!' : 'Again! Last mercy!' }); continue; }
           drowned = true;
         }
-        for (const p of sunk) fate.set(p, 'weed'); for (const p of chicken) fate.set(p, 'chook'); if (outs.length) { again = 0; if (m.most > 1) outs.forEach((p) => m.lose(p)); else m.out(outs); for (const p of outs) { m.ui.text(p, fate.get(p) === 'chook' ? 'Chicken!' : 'Sunk!'); if (m.is(p)) fate.delete(p); } m.ps.forEach((p) => pad(p, 'Phew!')); }
+        for (const p of sunk) if (outs.includes(p)) fate.set(p, 'weed'); for (const p of chicken) fate.set(p, 'chook'); if (outs.length) { again = 0; if (m.most > 1) outs.forEach((p) => m.lose(p)); else m.out(outs); for (const p of outs) { m.ui.text(p, fate.get(p) === 'chook' ? 'Chicken!' : 'Sunk!'); if (m.is(p)) fate.delete(p); } m.ps.forEach((p) => pad(p, 'Phew!')); }
         if (sunk.length) { ctx.sfx('laugh', { delay: 0.3 }); if (place === 3) { await ctx.wait(450); S.plunge(sunk); ctx.sfx('whoosh'); await ctx.wait(1250); } else await ctx.wait(1500); } else ctx.sfx('laugh');
         if (chicken.length) { S.chook(chicken[0]); ctx.sfx('quack', { pitch: 0.8 }); await ctx.wait(1500); } else if (!sunk.length) await ctx.wait(500);
       }
