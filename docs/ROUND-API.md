@@ -34,7 +34,7 @@ Phone widgets are one file each, `src/phone/widgets/<name>.js`, loaded on demand
 | `ctx.tv.timer(ms, ctx.clock)` | countdown; `ask` does this itself |
 | `ctx.line(bank, vars, {wait:false})` / `ctx.say(text)` | host speaks (await it, or `wait:false`) |
 | `ctx.sfx(name, {player, pitch, vol})` / `ctx.music(bed)` | see `src/audio/audio.js` for names |
-| `ctx.fx(player, 'good'|'bad'|'win'|'turn'|'tick')` | phone flash + buzz |
+| `ctx.fx(player, kind, o?)` | the player feels, hears and sees it on the phone. `good` `bad` `win` `turn` (you're on) `tick` `hit` (something struck you) `robbed` `boom`, and `fuse` with `{ms, from, to}` = ticks closing from `from` ms apart to `to`. See `src/phone/feel.js` for what an iPhone can and cannot do |
 | `ctx.questions.take({type,n,cat,level})`, `deal(q)` | questions; use `level: ctx.game.settings.level` |
 
 A round is wrapped: skip/quit makes the next `ctx.wait/ask/screen` throw AbortError; let it propagate, and clean up only things ctx doesn't own (try/finally).

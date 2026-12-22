@@ -40,7 +40,7 @@ export default {
     const t0 = ctx.t(), now = () => ctx.t() - t0, pads = () => { for (const s of st.values()) h.set(s.p, pad()); };
     /** some of the suds knocked off land on whoever scrubbed last and got away with it */
     const caught = (s, ms) => {
-      const p = s.p, lost = Math.min(s.foam, FINE * 5), n = Math.round(lost / 5); s.foam -= lost; s.out = ms + OUT; show(s); ui.text(p, 'Caught!'); ui.state(p, 'hot'); ctx.fx(p, 'bad'); ctx.sfx('honk', { pitch: 0.5, player: p.look }); ctx.sfx('splat', { vol: 0.5 });
+      const p = s.p, lost = Math.min(s.foam, FINE * 5), n = Math.round(lost / 5); s.foam -= lost; s.out = ms + OUT; show(s); ui.text(p, 'Caught!'); ui.state(p, 'hot'); ctx.fx(p, 'hit'); ctx.sfx('honk', { pitch: 0.5, player: p.look }); ctx.sfx('splat', { vol: 0.5 });
       const o = [...st.values()].filter((q) => q !== s && q.hit !== no && m.here(q.p) && q.clean).sort((a, b) => b.last - a.last)[0]; if (o && n >= CATCH) { o.foam += CATCH * 5; show(o); ctx.fx(o.p, 'good'); ui.text(o.p, '+' + CATCH); ctx.wait(1300).then(() => { if (now() >= o.out) ui.text(o.p, ''); }, () => {}); }
       S.caught(p, n, o && n >= CATCH ? o.p : null); ctx.wait(OUT).then(() => { ui.text(p, ''); ui.state(p, ''); S.back(p); }, () => {});
     };

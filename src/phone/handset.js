@@ -3,6 +3,7 @@
 import { el } from '../shared/util.js';
 import { ANSWERS } from '../shared/brand.js';
 import { characterSvg } from '../shared/characters.js';
+import { key } from './feel.js';
 
 let H = null, pic = null, drawn = null;
 /** the TV sends a photograph of your character as they look right now (your animal in the jungle); '' = back to the drawing */
@@ -10,16 +11,17 @@ export function portrait(look, img) { pic = img && /^data:image\/jpeg;base64,/.t
 function build() {
   const sign = el('div.sign', { role: 'status', ariaLive: 'polite' });
   const label = el('b.dome-label'), cap = el('span.dome-cap', label);
-  const dome = el('button.dome', { type: 'button' }, el('span.dome-ring'), el('span.dome-side'), cap);
-  const bars = ANSWERS.map((s, i) => { const text = el('span.bar-text'), tag = el('em.bar-tag'); const b = el('button.bar.b' + i, { type: 'button' }, el('i.shape.' + s), text, tag); b._text = text; b._tag = tag; return b; });
+  const dome = key('.dome', null, el('span.dome-ring'), el('span.dome-side'), cap);
+  const bars = ANSWERS.map((s, i) => { const text = el('span.bar-text'), tag = el('em.bar-tag'); const b = key('.bar.b' + i, null, el('i.shape.' + s), text, tag); b._text = text; b._tag = tag; return b; });
   const node = el('div.set', sign, el('div.dome-well', dome), el('div.bars', bars));
   const all = [...bars, dome], down = new Map();
   H = { node, sign, dome, cap, label, bars, all, down, on: null };
   all.forEach((b, i) => {
     const id = i === 4 ? 'dome' : i;
     b.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); if (down.has(id) || !H.on || !H.on.press(id, e)) return;
-      down.set(id, performance.now()); b.classList.add('is-down'); try { b.setPointerCapture(e.pointerId); } catch { /* synthetic event */ }
+      if (b.tagName !== 'LABEL') e.preventDefault(); if (down.has(id) || !H.on || !H.on.press(id, e)) return;
+      down.set(id, performance.now()); b.classList.add('is-down'); if (H.node.animate) H.node.animate([{ transform: 'translateY(7px)' }, { transform: 'translateY(-2px)', offset: 0.6 }, { transform: 'none' }], { duration: 130, easing: 'ease-out' }); // the whole box takes the knock
+      try { b.setPointerCapture(e.pointerId); } catch { /* synthetic event */ }
     });
     const lift = () => { if (!down.has(id)) return; const ms = performance.now() - down.get(id); down.delete(id); b.classList.remove('is-down'); if (H.on && H.on.release) H.on.release(id, ms); };
     b.addEventListener('pointerup', lift); b.addEventListener('pointercancel', lift); b.addEventListener('lostpointercapture', lift);

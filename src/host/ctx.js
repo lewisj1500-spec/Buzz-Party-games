@@ -35,7 +35,7 @@ export class RoundCtx {
   view(w, p, to) { for (const pl of this._to(to)) this.game.setView(pl, { w, p: typeof p === 'function' ? p(pl) : p || {}, vid: 0 }); }
   /** "Look at the TV" screen */
   look(text, to) { this.view('look', { text }, to); }
-  fx(pl, k) { this.game.fx(pl, k); }
+  fx(pl, k, o) { this.game.fx(pl, k, o); }
 
   _to(to) { return to === undefined ? this.players : Array.isArray(to) ? to : [to]; }
 

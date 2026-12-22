@@ -80,7 +80,8 @@ export class Game {
     this.net.view(p.cid, { ...p.view, me: { name: p.name, look: p.look, score: p.score, rank, of: this.players.filter((x) => !x.gone).length }, vip: this.vip === p, phase: this.phase, paused: this.clock.paused });
   }
   sendAll() { this.players.forEach((p) => this._send(p)); }
-  fx(p, k) { if (!p.bot) this.net.fx(p.cid, { k }); }
+  /** a moment the player feels: 'good' 'bad' 'win' 'turn' 'hit' 'robbed' 'boom' 'tick', or 'fuse' with {ms, from, to} (gap between ticks) */
+  fx(p, k, o) { if (!p.bot) this.net.fx(p.cid, { ...o, k }); }
   patch(p, vid, d) { if (!p.bot) this.net.patch(p.cid, { vid, p: d }); }
   _input(cid, m, arrived) { const p = this.byCid(cid), h = this.handles.get(m.vid); if (!p || !h) return; p.rtt = this.net.links.get(cid).rtt; h.input(p, String(m.k), m.d, +m.at || 0, arrived); }
   _fast(cid, m) { const p = this.byCid(cid), h = this.handles.get(m.vid); if (p && h) h.fast(p, m.d); }

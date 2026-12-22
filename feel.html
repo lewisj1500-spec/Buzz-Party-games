@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kerfuffle! phone feel test</title>
+<style>
+@font-face{font-family:Gabarito;font-weight:900;src:url(assets/fonts/gabarito-latin-900-normal.woff2) format("woff2")}@font-face{font-family:Gabarito;font-weight:800;src:url(assets/fonts/gabarito-latin-800-normal.woff2) format("woff2")}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#210b3b;color:#fff;font:800 19px/1.35 Gabarito,"Trebuchet MS",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+main{max-width:460px;margin:0 auto;padding:24px 20px 40px}h1{font-size:34px;font-weight:900;line-height:1.05;margin:0 0 6px}p{margin:0 0 22px;color:#dccff2}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:26px;font-size:24px}#one{transform:scale(1.5);margin-right:16px;accent-color:#ff3d8b}
+.k{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:104px;margin-bottom:28px;border-radius:16px;font-size:28px;font-weight:900;cursor:pointer;touch-action:manipulation;transition:transform .1s,box-shadow .1s}
+.k:active,.k.d{transform:translateY(8px);box-shadow:0 1px 0 var(--l)!important}
+.two{--l:#5b46bd;background:#8f78f2;box-shadow:0 9px 0 var(--l)}.three{--l:#b98200;background:#ffc931;color:#210b3b;box-shadow:0 9px 0 var(--l)}
+#two{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}#three{position:fixed;left:0;top:0;opacity:0;pointer-events:none;z-index:-1}
+</style></head><body><input id="three" type="checkbox" switch tabindex="-1" aria-hidden="true">
+<main><h1>What can you feel?</h1><p>Open this in Safari and press each one a few times. Quick, light taps. Any tick is small, like the one from a switch in Settings.</p>
+<div class="row"><label for="one">1. Apple's own switch</label><input id="one" type="checkbox" switch></div>
+<div class="k two">2. Buzzer<input id="two" type="checkbox" switch aria-label="Buzzer two"></div>
+<label class="k three" for="three">3. Buzzer</label>
+<p>If number 1 gives nothing, the phone itself has haptics off. Look in Settings, Sounds &amp; Haptics, System Haptics, and in Settings, Accessibility, Touch, Vibration.</p></main>
+<script>for (const k of document.querySelectorAll('.k')) { k.addEventListener('pointerdown', () => { k.classList.add('d'); if (navigator.vibrate) navigator.vibrate(24); }); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) k.addEventListener(e, () => k.classList.remove('d')); }</script></body></html>
