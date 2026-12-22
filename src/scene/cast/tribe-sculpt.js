@@ -43,13 +43,13 @@ export function sculpt(prims, cell, soft = 0.03, edge = 0.01) {
   return { pos, nrm, idx, w, mix };
 }
 
-/** drop points where the surface is calm. keep: share of triangles to end with. Normals are exact, so big facets still shade round */
-export function thin(m, keep) {
+/** drop points where the surface is calm. keep: share of triangles to end with. care(x, y, z, i): above 1 = keep this place finer. Normals are exact, so big facets still shade round */
+export function thin(m, keep, care = null) {
   const n = m.w.length, P = m.pos, N = m.nrm, tri = m.idx.slice(), T3 = tri.length / 3, dead = new Uint8Array(T3), at = Array.from({ length: n }, () => []), goal = Math.round(T3 * keep); let left = T3; for (let t = 0; t < T3; t++) for (let k = 0; k < 3; k++) at[tri[t * 3 + k]].push(t);
-  const cost = (a, b) => { const x = P[b * 3] - P[a * 3], y = P[b * 3 + 1] - P[a * 3 + 1], z = P[b * 3 + 2] - P[a * 3 + 2], l = Math.sqrt(x * x + y * y + z * z), nn = N[a * 3] * N[b * 3] + N[a * 3 + 1] * N[b * 3 + 1] + N[a * 3 + 2] * N[b * 3 + 2]; let c = 0; for (let k = 0; k < 6; k++) c += Math.abs(m.mix[a * 6 + k] - m.mix[b * 6 + k]); return l * (0.05 + (1 - nn) * 2 + c * 0.6) + l * l * 1.2; };
+  const cost = (a, b) => { const x = P[b * 3] - P[a * 3], y = P[b * 3 + 1] - P[a * 3 + 1], z = P[b * 3 + 2] - P[a * 3 + 2], l = Math.sqrt(x * x + y * y + z * z), nn = N[a * 3] * N[b * 3] + N[a * 3 + 1] * N[b * 3 + 1] + N[a * 3 + 2] * N[b * 3 + 2]; let c = 0; for (let k = 0; k < 6; k++) c += Math.abs(m.mix[a * 6 + k] - m.mix[b * 6 + k]); return (l * (0.05 + (1 - nn) * 2 + c * 0.6) + l * l * 1.2) * (care ? care(P[a * 3], P[a * 3 + 1], P[a * 3 + 2], a) : 1); };
   const face = (i, j, k) => { const ax = P[j * 3] - P[i * 3], ay = P[j * 3 + 1] - P[i * 3 + 1], az = P[j * 3 + 2] - P[i * 3 + 2], bx = P[k * 3] - P[i * 3], by = P[k * 3 + 1] - P[i * 3 + 1], bz = P[k * 3 + 2] - P[i * 3 + 2]; return [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx]; };
   for (let pass = 0; pass < 12 && left > goal; pass++) {
-    const E = [], lock = new Uint8Array(n); for (let t = 0; t < T3; t++) if (!dead[t]) for (let k = 0; k < 3; k++) { const a = tri[t * 3 + k], b = tri[t * 3 + ((k + 1) % 3)]; E.push([cost(a, b), a, b]); } E.sort((a, b) => a[0] - b[0]);
+    const E = [], lock = m.pin ? m.pin.slice() : new Uint8Array(n); for (let t = 0; t < T3; t++) if (!dead[t]) for (let k = 0; k < 3; k++) { const a = tri[t * 3 + k], b = tri[t * 3 + ((k + 1) % 3)]; E.push([cost(a, b), a, b]); } E.sort((a, b) => a[0] - b[0]);
     const stop = Math.ceil(E.length * 0.35); let did = 0;
     for (let e = 0; e < stop && left > goal; e++) {
       const a = E[e][1], b = E[e][2]; if (lock[a] || lock[b]) continue; const ring = new Set(), rb = new Set(); let share = 0, ok = true;
@@ -66,14 +66,16 @@ export function thin(m, keep) {
 
 /** collects shapes of one material. bones: {name: index}, bind: {name: Matrix4} (a shape given in a joint's own space is moved to where that joint stands while modelling) */
 export class Part {
-  constructor(bones, bind) { this.bones = bones; this.bind = bind; this.p = []; this.n = []; this.c = []; this.i = []; this.si = []; this.sw = []; }
+  constructor(bones, bind) { this.bones = bones; this.bind = bind; this.p = []; this.n = []; this.c = []; this.i = []; this.si = []; this.sw = []; this.f = []; this.fl = []; this.s = []; this.surf = [0.4, 0]; }
   get tris() { return this.i.length / 3; }
   _skin(list) { const l = list.slice().sort((a, b) => b[1] - a[1]).slice(0, 4); let s = 0; for (const e of l) s += e[1]; for (let i = 0; i < 4; i++) { this.si.push(l[i] ? this.bones[l[i][0]] : 0); this.sw.push(l[i] ? l[i][1] / s : 0); } }
-  /** sculpted shape. pal: up to 6 T.Color. bone: shape is in that joint's space; tint(x,y,z,color) may repaint a vertex */
-  sculpt(m, pal, bone, tint, size = 1) {
+  /** what grows on a vertex: coat = null (bare) or [length, x, y, z] with the way the hair lies. */
+  _coat(q, N) { const v = new T.Vector3(); if (q) { v.set(q[1] || 0, q[2] || 0, q[3] || 0); if (N) v.applyMatrix3(N); if (v.lengthSq() > 1e-9) v.normalize(); } this.f.push(q ? q[0] : 0); this.fl.push(v.x, v.y, v.z); this.s.push(this.surf[0], this.surf[1]); }
+  /** sculpted shape. coat(x, y, z, normal[], mix[]) → see _coat. pal: up to 6 T.Color. bone: shape is in that joint's space; tint(x,y,z,color) may repaint a vertex */
+  sculpt(m, pal, bone, tint, size = 1, coat = null) {
     const o = this.p.length / 3, M = bone ? this.bind[bone].clone().multiply(new T.Matrix4().makeScale(size, size, size)) : null, N = M ? new T.Matrix3().getNormalMatrix(M) : null, a = new T.Vector3(), c = new T.Color();
     for (let i = 0; i < m.w.length; i++) {
-      a.fromArray(m.pos, i * 3); c.setRGB(0, 0, 0); for (let q = 0; q < 6; q++) { const k = m.mix[i * 6 + q]; if (k > 0.001 && pal[q]) { c.r += pal[q].r * k; c.g += pal[q].g * k; c.b += pal[q].b * k; } } if (tint) tint(a.x, a.y, a.z, c, m.w[i]);
+      a.fromArray(m.pos, i * 3); c.setRGB(0, 0, 0); for (let q = 0; q < 6; q++) { const k = m.mix[i * 6 + q]; if (k > 0.001 && pal[q]) { c.r += pal[q].r * k; c.g += pal[q].g * k; c.b += pal[q].b * k; } } const near = m.mix.slice(i * 6, i * 6 + 6), nn = [m.nrm[i * 3], m.nrm[i * 3 + 1], m.nrm[i * 3 + 2]]; if (tint) tint(a.x, a.y, a.z, c, m.w[i], near); this._coat(coat ? coat(a.x, a.y, a.z, nn, near, m.w[i]) : null, N);
       if (M) a.applyMatrix4(M); this.p.push(a.x, a.y, a.z); a.fromArray(m.nrm, i * 3); if (N) a.applyMatrix3(N).normalize(); this.n.push(a.x, a.y, a.z); this.c.push(c.r, c.g, c.b); this._skin(m.w[i]);
     }
     for (const q of m.idx) this.i.push(q + o); return this;
@@ -86,7 +88,7 @@ export class Part {
     const N = P.map(() => new T.Vector3()), e1 = new T.Vector3(), e2 = new T.Vector3(); for (let q = 0; q < idx.length; q += 3) { const [a, b, c] = [idx[q], idx[q + 1], idx[q + 2]]; e1.subVectors(P[b], P[a]); e2.subVectors(P[c], P[a]); e1.cross(e2); N[a].add(e1); N[b].add(e1); N[c].add(e1); }
     // points that share a place (poles) share a normal
     for (const r of [0, rows - 1]) if (ring && P[r * cols].distanceTo(P[r * cols + 1]) < 1e-5) { e1.set(0, 0, 0); for (let j = 0; j < cols; j++) e1.add(N[r * cols + j]); for (let j = 0; j < cols; j++) N[r * cols + j].copy(e1); }
-    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const q = i * cols + j, c = typeof col === 'function' ? col(i, j) : col; N[q].normalize(); this.p.push(P[q].x, P[q].y, P[q].z); this.n.push(N[q].x, N[q].y, N[q].z); this.c.push(c.r, c.g, c.b); this._skin(typeof bone === 'string' ? [[bone, 1]] : bone(i, j)); }
+    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const q = i * cols + j, c = typeof col === 'function' ? col(i, j) : col; N[q].normalize(); this.p.push(P[q].x, P[q].y, P[q].z); this.n.push(N[q].x, N[q].y, N[q].z); this.c.push(c.r, c.g, c.b); this._skin(typeof bone === 'string' ? [[bone, 1]] : bone(i, j)); this._coat(o.coat ? o.coat(i, j) : null, B ? new T.Matrix3().getNormalMatrix(M ? B.clone().multiply(M) : B) : null); }
     for (const q of idx) this.i.push(q + base); return this;
   }
   /** turned shape: pts [[radius, y]…] from bottom to top */
@@ -101,10 +103,18 @@ export class Part {
   petal(len, w, col, bone, M, o = {}) {
     const rows = o.rows || 9, seg = o.seg || 12, along = (i) => { const k = i / (rows - 1); return o.fine ? 1 - Math.pow(1 - k, 1.7) : k; }, th = o.thick === undefined ? 0.02 : o.thick, cup = o.cup === undefined ? 0.5 : o.cup;
     return this.sheet(rows, seg, (i, j) => { const u = along(i), a = (j / seg) * Math.PI * 2, x = Math.cos(a), W = i === rows - 1 ? 1e-6 : Math.max(1e-6, w(u)), t = Math.min(th, W * 0.8); return [x * W + (o.sway ? o.sway(u) : 0), u * len, Math.sin(a) * t + cup * x * x * W + (o.bend ? o.bend(u) : 0)]; },
-      (i, j) => { const a = (j / seg) * Math.PI * 2; return typeof col === 'function' ? col(along(i), Math.cos(a), Math.sin(a) > 0.01) : col; }, o.weights ? (i) => o.weights(along(i)) : bone, M, Object.assign({ home: bone, flip: true }));
+      (i, j) => { const a = (j / seg) * Math.PI * 2; return typeof col === 'function' ? col(along(i), Math.cos(a), Math.sin(a) > 0.01) : col; }, o.weights ? (i) => o.weights(along(i)) : bone, M, Object.assign({ home: bone, flip: true, coat: o.coat }));
   }
   /** cast: also store a much coarser list of triangles behind the real one, for the shadow pass (see tribe.js) */
-  geometry(cast) { let all = this.i; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(this.si, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(this.sw, 4)); if (cast) { all = this.i.concat(thin({ pos: this.p, nrm: this.n, idx: this.i, w: { length: this.p.length / 3 }, mix: new Float32Array(this.p.length * 2), raw: true }, cast)); } g.setIndex(all); g.setDrawRange(0, this.i.length); g.userData.full = this.i.length; g.userData.shadow = all.length - this.i.length; g.userData.shared = true; return g; }
+  geometry(cast) { let all = this.i; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(this.si, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(this.sw, 4)); g.setAttribute('aFur', new T.Float32BufferAttribute(this.f, 1)); g.setAttribute('aSurf', new T.Float32BufferAttribute(this.s, 2)); if (cast) { all = this.i.concat(thin({ pos: this.p, nrm: this.n, idx: this.i, w: { length: this.p.length / 3 }, mix: new Float32Array(this.p.length * 2), raw: true }, cast)); } g.setIndex(all); g.setDrawRange(0, this.i.length); g.userData.full = this.i.length; g.userData.shadow = all.length - this.i.length; g.userData.shared = true; return g; }
+}
+/** the coat: the hairy part of the skin, coarser, drawn n times a little further out each time. The skin itself switches to the same coarse triangles under the hair, so it never pokes through */
+export function shells(part, base, n, keep, care) {
+  const f = part.f, I = part.i, bare = [], hairy = [], N = part.p.length / 3, pin = new Uint8Array(N), src = { pos: part.p, nrm: part.n, idx: hairy, pin, w: { length: N }, mix: new Float32Array(N * 6), raw: true }; for (let i = 0; i < N; i++) for (let q = 0; q < 3; q++) src.mix[i * 6 + q] = part.c[i * 3 + q] * 0.6;
+  for (let t = 0; t < I.length; t += 3) (f[I[t]] + f[I[t + 1]] + f[I[t + 2]] > 0.012 ? hairy : bare).push(I[t], I[t + 1], I[t + 2]); for (const v of bare) pin[v] = 1; for (const v of hairy) if (care(0, 9, 0, v) > 40) pin[v] = 1;
+  const g = new T.InstancedBufferGeometry(); for (const k of ['position', 'normal', 'color', 'skinIndex', 'skinWeight', 'aFur']) g.setAttribute(k, base.attributes[k]); g.setAttribute('aFlow', new T.Float32BufferAttribute(part.fl, 3)); g.setAttribute('aShell', new T.InstancedBufferAttribute(new Float32Array(Array.from({ length: n }, (_, i) => (i + 1) / n)), 1));
+  const idx = thin(src, keep, care), old = Array.from(base.index.array).slice(I.length), all = bare.concat(idx); base.setIndex(all.concat(old)); base.setDrawRange(0, all.length); base.userData.full = all.length;
+  g.setIndex(idx); g.instanceCount = n; g.userData.shared = true; g.userData.tris = (idx.length / 3) * n; return g;
 }
 /** place(x, y, z, rx, ry, rz, scale) → Matrix4 */
 export const place = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) => new T.Matrix4().compose(new T.Vector3(x, y, z), rx || ry || rz ? new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)) : Q0, Array.isArray(s) ? new T.Vector3(...s) : new T.Vector3(s, s, s));

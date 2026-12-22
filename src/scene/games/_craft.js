@@ -125,3 +125,10 @@ export function eyes(spots, { iris = 0x2a1405, lid } = {}) {
 }
 /** the spot on a level floor (height h) that shows at board pixel x, y with the camera where it is heading */
 export function foot(world, x, y, h = 0) { const a = world.point(x, y, 0), b = world.point(x, y, 4), k = (h - a.y) / (b.y - a.y); return V(a.x + (b.x - a.x) * k, h, 4 * k); }
+
+let HALO = null;
+/** a soft halo that adds light, size in metres. Cheap: one card, no real light */
+export function glow(color, size = 1, k = 0.8) {
+  if (!HALO) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.18, 'rgba(255,255,255,.55)'); q.addColorStop(0.5, 'rgba(255,255,255,.14)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); HALO = new T.CanvasTexture(c); }
+  const s = new T.Sprite(new T.SpriteMaterial({ map: HALO, color, transparent: true, opacity: k, blending: T.AdditiveBlending, depthWrite: false, fog: false })); s.scale.setScalar(size); return s;
+}

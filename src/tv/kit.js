@@ -28,9 +28,9 @@ export function questionBoard({ q, options = [], cat, n, of, art, hold }) {
     node: root, opts,
     open() { post.classList.remove('held'); return api; },
     set(i, s) { opts[i].dataset.s = s; return api; },
-    setPicks(picks) { post.classList.add('picked'); opts.forEach((o, i) => { const old = o.querySelector('.heads'); if (old) old.remove(); const who = [...picks].filter(([, v]) => (v && v.d !== undefined ? v.d : v) === i); o.append(heads(who.map(([p]) => p), art ? 300 : 420, 76)); }); return api; },
+    setPicks(picks) { post.classList.add('picked'); opts.forEach((o, i) => { const old = o.querySelector('.heads'); if (old) old.remove(); const who = [...picks].filter(([, v]) => (v && v.d !== undefined ? v.d : v) === i); o.append(heads(who.map(([p]) => p), art ? 360 : 500, 98)); }); return api; },
     tags(list) { post.classList.add('vals'); opts.forEach((o, i) => o.append(el('em', list[i]))); return api; },
-    reveal(right, { fact, picks } = {}) { api.open(); opts.forEach((o, i) => (o.dataset.s = i === right ? 'right' : 'wrong')); if (picks) api.setPicks(picks); if (fact) root.append(el('div.qfact', fact)); return api; },
+    reveal(right, { fact, picks } = {}) { api.open(); root.classList.add('told'); opts.forEach((o, i) => (o.dataset.s = i === right ? 'right' : 'wrong')); if (picks) api.setPicks(picks); if (fact) root.append(el('div.qfact', fact)); return api; },
   };
   return api;
 }
@@ -42,7 +42,7 @@ export function questionBoard({ q, options = [], cat, n, of, art, hold }) {
 export function arena(players) {
   const head = el('h2'), sub = el('p'), extra = el('div.extra'), w = laneW(players.length), map = new Map();
   const lanes = players.map((p) => { const t = el('div.t'), n = el('b', '0'), node = el('div.lane', { style: { '--w': w + 'px', '--c': p.color, '--k': p.ink } }, t, el('div.n', el('i'), n)); map.set(p, { node, t, n }); return node; });
-  const on = (p, f) => { const l = map.get(p); if (l) f(l); }, text = (l, t) => { t = t === undefined || t === null ? '' : String(t); if (l.t.textContent === t) return; l.t.textContent = t; l.node.classList.toggle('talks', !!t); fit(l.t, w + 6, 30); };
+  const on = (p, f) => { const l = map.get(p); if (l) f(l); }, text = (l, t) => { t = t === undefined || t === null ? '' : String(t); if (l.t.textContent === t) return; l.t.textContent = t; l.node.classList.toggle('talks', !!t); fit(l.t, w - 20, 36); };
   const api = {
     node: el('div.fill', el('div.mid.sign', head, sub), extra, el('div.lanes', lanes)), extra,
     head(t, s) { head.textContent = t; head.className = String(t).length > 34 ? 'long' : ''; if (s !== undefined) sub.textContent = s; return api; }, sub(t) { sub.textContent = t; return api; },
@@ -63,7 +63,16 @@ export function meter() { const i = el('i'); i.style.transform = 'scaleX(0)'; co
 /** four panels in the answer colours, first to fourth */
 export function tiles(content) {
   const list = content.map((c, i) => el(`div.tile.c${i}`, c && c.svg ? { html: c.svg } : null, c && c.svg ? null : [shape(i), el('span', c)]));
-  return { node: el('div.tiles', list), list, set: (i, s) => (list[i].dataset.s = s || ''), picks(map) { list.forEach((t, i) => { const o = t.querySelector('.heads'); if (o) o.remove(); t.append(heads([...map].filter(([, v]) => v === i).map(([p]) => p), 250, 60)); }); } };
+  return { node: el('div.tiles', list), list, set: (i, s) => (list[i].dataset.s = s || ''), picks(map) { list.forEach((t, i) => { const o = t.querySelector('.heads'); if (o) o.remove(); t.append(heads([...map].filter(([, v]) => v === i).map(([p]) => p), 330, 84)); }); } };
 }
 /** one big line across the screen for a moment */
 export async function banner(ctx, text, ms = 1300) { const n = el('div.banner', el('span', text)); ctx.stage.append(n); try { await ctx.wait(ms); } finally { n.remove(); } }
+/**
+ * Between the stages of a game: a big "Stage 2" with the new rule (five words or fewer), and dots on the headline sign from then on.
+ * await stageBanner(ctx, 2, 'Now the branch burns'), or don't await it to let the game run on underneath. o: { of = 3, ms = 2000, title }
+ */
+export async function stageBanner(ctx, n, rule, { of = 3, ms = 2000, title } = {}) {
+  ctx.check(); const t = title || (n === of ? 'Last stage' : `Stage ${n}`), dots = () => el('div.dots', Array.from({ length: of }, (_, i) => el('i', { className: i < n - 1 ? 'done' : i === n - 1 ? 'now' : '' })));
+  const sign = ctx.stage.querySelector('.mid.sign'); if (sign) { const old = sign.querySelector('.dots'); if (old) old.remove(); sign.append(dots()); }
+  const node = el('div.stagecard', el('div.lettering', { 'data-text': t }, t), el('p', rule), dots()); ctx.stage.append(node); ctx.sfx('swoosh'); try { await ctx.wait(ms); } finally { node.remove(); }
+}

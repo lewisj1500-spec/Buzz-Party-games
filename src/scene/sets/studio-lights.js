@@ -1,6 +1,7 @@
 // Moving beams, pools of light on the floor, paper confetti and the studio's own reflections.
 import * as T from '../vendor/three.js';
 import { part, melt, dice } from './studio-geo.js';
+const WARM = new T.Color(1, 0.95, 0.85);
 /** sweeping spotlights you can see in the air. list: [{x, y, z, tx, tz, hex, w (floor radius), amp, sp, ph}] */
 export function beams(list, U) {
   const n = list.length, L = 1, g = new T.CylinderGeometry(0.16, 1, L, 20, 1, true); g.translate(0, -0.5, 0); g.userData.shared = true;
@@ -8,12 +9,14 @@ export function beams(list, U) {
   const cone = new T.InstancedMesh(g, mat, n); cone.frustumCulled = false;
   const pg = new T.CircleGeometry(1, 24); pg.rotateX(-Math.PI / 2); pg.userData.shared = true;
   const pool = new T.InstancedMesh(pg, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: 'varying vec2 p; varying vec3 c; void main(){ p = position.xz; c = instanceColor; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float uBeam; varying vec2 p; varying vec3 c; void main(){ float d = length(p); float a = smoothstep(1.0, 0.55, d) * 0.55 * uBeam; gl_FragColor = vec4(c * a, 1.0); }' }), n); pool.frustumCulled = false; pool.renderOrder = 3; cone.renderOrder = 6;
-  const root = new T.Group(); root.add(cone, pool); const A = new T.Vector3(), B = new T.Vector3(), D = new T.Vector3(), UP = new T.Vector3(0, 1, 0), M = new T.Matrix4(), Q = new T.Quaternion(), I = new T.Quaternion(), S = new T.Vector3(), c = new T.Color(); list.forEach((b) => { b.cx = b.tx; b.cz = b.tz; b.col = new T.Color(b.hex).convertLinearToSRGB(); });
+  const hg = melt([part(new T.CylinderGeometry(0.17, 0.21, 0.4, 16), '#1a1230', { p: [0, 0.02, 0] }), part(new T.CylinderGeometry(0.215, 0.215, 0.05, 16), '#8d86b8', { p: [0, -0.17, 0] }), part(new T.SphereGeometry(0.17, 12, 6, 0, 6.29, 0, 1.6), '#1a1230', { p: [0, 0.22, 0] }), part(new T.TorusGeometry(0.29, 0.035, 6, 18, Math.PI), '#4b4470', { p: [0, 0.02, 0] })]);
+  const head = new T.InstancedMesh(hg, new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.6, roughness: 0.35 }), n); head.frustumCulled = false;
+  const root = new T.Group(); root.add(cone, pool, head); const A = new T.Vector3(), B = new T.Vector3(), D = new T.Vector3(), UP = new T.Vector3(0, 1, 0), M = new T.Matrix4(), Q = new T.Quaternion(), I = new T.Quaternion(), S = new T.Vector3(), c = new T.Color(); list.forEach((b) => { b.cx = b.tx; b.cz = b.tz; b.col = new T.Color(b.hex).convertLinearToSRGB(); });
   return { root, list, update(dt, t, focus, fast) {
     list.forEach((b, i) => {
-      const s = t * b.sp * fast + b.ph, tx = focus ? focus.x : b.tx + Math.sin(s) * b.amp, tz = focus ? focus.z : b.tz + Math.cos(s * 0.7) * b.amp * 0.35, k = Math.min(1, dt * (focus ? 5 : 3)); b.cx += (tx - b.cx) * k; b.cz += (tz - b.cz) * k;
-      A.set(b.x, b.y, b.z); B.set(b.cx, 0.02, b.cz); D.copy(A).sub(B); const l = D.length(); Q.setFromUnitVectors(UP, D.normalize()); const w = focus ? 0.85 : b.w; M.compose(A, Q, S.set(w, l, w)); cone.setMatrixAt(i, M); M.compose(B, I, S.set(w * 1.15, 1, w * 1.15)); pool.setMatrixAt(i, M); c.copy(b.col); if (focus) c.lerp(S.set(1, 1, 1) && new T.Color(1, 0.95, 0.85), 0.7).multiplyScalar(0.5); cone.setColorAt(i, c); pool.setColorAt(i, c);
-    }); for (const m of [cone, pool]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
+      b.go = (b.go || b.ph) + dt * b.sp * fast; const s = b.go, tx = focus ? focus.x : b.tx + Math.sin(s) * b.amp, tz = focus ? focus.z : b.tz + Math.cos(s * 0.7) * b.amp * 0.35, k = Math.min(1, dt * (focus ? 5 : 3)); b.cx += (tx - b.cx) * k; b.cz += (tz - b.cz) * k;
+      A.set(b.x, b.y, b.z); B.set(b.cx, 0.02, b.cz); D.copy(A).sub(B); const l = D.length(); Q.setFromUnitVectors(UP, D.normalize()); const w = focus ? 0.85 : b.w; M.compose(A, Q, S.set(w, l, w)); cone.setMatrixAt(i, M); M.compose(A, Q, S.set(1, 1, 1)); head.setMatrixAt(i, M); M.compose(B, I, S.set(w * 1.15, 1, w * 1.15)); pool.setMatrixAt(i, M); c.copy(b.col); if (focus) c.lerp(WARM, 0.7).multiplyScalar(0.5); cone.setColorAt(i, c); pool.setColorAt(i, c);
+    }); for (const m of [cone, pool, head]) m.instanceMatrix.needsUpdate = true; cone.instanceColor.needsUpdate = pool.instanceColor.needsUpdate = true;
   } };
 }
 /** paper that is fired from cannons and flutters down, all in the vertex shader */
@@ -41,4 +44,16 @@ export function truss(runs) {
     for (const x of lamps || []) { L.push(part(new T.CylinderGeometry(0.15, 0.2, 0.42, 10), '#17102c', { p: [x[0], x[1], x[2]], r: [x[3] || 0.5, 0, x[4] || 0] })); }
   }
   return new T.Mesh(melt(L), new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.7, roughness: 0.35 }));
+}
+/** cold fireworks: jets of gold sparks from the stage floor. at: [[x, y, z]] */
+export function sparks(n, at, U) {
+  const g = new T.BufferGeometry(), p = [], a = [], rnd = dice(31); for (let i = 0; i < n; i++) { const f = at[i % at.length], q = rnd() * 6.283, w = rnd() * 0.75; p.push(...f); a.push(Math.cos(q) * w, 4.6 + rnd() * 2.6, Math.sin(q) * w * 0.6, rnd()); }
+  g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('aV', new T.Float32BufferAttribute(a, 4)); const u = { uOn: { value: 0 } };
+  const m = new T.Points(g, new T.ShaderMaterial({ uniforms: Object.assign(u, U), transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: 'attribute vec4 aV; uniform float uT, uOn, uPx; varying float l; void main(){ float k = fract(uT * 0.95 + aV.w), t = k * 1.25; vec3 q = position + aV.xyz * t * vec3(1.0, uOn, 1.0); q.y -= 4.4 * t * t; l = uOn * (1.0 - k) * (0.6 + 0.4 * sin(uT * 40.0 + aV.w * 90.0)) * step(0.0, q.y); vec4 v = modelViewMatrix * vec4(q, 1.0); gl_Position = projectionMatrix * v; gl_PointSize = uPx * projectionMatrix[1][1] * 0.075 * (0.5 + 0.5 * fract(aV.w * 17.0)) / -v.z; }', fragmentShader: 'varying float l; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0, a = pow(max(0.0, 1.0 - d), 1.6) * l; gl_FragColor = vec4(mix(vec3(1.0, 0.62, 0.15), vec3(1.0, 0.98, 0.85), a) * a * 1.6, 1.0); }' })); m.frustumCulled = false; m.visible = false; m.renderOrder = 7;
+  return { root: m, set(v) { u.uOn.value = v; m.visible = v > 0.02; } };
+}
+/** a turning burst of light behind the winner */
+export function rays(U) {
+  const u = Object.assign({ uK: { value: 0 }, uC: { value: new T.Color(1, 0.75, 0.2) } }, U), m = new T.Mesh(new T.PlaneGeometry(9, 9), new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: 'varying vec2 p; void main(){ p = position.xy / 4.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float uT, uK; uniform vec3 uC; varying vec2 p; void main(){ float r = length(p), a = atan(p.y, p.x); float s = smoothstep(0.0, 0.7, sin(a * 11.0 + uT * 0.7)) * 0.6 + smoothstep(0.2, 0.9, sin(a * 7.0 - uT * 0.45)) * 0.4; float f = pow(max(0.0, 1.0 - r), 1.7); gl_FragColor = vec4(mix(uC, vec3(1.0, 0.95, 0.8), f * 0.6) * (s * f * 0.9 + pow(max(0.0, 1.0 - r * 1.7), 2.0) * 0.55) * uK, 1.0); }' })); m.visible = false; m.renderOrder = 3;
+  return { root: m, set(k, x, y, z) { u.uK.value = k; m.visible = k > 0.02; if (m.visible) m.position.set(x, y, z); } };
 }

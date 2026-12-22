@@ -137,14 +137,14 @@ export class Game {
     if (!this.quit) await new Promise((r) => { this._again = r; this.players.forEach((p) => { p.view = { w: 'end', vid: 0, p: { rank: 1 + this.standings().findIndex((x) => x === p), name: p.name } }; this._send(p); }); });
     this._again = null; this.phase = 'lobby'; this.players = this.players.filter((p) => !p.gone); this.handles.clear();
     if (this._wake) { this._wake.release().catch(() => {}); this._wake = null; }
-    this.audio.music('lobby'); this.tv.toLobby(this); this._lobbyAll();
+    this.tv.world.clear(); this.tv.world.line(); this.audio.music('lobby'); this.tv.toLobby(this); this._lobbyAll();
   }
   _gossip(c, left) { const s = this.standings(), last = s[s.length - 1], r = Math.random(); if (left === 1) c.line('beforefinale', {}, { wait: false }); else if (s.length > 2 && r < 0.3 && last.score < s[0].score) c.line('last', { name: last.name }, { wait: false }); else if (r < 0.75 && s[0].score) c.line('leader', { name: s[0].name }, { wait: false }); else if (this.index === Math.floor(this.total / 2)) c.line('halfway', {}, { wait: false }); }
   /** Run one part of the show. A crash or a skip in one part never ends the evening. */
   async _segment(r, fn) {
     const c = (this.ctx = new RoundCtx(this, r));
     try { await fn(c); } catch (e) { if (!(e instanceof AbortError) && e.name !== 'AbortError') { console.error(`[${r.id}]`, e); (window.__errors = window.__errors || []).push(`${r.id}: ${e.stack || e}`); } }
-    finally { c.end(); this.tv.world.clear(); this.tv.world.line(); this.ctx = null; this.tv.clearTimer(); this.handles.clear(); }
+    finally { c.end(); if (r.id !== 'podium') { this.tv.world.clear(); this.tv.world.line(); } /* the winner keeps celebrating until the next show */ this.ctx = null; this.tv.clearTimer(); this.handles.clear(); }
     return c;
   }
 }

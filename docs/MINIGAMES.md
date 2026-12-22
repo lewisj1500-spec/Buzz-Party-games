@@ -103,92 +103,92 @@ Background: `docs/research/07-junior-line.md`. Numbers are starting values: `swa
 - **Edges.** Presses before landing count as wrong. No immediate repeat corner more than once.
 
 ## 7. `geese`: Mind the Goose
-**Timing and aim.** *Slide close to the goose. Don't touch it.*
+**Curling with a goose.** *Slide close to the goose. Don't touch it!*
 
-- **Play.** Tea-tray sledging on a mossy golf fairway. Hold to lean back, let go to slide. A goose sleeps across the far end. Touch it and it chases you off.
-- **Input.** `hold:true`, dome. Distance % = `(held-300)/17`, limited to 0–110. Held 300–2,170 ms.
-- **Goose.** Its beak is at 60–95%. Round 2: it shuffles ±8% just before "go". Round 3: mist hides it after a 2 s look.
-- **Time.** Three slides: look 2 s, aim 4 s (auto-release at 2,170 ms held), slide together 1.8 s, result 2 s. ~30 s.
-- **Score.** Not touching: pips = `max(1, 6 - floor(gap/4))`, where gap is in %. Closest +2. Touching or not sliding: 0.
-- **Bots.** Aim at `beak - 4 + err(12*(1-s)+2)`.
-- **TV at 12.** Lanes run up the screen, 620 px long, all to one very long goose.
-- **Sound.** `slide`, `honk`, `aww`.
-- **Laugh.** A perfect stop, one feather away; the goose stretches a leg and just misses.
-- **Edges.** The leg never changes a result. Gaps within 1% share the bonus.
+- **Place.** A lagoon beach at noon. A steep dune runs down towards us, and one very, very long goose sleeps across the bottom, nearest the camera. Everybody slides on a tea tray, face first, growing as they come.
+- **Physics.** Trays are 11 % long. Everything is a position from 0 to 100 % down the dune, a speed and one friction (70 %/s²). Hold the dome 300–2,170 ms: the tray would stop at `(held-300)/17` %. A tray that meets another in its lane gives it nine tenths of its speed. Touch the goose: it honks and chases you off, 0 pips for that heat.
+- **Stage 1: "Hold, let go, slide."** Two heats, everybody in their own lane. Goose at 60–95 %. Look 1.6 s, then 5 s to slide.
+- **Stage 2: "Pick a lane. Bump rivals."** Two heats, four lanes in the four colours. Bars hop to a lane before you slide. You slide the moment you let go, so early birds pick the spot and latecomers can knock them on, right into the goose (+2 pips).
+- **Stage 3, 20 s: "Closest scores every second."** Everybody is loose on the dune at once. Dome taps creep forward (pushing whoever is in front), a colour hops to that lane and 12 % back. Every second the closest scores 2, the next 1. The goose is dreaming: her feathers ruffle for 900 ms, then she lunges 8–30 % up the dune. Caught: chased to the top, back in 2 s.
+- **Score, stages 1 and 2.** `max(1, 6 - floor(gap/4))`, closest +2 (gaps within 1 % share).
+- **Bots.** Slides aim at `goose - 3 + err(13*(1-s)+2)`. In stage 3 they creep to a margin of `4+10*(1-s)` and hop away from a ruffle with chance `.3+.65*s`.
+- **Camera.** Close-up on the first one honked, and on the closest stop.
+- **Laugh.** The clever one who stopped a feather away, nudged into the beak by the last to slide.
+- **Edges.** A hold under 300 ms does not count: try again. Two players: the same four lanes. A tap of a colour while sliding does nothing.
 
 ## 8. `yak`: Yak Spa
-**Mash with a brake.** *Mash to scrub. Stop when the yak stirs.*
+**Mash with a brake.** *Mash to scrub your patch. Stop dead when the yak looks.*
 
-- **Play.** A vast yak dozes in the plunge pool. Everybody scrubs the *same* yak, so everybody wakes it. Wake meter gains `1/(30*N)` per counted press plus `.05` per second. At 1 it stirs for 800 ms, then glares for `rnd(1200,2000)` ms. Meter resets.
-- **Input.** Dome mash, `multi`. Count at most seven presses per second each.
-- **Caught.** Any press from 300 ms into the glare (1.1 s after the stir) loses a third of your foam, rounded up, and stuns you for 1.5 s. Once per glare.
-- **Time.** 32 s.
-- **Score.** Five counted presses = 1 pip.
-- **Bots.** 4–6.5 presses/s; stop 300–900 ms after the stir; caught with chance `.3*(1-s)`.
-- **TV at 12.** Yak 1,500 px wide; six explorers on its back, six in front, with foam hats as scores. No meter: its snores get shorter.
-- **Sound.** `snore`, `squeak` scrubs, silence on stir, `honk` when furious.
-- **Laugh.** Twelve frozen explorers, one still scrubbing.
-- **Edges.** Everyone idle: it still wakes in 20 s. Two players: no change.
+- **Place.** A hot spring in the mist. One yak, as long as the pool, fast asleep with cucumber on its eyes. Each player owns the strip of yak behind them: it goes from mud to gleaming gold as they scrub.
+- **Every stage.** Dome = scrub, at most eight counted a second. Five scrubs = 1 pip. Caught moving: −7 pips, hurled off by the tail, back in 2 s.
+- **Stage 1, 20 s: "Scrub. Freeze when it looks."** Scrubbing wakes the yak: `1/(26*N)` each, plus `.04` a second. At 1 it stirs for `rnd(700,1600)` ms, then glares for 1.3 to 1.9 s (300 ms grace). **Scrubs while it stirs count double**, so stop early or milk it. One stir in four is a false alarm.
+- **Stage 2, 22 s: "Fling mud at your rivals."** The yak rolls over: tummy up, hooves in the air, face upside down. The four bars are the four rivals, in plate order. Twelve scrubs load one mud ball. A hit costs that rival six scrubs of washing, and the smack is loud: wake `+.12`. Throw it while they are greedy.
+- **Stage 3, 22 s, double pips: "Freeze only when it sees YOU."** The yak sits up, wide awake, and looks along the line one player at a time (turns for 450 ms, stares for `rnd(900,1500)`, 350 ms grace). Everybody else scrubs on. Mud makes it look at whoever was hit.
+- **Bots.** `4+2.6*s` scrubs a second. In a stir they stop after 450–650 ms (good) up to 1,500 ms (poor). Mud goes at the leader. Late to freeze with chance `.02+.4*(1-s)`.
+- **Camera.** Close-up on the first one caught, while everybody else is frozen.
+- **Laugh.** Four statues, and one still scrubbing.
+- **Edges.** Gone rivals leave their bar dark. One player: no mud, the yak also looks at the sky. Nobody presses: it still wakes.
 
 ## 9. `bridge`: Wobbly Bridges
-**Outguess the others.** *Pick a bridge. The most crowded one snaps.*
+**Outguess, sabotage, sneak.** *Pick a bridge. The fullest one snaps.*
 
-- **Play.** Four rope bridges, one per colour, lead to fruit worth 1, 2, 3 and 4, shuffled each round. All choose secretly, then walk out. The fullest snaps; if tied, the one with the best fruit. Everyone else collects.
-- **Twist.** In round 4 a huge crate, shown in advance, counts as `ceil(N/4)` people on one bridge.
-- **Input.** One bar per round. Changing is allowed until time; show the latest via `picked`.
-- **Time.** Five rounds: choose 5 s (all in for 1 s: close), walk 1.2 s, creak 1 s, snap 1.3 s. ~42 s.
-- **Score.** Pips = fruit value. No choice: 0.
-- **Bots.** Pick by weights 2, 2.5, 3, 3.5 for values 1–4.
-- **TV at 12.** Four stacked bridges, 190 px apart, 1,350 px long. Up to 12 sprites at 100 px each. Everybody waits on the left bank until reveal.
-- **Sound.** `step`, `drumroll`, `slide`, `splat`.
-- **Laugh.** Eleven clever people have the same clever idea.
-- **Edges.** Two players on different bridges: the tie rule drops the greedier one.
+- **Place.** A deep gorge. Morning, then a red windy evening, then night by lantern light. Star: **Bertha**, a hippo who waits underneath with her mouth open.
+- **Always.** Four rope bridges in the four colours lead to 1, 2, 3 and 4 fruits, shuffled. Pick in secret, walk out, the heaviest bridge snaps (tie: the one with the best fruit). Everyone else collects.
+- **Grab the rope.** The moment it snaps, everyone on it has 750 ms to hit the buzzer. In time: you dangle, climb out and save 1 fruit. Late, or before the snap: Bertha.
+- **Stage 1, "Pick a bridge"** (1 crossing). As above.
+- **Stage 2, "Shake a rival's bridge"** (2 crossings). With everyone out on the planks there are 4 s of mischief. One press each: a colour shakes that bridge (counts as one more person), the buzzer braces your own (one person fewer). Shakes show at once, by name. An empty bridge can be shaken into being the fullest.
+- **Stage 3, "Lanterns show the crowd"** (2 crossings, fruit counts double). Night. Every choice hangs a lantern on that bridge straight away: how many, never who. You may switch twice before the bell. Then the shaking.
+- **Input.** Bars to pick, bars or buzzer to shake or brace, buzzer to grab.
+- **Time.** About 80 s.
+- **Score.** Pips = fruit (double at night), 1 for a grab.
+- **Bots.** Better ones avoid the bridge most people want, shake the fullest bridge that is not theirs, brace when in danger, and grab in time with chance `.2 + .7*s`.
+- **Edges.** Two players: the tie rule sinks the greedier one, so shaking and bracing decide. Nobody walks: nothing snaps.
+- **Laugh.** Bertha chews, hiccups and fires them back out. At night she wears her nightcap.
 
 ## 10. `soup`: Expedition Stew
-**Co-operate, then betray.** *Add chillies for points. Don't ruin the stew.*
+**Promise, betray, accuse.** *Add chillies for points. Too many ruins it!*
 
-- **Play.** One cauldron, a number painted on it: limit `round(1.5*N)`. Everyone secretly adds 0–3 chillies. Total within the limit: you score your own chillies. Over it: ruined.
-- **Ruined.** The hottest cook or cooks lose 3. Everyone else gets 1, and anyone who added 0 gets 3.
-- **Input.** Four bars reading 0, 1, 2, 3. First press locks. No press counts as 1.
-- **Time.** Three rounds: argue 5 s, choose 4 s, tasting 4 s. ~40 s. Limit drops by 1 in round 3.
-- **Score.** Pips as above.
-- **Bots.** Weights for 0–3: 1, 3, 3, 1; after a ruined round, 2, 4, 1, 0.
-- **TV at 12.** Cauldron centre, cooks in a horseshoe, 125 px sprites. Chillies drop one at a time and the total climbs; only then does the blame arrow turn.
-- **Sound.** `bubble`, `pop` per chilli, `sizzle`, `gong`.
-- **Laugh.** "I only put one in" beside a sign saying 3.
-- **Edges.** Everyone tied hottest: all lose 3.
+- **Place.** The camp kitchen after dark, all firelight. Star: **the pot**, who has a face, a temper and a very low opinion of cooks.
+- **Always.** The pot has a limit: `round(1.5*N)`. First everybody *promises* a number out loud (it stands over their head), then secretly adds 0 to 3 chillies, 0 to 3 points. The chillies are counted out one by one. Within the limit: score your own. Over it: ruined, the hottest cooks lose 3, anybody who added none gets 3, the rest 1.
+- **Stage 1, "Promise, then cook"** (1 pot).
+- **Stage 2, "Slam to jump out"** (1 pot). While the chillies are counted, the buzzer jumps out: you keep half (rounded down) and cannot be blamed. The pot is in a mood: hungry (limit +1) or grumpy (limit -1).
+- **Stage 3, "Name the hottest cook"** (2 pots, all points double). Before the count, bars are your rivals: accuse one, or press the buzzer to trust everybody. The pot sniffs two suspects first, and one of them is a hottest cook. Right: take 2 points from them. Wrong: lose 1, and they get it.
+- **Input.** Bars to promise, add and accuse; buzzer to jump out or trust.
+- **Time.** Four pots, about 85 s.
+- **Bots.** Better ones keep a running guess of the total from the promises, jump out near the limit and accuse the bigger liar.
+- **Edges.** Two players: accusing pays 1, no sniffing. No press: you add 1. All equal hottest: all lose 3.
+- **Laugh.** "Promised 1, added 3": the liar gets the flame, right on the bottom.
 
 ## 11. `windows`: Something Moved
-**Survival.** *Lights flicker. Press the window that changed.*
+**Spot it, then duck.** *One hollow changes. Press its colour!*
 
-- **Play.** Four glasshouse windows show silly creature scenes, framed in the four colours. Lights dip once; one window has changed. Wrong or late costs one of three helmets.
-- **Changes.** Eight attributes: hat, prop, pose, count, plant, facing, expression, size. Early rounds use large changes. Never colour alone.
-- **Input.** One bar per round.
-- **Time.** Seven rounds. Look 2,600 → 1,500 ms; dark 500 ms; answer 3,200 → 2,000 ms; reveal 1.1 s. ~44 s.
-- **Score.** Pips = correct answers, +1 per helmet left. **Out** at zero helmets, but keep pressing: two right running returns you once with one helmet. Out answers score nothing.
-- **Bots.** Right with chance `.35 + .55*s`, after 700–1,900 ms.
-- **TV at 12.** Four 330 px windows across the top; explorers in lanes below, wearing stacked helmets.
-- **Sound.** `tock` for dark, `right`, `boing` for lost helmets.
-- **Laugh.** The heron is now a lamp, and nobody noticed.
-- **Edges.** All out: finish that round and stop.
+- **Place.** Inside a dark moonlit tree, four hollows glowing like windows. Star: **the tree**, who blinks when things change.
+- **Always.** Look, the tree blinks, one hollow has changed. Press its colour: 1 point, and 1 more for the first to be right.
+- **Duck!** Then coconuts drop on everyone who was wrong. The buzzer ducks: press while the nut falls (the last 450 ms before it lands). Each player has three helmets. A hit knocks one off, and with none left it costs 1 point instead. Nobody is ever out. Every helmet left at the end is 1 point.
+- **Stage 1, "Spot the change"** (3 blinks, one change).
+- **Stage 2, "Two things change"** (2 blinks). Press both hollows, 1 point each. The first with both right **picks a rival** by colour, and that rival gets a coconut too.
+- **Stage 3, "That's you up there!"** (2 blinks, points double). The players' own animals are in the hollows. Two of them change: pose, prop, hat, size, which way they face, or they swap places.
+- **Changes.** Always a shape, a thing or a pose, never colour alone. The first blinks use the big ones.
+- **Time.** About 85 s.
+- **Bots.** Right with chance `.3 + .55*s` for each change; duck with chance `.25 + .6*s`.
+- **Edges.** Two players: the winner's coconut goes to the other one. One player: nobody to pick.
+- **Laugh.** Four coconuts, one shadow growing over your own animal, who looks up.
 
-## 12. `summit`: Helter-Skelter Summit
-**Grand finale.** *Press your next colour. Hold the dome in gusts.*
+## 12. `summit`: Summit Scramble
+**Grand finale.** *Press your next colour. Hold on when it blows!*
 
-- **Play.** A vine has climbed the old helter-skelter; rung 36 holds the bell. A right colour climbs one rung; a wrong one slips one and stuns for 600 ms. Each climber has their own sequence, never one colour twice running.
-- **Head start.** `round(6 * (score-min)/(max-min))` rungs, or 0 if all are equal. Worth 3–6 s at most.
-- **Gusts.** At about 9, 20 and 31 s, each `rnd(-1.5,1.5)`. Leaves blow for 1,200 ms, then it gusts for 1,500 ms. Hold the dome throughout, with 400 ms grace at each end. Fail: slide four rungs. Colours do nothing during a gust.
-- **Bounce.** Ten or more rungs behind the leader: each right press climbs two, never past 32.
-- **The knot.** At rung 32, your four last colours show for 1.8 s, then leaves cover them. Press them in order. A mistake, or a failed gust, returns you to 32 and shows them again.
-- **Input.** Bars and dome, `multi`, `hold:true`.
-- **Time.** Count-in 3 s. Ends 6 s after the first bell, when all finish, or at 45 s. Then an 8 s crowning.
-- **Ranking.** Bell time, then rung, then time that rung was reached. Within 50 ms, share.
-- **Score.** The climb decides the show. With `top` as the best score beforehand, raise place `k` (from 0) to `top + 200*(N-k)` using `ctx.award`. Tied players share the better place.
-- **Bots.** One press per `1100 - 500*s` ms, 7% wrong; hold in gusts with chance `.6 + .35*s`.
-- **TV at 12.** Lanes, whole tower visible, 16 px per rung. A fixed panel at each lane's foot shows the next three colours, nearest at 80 px. The bell spans the top.
-- **Sound.** `step`, `whistle` for wind, `slide`, `gong` for the bell, `winner`.
-- **Laugh.** The leader, stuck at the knot, as a gust arrives and the room cheers it on.
-- **Edges.** Nobody rings: highest wins. Drop-outs cling safely and rank by rung.
+- **Place.** Up a giant tree: from the green shade, through the wind, out above the clouds at sunset. The camera climbs too. Star: **the tree**, who has a face, bad breath and a gong on its forehead.
+- **Always.** 36 rungs. Your next colour climbs one; a wrong one slips one and stuns for 600 ms. Each climber has their own sequence.
+- **Head start.** `round(5 * (score-min)/(max-min))` rungs.
+- **Wind.** The tree breathes in for 1,200 ms, then blows for 1,500 ms. Hold the buzzer throughout (400 ms grace at each end). Fail: down four rungs.
+- **Stage 1, "Climb!"** (to about 15 s).
+- **Stage 2, "Grab the golden vine"** (15 to 40 s). One golden vine hangs down, room for one. Buzzer: jump on. Every right colour now climbs two. But every rival's buzzer is an axe: three chops, by anybody, cut it, and the rider drops five rungs. The rider sees it fray and may hop off (buzzer) with everything kept. Each chop costs the chopper 700 ms. After it is cut or left, it swings back in 3 s.
+- **Stage 3, "Remember four colours"** (from rung 32). Your last four colours show for 1.8 s, then leaves cover them. A mistake or a lost gust shows new ones.
+- **Catch-up.** Eight or more rungs behind the leader: each right press climbs two, never past 32.
+- **Time.** Ends 6 s after the first gong or at 60 s. Then the crowning.
+- **Score.** The climb decides the show: place `k` gets `top + 200*(N-k)`.
+- **Bots.** One press per `1100 - 500*s` ms, 7 % wrong; hold with chance `.6 + .35*s`; take the vine when it is free, chop when a rival who is ahead is on it.
+- **Laugh.** Three rivals chopping, one rider who has just noticed.
 
 ---
 

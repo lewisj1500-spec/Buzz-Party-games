@@ -30,6 +30,7 @@
 //      const e = K.eyes({ r, gap, lid }); e.group.position.set(...); rig.joints.head.add(e.group); return { ...rig, face: e.face, update: e.update }.
 import * as T from './vendor/three.js';
 export { T };
+import { thrift } from './sets/jungle-beast.js';
 export { beast, eyes } from './sets/jungle-beast.js';
 
 const PI = Math.PI, V = (p) => (p.isVector3 ? p.clone() : new T.Vector3(p[0], p[1], p[2]));
@@ -43,7 +44,7 @@ export const COL = { leaf: 0x3fae3a, leafDark: 0x14703f, leafLight: 0xa6dc3c, te
 // ---------------------------------------------------------------- materials
 export const clock = { value: 0 }; let low = false; const mats = new Map();
 /** weak TV: cheap shading. The jungle set calls this. */
-export function setLow(v) { low = v; }
+export function setLow(v) { low = v; thrift.v = !!v; }
 /** cached material. o: glossy, matte, glow (0-1 self-lit), wind (sway, metres at y=1), double, flat, alpha, vc (use vertex colours), rim (edge light 0-1), paint (0-1 brushy mottling) */
 export function mat(color = 0xffffff, o = {}) {
   const k = JSON.stringify([color, o, low]); if (mats.has(k)) return mats.get(k);
@@ -81,13 +82,14 @@ export function geo(g, o = {}) {
   if (o.at || o.rot || o.scale !== undefined) { const r = o.rot || [0, 0, 0]; M4.compose(V(o.at || [0, 0, 0]), QT.setFromEuler(E.set(r[0], r[1], r[2])), S3(o.scale === undefined ? 1 : o.scale)); g.applyMatrix4(M4); if (M4.determinant() < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } } }
   return g;
 }
+const cut = (n) => (low && n > 7 ? Math.max(6, Math.ceil(n * 0.68)) : n); // weaker TVs: coarser rounds, everywhere at once
 const seg = (r, s) => { if (s !== undefined) r *= typeof s === 'number' ? s : Math.max(s[0], s[1], s[2]); return r > 0.5 ? 24 : r > 0.25 ? 18 : r > 0.12 ? 13 : r > 0.06 ? 10 : 7; };
-export const ball = (r = 0.5, o = {}) => geo(new T.SphereGeometry(r, o.seg || seg(r, o.scale), Math.ceil((o.seg || seg(r, o.scale)) * 0.7)), o);
-export const dome = (r = 0.5, o = {}) => geo(new T.SphereGeometry(r, o.seg || seg(r, o.scale), Math.ceil((o.seg || seg(r, o.scale)) / 2), 0, PI * 2, 0, PI / 2), o);
-export const cyl = (rt = 0.5, rb = 0.5, h = 1, o = {}) => geo(new T.CylinderGeometry(rt, rb, h, o.seg || seg(Math.max(rt, rb)), o.rows || 1, !!o.open), o);
-export const cone = (r = 0.5, h = 1, o = {}) => geo(new T.ConeGeometry(r, h, o.seg || seg(r)), o);
-export const torus = (r = 0.5, thick = 0.15, o = {}) => geo(new T.TorusGeometry(r, thick, o.seg2 || 10, o.seg || 28, o.arc || PI * 2), o);
-export const lathe = (pts, o = {}) => geo(new T.LatheGeometry(pts.map((p) => new T.Vector2(p[0], p[1])), o.seg || 20), o);
+export const ball = (r = 0.5, o = {}) => geo(new T.SphereGeometry(r, cut(o.seg || seg(r, o.scale)), Math.ceil((cut(o.seg || seg(r, o.scale))) * 0.7)), o);
+export const dome = (r = 0.5, o = {}) => geo(new T.SphereGeometry(r, cut(o.seg || seg(r, o.scale)), Math.ceil((cut(o.seg || seg(r, o.scale))) / 2), 0, PI * 2, 0, PI / 2), o);
+export const cyl = (rt = 0.5, rb = 0.5, h = 1, o = {}) => geo(new T.CylinderGeometry(rt, rb, h, cut(o.seg || seg(Math.max(rt, rb))), o.rows || 1, !!o.open), o);
+export const cone = (r = 0.5, h = 1, o = {}) => geo(new T.ConeGeometry(r, h, cut(o.seg || seg(r))), o);
+export const torus = (r = 0.5, thick = 0.15, o = {}) => geo(new T.TorusGeometry(r, thick, cut(o.seg2 || 10), cut(o.seg || 28), o.arc || PI * 2), o);
+export const lathe = (pts, o = {}) => geo(new T.LatheGeometry(pts.map((p) => new T.Vector2(p[0], p[1])), cut(o.seg || 20)), o);
 /** box with soft edges (round = radius; 0 = sharp) */
 export function box(w = 1, h = 1, d = 1, o = {}) {
   const r = Math.min(o.round === undefined ? Math.min(w, h, d) * 0.18 : o.round, w / 2, h / 2, d / 2); if (r <= 0) return geo(new T.BoxGeometry(w, h, d), o);
@@ -97,7 +99,7 @@ export function box(w = 1, h = 1, d = 1, o = {}) {
 }
 /** tube along points; r = one radius or one per point */
 export function tube(pts, r = 0.1, o = {}) {
-  const curve = new T.CatmullRomCurve3(pts.map(V), !!o.closed), n = o.rows || Math.max(6, pts.length * 5), sg = o.seg || 8, g = new T.TubeGeometry(curve, n, 1, sg, !!o.closed), P = g.attributes.position, N = g.attributes.normal, c = new T.Vector3(), rs = Array.isArray(r) ? r : [r, r], w = sg + 1;
+  const curve = new T.CatmullRomCurve3(pts.map(V), !!o.closed), n = cut(o.rows || Math.max(6, pts.length * 5)), sg = cut(o.seg || 8), g = new T.TubeGeometry(curve, n, 1, sg, !!o.closed), P = g.attributes.position, N = g.attributes.normal, c = new T.Vector3(), rs = Array.isArray(r) ? r : [r, r], w = sg + 1;
   for (let i = 0; i <= n; i++) { curve.getPointAt(o.closed ? (i / n) % 1 : i / n, c); const x = (i / n) * (rs.length - 1), j = Math.min(rs.length - 2, Math.floor(x)), R = rs[j] + (rs[j + 1] - rs[j]) * (x - j); for (let k = 0; k < w; k++) { const m = i * w + k; P.setXYZ(m, c.x + N.getX(m) * R, c.y + N.getY(m) * R, c.z + N.getZ(m) * R); } }
   if (o.closed || o.caps === false) return geo(g, o);
   const q = [geo(g, { c: o.c, c2: o.c2 })], A = V(pts[0]), B = V(pts[pts.length - 1]), R1 = rs[rs.length - 1], topB = B.y >= A.y; if (rs[0] > 0.004) q.push(ball(rs[0] * 0.995, { at: A, c: topB || o.c2 === undefined ? o.c : o.c2, seg: sg })); if (R1 > 0.004) q.push(ball(R1 * 0.995, { at: B, c: topB && o.c2 !== undefined ? o.c2 : o.c, seg: sg }));

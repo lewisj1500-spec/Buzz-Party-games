@@ -1,10 +1,12 @@
 // Everything on the big screen that isn't inside a round: lobby, title card, name plates, clock, scores, winner, pause, host caption.
 import { el, fmt, ordinal } from '../shared/util.js';
-import { SHOW, PLAYER_LOOKS } from '../shared/brand.js';
+import { SHOW, PLAYER_LOOKS, MAX_PLAYERS } from '../shared/brand.js';
 import { installPrint, logoSvg, favicon } from '../shared/print.js';
 import { token, laneW, fit, pop } from './kit.js';
 
-const MARK = { in: 'Locked in', good: 'Correct!', bad: 'Missed', hot: 'Danger!', out: 'Out', ready: 'Ready!' }, TIGHT = { in: 'Locked', good: 'Right!' };
+const MARK = { in: 'Locked in', good: 'Correct!', bad: 'Missed', hot: 'Danger!', out: 'Out', ready: 'Ready!' };
+/** who could be sitting here */
+const GHOST = '<svg viewBox="0 0 300 380" fill="#fff" fill-opacity=".24" stroke="#fff" stroke-opacity=".85" stroke-width="6" stroke-dasharray="20 16" stroke-linecap="round"><path d="M34 377C34 288 70 246 118 236C82 214 68 176 68 134C68 76 104 40 150 40S232 76 232 134C232 176 218 214 182 236C230 246 266 288 266 377"/><path d="M150 104V178M113 141H187" stroke-width="20" stroke-opacity=".85" stroke-dasharray="none"/></svg>';
 const LAMPS = 12;
 export class TV {
   constructor(root, world) {
@@ -26,41 +28,43 @@ export class TV {
 
   // ---------- lobby ----------
   lobby(game) {
-    this.where('lobby'); this.root.dataset.skin = 'studio'; this.lobbyEl.hidden = false; const j = this.join || {}, live = game.players.filter((p) => !p.gone);
-    this.pods.className = 'pods is-lobby'; this.pods.hidden = !live.length; this.world.busy.then(() => { if (this.root.dataset.at === 'lobby') this.world.shot('question', 0); }); this.seats(game.players); // the close camera leaves room for the logo
+    this.where('lobby'); this.root.dataset.skin = 'studio'; this.lobbyEl.hidden = false; const j = this.join || {}, w = this.world;
+    this.pods.className = 'pods is-lobby'; this.pods.hidden = false; w.slotX = (i) => Object.getPrototypeOf(w).slotX.call(w, i, MAX_PLAYERS); // everybody keeps their own seat while the others fill up
+    w.busy.then(() => { if (this.root.dataset.at === 'lobby') w.shot('wide', 0); }); this.seats(game.players);
     const foot = this.net === 'lost' ? 'Connection lost. Trying again…' : game.vip ? el('span', el('b', game.vip.name), ' starts the show from their phone') : 'Waiting for the first player';
-    if (!this.lobbyEl.firstChild) this.lobbyEl.append(el('div.logo', { html: logoSvg() }), el('div.steps'), el('div.foot'), el('div.join-card', el('div.qr'), el('small', 'Room code'), el('div.code')), el('div.mute', 'No sound yet: press OK or any key here'));
-    const [, steps, footEl, card, mute] = this.lobbyEl.children;
-    if (this._url !== j.url) { this._url = j.url; steps.replaceChildren(el('p', el('i', '1'), el('span', 'Point your phone camera at the square')), el('p', el('i', '2'), el('span', 'Or go to ', el('b', j.url || '')))); steps.classList.toggle('long', (j.url || '').length > 34); card.children[0].innerHTML = j.qr || ''; card.children[2].textContent = j.code || ''; }
-    card.hidden = !j.qr; footEl.replaceChildren(foot); mute.hidden = !!this.soundOn;
+    if (!this.lobbyEl.firstChild) this.lobbyEl.append(el('div.logo', { html: logoSvg() }), el('div.steps'), el('div.foot'), el('div.join-card.qr'), el('div.join-card.room', el('small', 'Room code'), el('div.code')), el('div.mute', 'No sound yet: press OK or any key here'));
+    const [, steps, footEl, qr, room, mute] = this.lobbyEl.children;
+    if (this._url !== j.url) { this._url = j.url; steps.replaceChildren(el('p', 'Point your phone camera at the square'), el('p', 'or go to ', el('b', j.url || ''))); steps.classList.toggle('long', (j.url || '').length > 34); qr.innerHTML = j.qr || ''; room.lastChild.textContent = j.code || ''; }
+    qr.hidden = room.hidden = !j.qr; footEl.replaceChildren(foot); mute.hidden = !!this.soundOn;
   }
   toLobby(game) { this.world.use('studio'); this.stage.replaceChildren(); this.lobby(game); }
-  showtime(players) { this.lobbyEl.hidden = true; this.pods.hidden = false; this.pods.className = 'pods'; this.where('free'); this.seats(players); }
+  showtime(players) { delete this.world.slotX; this.lobbyEl.hidden = true; this.pods.hidden = false; this.pods.className = 'pods'; this.where('free'); this.seats(players); }
 
   // ---------- name plates ----------
   joined(p) { if (this.pods.hidden) return; this.seats(this._list.concat(this._list.includes(p) ? [] : p)); if (p.pod) pop(p.pod); }
   react(p, id) { this.world.toy(p, id); if (p.pod) pop(p.pod); }
   seats(players) {
-    this._list = players; const live = players.filter((p) => !p.gone), w = this._w = laneW(live.length || 1), lobby = this.pods.classList.contains('is-lobby');
+    this._list = players; const live = players.filter((p) => !p.gone), w = laneW(live.length || 1), lobby = this.pods.classList.contains('is-lobby');
     for (const p of live) {
-      if (!p.pod) p.pod = el('div.pod', el('em'), token(p), el('b'), el('span'));
-      const s = p.pod.style; s.setProperty('--c', p.color); s.setProperty('--k', p.ink); s.setProperty('--w', w + 'px'); s.setProperty('--fs', (w < 160 ? 40 : 48) + 'px');
-      p.pod.children[2].textContent = p.name; fit(p.pod.children[2], w, 34); p.pod.children[3].textContent = lobby ? PLAYER_LOOKS[p.look].name : fmt(p.score); if (lobby) fit(p.pod.children[3], w, 32); else p.pod.children[3].style.fontSize = '';
+      if (!p.pod) p.pod = el('div.pod', el('em'), token(p), el('b'), el('span')); if (p.pod._look !== p.look) { p.pod._look = p.look; p.pod.replaceChild(token(p), p.pod.children[1]); }
+      const s = p.pod.style; s.setProperty('--c', p.color); s.setProperty('--k', p.ink); s.setProperty('--w', w + 'px');
+      p.pod.children[2].textContent = p.name; fit(p.pod.children[2], w - 136, 40); p.pod.children[3].textContent = lobby ? PLAYER_LOOKS[p.look].name : fmt(p.score); 
       p.pod.classList.toggle('away', !p.up && !p.bot); this._strip(p);
     }
-    const nodes = live.map((p) => p.pod), old = this.pods.children; if (nodes.length !== old.length || nodes.some((n, i) => n !== old[i])) this.pods.replaceChildren(...nodes);
+    const nodes = live.map((p) => p.pod); if (lobby) { this._free = this._free || Array.from({ length: MAX_PLAYERS }, (_, i) => el('div.pod.empty', { style: { '--w': laneW(MAX_PLAYERS) + 'px' } }, el('div.ghost', { html: GHOST, style: { animationDelay: i * -0.5 + 's' } }), el('b', `Seat ${i + 1}`), el('span', 'Free'))); nodes.push(...this._free.slice(nodes.length)); }
+    const old = this.pods.children; if (nodes.length !== old.length || nodes.some((n, i) => n !== old[i])) this.pods.replaceChildren(...nodes);
     this.world.people(players);
   }
   /** bottom line of a plate: what just happened, otherwise their place in the show */
   _strip(p) {
     const s = p.pod.dataset.state, live = (this._list || []).filter((x) => !x.gone), lobby = this.pods.classList.contains('is-lobby');
-    p.pod.firstChild.textContent = !p.up && !p.bot ? 'Away' : s ? (this._w < 170 && TIGHT[s]) || MARK[s] || '' : lobby ? (p.bot ? 'Robot' : 'Ready') : live.some((x) => x.score) ? ordinal(1 + live.filter((x) => x.score > p.score).length) : '';
+    p.pod.firstChild.textContent = !p.up && !p.bot ? 'Away' : s ? MARK[s] || '' : lobby ? (p.bot ? 'Robot' : 'Ready') : live.some((x) => x.score) ? ordinal(1 + live.filter((x) => x.score > p.score).length) : '';
   }
   scored(p, d) {
     if (!p.pod) return; const out = p.pod.children[3], to = p.score, from = to - (d || 0); for (const x of this._list) if (x.pod) this._strip(x);
     if (!d) { out.textContent = fmt(to); return; }
     pop(out); p._count = (p._count || 0) + 1; const id = p._count, t0 = performance.now(), run = (t) => { if (id !== p._count) return; const k = Math.min(1, Math.max(0, (t - t0) / 700)); out.textContent = fmt(from + (to - from) * k); if (k < 1) requestAnimationFrame(run); }; requestAnimationFrame(run);
-    const n = el('div.fly', { className: 'fly' + (d < 0 ? ' minus' : '') + (this._w < 170 ? ' small' : '') }, (d > 0 ? '+' : '−') + fmt(Math.abs(d))); p.pod.append(n); setTimeout(() => n.remove(), 1800);
+    const n = el('div.fly', { className: 'fly' + (d < 0 ? ' minus' : '') }, (d > 0 ? '+' : '−') + fmt(Math.abs(d))); p.pod.append(n); setTimeout(() => n.remove(), 1800);
   }
   /** small state on a podium: 'in' (locked), 'good', 'bad', 'out', 'hot', '' */
   mark(p, state) { if (p.pod) { this._mark(p, state); this.world.mark(p, state); } }
@@ -85,7 +89,7 @@ export class TV {
   /** the host's caption */
   say(text) {
     this.bubble.hidden = !text; if (!text) return; this.bubbleText.textContent = text; this.bubble.classList.toggle('long', text.length > 70); pop(this.bubble);
-    const quiz = this.root.dataset.at === 'quiz', art = quiz && this.stage.querySelector('.with-art'), fact = quiz && !art && this.stage.querySelector('.qfact'); this.bubble.classList.toggle('high', !!art); this.bubble.style.top = fact ? Math.min(600, fact.offsetTop + fact.offsetHeight + 40) + 'px' : '';
+    const quiz = this.root.dataset.at === 'quiz', art = quiz && this.stage.querySelector('.with-art'), fact = quiz && !art && this.stage.querySelector('.qfact'); this.bubble.classList.toggle('beside', !!art); if (art) art.classList.add('told'); this.bubble.style.top = fact ? Math.min(600, fact.offsetTop + fact.offsetHeight + 40) + 'px' : '';
   }
 
   /** Close the doors, change the scenery behind them, open again. */
@@ -96,7 +100,7 @@ export class TV {
   }
   /** Round name and rule. With r.practice (pad props) the phones light up so everyone can try the control; starts early once all have. */
   async titleCard(c, r, i, n) {
-    const set = r.kind === 'mini' ? 'jungle' : 'studio'; this.clearMarks(); this.where('title'); await this._change(c, set); this.stage.replaceChildren(); this.world.shot('title'); this.overlay.hidden = false;
+    const set = r.kind === 'mini' ? 'jungle' : 'studio'; this.clearMarks(); this.where('title'); await this._change(c, set); this.pods.hidden = false; this.stage.replaceChildren(); this.world.shot('title'); this.overlay.hidden = false;
     this.overlay.replaceChildren(el('div.veil'), el('small', `Round ${i + 1} of ${n}`), el('h1', { className: r.name.length > 13 ? 'long' : '', 'data-text': r.name }, r.name), el('div.rules', (r.how || []).map((x) => el('p', x))), r.practice ? el('div.try', 'Have a go! Press your button') : '');
     let h = null; const got = new Set();
     try {
@@ -109,20 +113,24 @@ export class TV {
   // ---------- scores ----------
   row(p, place, score, extra) { return el('li', { className: place === 1 ? 'first' : '', style: { '--c': p.color, '--k': p.ink } }, el('i', String(place)), token(p), el('b', p.name), extra || null, el('span', fmt(score))); }
   rows(list, gains) { return el('ol', list.map((p) => { const g = gains && gains.get(p); return this.row(p, 1 + list.filter((x) => x.score > p.score).length, p.score, g ? el('em', (g > 0 ? '+' : '−') + fmt(Math.abs(g))) : null); })); }
-  /** Starts in the old order, pays out the round, then everyone climbs or slides to their new place. */
+  /** One player big in the right-hand third, wherever they stand and in either world */
+  close(p, ms = 0) { const a = this.world.actor(p); if (!a) return; const q = a.root.position, d = 4.9, off = 0.56 * d * Math.tan(34 * Math.PI / 360) * 16 / 9; this.world.shot({ pos: [q.x - off, q.y + 1.25, q.z + d], look: [q.x - off, q.y + 1.36, q.z], fov: 34 }, ms); }
+  /** Board on the left, faces on the right. Best round first; then the scores are paid out, everyone climbs or slides, and we cut to the leader. */
   async scoreboard(c, list, gains, left) {
-    this.clearMarks(); c.music('scores'); const g = (p) => (gains && gains.get(p)) || 0, was = (p) => Math.max(0, p.score - g(p)), old = list.slice().sort((a, b) => was(b) - was(a)), n = list.length, two = n > 6, per = two ? Math.ceil(n / 2) : n;
-    const spot = (k) => `translate(${two && k >= per ? 830 : 0}px,${(two ? k % per : k) * 88}px)`, placeOf = (p, key) => 1 + list.filter((x) => key(x) > key(p)).length, now = (p) => p.score;
+    this.clearMarks(); c.music('scores'); const g = (p) => (gains && gains.get(p)) || 0, was = (p) => Math.max(0, p.score - g(p)), now = (p) => p.score, old = list.slice().sort((a, b) => was(b) - was(a)), n = list.length, best = list.slice().sort((a, b) => g(b) - g(a))[0], star = list[0];
+    const spot = (k) => `translateY(${k * 128}px)`, placeOf = (p, key) => 1 + list.filter((x) => key(x) > key(p)).length, act = (p, clip) => { const a = this.world.actor(p); if (a) a.play(clip).face('happy'); };
     const li = new Map(old.map((p, k) => { const e = this.row(p, placeOf(p, was), was(p), g(p) ? el('em', (g(p) > 0 ? '+' : '−') + fmt(Math.abs(g(p)))) : null); e.style.transform = spot(k); e.style.zIndex = n - list.indexOf(p); return [p, e]; }));
-    c.screen(el('div.board', { className: 'board race' + (two ? ' two' : '') }, el('h1', left === 1 ? 'One round to go!' : 'Scores'), el('ol', [...li.values()]))); this.where('scores'); this.world.shot('question'); c.look('Scores on the TV');
+    const tag = el('div.who'), who = (p, t) => { tag.style.setProperty('--c', p.color); tag.style.setProperty('--k', p.ink); tag.replaceChildren(el('small', t), el('b', p.name)); pop(tag); this.close(p); };
+    this.pods.hidden = true; c.screen(el('div.fill', el('div.board.race', el('h1', left === 1 ? 'One round to go!' : 'Scores'), el('ol', [...li.values()])), tag)); this.where('scores'); c.look('Scores on the TV'); await this.world.busy;
+    if (best && g(best) > 0) { who(best, 'Best round'); act(best, 'dance'); } else who(star, 'In the lead');
     await c.wait(1100); for (const [p, e] of li) if (g(p)) { e.classList.add('paid'); e.lastChild.textContent = fmt(p.score); } c.sfx('points', { n: 8 });
     await c.wait(900); let moved = false; list.forEach((p, k) => { const e = li.get(p), a = placeOf(p, was), b = placeOf(p, now); e.style.transform = spot(k); e.firstChild.textContent = b; e.classList.toggle('first', b === 1); if (b !== a) { moved = true; e.append(el('u', { className: b < a ? 'climb' : 'slide' }, b < a ? '▲' : '▼')); } });
-    if (moved) c.sfx('swoosh'); await c.wait(3000);
+    if (moved) c.sfx('swoosh'); await c.wait(900); const level = list.filter((p) => p.score === star.score).length; if (level < n || n === 1) { who(star, level > 1 ? 'Joint first' : 'In the lead'); act(star, 'cheer'); } await c.wait(2300);
   }
   async podium(c, list) {
     this.clearMarks(); const top = list.filter((p) => p.score === list[0].score), rest = list.filter((p) => !top.includes(p)); await this._change(c, 'studio'); c.music('winner'); c.sfx('winner'); for (const p of list) { const a = this.world.actor(p), w = top.includes(p); if (a) a.play(w ? 'dance' : 'cheer').face('happy'); if (w) c.fx(p, 'win'); }
     this.world.cue('win', { player: top[0], players: top }); this.world.shot('winner', 0); this.pods.hidden = true;
     const name = top.length > 3 ? `${top.length} winners!` : top.map((p) => p.name).join(' & ');
-    c.screen(el('div.crown', el('small', top.length > 1 ? 'It’s a tie!' : 'Winner of the show'), el('h1', { className: name.length > 9 ? 'long' : '', 'data-text': name }, name), el('div.sum', fmt(top[0].score) + ' points'), el('div.board', { className: 'board rest' + (rest.length > 5 ? ' two' : '') }, el('ol', rest.map((p) => this.row(p, 1 + list.filter((x) => x.score > p.score).length, p.score)))))); this.where('win'); await c.wait(5000);
+    c.screen(el('div.crown', el('small', top.length > 1 ? 'It’s a tie!' : 'Winner of the show'), el('h1', { className: name.length > 9 ? 'long' : '', 'data-text': name }, name), el('div.sum', fmt(top[0].score) + ' points'), el('div.board.rest', el('ol', rest.map((p) => this.row(p, 1 + list.filter((x) => x.score > p.score).length, p.score)))))); this.where('win'); await c.wait(5000);
   }
 }

@@ -1,5 +1,5 @@
 // Near Enough: contestants stretch and squash as their guess goes up and down, then stand on a giant ruler while a golden arrow hunts for the answer.
-import { T, Floor, Clay, soft, ease, V } from './stampede.js';
+import { T, Floor, Clay, soft, ease, V } from './_old.js';
 import { el } from '../../shared/util.js';
 const HALF = 4.7, MAXROW = 3;
 export class Ruler extends Floor {

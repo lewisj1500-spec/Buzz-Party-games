@@ -1,99 +1,147 @@
-// "Lady Leaky": a proud inflatable swan raft with far too many holes, on a jungle river.
-import { T, v3, mix, sculpt, paint, group, droplets, spots, lowerSet, headTop } from './_a.js';
+// "Lady Leaky", an enormous inflatable swan seen head-on, drifting towards us down a river: lagoon, rapids, and the lip of a waterfall.
+import { T, v3, mix, group, droplets, headTop } from './_a.js';
+import * as K from '../props.js';
 
-const FRUIT = ['#ff8a1f', '#ffd23e', '#e8344e', '#8ed13c', '#b45ce0', '#ff6fa5'];
-/** fruits drawn for a bag of n: honest up to eight, then the pile grows more slowly */
-export const heap = (n) => Math.min(14, n <= 8 ? n : 8 + Math.ceil((n - 8) / 2.5));
-/** a wobbly tower of 14 fruits in one mesh; .userData.show(n) */
-function tower(big) {
-  const s = sculpt(); let per = 0; for (let i = 0; i < 14; i++) { const a = i * 2.4, r = 0.03 + 0.035 * Math.sin(i), c = FRUIT[(i * 5 + (i >> 2)) % 6]; s.ball(0.115, c, [Math.cos(a) * r, 0.1 + i * 0.125, Math.sin(a) * r], [1.15, 0.85, 1.15], [0, 0, 0], 10); s.cone(0.05, 0.05, '#2c7a33', [Math.cos(a) * r + 0.03, 0.2 + i * 0.125, Math.sin(a) * r], [0, 0, 0.3], 1, 5); }
-  const m = s.mesh({ rough: 0.35 }); per = m.geometry.index.count / 14; m.geometry.setDrawRange(0, 0); m.scale.setScalar(big); m.userData.show = (n) => m.geometry.setDrawRange(0, heap(n) * per); return m;
+const FRUIT = ['#ff8a1f', '#ffd23e', '#e8344e', '#8ed13c', '#b45ce0', '#ff6fa5'], INK = ['#e5322d', '#12a5a0', '#ffc931', '#ff7fa8'], WET = ['#c4f3fa', '#ffffff', '#8fe6f0'], CREAM = 0xffe9cf, PINK = 0xff6fa5, GOLD = 0xffc02e;
+/** fruits drawn for a bag of n: a tower that stops short of the headline */
+export const heap = (n) => Math.min(5, n <= 2 ? n : 2 + Math.ceil((n - 2) / 5));
+export const STEP = 0.145;
+
+function tower() {
+  const parts = []; for (let i = 0; i < 6; i++) { const a = i * 2.4, x = Math.cos(a) * 0.035, z = Math.sin(a) * 0.035, y = 0.1 + i * STEP, c = FRUIT[(i * 5 + 1) % 6]; parts.push([K.ball(0.13, { c, c2: K.mix(new T.Color(c).getHex(), 0xffffff, 0.25), at: [x, y, z], scale: [1.12, 0.85, 1.12], seg: 14 }), K.leaf(0.13, 0.05, { c: 0x2c7a33, c2: 0x7cc23c, at: [x + 0.02, y + 0.12, z], rot: [0, a, 0], rows: 3 }), K.ball(0.022, { c: 0x5a3a1c, at: [x, y + 0.13, z], seg: 6 })]); }
+  const geos = parts.map((p) => K.merge(p)), ends = []; let k = 0; for (const g of geos) ends.push(k += g.index.count);
+  const m = K.mesh(geos, { glossy: true, double: true }); m.geometry.setDrawRange(0, 0); m.userData.show = (n) => { const h = heap(n); m.geometry.setDrawRange(0, h ? ends[h - 1] : 0); }; return m;
 }
-function ring(col) { const s = sculpt(); for (let i = 0; i < 8; i++) s.ring(0.4, 0.15, i % 2 ? '#fffaf0' : col, [0, 0, 0], [Math.PI / 2, 0, i * Math.PI / 4], 1, Math.PI / 4); return s.mesh({ rough: 0.25 }); }
-function weed() { const s = sculpt(); s.half(0.3, '#2f8a4a', [0, 0.26, 0], [1.1, 0.7, 1.1]); for (let i = 0; i < 9; i++) { const a = i * 0.7; s.pill(0.045, 0.3, i % 2 ? '#2f8a4a' : '#4fae3f', [Math.cos(a) * 0.3, 0.14, Math.sin(a) * 0.3], [0, 0, Math.cos(a) * 0.3]); } s.ball(0.09, '#ff9fc4', [0.1, 0.5, 0.12], [1, 0.5, 1]); const m = s.mesh({ rough: 0.5 }); m.position.y = 0.3; return m; }
-function croc() {
-  const s = sculpt(), g = '#4f9a3a', d = '#357a2c'; s.pill(0.42, 0.9, g, [0, -0.12, 0], [0, 0, Math.PI / 2], [1, 1, 1.1]).pill(0.26, 0.9, g, [1.15, -0.1, 0], [0, 0, Math.PI / 2], [0.8, 1, 1.4]).ball(0.13, d, [1.62, 0.17, 0.2]).ball(0.13, d, [1.62, 0.17, -0.2]);
-  for (const z of [0.24, -0.24]) s.ball(0.24, g, [0.3, 0.36, z]).ball(0.19, '#fffbe6', [0.38, 0.4, z * 1.25]).ball(0.09, '#16202c', [0.52, 0.42, z * 1.3]);
-  for (let i = 0; i < 7; i++) s.cone(0.05, 0.13, '#fffbe6', [0.75 + i * 0.13, -0.12, 0.36], [Math.PI, 0, 0], 1, 6); for (let i = 0; i < 4; i++) s.cone(0.13, 0.2, d, [-0.2 - i * 0.28, 0.34 - i * 0.05, 0], [0, 0, 0], 1, 6);
-  return s.mesh({ rough: 0.5 });
+const floatRing = (c) => K.mesh([Array.from({ length: 8 }, (_, i) => K.torus(0.47, 0.17, { arc: Math.PI / 4, seg: 5, seg2: 12, c: i % 2 ? 0xfffaf0 : c, rot: [Math.PI / 2, 0, i * Math.PI / 4] })), K.cyl(0.03, 0.04, 0.09, { c: 0xffc02e, at: [0.36, 0.15, 0.2], rot: [0.5, 0, -0.5] })], { glossy: true });
+function weed() { const a = [K.dome(0.31, { c: 0x1f6b3c, c2: 0x4fae3f, at: [0, 0.24, 0], scale: [1.1, 0.65, 1.1] })]; for (let i = 0; i < 9; i++) { const q = i * 0.7; a.push(K.leaf(0.55, 0.07, { c: i % 2 ? 0x1f6b3c : 0x4fae3f, c2: 0x9fd84a, lift: 0.3, bend: 1.8, rot: [0, q, 0], at: [Math.sin(q) * 0.12, 0.36, Math.cos(q) * 0.12], rows: 5 })); } a.push(K.parts.flower(0.13, { at: [0.12, 0.47, 0.14], rot: [0.5, 0, 0] })); return K.mesh(a, { double: true, glossy: true }); }
+function chest() {
+  const w = 0x8a4b22, w2 = 0xc27a3a, g = GOLD, a = [K.box(0.8, 0.42, 0.5, { c: w, c2: w2, at: [0, 0.21, 0] }), K.cyl(0.25, 0.25, 0.8, { c: w2, rot: [0, 0, Math.PI / 2], at: [0, 0.44, 0], seg: 18 })];
+  for (const x of [-0.34, 0, 0.34]) { a.push(K.box(0.09, 0.44, 0.54, { c: g, at: [x, 0.21, 0], round: 0.015 }), K.torus(0.255, 0.035, { c: g, arc: Math.PI, rot: [0, Math.PI / 2, 0], at: [x, 0.44, 0], seg: 12, seg2: 6 })); } a.push(K.box(0.2, 0.22, 0.08, { c: 0xffe27a, at: [0, 0.38, 0.27] }), K.ball(0.035, { c: 0x4a2a10, at: [0, 0.4, 0.31] }), K.box(0.82, 0.05, 0.53, { c: g, at: [0, 0.43, 0], round: 0.01 }));
+  for (let i = 0; i < 6; i++) a.push(K.cyl(0.07, 0.07, 0.025, { c: 0xffe27a, at: [-0.28 + i * 0.11, 0.47, 0.27 + (i % 2) * 0.02], rot: [1.2, 0, i], seg: 10 })); return K.mesh(a, { glossy: true });
 }
-/** the swan. Head on the left (-x), deck of half-length L */
-function swan(L) {
-  const W = '#ffe6c8', P = '#ff6fa5', body = sculpt(), n = Math.round(L * 1.6) * 2 + 1;
-  // two fat tubes with welded seams, a deck between them, and a scalloped pink stripe
-  for (const [z, y, r] of [[0.95, 0.1, 0.5], [-0.75, 0.22, 0.52]]) { body.pill(r, L * 2, W, [0, y, z], [0, 0, Math.PI / 2]); if (z > 0) for (let i = 0; i <= n; i++) body.ring(r + 0.004, 0.018, '#e0a98c', [mix(-L, L, i / n), y, z], [0, Math.PI / 2, 0], 1); }
-  for (let i = 0; i < n; i++) body.ball(0.19, P, [mix(-L, L, (i + 0.5) / n), -0.03, 1.35], [1, 0.8, 0.45]);
-  for (let i = 1; i < n; i += 2) body.cyl(0.512, 0.512, L * 2 / n - 0.03, '#ff86b3', [mix(-L, L, (i + 0.5) / n), 0.1, 0.95], [0, 0, Math.PI / 2], 18);
-  body.box(L * 2, 0.16, 1.6, '#ffcf4a', [0, 0.36, 0.1]);
-  // bow and stern
-  body.ball(0.98, W, [-L - 0.1, 0.18, 0.1], [0.95, 0.72, 1.15]).ball(0.98, W, [L + 0.05, 0.25, 0.1], [0.95, 0.8, 1.1]);
-  for (let i = -2; i <= 2; i++) body.pill(0.17, 0.62, i % 2 ? P : W, [L + 0.62, 0.95 + 0.12 * (2 - Math.abs(i)), 0.1 + i * 0.24], [i * 0.2, 0, -0.55]);
-  // a big folded wing on the near side of the bow
-  for (let i = 0; i < 4; i++) body.pill(0.2, 0.75 - i * 0.12, i % 2 ? '#ffb3cf' : W, [-L + 0.32 + i * 0.12, 0.42 + i * 0.2, 1.18 - i * 0.03], [0, 0, Math.PI / 2 - 0.35 - i * 0.1]);
-  // plasters and patches where somebody has already tried
-  for (const [x, c, r] of [[-0.62, '#e8a06a', 0.4], [0.12, '#7ad0c8', -0.3], [0.7, '#e8a06a', 0.9]]) { body.box(0.4, 0.15, 0.04, c, [x * L, 0.3, 1.41], [-0.38, 0, r]); body.box(0.15, 0.16, 0.05, '#fbe2c2', [x * L, 0.3, 1.415], [-0.38, 0, r]); }
-  body.cyl(0.07, 0.09, 0.2, '#ff5a7d', [L + 0.55, 0.35, 0.85], [1.1, 0, -0.4]);
-  const hull = body.mesh({ rough: 0.22 });
-  const nk = sculpt().tube([[0.1, -0.3, 0], [-0.25, 0.5, 0], [0.1, 1.25, 0], [0.12, 1.95, 0], [-0.25, 2.35, 0]], 0.33, W, 16, 12); for (let i = 0; i < 6; i++) nk.ball(0.08, P, [0.4 - 0.02 * i, 0.5 + i * 0.25, 0.1], [0.6, 0.6, 1]);
-  const neck = group(nk.mesh({ rough: 0.22 })); neck.position.set(-L - 0.35, 0.55, 0.1);
-  const h = sculpt().ball(0.56, W, [0, 0, 0], [1.12, 0.95, 0.95], [0, 0, 0], 20).cone(0.3, 0.72, '#ff8a1f', [-0.78, -0.12, 0], [0, 0, Math.PI / 2 + 0.16], [1, 1, 1.15], 18).ball(0.17, '#2a2436', [-0.5, 0.1, 0], [0.9, 0.8, 1.2]).ball(0.1, P, [-0.2, -0.22, 0.44], [1.4, 0.8, 0.4]);
-  h.ring(0.3, 0.05, '#ffc931', [0.12, 0.5, 0], [Math.PI / 2, 0, 0]); for (let i = 0; i < 7; i++) { const a = i * 0.898; h.cone(0.07, 0.26, '#ffc931', [0.12 + Math.cos(a) * 0.3, 0.64, Math.sin(a) * 0.3], [0, 0, 0], 1, 6).ball(0.05, i % 2 ? '#e8344e' : '#3ab5e8', [0.12 + Math.cos(a) * 0.3, 0.79, Math.sin(a) * 0.3]); }
-  const head = group(h.mesh({ rough: 0.22 })); head.position.set(-0.32, 2.5, 0); neck.add(head);
-  const eye = (z) => { const e = group(sculpt().ball(0.21, '#fffefa', [0, 0, 0], [1, 1.15, 0.5]).ball(0.115, '#1b2440', [-0.05, -0.02, 0.07], [1, 1.2, 0.5]).ball(0.04, '#ffffff', [-0.09, 0.06, 0.13]).mesh({ rough: 0.15 })), lid = sculpt().half(0.235, '#b79cf0', [0, 0, 0], [1, 1.15, 0.56]).pill(0.03, 0.16, '#1b2440', [-0.22, 0.03, 0.05], [0, 0, 1.2]).pill(0.03, 0.14, '#1b2440', [-0.2, 0.12, 0.05], [0, 0, 0.8]).mesh({ rough: 0.3 }); lid.position.y = 0.05; e.add(lid); e.lid = lid; e.position.set(-0.24, 0.13, z); if (z < 0) e.rotation.y = Math.PI; return e; };
-  const eyes = [eye(0.47), eye(-0.47)]; eyes.forEach((e) => head.add(e));
-  return { root: group(hull, neck), neck, head, eyes };
+/** the swan: hull 7 m wide, facing +z. Neck is a string of inflated ribs whose colour climbs as she fills */
+function swan(low) {
+  const RX = 3.12, RZ = 0.98, oval = [], a = []; for (let i = 0; i < 28; i++) { const q = (i / 28) * Math.PI * 2, s = Math.sin(q), c = Math.cos(q); oval.push([Math.sign(c) * Math.pow(Math.abs(c), 0.62) * RX, 0.12, Math.sign(s) * Math.pow(Math.abs(s), 0.75) * RZ]); }
+  a.push(K.tube(oval, 0.47, { c: 0xf6c9a4, c2: 0xfff3e0, closed: true, rows: low ? 40 : 84, seg: low ? 8 : 16 }));
+  // welded seams and fat pink stripes on the front tube, a scalloped skirt at the water
+  for (let i = -5; i <= 5; i++) { if (i) a.push(K.torus(0.475, 0.022, { c: 0xe3a07e, rot: [0, Math.PI / 2, 0], at: [i * 0.52, 0.12, RZ], seg: 18, seg2: 5 })); }
+  for (const i of [-4.5, -2.5, 2.5, 4.5]) a.push(K.cyl(0.482, 0.482, 0.46, { c: 0xf0578f, c2: 0xff9cc2, rot: [0, 0, 0], at: [0, 0, 0], open: true, seg: 20 })), K.geo(a[a.length - 1], { rot: [0, 0, Math.PI / 2], at: [i * 0.52, 0.12, RZ] });
+  for (let i = 0; i < 15; i++) a.push(K.ball(0.23, { c: 0xe8528a, c2: 0xffa6c8, at: [mix(-3.1, 3.1, i / 14), -0.1, RZ + 0.36], scale: [1, 0.85, 0.5], seg: 10 }));
+  // deck of quilted cushions
+  for (let i = 0; i < 9; i++) { const x = (i - 4) * 0.68; a.push(K.box(0.66, 0.2, 1.7, { c: i % 2 ? 0xffb52e : 0xff8f3c, c2: i % 2 ? 0xffdf7a : 0xffb866, at: [x, 0.33, 0], round: 0.09 })); for (const z of [-0.4, 0.4]) a.push(K.ball(0.045, { c: 0xfffaf0, at: [x, 0.43, z], scale: [1, 0.5, 1], seg: 7 })); }
+  // proud chest with a crest, gold rope swags with bobbles, a valve
+  a.push(K.ball(0.62, { c: 0xf6c9a4, c2: 0xfff6e8, at: [0, 0.05, RZ + 0.16], scale: [1.25, 0.86, 0.72], seg: 22 }), K.slab([[-0.3, 0.3], [0.3, 0.3], [0.28, -0.08], [0, -0.34], [-0.28, -0.08]], 0.07, { c: 0xd23a78, c2: 0xff7fb0, at: [0, 0.27, RZ + 0.6], rot: [-0.12, 0, 0] }), K.star(0.19, 0.07, { c: GOLD, c2: 0xffe27a, at: [0, 0.29, RZ + 0.66], rot: [-0.12, 0, 0] }));
+  for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const x0 = s * (0.72 + i * 1.15), x1 = s * (1.87 + i * 1.15); a.push(K.tube([[x0, 0.42, RZ + 0.36], [(x0 + x1) / 2, 0.16, RZ + 0.5], [x1, 0.42, RZ + 0.36]], 0.04, { c: 0xe0932a, c2: 0xffd968, rows: 10, seg: 6 }), K.ball(0.085, { c: GOLD, c2: 0xffe9a0, at: [x1, 0.44, RZ + 0.36], seg: 9 })); }
+  const hull = K.mesh(a, { glossy: true });
+  const wing = (s) => { const f = []; for (let r = 0; r < 3; r++) for (let i = 0; i < 5 - r; i++) { const k = i / (4 - r || 1), L = 1.25 - r * 0.26 - k * 0.3; f.push(K.geo(new T.CapsuleGeometry(0.17 - r * 0.012, L, 4, 9), { c: r === 1 ? 0xf0578f : 0xf2bd97, c2: r === 1 ? 0xffa6c8 : 0xfff8ec, at: [0.1 + r * 0.06 + Math.sin(0.25 + k * 0.6) * L * 0.5, 0.15 + L * 0.5, 0.75 - k * 1.1 + r * 0.12], rot: [-k * 0.25 + 0.1, 0, -0.28 - k * 0.45], scale: [1, 1, 0.8] })); } const m = K.mesh(f, { glossy: true }); m.scale.x = 1; const g = group(m); g.position.set(s * 3.2, 0.2, 0); g.scale.x = s; return g; };
+  const wings = [wing(-1), wing(1)], N = low ? 12 : 18, neck = new T.InstancedMesh(new T.SphereGeometry(1, low ? 10 : 18, low ? 7 : 12), K.mat(0xffffff, { glossy: true }), N); neck.castShadow = true; neck.frustumCulled = false; for (let i = 0; i < N; i++) neck.setColorAt(i, new T.Color(CREAM));
+  const h = [K.ball(0.56, { c: 0xf8d2b0, c2: 0xfff8ec, scale: [1.05, 0.95, 1], seg: 24 }), K.ball(0.27, { c: 0xffd9bd, c2: 0xfff3e4, at: [-0.34, -0.2, 0.3], seg: 14 }), K.ball(0.27, { c: 0xffd9bd, c2: 0xfff3e4, at: [0.34, -0.2, 0.3], seg: 14 })];
+  for (const s of [-1, 1]) h.push(K.ball(0.13, { c: 0xff9ab8, at: [s * 0.42, -0.17, 0.42], scale: [1.1, 0.75, 0.5], rot: [0, s * 0.6, 0], seg: 10 })); h.push(K.ball(0.2, { c: 0x3a2440, at: [0, -0.02, 0.5], scale: [1.15, 0.8, 0.7], seg: 14 }));
+  h.push(K.cyl(0.33, 0.29, 0.13, { c: 0xe09a1e, c2: 0xffd75a, at: [0, 0.55, -0.04], seg: 20 })); for (let i = 0; i < 7; i++) { const q = i * 0.8976; h.push(K.cone(0.09, 0.27, { c: 0xffc02e, c2: 0xffe27a, at: [Math.sin(q) * 0.3, 0.72, Math.cos(q) * 0.3 - 0.04], rot: [Math.cos(q) * 0.22, 0, -Math.sin(q) * 0.22], seg: 7 }), K.ball(0.06, { c: i % 2 ? 0xe8344e : 0x3ab5e8, at: [Math.sin(q) * 0.34, 0.87, Math.cos(q) * 0.34 - 0.04], seg: 8 })); }
+  const beak = (up) => K.mesh([K.ball(0.3, { c: up ? 0xf07a14 : 0xc9550c, c2: up ? 0xffa83a : 0xf07a14, scale: [0.92, 0.42, 1.35], at: [0, up ? 0.03 : -0.04, 0.32], seg: 16 }), up ? K.ball(0.13, { c: 0xffa83a, c2: 0xffc060, at: [0, 0.07, 0.55], scale: [1.2, 0.8, 1], seg: 10 }) : K.ball(0.17, { c: 0xe8344e, at: [0, 0.03, 0.34], scale: [0.9, 0.3, 1.4], seg: 10 }), up ? [-1, 1].map((s) => K.ball(0.026, { c: 0x5a2408, at: [s * 0.09, 0.15, 0.42], seg: 6 })) : null], { glossy: true });
+  const top = beak(true), jaw = beak(false), eyes = K.eyes({ r: 0.215, gap: 0.45, lid: 0xc9a4f0, iris: 0x2f8fd0, brow: 0x7a4a9a }), head = group(K.mesh(h, { glossy: true }), top, jaw, eyes.group); top.position.set(0, -0.08, 0.42); jaw.position.set(0, -0.13, 0.4); eyes.group.position.set(0, 0.2, 0.4);
+  const lash = K.mesh([-1, 1].map((s) => [0, 1, 2].map((i) => K.tube([[s * 0.4, 0.27 + i * 0.05, 0.48], [s * (0.56 - i * 0.02), 0.33 + i * 0.09, 0.5]], [0.022, 0.008], { c: 0x2a1c38, rows: 4, seg: 5 }))), { shadow: false }); head.add(lash); head.scale.setScalar(1.16);
+  return { root: group(hull, ...wings, neck, head), hull, wings, neck, N, head, jaw, eyes };
+}
+/** water that stops at a lip and pours over it */
+function fall() {
+  const g = new T.PlaneGeometry(26, 1, 40, 22), P = g.attributes.position; for (let r = 0; r <= 22; r++) for (let i = 0; i <= 40; i++) { const k = r * 41 + i, x = P.getX(k), q = r / 22, wob = Math.sin(x * 1.7) * 0.12 + Math.sin(x * 4.1) * 0.05; let y, z; if (q < 0.3) { const a = (q / 0.3) * Math.PI / 2; z = Math.sin(a) * 0.9; y = -(1 - Math.cos(a)) * 0.9; } else { z = 0.9 + (q - 0.3) * 1.1; y = -0.9 - (q - 0.3) * 20; } P.setXYZ(k, x, y, z + wob * Math.min(1, q * 7)); }
+  g.computeVertexNormals(); const m = new T.Mesh(g, K.waterMat({ c: 0x8ef0ea, deep: 0x1a9ab8, foam: 1, wave: 0.03 })); m.onBeforeRender = () => { m.material.uniforms.uTime.value = performance.now() / 1000; }; return m;
 }
 
 export function scene(ctx, players) {
-  const undo = lowerSet(ctx.world, 0.62);
-  const W = ctx.world, n = players.length, pitch = n > 1 ? Math.min(1.25, 9.1 / (n - 1)) : 1, L = Math.max(1.7, pitch * (n - 1) / 2 + 0.35), far = 9.6 + Math.max(0, L - 1.7) * 1.62, scale = Math.min(1.12, Math.max(0.94, pitch * 0.95));
-  W.shot({ pos: [-0.35, 2.7 + far * 0.045, far], look: [-0.35, 1.62 + far * 0.016, 0], fov: 30 }, 0);
-  // river, with foam streaks and lily pads drifting past so the raft seems to sail
-  const wg = new T.PlaneGeometry(46, 15, 44, 12); wg.rotateX(-Math.PI / 2); const wm = new T.MeshStandardMaterial({ color: 0x0a7f8c, roughness: 0.18, transparent: true, opacity: 0.84 }), water = new T.Mesh(wg, wm); water.position.set(0, 0, 0.5); water.receiveShadow = true; water.renderOrder = 2; W.add(water);
-  const bed = new T.Mesh(new T.PlaneGeometry(60, 26), new T.MeshStandardMaterial({ color: 0x07424d, roughness: 1 })); bed.rotation.x = -Math.PI / 2; bed.position.y = -0.56; W.add(bed);
-  const drift = []; const put = (o, x, z, y, v) => { o.position.set(x, y, z); W.add(o); drift.push({ o, v, y, z, x }); return o; };
-  const foam = sculpt(); for (let i = 0; i < 34; i++) foam.ball(0.22, '#d8fff6', [-18 + Math.random() * 36, 0.05, -5.5 + Math.random() * 12], [1.5 + Math.random() * 2, 0.06, 0.16], [0, 0, 0], 6); const fm = foam.mesh({ rough: 0.4, shadow: false }), fm2 = fm.clone(); W.add(fm); W.add(fm2);
-  for (let i = 0; i < 9; i++) { const s = sculpt().add(new T.CylinderGeometry(0.5, 0.46, 0.06, 18, 1, false, 0.3, 5.7), i % 2 ? '#5fb53a' : '#3f9a3c', [0, 0, 0]); if (i % 3 === 0) { for (let k = 0; k < 7; k++) s.ball(0.17, k % 2 ? '#ff9fc4' : '#ffd1e3', [Math.cos(k * 0.9) * 0.16, 0.16, Math.sin(k * 0.9) * 0.16], [0.6, 1.1, 0.6], [Math.sin(k * 0.9) * 0.5, 0, -Math.cos(k * 0.9) * 0.5], 8); s.ball(0.09, '#ffd23e', [0, 0.24, 0]); } const m = s.mesh({ shadow: false }); m.scale.setScalar(0.9 + Math.random() * 0.8); put(m, -13 + i * 3, i % 2 ? -3.2 - Math.random() * 2 : 3.6 + Math.random(), 0.06, 0.55); }
-  const crocs = [croc(), croc()]; crocs.forEach((c, i) => { W.add(c); c.position.set(i ? L + 2.2 : -L - 2.6, -1.5, i ? 2.2 : -1.8); c.rotation.y = i ? Math.PI - 0.35 : 0.3; });
-  const S = swan(L); W.add(S.root); const fx = droplets(W, 240);
-  // leaks: little fountains along the near tube
-  const holes = [-0.35, 0.55, -0.8, 0.1, 0.86, -0.1, 0.35].map((x) => v3(x * L, 0.55, 1.2));
-  const st = { water: 0, show: 0, up: 1, sunk: false, sink: 0, t: 0, boom: 0 }, seat = new Map(), where = new Map(), shore = spots(W, n, 868, 1.9), stacks = new Map(), rings = new Map();
-  players.forEach((p, i) => { seat.set(p, v3((i - (n - 1) / 2) * pitch, 0.46, 0.12)); const s = tower(0.95), r = ring(p.color); stacks.set(p, s); rings.set(p, r); r.visible = false; W.add(r); shore[i].y = 0; });
-  const q = new T.Quaternion(), at = v3(0, 0, 0);
+  const W = ctx.world, n = players.length, low = W.low, SC = 1.2, HOME = { pos: [0, 1.35, 9.2], look: [0, 1.15, 0], fov: 30 }, EDGE = { pos: [0, 0.45, 9.3], look: [0, 1.08, 0], fov: 30 };
+  if (W.on && W.set && W.set.dress) { W.set.dress('rapids'); }
+  W.shot(HOME, 0); const X = players.map((p, i) => W.point(W.slotX(i, n), 700, 0.1).x), SX = players.map((p, i) => W.point(W.slotX(i, n), 850, 1.95).x);
+  const gapPx = n % 2 ? [435, 785, 1135, 1485] : [260, 610, 1310, 1660], LX = W.point(n % 2 ? 785 : 960, 700, 0.7).x, GX = gapPx.map((x) => W.point(x, 740, 0.95).x);
+  // river
+  const water = K.water({ w: 34, d: 62, c: 0x2fc9c4, deep: 0x0a6f94, foam: 0.55, wave: 0.06, flow: [0, 0.01] }); water.position.set(0, 0, -20); W.add(water); const lip = fall(); lip.position.set(0, 0, 40); lip.visible = false; W.add(lip);
+  const mats = [water.material, lip.material], bed = new T.Mesh(new T.PlaneGeometry(40, 40), new T.MeshBasicMaterial({ color: 0x07505f })); bed.rotation.x = -Math.PI / 2; bed.position.set(0, -2.6, -14); W.add(bed);
+  // things that slide past: lilies on the lagoon, wet boulders in the rapids, reeds on both
+  const R = K.rng(8), band = (geo, num, near, o = {}) => { const list = Array.from({ length: num }, (_, i) => ({ at: [(i % 2 ? 1 : -1) * (near + R() * (o.wide || 2.2)), o.y || 0, -26 + (i + R() * 0.6) * (30 / num)], rot: [0, R() * 6, 0], scale: (o.s || 1) * (0.7 + R() * 0.7) })), m = K.many(geo, list, { double: true, matte: !!o.matte, shadow: !!o.shadow, cull: false }); W.add(m); return { m, list, y: o.y || 0, up: o.up, k: o.up ? 0 : 1 }; };
+  const lilies = band([K.lily(0.6, {}).geometry], 14, 2.2, { wide: 4, y: 0.05, s: 1.1 }), reeds = band([K.parts.fern(1.5, { seed: 4 })], low ? 8 : 16, 5.4, { wide: 1.6, y: -0.1, s: 1.1 }), stones = band([K.parts.rock(1.9, { seed: 7 })], low ? 8 : 14, 4.7, { wide: 1.6, y: -0.25, s: 1.05, matte: true, shadow: true }), teeth = band([K.parts.rock(1.5, { seed: 3, c: 0x7d7fa0 }), K.cone(0.5, 1.7, { c: 0x5a5f86, c2: 0xb0b2cc, at: [0.1, 0.9, 0], seg: 7 })], low ? 6 : 12, 5.3, { wide: 1.6, y: -0.2, s: 1.6, matte: true, up: true });
+  const foams = K.many([K.torus(1, 0.16, { rot: [Math.PI / 2, 0, 0], c: 0xf2fffc, seg: 14, seg2: 5, scale: [1, 1, 1] })], teeth.list.map(() => ({ at: [0, -9, 0] })), { cull: false }); W.add(foams);
+  const S = swan(low); W.add(S.root); const fx = droplets(W, low ? 140 : 300), pool = K.water({ w: 6.1, d: 1.9, c: 0x5fe4ea, deep: 0x1c9cc0, foam: 0.7, wave: 0.03, alpha: 0.86 }); S.root.add(pool); pool.position.set(0, 0.2, 0); pool.visible = false;
+  // painted patches where she always goes, plugs of fruit, a rock that comes up to bite, boulders on the lip, the branch, the chest
+  const holes = GX.map((x, i) => { const g = group(K.mesh([K.cyl(0.24, 0.26, 0.05, { c: 0xfffaf0, seg: 16 }), K.cyl(0.19, 0.2, 0.07, { c: INK[i], seg: 16 }), K.ball(0.09, { c: 0x2a1c38, at: [0, 0.03, 0], scale: [1, 0.35, 1], seg: 10 })], { glossy: true })); g.position.set(x, 0.55, RZF); g.rotation.x = 0.35; const f = K.mesh([K.ball(0.17, { c: FRUIT[i], seg: 12 }), K.leaf(0.2, 0.08, { c: 0x2c7a33, at: [0, 0.14, 0], rows: 3 })], { glossy: true, double: true }); f.visible = false; g.add(f); S.root.add(g); g.visible = false; return { g, f, on: false, x }; });
+  const biter = K.mesh([K.parts.rock(0.85, { seed: 5, c: 0x6f7298 }), K.cone(0.2, 0.8, { c: 0x4c5078, c2: 0xc4c6dc, at: [0.05, 0.6, 0], seg: 7 }), K.cone(0.14, 0.55, { c: 0x4c5078, c2: 0xc4c6dc, at: [-0.28, 0.4, 0.1], rot: [0, 0, 0.3], seg: 6 })], { matte: true }); biter.position.y = -3; W.add(biter); const bite = { t: 9, x: 0 };
+  const perch = players.map((p, i) => { const m = K.mesh([K.parts.rock(1.25, { seed: 11 + i })], { matte: true }); m.scale.set(1.0, 0.62, 0.8); m.position.set(SX[i], -4, 2.0); m.rotation.y = i * 1.3; W.add(m); return m; });
+  const bark = (pts, r, far) => K.mesh([K.tube(pts, r, { c: 0x5a3524, c2: 0xa06a3c, rows: 16, seg: 10 }), far ? [K.leaf(0.9, 0.3, { at: pts[2], rot: [0, 1, 0], c: 0x2f8a3a }), K.leaf(0.8, 0.28, { at: pts[2], rot: [0, 4, 0] })] : K.leaf(0.45, 0.16, { at: pts[2], rot: [0, -1.4, 0], c: 0x3fae3a })], { double: true }), limb = bark([[0, 0, 0], [0.45, 0.34, -0.1], [1.4, 0.95, -0.4], [4, 2.5, -1]], [0.1, 0.12, 0.2, 0.4], true), stub = bark([[0, 0, 0], [-0.4, -0.06, 0], [-0.9, 0.12, 0]], [0.1, 0.09, 0.04]), branch = group(limb, stub); branch.visible = false; W.add(branch);
+  const splits = K.mesh([0, 1, 2, 3, 4].map((i) => K.cone(0.05, 0.3, { c: 0xf6d9a0, at: [0.1 + i * 0.08, 0.14 + i * 0.06 + (i % 2) * 0.05, 0.1], rot: [0.5, 0, (i % 2 ? -1 : 1) * 0.6], seg: 5 })), { shadow: false }); limb.add(splits); splits.scale.setScalar(0.01);
+  const loot = chest(); loot.visible = false; W.add(loot);
+  const st = { stage: 1, level: 0, show: 0, gone: '', g: 0, sail: 1.1, v: 1.1, flow: -0.6, off: 0, lean: 0, look: 0, cx: 0, zoom: null, lipZ: 40, chest: 'swan', t: 0, bob: 0, gulp: 0 }, where = new Map(), stacks = new Map(), rings = new Map(), at = v3(0, 0, 0), col = new T.Color(), A = new T.Color(CREAM), B = new T.Color(0x2fb4ea), C = new T.Color(0xff5140), q = new T.Quaternion(), M = new T.Matrix4(), curve = new T.CubicBezierCurve3(v3(0, 0.35, -0.95), v3(0, 1.6, -1.35), v3(0, 1.7, -0.9), v3(0, 2.2, -0.75)), one = v3(1, 1, 1);
+  players.forEach((p) => { stacks.set(p, tower()); const r = floatRing(p.color); rings.set(p, r); r.visible = false; W.add(r); });
+  const lane = (p) => players.indexOf(p), deck = (p) => v3(X[lane(p)], 0.44, 0.08);
   W.tick((dt, t) => {
-    st.t += dt; st.show += (st.water - st.show) * Math.min(1, dt * 5); st.sink += ((st.sunk ? 1 : 0) - st.sink) * Math.min(1, dt * (st.sunk ? 1.6 : 6));
-    const k = st.show, wob = 0.015 + k * 0.05; S.root.position.set(0, -0.02 - k * 0.72 - st.sink * 2.3 + Math.sin(t * 1.9) * 0.05, 0); S.root.rotation.set(Math.sin(t * 1.3) * wob, 0, Math.sin(t * 1.1) * wob * 0.7 + k * k * 0.05 + st.sink * 0.2);
-    S.neck.rotation.z = Math.sin(t * 1.4) * 0.05 + k * 0.1 - st.sink * 0.32; S.neck.scale.set(1, 1 - k * 0.12, 1); S.head.rotation.z = -S.neck.rotation.z - S.root.rotation.z + Math.sin(t * 2.1) * 0.05 + (k > 0.8 ? Math.sin(t * 26) * 0.05 : 0); S.head.rotation.y = Math.sin(t * 0.6) * 0.35 + (k > 0.55 ? 0.35 : 0);
-    const lid = st.sunk ? -0.2 : k > 0.8 ? -0.55 : 0.1 + Math.max(0, Math.sin(t * 0.9) - 0.94) * 14; for (const e of S.eyes) { e.lid.rotation.z = 0; e.lid.scale.y = Math.max(0.15, k > 0.8 && !st.sunk ? 0.18 : 0.85); e.lid.position.y = 0.05 - Math.min(0.1, Math.max(0, lid) * 0.05); e.scale.setScalar(k > 0.8 ? 1.22 : 1); }
-    S.root.updateMatrixWorld();
-    const pa = wg.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i); pa.setY(i, Math.sin(x * 0.9 + t * 1.7) * 0.05 + Math.sin(z * 1.7 - t * 1.3 + x * 0.3) * 0.045); } pa.needsUpdate = true; wg.computeVertexNormals();
-    fm.position.x = (t * 0.8) % 36; fm2.position.x = fm.position.x - 36; for (const d of drift) { d.x += d.v * dt; if (d.x > 13) d.x = -13; d.o.position.set(d.x, d.y + Math.sin(t * 1.6 + d.x) * 0.04, d.z); d.o.rotation.set(Math.sin(t + d.x) * 0.05, d.x * 0.3, 0); }
-    const hungry = k > 0.6 || st.sunk; crocs.forEach((c, i) => { c.position.y += ((hungry ? 0.02 : -0.62) - c.position.y) * Math.min(1, dt * 2); c.position.x += (((i ? 1 : -1) * (L + (st.sunk ? 0.6 : 2.0))) - c.position.x) * Math.min(1, dt * 0.8); c.rotation.x = Math.sin(t * 1.5 + i) * 0.05; });
-    // fountains
-    if (!st.sunk && k > 0.04) { const on = Math.min(7, 1 + Math.floor(k * 8)); for (let i = 0; i < on; i++) if (Math.random() < dt * 16) { const h = S.root.localToWorld(holes[i].clone()); fx.one(h, v3((Math.random() - 0.5) * 0.7, 2.4 + k * 2 + Math.random(), 0.7 + Math.random() * 0.4), '#c4f3fa', 0.035 + Math.random() * 0.035, { life: 0.9, floor: 0 }); } }
-    if (st.sink > 0.2 && st.sunk && Math.random() < dt * 22) fx.one(v3((Math.random() - 0.5) * L * 2, 0.02, Math.random() * 1.5), v3(0, 0.9, 0), '#bdeff2', 0.04 + Math.random() * 0.06, { g: 0, life: 0.5 });
-    for (const [p, w] of where) { const a = W.actor(p); if (!a) continue; if (w === 'raft') { at.copy(seat.get(p)); S.root.localToWorld(at); a.root.position.copy(at); a.root.rotation.z = S.root.rotation.z; } else { a.root.rotation.z = 0; if (w === 'ring' && !a.mv) { const s = shore[players.indexOf(p)], b = Math.sin(t * 2 + s.x) * 0.05; a.root.position.set(s.x, s.y - 0.52 * scale + b, s.z); rings.get(p).position.set(s.x, s.y + 0.06 + b, s.z); rings.get(p).rotation.set(Math.sin(t * 1.7 + s.x) * 0.08, t * 0.3, 0); } else if (w === 'sea' && !a.mv) a.root.position.y = -0.42 * scale + Math.sin(t * 2.3 + a.root.position.x * 2) * 0.07; } }
-    for (const s of stacks.values()) { const b = s.userData.pop || 0; if (b > 0) s.userData.pop = Math.max(0, b - dt * 5); s.scale.set(0.95 + b * 0.25, 0.95 - b * 0.25, 0.95 + b * 0.25); s.rotation.z = Math.sin(t * 3 + s.id) * 0.05; }
+    st.t += dt; const e = (k) => Math.min(1, dt * k); st.show += (st.level - st.show) * e(5); st.v += (st.sail - st.v) * e(1.4); st.off += dt * (st.stage === 3 ? 3.2 : -st.v * 0.7); for (const m of mats) m.uniforms.flow.value.set(0, st.off / Math.max(1, performance.now() / 1000)); mats[0].uniforms.foam.value += ((st.stage === 1 ? 0.5 : 1.4) - mats[0].uniforms.foam.value) * e(1); mats[0].uniforms.cA.value.lerp(col.set(st.stage === 1 ? 0x2fc9c4 : 0x9ff0ea), e(1));
+    const k = st.show, rough = st.stage === 2 ? 1 : st.stage === 3 ? 0.35 : 0.12, r = S.root;
+    // the raft: rides low as she fills; at the lip she tips towards us
+    if (!st.gone) { r.position.set(Math.sin(t * 0.9) * 0.05 * rough, -0.02 - (st.stage === 3 ? 0.1 : k * 0.5) + Math.sin(t * 2.1) * (0.03 + rough * 0.05) + bump(st), Math.sin(t * 0.7) * 0.08 * rough); r.rotation.set(Math.sin(t * 1.7) * 0.03 * rough + (st.stage === 3 ? 0.03 + k * 0.17 : 0), 0, Math.sin(t * 1.23) * (0.012 + rough * 0.035)); }
+    else { st.g += dt; if (st.gone === 'glug') { r.position.y -= dt * (0.5 + st.g); r.rotation.y += dt * st.g * 1.6; r.rotation.z = Math.sin(st.g * 7) * 0.1; if (st.g < 1.6) for (let i = 0; i < 2; i++) fx.one(v3((Math.random() - 0.5) * 6, 0, Math.random() * 2 - 0.5), v3(0, 1.6 + Math.random(), 0), WET[i], 0.05 + Math.random() * 0.09, { g: 1.5, life: 0.7 }); } else { const u = Math.max(0, st.g - 1.0); r.position.z = Math.min(3.4, st.g * 2.6); r.position.y = 0.1 - u * u * 6; r.rotation.x = 0.2 + Math.min(1.3, st.g * 0.35 + u * 1.1); if (u > 1.6) r.visible = false; } }
+    st.gulp = Math.max(0, st.gulp - dt * 2); st.bob = Math.max(0, st.bob - dt * 1.6);
+    // neck and head
+    const hx = st.look + Math.sin(t * 0.8) * 0.08, pull = st.stage === 3 && !st.gone ? 1 : 0; st.cx += (hx - st.cx) * e(3); const hy = pull ? 2.45 : 2.4 + Math.sin(t * 1.6) * 0.04 - st.gulp * 0.12, hz = -0.8; r.updateMatrixWorld();
+    if (pull) { at.set(st.cx, 2.42, -0.75); r.worldToLocal(at); } else at.set(st.cx, st.gone === 'glug' ? 2.35 - st.g * 0.35 : hy, hz); curve.v3.lerp(at, e(9)); const H = curve.v3; curve.v2.set(H.x * 0.9, H.y - 0.75, H.z - 0.3); curve.v1.set(-H.x * 1.1, 1.35, -1.55);
+    for (let i = 0; i < S.N; i++) { const u = i / (S.N - 1), rr = mix(0.4, 0.25, u) * (pull ? 1 - k * 0.22 * Math.sin(u * 3.1) : 1 + 0.16 * Math.max(0, 1 - Math.abs(u - st.gulp) * 6) * (st.gulp > 0 ? 1 : 0)); curve.getPoint(u, at); q.identity(); M.compose(at, q, one.set(rr, rr * 0.86, rr)); S.neck.setMatrixAt(i, M); const lit = u < k * 1.02; col.copy(A); if (i % 2) col.offsetHSL(0, 0, -0.035); if (lit && k > 0.02) col.lerp(st.stage === 3 ? C : B, 0.88); S.neck.setColorAt(i, col); } S.neck.instanceMatrix.needsUpdate = true; S.neck.instanceColor.needsUpdate = true;
+    S.head.position.copy(H).add(at.set(0, 0.2, 0.12)); const panic = k > 0.78 || st.gone, shiver = panic ? Math.sin(t * 34) * 0.035 : 0; S.head.rotation.set((pull ? -0.12 : 0.14) - r.rotation.x + (st.gone === 'over' ? -0.3 : 0), Math.sin(t * 0.55) * 0.3 * (1 - pull) + st.cx * 0.1, -r.rotation.z + shiver + Math.sin(t * 1.3) * 0.06); S.jaw.rotation.x = pull ? 0.42 : st.gone ? 0.65 + Math.sin(t * 24) * 0.1 : k > 0.5 ? 0.18 + 0.12 * Math.sin(t * 9) : 0.04;
+    const mood = st.gone ? 'shock' : k > 0.78 ? 'shock' : k > 0.45 ? 'sad' : st.stage === 3 ? 'angry' : 'smug'; if (mood !== st.m) S.eyes.face(st.m = mood); S.eyes.update(dt, t);
+    S.wings.forEach((w, i) => { const f = panic ? Math.sin(t * 22) * 0.24 : Math.sin(t * 1.8) * 0.05; w.rotation.z = (i ? -1 : 1) * (f - 0.04 - (panic ? 0.15 : 0)); }); pool.visible = st.stage < 3 && k > 0.06 && !st.gone; pool.position.y = 0.28 + k * 0.44;
+    // scenery
+    for (const b of [lilies, reeds, stones, teeth]) { b.m.visible = b.k > 0.02; b.k += (((b === teeth ? st.stage === 2 : b === lilies ? st.stage === 1 : 1) ? 1 : 0) - b.k) * e(2); b.list.forEach((o, i) => { if (st.stage < 3 || o.at[2] < -3) o.at[2] -= dt * st.v; if (o.at[2] < -27) o.at[2] += st.stage === 3 ? 0.001 : 30; const front = o.at[2] > 1.2 ? Math.max(0, 1 - (o.at[2] - 1.2) / 1.6) : 1; K.place(b.m, i, { at: [o.at[0], b.y - (1 - b.k * front) * 2.6 + (b === lilies ? Math.sin(t * 1.5 + i) * 0.03 : 0), o.at[2]], rot: o.rot, scale: o.scale }); if (b === teeth) K.place(foams, i, { at: [o.at[0], b.k > 0.5 && front > 0.5 ? 0.05 : -9, o.at[2]], scale: [1.05 * o.scale * (1 + 0.07 * Math.sin(t * 6 + i)), 0.7, 0.95 * o.scale] }); }); foams.instanceMatrix.needsUpdate = true; }
+    if (st.stage === 2 && Math.random() < dt * 40) { const o = teeth.list[Math.floor(Math.random() * teeth.list.length)].at; fx.one(v3(o[0] + (Math.random() - 0.5), 0.1, o[2] + 0.5), v3((Math.random() - 0.5) * 1.5, 2 + Math.random() * 1.6, 0.8), WET[Math.floor(Math.random() * 2)], 0.06 + Math.random() * 0.06, { floor: 0, life: 0.8 }); }
+    st.lipZ += ((st.stage === 3 ? 1.95 : 40) - st.lipZ) * (st.stage === 3 ? e(1.3) : 1); lip.visible = st.stage === 3; if (lip.visible) { water.position.z = st.lipZ - 31; lip.position.set(0, 0.012, st.lipZ - 0.12); for (let i = 0; i < 2; i++) if (Math.random() < dt * 40) fx.one(v3((Math.random() - 0.5) * 9, -0.6 - Math.random(), st.lipZ + 1.0), v3((Math.random() - 0.5) * 0.6, 0.6 + Math.random(), 0.6), '#eafffc', 0.05 + Math.random() * 0.07, { g: -0.4, life: 1.1 }); } else water.position.z = -20;
+    perch.forEach((m, i) => { m.position.y += ((st.stage === 3 ? -0.48 : -4) - m.position.y) * e(3); });
+    // leaks
+    for (const [i, h] of holes.entries()) { if (h.on && !st.gone && Math.random() < dt * 90) { h.g.getWorldPosition(at); fx.one(at.clone(), v3((Math.random() - 0.5) * 0.9, 3.4 + Math.random() * 1.3, 0.5 + Math.random() * 0.5), Math.random() < 0.6 ? INK[i] : '#e9fdff', 0.025 + Math.random() * 0.035, { floor: 0, life: 1 }); } }
+    bite.t += dt; biter.visible = bite.t < 1.1; if (biter.visible) biter.position.set(bite.x, -0.95 + Math.sin(Math.min(1, bite.t / 1.1) * 3.14) * 0.95, 1.95 - bite.t * 0.4);
+    // the branch in her beak
+    branch.visible = st.stage === 3; if (branch.visible) { if (!st.gone) { branch.position.copy(S.head.position).add(at.set(0, -0.16, 0.85)); r.localToWorld(branch.position); st.by = branch.position.y; branch.rotation.set(0, 0.12, 0.02 - k * 0.09 + (panic ? Math.sin(t * 40) * 0.01 : 0)); } else { limb.rotation.z = Math.sin(st.g * 14) * 0.2 * Math.exp(-st.g * 2); limb.position.y = 0.25; stub.position.y -= dt * st.g * 6; } splits.scale.setScalar(Math.max(0.01, Math.min(1, k * 1.2))); }
+    // chest: on the front cushion between two riders until the last one grabs it
+    if (st.stage === 3 && st.chest === 'swan') { loot.visible = !st.gone || st.g < 2; loot.position.set(LX, 0.5 + Math.abs(Math.sin(t * 3)) * 0.04, 0.72); r.localToWorld(loot.position); loot.rotation.set(r.rotation.x, 0.12, Math.sin(t * 6) * 0.03); if (Math.random() < dt * 5) fx.one(loot.position.clone().add(v3((Math.random() - 0.5) * 0.7, 0.4, 0.3)), v3(0, 0.5, 0), '#ffe27a', 0.03, { g: -0.3, life: 0.6 }); }
+    // everybody
+    for (const [p, w] of where) { const a = W.actor(p); if (!a) continue; const i = lane(p); if (w === 'raft') { a.root.position.copy(r.localToWorld(deck(p))); a.root.rotation.z = r.rotation.z; a.root.rotation.x = st.gone ? r.rotation.x * 0.7 : -r.rotation.x * 0.5; } else { a.root.rotation.z = a.root.rotation.x = 0; if (w === 'ring' && !a.mv) { const b = Math.sin(t * 2 + i) * 0.05 * (1 + rough); a.root.position.set(SX[i], -0.36 * SC + b, 1.95); rings.get(p).position.set(SX[i], 0.1 + b, 1.95); rings.get(p).rotation.set(Math.sin(t * 1.7 + i) * 0.08, t * 0.3, 0); } else if (w === 'sea' && !a.mv) a.root.position.set(SX[i], -0.3 * SC + Math.sin(t * 2.3 + i * 2) * 0.07, 1.95); } }
+    for (const s of stacks.values()) { const b = s.userData.pop || 0; if (b > 0) s.userData.pop = Math.max(0, b - dt * 5); s.scale.set(1 + b * 0.25, 1 - b * 0.25, 1 + b * 0.25); s.rotation.z = Math.sin(t * 3 + s.id) * 0.05; }
   });
+  const chestTo = (p) => { const a = W.actor(p); if (!a) return; st.chest = p; W.remove(loot); loot.position.set(0, 0.05, 0.12); loot.rotation.set(0, 0, 0); loot.scale.setScalar(0.85); loot.visible = true; a.hold(loot, 'head'); { const h = headTop(a); loot.position.y = (h.hat - 0.06) / h.k; } };
+  const land = (p) => { const a = W.actor(p); if (!a) return; if (st.stage === 3) { where.set(p, 'rock'); a.play(st.chest === p ? 'tada' : 'cheer').face('happy'); } else { where.set(p, 'ring'); rings.get(p).visible = true; a.play('cheer').face('happy'); } fx.burst(v3(SX[lane(p)], 0.05, 2.1), WET, 18, { up: 3.6, floor: 0 }); };
   return {
-    board(list) { // everyone hops on
-      st.water = 0; st.sunk = false; for (const p of players) { const a = W.actor(p); if (!a) continue; rings.get(p).visible = false; stacks.get(p).userData.show(0); a.hold(stacks.get(p), 'head'); { const h = headTop(a); stacks.get(p).position.y = (h.hat - 0.04) / h.k; } a.root.scale.setScalar(scale); a.quiet = false; if (list.includes(p)) { where.set(p, 'raft'); a.root.rotation.y = 0; a.play('balance').face('happy').lookAt(null); } else where.set(p, 'away'), (a.root.visible = false); }
+    /** 1 lagoon, 2 rapids, 3 waterfall: scenery changes and everybody climbs back on */
+    board(list, stage) {
+      Object.assign(st, { stage, level: 0, show: 0, gone: '', g: 0, sail: [1.1, 4.4, 0][stage - 1], look: n % 2 ? 0.9 : 0 }); S.root.visible = true; S.root.rotation.set(0, 0, 0); S.neck.visible = true; limb.position.y = 0; stub.position.y = 0; bite.t = 9; holes.forEach((h) => { h.on = false; h.f.visible = false; h.g.visible = stage === 2; });
+      if (stage === 3) st.lipZ = 9; for (const p of players) { const a = W.actor(p), s = stacks.get(p); if (!a) continue; a.mv = null; rings.get(p).visible = false; s.userData.show(0); a.hold(s, 'head'); { const h = headTop(a); s.position.y = (h.hat - 0.04) / h.k; } a.root.scale.setScalar(SC); a.quiet = false; a.root.rotation.y = 0; a.root.visible = list.includes(p); where.set(p, list.includes(p) ? 'raft' : 'away'); a.play('balance').face('happy').lookAt(null); }
+      if (stage === 1) W.shot({ pos: [2.6, 1.0, 10.5], look: [0, 1.5, 0], fov: 30 }, 0); else if (stage === 2) W.shot({ pos: [-3.4, 3.6, 9.4], look: [0, 1.0, -2], fov: 32 }, 0); else W.shot({ pos: [4.2, 0.2, 16], look: [0, 0.1, 0], fov: 34 }, 0); W.shot(stage === 3 ? EDGE : HOME, 2100); if (W.set && W.set.sail) W.set.sail(st.sail); if (W.set && W.set.hour) W.set.hour([0, 0.5, 1.15][stage - 1], stage === 1 ? 0 : 2000);
     },
-    level(v) { st.water = v; },
-    loot(p, n) { const s = stacks.get(p); s.userData.show(n); s.userData.pop = 1; },
-    gulp() { fx.burst(v3((Math.random() - 0.5) * L, 0.2, 1.4), '#c4f3fa', 26, { up: 5, floor: 0 }); W.bump(0.12); },
-    mood(aboard, k) { for (const p of aboard) { const a = W.actor(p); if (!a) continue; if (k > 0.8) a.play('panic').face('shock'); else if (k > 0.5) a.play('balance').face('shock'); } },
-    jump(p) {
-      const a = W.actor(p); if (!a) return; const i = players.indexOf(p), s = shore[i]; where.set(p, 'leap'); a.react('jump').face('happy');
-      a.go(v3(s.x, s.y - 0.52 * scale, s.z), 620, { arc: 1.5, ease: 'linear' }).then(() => { if (where.get(p) !== 'leap') return; where.set(p, 'ring'); rings.get(p).visible = true; a.play('cheer').face('happy'); fx.burst(v3(s.x, 0, s.z), ['#c4f3fa', '#ffffff'], 16, { up: 3.6, floor: 0 }); });
+    home(ms = 700) { W.shot(st.stage === 3 ? EDGE : HOME, ms); },
+    level(v) { st.level = v; },
+    /** the swan leans in to stare at somebody's hoard */
+    stare(p) { if (n % 2) { const x = X[lane(p)]; if (Math.abs(x) > 0.1) st.look = x > 0 ? 0.9 : -0.9; } },
+    loot(p, k) { const s = stacks.get(p); s.userData.show(k); s.userData.pop = 1; },
+    gulp() { st.gulp = 1; W.bump(0.08); },
+    /** a rock bites: hole i opens */
+    leak(i) { bite.t = 0; bite.x = holes[i].x; st.bob = 1; W.bump(0.4); holes[i].on = true; holes[i].f.visible = false; fx.burst(v3(holes[i].x, 0.3, 1.6), [INK[i], '#ffffff'], 34, { up: 5, floor: 0, size: 0.055 }); for (const [p, w] of where) if (w === 'raft') { const a = W.actor(p); if (a) a.react('shiver').face('shock'); } },
+    leakAt(i) { return W.project(S.root.localToWorld(v3(holes[i].x, 0.55, RZF))); },
+    plug(i, p) { holes[i].on = false; holes[i].f.visible = true; const a = W.actor(p); if (a) a.react('throw').face('happy'); fx.burst(v3(holes[i].x, 0.7, 1.2), [FRUIT[i], '#ffffff'], 16, { up: 3, floor: 0 }); },
+    /** a floater soaks a rider and one fruit flies off */
+    splash(from, to, hit) { const a = W.actor(from), b = W.actor(to); if (!a || !b || !W.on) return; a.react('splash').face('laugh'); b.react('shiver').face('shock'); const p = a.root.position.clone().add(v3(0, 1.0, 0.1)), e = b.root.position.clone().add(v3(0, 1.3, 0.2)); for (let i = 0; i < 26; i++) { const T0 = 0.42 + Math.random() * 0.2, d = e.clone().sub(p); fx.one(p, v3(d.x / T0 + (Math.random() - 0.5) * 0.8, d.y / T0 + 4.5 * T0 + (Math.random() - 0.5) * 0.7, d.z / T0), WET[i % 3], 0.03 + Math.random() * 0.045, { floor: 0, life: T0 + 0.25 }); } if (hit) fx.one(e.clone().add(v3(0, 0.6, 0)), v3((p.x - e.x) / 0.8, 3.2, (p.z - e.z) / 0.8), FRUIT[2], 0.13, { life: 0.85, floor: 0 }); },
+    mood(aboard, k) { for (const p of aboard) { const a = W.actor(p); if (!a) continue; if (k > 0.78) a.play('panic').face('shock'); else if (k > 0.45) a.play(st.stage === 3 ? 'lean' : 'balance').face('shock'); } },
+    jump(p, withChest) {
+      const a = W.actor(p); if (!a) return; const i = lane(p); where.set(p, 'leap'); if (withChest) { const s = a.hold(null, 'head'); if (s) s.userData.show(0); chestTo(p); } a.root.rotation.x = 0; a.react('jump').face('happy');
+      a.go(st.stage === 3 ? v3(SX[i], -0.02, 1.9) : v3(SX[i], -0.36 * SC, 1.95), 620, { arc: 1.2, ease: 'linear', spin: st.stage === 3 ? 0 : 1 }).then(() => { if (where.get(p) === 'leap') land(p); });
     },
+    hero(p) { const x = SX[lane(p)]; W.shot({ pos: [x * 0.72, 1.35, 6.1], look: [x * 0.94, 1.12, 1.9], fov: 26 }, 520); },
+    /** she goes down (lagoon, rapids) with everybody still aboard */
     sink(losers) {
-      st.sunk = true; st.water = 1; W.bump(0.35); for (let i = 0; i < 5; i++) fx.burst(v3(mix(-L, L, i / 4), 0, 0.8), ['#c4f3fa', '#8fe0ea'], 22, { up: 6, floor: 0, size: 0.075 });
-      losers.forEach((p) => { const a = W.actor(p); if (!a) return; const s = a.root.position.clone(), old = a.hold(null, 'head'); if (old) old.userData.show(0); fx.burst(a.root.position.clone().add(v3(0, 1.6, 0)), FRUIT, 9, { up: 4, floor: 0, size: 0.13 }); where.set(p, 'fall'); a.play('fall').face('shock'); a.go(v3(s.x, -2.1, s.z + 0.5), 620, { ease: 'in' }).then(() => a.go(v3(s.x, -0.42 * scale, 1.75), 520, { ease: 'out' })).then(() => { if (where.get(p) !== 'fall') return; where.set(p, 'sea'); a.play('swim').face('dizzy'); a.hold(weed(), 'head'); }); });
+      st.gone = 'glug'; st.g = 0; st.level = 1; W.bump(0.35); for (let i = 0; i < 6; i++) fx.burst(v3(mix(-3, 3, i / 5), 0, 1), WET, 24, { up: 6, floor: 0, size: 0.06 });
+      losers.forEach((p) => { const a = W.actor(p); if (!a) return; const i = lane(p), old = a.hold(null, 'head'); if (old) old.userData.show(0); fx.burst(a.root.position.clone().add(v3(0, 1.8, 0)), FRUIT, 9, { up: 4, floor: 0, size: 0.13 }); where.set(p, 'fall'); a.play('fall').face('shock'); const here = a.root.position.clone(); a.go(v3(here.x, -2.4, 1.2), 900, { ease: 'in' }).then(() => a.go(v3(SX[i], -0.3 * SC, 1.95), 480, { ease: 'out' })).then(() => { if (where.get(p) !== 'fall') return; where.set(p, 'sea'); a.play('swim').face('dizzy'); a.hold(weed(), 'head'); fx.burst(v3(SX[i], 0, 2), WET, 14, { up: 3, floor: 0 }); }); });
     },
-    /** always call this when the round is over */
-    done() { undo(); for (const p of players) { const a = W.actor(p); if (a) a.root.rotation.z = 0; } },
-    end() { for (const p of players) { const a = W.actor(p); if (a) { a.root.rotation.z = 0; if (where.get(p) !== 'ring') { where.set(p, 'ring'); a.root.visible = true; rings.get(p).visible = true; a.mv = null; } } } },
+    /** crack: the branch goes, a long look at the camera, then over the edge towards us */
+    over(losers) { st.gone = 'over'; st.g = 0; W.bump(0.3); losers.forEach((p) => { const a = W.actor(p); if (a) a.play('panic').face('shock'); }); const x = losers.length ? X[lane(losers[0])] : 0; W.shot({ pos: [x * 0.5, 1.7, 8.2], look: [x * 0.6, 1.2, 2.6], fov: losers.length === 1 ? 26 : 30 }, 700); },
+    /** the plunge itself, from the edge */
+    plunge(losers) { for (const p of losers) { const a = W.actor(p); if (!a) continue; const old = a.hold(null, 'head'); if (old && old.userData.show) { old.userData.show(0); fx.burst(a.root.position.clone().add(v3(0, 1.8, 0)), FRUIT, 10, { up: 4, floor: -8, size: 0.13 }); } where.set(p, 'fall'); a.root.rotation.x = 0; a.play('fall').face('shock'); a.go(a.root.position.clone().add(v3(0, -9, 1.6)), 1100, { ease: 'in' }); } if (losers.length) W.shot({ pos: [0, 1.4, 8.6], look: [0, -3.2, 3.4], fov: 34 }, 700); },
+    /** soggy but fine: back up on the boulders for the result */
+    end() { W.shot(EDGE, 0); players.forEach((p, i) => { const a = W.actor(p); if (!a) return; a.root.visible = true; a.mv = null; a.root.rotation.set(0, 0, 0); rings.get(p).visible = false; if (where.get(p) !== 'rock') a.hold(weed(), 'head'); where.set(p, 'rock'); a.put(v3(SX[i], -0.02, 1.9), 0); }); },
+    pose(p, clip, face) { const a = W.actor(p); if (a) a.play(clip).face(face); },
+    done() { for (const p of players) { const a = W.actor(p); if (a) { a.root.rotation.set(0, 0, 0); a.root.visible = true; } } },
   };
 }
+const RZF = 1.12, bump = (st) => Math.sin((1 - st.bob) * 3.14 * 2) * st.bob * 0.35;

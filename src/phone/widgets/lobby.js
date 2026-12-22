@@ -1,5 +1,5 @@
 import { el, store } from '../../shared/util.js';
-import { PLAYER_LOOKS } from '../../shared/brand.js';
+import { PLAYER_LOOKS, MAX_PLAYERS } from '../../shared/brand.js';
 import { characterSvg } from '../../shared/characters.js';
 // Waiting room: pick your character. The lead player also sets the show up and starts it.
 export function mount(box, p, api) {
@@ -13,7 +13,7 @@ export function mount(box, p, api) {
         seg('length', 'Show length', [['quick', 'Quick'], ['standard', 'Standard'], ['long', 'Long']]),
         seg('level', 'Questions', [['easy', 'Family'], ['mixed', 'Mixed'], ['hard', 'Tricky']]),
         seg('voice', 'Host voice', [[true, 'On'], [false, 'Off']]),
-        el('div.row', el('button.quiet', { type: 'button', onclick: () => api.cmd('bot') }, 'Add a robot'), p.bots ? el('button.quiet', { type: 'button', onclick: () => api.cmd('unbot') }, 'Remove one') : null),
+        el('div.row', taken.length < MAX_PLAYERS ? el('button.quiet', { type: 'button', onclick: () => api.cmd('bot') }, 'Add a robot') : null, p.bots ? el('button.quiet', { type: 'button', onclick: () => api.cmd('unbot') }, 'Remove one') : null),
         el('div.start', el('button.big', { type: 'button', onclick: () => api.cmd('start') }, 'Start the show'))) : el('p.note', { style: { marginTop: '18px' } }, `${p.vipName || 'The first player'} starts the show when everyone’s in.`));
     box.replaceChildren(w); w.scrollTop = at;
   };

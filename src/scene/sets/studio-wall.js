@@ -3,7 +3,7 @@ import * as T from '../vendor/three.js';
 import { part, melt } from './studio-geo.js';
 const PI = Math.PI;
 export const WALL = { z: -10.6, y: 0.35, R: 4.3, R2: 8.6 };
-const SCREEN = `uniform float uT, uDim, uHit, uFrom, uTo, uMix, uCalm; uniform vec3 uHitC; varying vec2 vP;
+const SCREEN = `uniform float uWin, uT, uDim, uHit, uFrom, uTo, uMix, uCalm; uniform vec3 uHitC; varying vec2 vP;
 const vec3 PK = vec3(1.0,0.13,0.56), GD = vec3(1.0,0.74,0.08), CY = vec3(0.06,0.8,1.0), VI = vec3(0.36,0.1,0.92), DK = vec3(0.12,0.02,0.36), WH = vec3(1.0,0.97,0.9);
 float aa(float d, float w){ return smoothstep(-w, w, d); }
 vec3 pat(float k, vec2 p, float t){
@@ -15,12 +15,13 @@ vec3 pat(float k, vec2 p, float t){
 }
 void main(){ vec2 p = vP; float r = length(p); vec3 c = mix(pat(uFrom, p, uT), pat(uTo, p, uT), smoothstep(-0.06, 0.06, uMix * 1.2 - r));
  float ring = smoothstep(0.16, 0.0, abs(r - (1.0 - uHit) * 1.3)); c = mix(c, uHitC, clamp(uHit * 0.55 + ring * step(0.01, uHit), 0.0, 1.0));
+ { float sb = aa(sin(atan(p.x, p.y + 0.0001) * 12.0 + uT * 1.4), 0.1); vec3 gd = mix(vec3(1.0, 0.5, 0.04), vec3(1.0, 0.86, 0.32), sb); gd = mix(gd, WH, smoothstep(0.5, 0.0, r) + 0.5 * aa(sin(r * 14.0 - uT * 7.0) - 0.8, 0.08)); c = mix(c, gd, uWin); }
  vec2 g = fract(p * 64.0) - 0.5; c *= 0.8 + 0.32 * smoothstep(0.52, 0.2, length(g)); c *= smoothstep(1.02, 0.96, r) * 0.35 + 0.65;
  float l = dot(c, vec3(0.3, 0.55, 0.15)); c = mix(c, mix(DK, VI, l * 0.8), uCalm * 0.72); gl_FragColor = vec4(c * uDim, 1.0); }`;
-const BLADE = `uniform float uTwin, uT, uDim, uUp, uHit, uCalm; uniform vec3 uHitC; varying vec3 c; varying float k, em; varying vec2 q; varying vec3 n; void main(){
+const BLADE = `uniform float uWin, uTwin, uT, uDim, uUp, uHit, uCalm; uniform vec3 uHitC; varying vec3 c; varying float k, em; varying vec2 q; varying vec3 n; void main(){
  float w = 0.5 + 0.5 * sin(k * 0.55 - uT * (1.6 + 4.0 * uUp)), run = smoothstep(0.35, 0.0, abs(fract(q.y - uT * (0.35 + 0.6 * uUp) + abs(k) * 0.07) - 0.5));
  vec3 o = c * (em > 0.5 ? (0.45 + 0.45 * w + 0.7 * run) : 0.6 + 0.5 * n.z); if (em > 0.5) { float mid = smoothstep(0.5, 0.0, abs(q.x - 0.5)); o *= 0.62 + 0.6 * mid; o += vec3(1.0, 0.9, 0.8) * run * mid * 0.45; }
- o = mix(o, uHitC, uHit * 0.5 * em); o = mix(o, vec3(0.2, 0.05, 0.5) * dot(o, vec3(0.4)), uCalm * 0.62); if (uTwin > 0.5) o *= (1.0 - q.y) * (1.0 - q.y) * em; gl_FragColor = vec4(o * uDim, 1.0); }`;
+ o = mix(o, vec3(1.0, 0.66, 0.12) * (0.45 + 0.4 * sin(k * 3.14159 + uT * 9.0) + 0.75 * run), uWin * em * 0.85); o = mix(o, uHitC, uHit * 0.5 * em); o = mix(o, vec3(0.2, 0.05, 0.5) * dot(o, vec3(0.4)), uCalm * 0.62); if (uTwin > 0.5) o *= (1.0 - q.y) * (1.0 - q.y) * em; gl_FragColor = vec4(o * uDim, 1.0); }`;
 export function wall(low, U, twin) {
   const g = new T.Group(); g.position.set(0, WALL.y, WALL.z); const { R, R2 } = WALL;
   const sg = new T.CircleGeometry(R, 64, 0, PI); sg.userData.shared = true;

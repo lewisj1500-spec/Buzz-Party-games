@@ -98,15 +98,23 @@ export function sparks(world, cap = 220) {
 /** The players in this game, lined up over their name plates. Handles leavers and people who join halfway. */
 export class Crew {
   constructor(ctx, ps, z = 0) {
-    this.ctx = ctx; this.w = ctx.world; this.ps = ps; this.z = z; this.n = ps.length; this.fit = this.n <= 5 ? 1 : this.n <= 7 ? 0.92 : this.n <= 9 ? 0.84 : 0.78; this.lean = new Map(ps.map((p) => [p, { x: 0, z: 0, tx: 0, tz: 0, vx: 0, vz: 0, back: 0 }]));
-    for (const p of ps) { const a = this.a(p); if (a) { a.root.scale.setScalar(this.fit); a.quiet = false; a.pressClip = 'press'; } }
+    this.ctx = ctx; this.w = ctx.world; this.ps = ps; this.z = z; this.n = ps.length; this.fit = 1; this.lean = new Map(ps.map((p) => [p, { x: 0, z: 0, tx: 0, tz: 0, vx: 0, vz: 0, back: 0 }]));
+    for (const p of ps) { const a = this.a(p); if (a) { a.quiet = false; a.pressClip = 'press'; } }
     this.w.tick((dt) => { for (const [p, a] of this.w.actors) if (this.ps.indexOf(p) < 0) a.root.visible = false; for (const [p, l] of this.lean) { const a = this.a(p); if (!a) continue; l.back -= dt; if (l.back < 0) l.tx = l.tz = 0; spring(l, 'x', l.tx, 190, 13, dt); spring(l, 'z', l.tz, 190, 13, dt); a.root.rotation.x = cl(l.x, -1, 1); a.root.rotation.z = cl(l.z, -1, 1); } });
   }
   a(p) { return this.w.actor(p); }
   /** plate centre in board pixels, following the plates as people leave */
   px(p) { const live = this.ctx.players, i = live.indexOf(p); return i < 0 ? this.w.slotX(this.ps.indexOf(p), this.n) : this.w.slotX(i, live.length); }
+  /** the playing shot: everybody's place is measured with this camera, wherever the real one goes for a close-up */
+  play(shot, ms = 0) { this.base = shot; const c = (this.cam = new T.PerspectiveCamera(shot.fov || 30, 1920 / 1080, 0.1, 200)); c.position.set(...shot.pos); c.lookAt(...shot.look); c.updateMatrixWorld(); this.w.shot(shot, ms); return this; }
+  /** world point under board pixel x,y at depth z, always with the playing camera */
+  spot(x, y, z = 0) { if (!this.cam) return this.w.point(x, y, z); const o = this.cam.position, v = V(x / 960 - 1, 1 - y / 540, 0.5).unproject(this.cam).sub(o); return o.clone().addScaledVector(v, (z - o.z) / v.z); }
+  /** close-up on a player (or a point) for ms, then back to the playing shot. o: {d: distance, y: height above the feet, in, side} */
+  close(p, ms = 1100, o = {}) { const a = p.isVector3 ? null : this.a(p), g = p.isVector3 ? p : a && a.root.position; if (!g) return; const y = g.y + (o.y === undefined ? 1.05 : o.y), d = o.d || 3.6, id = (this.shotNo = (this.shotNo || 0) + 1); this.w.shot({ pos: [g.x * 0.85 + (o.side || 0), y + 0.25, g.z + d], look: [g.x, y, g.z], fov: 30 }, o.in === undefined ? 260 : o.in); if (ms) this.ctx.wait(ms).then(() => { if (this.shotNo === id) this.wide(); }, () => {}); }
+  /** back to the playing shot */
+  wide(ms = 420) { this.shotNo = (this.shotNo || 0) + 1; if (this.base) this.w.shot(this.base, ms); }
   /** world x above the plate at depth z */
-  x(p, z = this.z) { return this.w.point(this.px(p), 900, z).x; }
+  x(p, z = this.z) { return this.spot(this.px(p), 900, z).x; }
   each(f) { this.ps.forEach((p, i) => { const a = this.a(p); if (a) f(a, p, i); }); }
   /** tip the whole body for a moment: x forward/back, z sideways, radians */
   tip(p, x, z, s = 0.28) { const l = this.lean.get(p); if (l) { l.tx = x; l.tz = z; l.back = s; } }
@@ -128,3 +136,18 @@ export function safe(make) {
 }
 /** ground patch under a scene, for when a game wants its own floor */
 export function blobGeo(w, h, d, seg = 24) { return new T.SphereGeometry(1, seg, 14).scale(w, h, d); }
+/** a soft tube that can change shape every frame: necks, tongues, stalks. col(k) → colour. .bend(at(k) → Vector3, r(k) → radius) reshapes it */
+export function hose(parent, rows, sides, col, mat) {
+  const N = (rows + 1) * sides, g = new T.BufferGeometry(), P = new Float32Array(N * 3), Q = new Float32Array(N * 3), C = [], I = [], c = new T.Color(), pts = [], tan = V(0, 0, 0), a = V(0, 0, 0), b = V(0, 0, 0), ref = V(0, 0, 0);
+  for (let i = 0; i <= rows; i++) { pts.push(V(0, 0, 0)); c.set(col(i / rows)); for (let s = 0; s < sides; s++) C.push(c.r, c.g, c.b); if (i < rows) for (let s = 0; s < sides; s++) { const x = i * sides + s, y = i * sides + ((s + 1) % sides); I.push(x, y, x + sides, y, y + sides, x + sides); } }
+  g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(Q, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setIndex(I); const m = new T.Mesh(g, mat || paint(0.6)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; if (parent) parent.add(m);
+  m.bend = (at, r) => {
+    for (let i = 0; i <= rows; i++) pts[i].copy(at(i / rows)); ref.set(0.13, 0.31, 0.94);
+    for (let i = 0; i <= rows; i++) {
+      tan.copy(pts[Math.min(rows, i + 1)]).sub(pts[Math.max(0, i - 1)]).normalize(); ref.addScaledVector(tan, -ref.dot(tan)); if (ref.lengthSq() < 1e-4) ref.set(0.3, 0.9, 0.2).addScaledVector(tan, -tan.dot(V(0.3, 0.9, 0.2))); ref.normalize(); a.copy(ref); b.crossVectors(tan, a); const q = r(i / rows);
+      for (let s = 0; s < sides; s++) { const u = (s / sides) * 6.28319, x = Math.cos(u), y = Math.sin(u), j = (i * sides + s) * 3; for (let k = 0; k < 3; k++) { const e = a.getComponent(k) * x + b.getComponent(k) * y; Q[j + k] = e; P[j + k] = pts[i].getComponent(k) + e * q; } }
+    }
+    g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
+  };
+  return m;
+}

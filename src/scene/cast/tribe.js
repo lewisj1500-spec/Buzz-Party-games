@@ -1,10 +1,12 @@
 // The Ruckus: twelve springy, enormous-eyed, enormous-eared jungle creatures, one per player look. body(look, player) → a body for Actor.
-// One animal = three meshes on one skeleton: soft fur, shiny bits (eyes, headgear) and a mouth that is redrawn when the mood changes.
+// One animal on one skeleton: skin, coat (tribe-fur.js), hat and nose, wet eyes, and a mouth with teeth and tongue (tribe-face.js). Weak TVs get no coat and coarser shapes.
 import * as T from '../vendor/three.js';
 import { makeRig } from '../rig.js';
 import { PLAYER_LOOKS } from '../../shared/brand.js';
-import { Part, blob, limb, both, field, sculpt, thin, place, curve } from './tribe-sculpt.js';
+import { Part, blob, limb, both, field, sculpt, thin, shells, place, curve } from './tribe-sculpt.js';
 import { BUILD, EARS, HOP, STANCE, STYLE, gear, hair } from './tribe-gear.js';
+import { MOODS as M, nums, mouth } from './tribe-face.js';
+import { faceUniforms, skinMat, coatMat, shineMat, eyeMat, mouthMat } from './tribe-fur.js';
 
 /** joint places for one build. The clips assume legs of 2 × 0.28; update() stretches crouches and hops to fit */
 function proportions(b) {
@@ -13,12 +15,12 @@ function proportions(b) {
     legL: [y, -0.02, 0], shinL: [0, -L, 0], footL: [0, -L, 0], legR: [-y, -0.02, 0], shinR: [0, -L, 0], footR: [0, -L, 0], tail: [0, 0.03, -0.12 * b.bel[2]], tail2: [0, 0, -0.26], tail3: [0, 0, -0.26], earL: [0.2, 0.4, -0.02], earR: [-0.2, 0.4, -0.02] };
 }
 const q0 = typeof location === 'undefined' ? '' : location.search, gfx = (/[?&]gfx=(\w+)/.exec(q0) || [])[1], tv = typeof navigator !== 'undefined' && /SMART-TV|SmartTV|Tizen|Web0S|webOS|BRAVIA|AFT[A-Z]|CrKey|HbbTV|VIDAA|NetCast/i.test(navigator.userAgent);
-/** weak TV, same test as World: bigger facets, no combed fur */
+/** weak TV, same test as World: bigger facets, no coat */
 const LOW = gfx === 'low' || (gfx !== 'high' && tv);
 const EYE = 0.142, EX = 0.137, EY = 0.27, EZ = 0.165;
 // joints of our own, inside the shared ones: [parent, x, y, z]
-const EXTRA = { tail4: ['tail3', 0, 0, -0.24], tipL: ['earL', 0, 0.24, 0], tipR: ['earR', 0, 0.24, 0], browL: ['head', EX, 0.44, 0.27], browR: ['head', -EX, 0.44, 0.27], spin: ['head', 0, 0.62, 0], flop: ['head', 0, 0.6, 0] };
-for (const [k, d] of [['L', 1], ['R', -1]]) { EXTRA['eye' + k] = ['head', EX * d, EY, EZ]; EXTRA['iris' + k] = ['eye' + k, 0, 0, 0]; EXTRA['up' + k] = ['head', EX * d, EY, EZ]; EXTRA['low' + k] = ['head', EX * d, EY, EZ]; }
+const EXTRA = { tail4: ['tail3', 0, 0, -0.24], tipL: ['earL', 0, 0.24, 0], tipR: ['earR', 0, 0.24, 0], spin: ['head', 0, 0.62, 0], flop: ['head', 0, 0.6, 0] };
+for (const [k, d] of [['L', 1], ['R', -1]]) { EXTRA['eye' + k] = ['head', EX * d, EY, EZ]; EXTRA['bin' + k] = ['head', 0.075 * d, 0.45, 0.265]; EXTRA['bout' + k] = ['head', 0.205 * d, 0.445, 0.225]; EXTRA['curl' + k] = ['hand' + k, 0, -0.08, 0]; EXTRA['thumb' + k] = ['hand' + k, -0.04 * d, -0.035, 0]; EXTRA['up' + k] = ['head', EX * d, EY, EZ]; EXTRA['low' + k] = ['head', EX * d, EY, EZ]; }
 
 const col = (h) => new T.Color(h), mix = (a, b, k) => a.clone().lerp(b, k), WHITE = col('#ffffff'), INK = col('#130d1c');
 function skeleton(look) {
@@ -30,7 +32,7 @@ function stance(J, on) { const k = on ? 1 : 0; J.armL.rotation.z = 1.25 * k; J.a
 
 function palette(look) {
   const st = STYLE[look], m = col(PLAYER_LOOKS[look].color); m.multiplyScalar(st.lift || 1); const light = col(st.light || '#ffe6c4'), skin = col(st.skin || '#f7c79c');
-  return { main: m, light, skin, dark: st.dark ? col(st.dark) : mix(m, col('#2b0f38'), 0.5), hair: col(st.hair || '#ffffff'), extra: col(st.extra || '#ffffff'), iris: col(st.iris), stripe: st.stripe ? col(st.stripe) : light, inner: col(st.inner || '#ff9d8f') };
+  return { main: m, light, skin, dark: st.dark ? col(st.dark) : mix(m, col('#2b0f38'), 0.5), hair: col(st.hair || '#ffffff'), extra: col(st.extra || '#ffffff'), iris: col(st.iris), stripe: st.stripe ? col(st.stripe) : light, inner: col(st.inner || '#ff9d8f'), pad: col(st.pad || '#c9606b') };
 }
 
 const mirror = (l) => l.map((p) => { const m = Object.assign({}, p, { bone: p.bone.replace(/L$/, 'R') }); if (p.t) { m.a = [-p.a[0], p.a[1], p.a[2]]; m.b = [-p.b[0], p.b[1], p.b[2]]; } else m.c = [-p.c[0], p.c[1], p.c[2]]; return m; });
@@ -38,9 +40,12 @@ let paws = null;
 /** hands and feet, made once for everybody */
 function pawShapes() {
   if (paws) return paws;
-  const hand = [blob('handL', [0, -0.055, 0], [0.068, 0.07, 0.045], { k: 0.02, col: 2 }), limb('handL', [0, 0.02, 0], [0, -0.03, 0], 0.036, 0.042, { k: 0.02, col: 2 })]; [[-0.052, -0.185], [0.01, -0.205], [0.07, -0.18]].forEach(([x, y]) => hand.push(limb('handL', [x * 0.75, -0.085, 0], [x * 1.3, y, 0.022], 0.027, 0.034, { k: 0.01, col: 2 }))); hand.push(limb('handL', [-0.045, -0.035, 0.012], [-0.118, -0.085, 0.04], 0.026, 0.032, { k: 0.016, col: 2 }));
-  const foot = [limb('footL', [0, 0.0, -0.045], [0.008, -0.01, 0.17], 0.048, 0.058, { k: 0.03, col: 2 }), limb('footL', [0, 0.05, 0], [0, 0, 0], 0.04, 0.05, { k: 0.02, col: 2 })]; [[-0.062, 0.21], [0.006, 0.245], [0.074, 0.215]].forEach(([x, z]) => foot.push(blob('footL', [x, -0.012, z], [0.042, 0.046, 0.058], { k: 0.012, col: 2 })));
-  const h = LOW ? 0.04 : 0.032, f = LOW ? 0.05 : 0.039; const S = (l, c) => thin(sculpt(l, c), LOW ? 0.55 : 0.62); return (paws = { hands: [S(hand, h), S(mirror(hand), h)], feet: [S(foot, f), S(mirror(foot), f)] });
+  // palm to the back while the arm hangs, thumb on the inside; fingers and thumb bend on joints of their own
+  const hand = [blob('handL', [0, -0.052, 0], [0.064, 0.066, 0.042], { k: 0.02, col: 2 }), limb('handL', [0, 0.03, 0], [0, -0.03, 0], 0.036, 0.044, { k: 0.02, col: 2 }), blob('handL', [0.004, -0.058, -0.03], [0.041, 0.036, 0.022], { k: 0.006, col: 5 })];
+  [[-0.046, -0.178, 0.029], [0.012, -0.196, 0.031], [0.066, -0.17, 0.028]].forEach(([x, y, q]) => { hand.push(limb('curlL', [x * 0.78, -0.085, 0], [x * 1.12, (y - 0.085) / 2, 0.004], 0.029, 0.027, { k: 0.008, col: 2 }), limb('curlL', [x * 1.12, (y - 0.085) / 2, 0.004], [x * 1.25, y, -0.006], 0.027, q, { k: 0.008, col: 2 }), blob('curlL', [x * 1.25, y - 0.004, -0.022], [0.021, 0.024, 0.017], { k: 0.005, col: 5 })); });
+  hand.push(limb('thumbL', [-0.042, -0.03, -0.006], [-0.085, -0.066, -0.014], 0.03, 0.028, { k: 0.014, col: 2 }), limb('thumbL', [-0.085, -0.066, -0.014], [-0.103, -0.105, -0.018], 0.028, 0.031, { k: 0.01, col: 2 }), blob('thumbL', [-0.102, -0.11, -0.035], [0.02, 0.023, 0.015], { k: 0.005, col: 5 }));
+  const foot = [limb('footL', [0, 0.0, -0.045], [0.008, -0.01, 0.17], 0.048, 0.058, { k: 0.03, col: 2 }), limb('footL', [0, 0.05, 0], [0, 0, 0], 0.04, 0.05, { k: 0.02, col: 2 }), blob('footL', [0.006, -0.05, 0.13], [0.045, 0.014, 0.045], { k: 0.006, col: 5 })]; [[-0.062, 0.205, 0.042], [0.006, 0.24, 0.045], [0.072, 0.21, 0.04]].forEach(([x, z, q]) => foot.push(blob('footL', [x, -0.012, z], [q, q * 1.08, 0.058], { k: 0.01, col: 2 }), blob('footL', [x, -0.035, z + 0.024], [0.026, 0.02, 0.03], { k: 0.005, col: 5 })));
+  const h = LOW ? 0.036 : 0.017, f = LOW ? 0.046 : 0.025, S = (l, c) => thin(sculpt(l, c, 0.012, 0.006), LOW ? 0.42 : 0.42); return (paws = { hands: [S(hand, h), S(mirror(hand), h)], feet: [S(foot, f), S(mirror(foot), f)] });
 }
 function trunk(bind, b) {
   const at = (j, x, y, z) => { const v = new T.Vector3(x, y, z).applyMatrix4(bind[j]); return [v.x, v.y, v.z]; }, O = (j) => at(j, 0, 0, 0), A = (j, x, y, z, r, o) => blob(j, at(j, x, y, z), r, o), [bx, by, bz] = b.bel, c = b.che, t = b.tor, w = b.thick, L = b.leg, F = b.arm;
@@ -48,106 +53,81 @@ function trunk(bind, b) {
     A('hips', 0, 0.05 * by, 0.053 * bz, [0.125 * bx, 0.128 * by, 0.112 * bz], { col: 1, k: 0.03 }), A('chest', 0, -0.02 * t, 0.045 * c, [0.092 * c, 0.135 * t, 0.082 * Math.pow(c, 0.7)], { col: 1, k: 0.04 }), limb('chest', at('chest', 0, 0.05, 0.07 * c), at('chest', 0, -0.06, 0.125 * c), 0.06, 0.012, { col: 1, k: 0.04 })];
   const limbs = both([limb('armL', O('armL'), O('foreL'), 0.058 * w, 0.037 * w, { k: 0.05 }), limb('foreL', O('foreL'), at('foreL', 0, -F * 0.75, 0), 0.037 * w, 0.041 * w, { k: 0.02 }), limb('foreL', at('foreL', 0, -F * 0.58, 0), at('foreL', 0, -F + 0.03, 0), 0.04 * w, 0.04 * w + 0.028, { k: 0.03, col: 3 }),
     limb('legL', at('legL', 0.01, 0, -0.005), at('legL', 0, -L * 0.5, 0), 0.105 * Math.sqrt(w * bx), 0.064 * w, { k: 0.05 }), limb('legL', at('legL', 0, -L * 0.5, 0), O('shinL'), 0.064 * w, 0.044 * w, { k: 0.02 }), limb('shinL', O('shinL'), at('shinL', 0, -L * 0.78, 0), 0.044 * w, 0.04 * w, { k: 0.02 }), limb('shinL', at('shinL', 0, -L * 0.6, 0), at('shinL', 0, -L + 0.05, 0), 0.04 * w, 0.04 * w + 0.03, { k: 0.03, col: 3 })]);
-  return thin(sculpt(torso.concat(limbs), LOW ? 0.055 : 0.043, 0.03, 0.01), 0.38);
+  return thin(sculpt(torso.concat(limbs), LOW ? 0.055 : 0.038, 0.03, 0.01), LOW ? 0.38 : 0.46);
 }
 const skull = () => [
   blob('head', [0, 0.27, -0.02], [0.29, 0.235, 0.235], { k: 0.08 }), blob('head', [0, 0.4, -0.02], [0.2, 0.14, 0.18], { k: 0.12 }),
-  ...both([blob('head', [0.15, 0.135, 0.05], [0.15, 0.115, 0.14], { k: 0.09, col: 1 }), blob('head', [EX, EY, EZ - 0.045], [0.163, 0.163, 0.13], { k: 0.035, col: 1 }), limb('head', [0.22, 0.14, 0.03], [0.345, 0.085, 0.0], 0.07, 0.008, { k: 0.05, col: 1 }), limb('head', [0.22, 0.09, 0.03], [0.29, 0.005, 0.02], 0.06, 0.008, { k: 0.04, col: 1 }), limb('head', [0.25, 0.2, -0.01], [0.375, 0.185, -0.04], 0.06, 0.008, { k: 0.05 })]),
-  blob('head', [0, 0.11, 0.185], [0.155, 0.092, 0.115], { k: 0.06, col: 1 }), blob('head', [0, 0.045, 0.13], [0.1, 0.055, 0.1], { k: 0.06, col: 1 }),
+  ...both([blob('head', [0.15, 0.135, 0.05], [0.15, 0.115, 0.14], { k: 0.09 }), blob('head', [EX, EY, EZ - 0.045], [0.163, 0.163, 0.13], { k: 0.035, col: 1 }), limb('head', [0.22, 0.14, 0.03], [0.345, 0.085, 0.0], 0.07, 0.008, { k: 0.05 }), limb('head', [0.22, 0.09, 0.03], [0.29, 0.005, 0.02], 0.06, 0.008, { k: 0.04 }), limb('head', [0.25, 0.2, -0.01], [0.375, 0.185, -0.04], 0.06, 0.008, { k: 0.05 })]),
+  blob('head', [0, 0.112, 0.183], [0.172, 0.098, 0.117], { k: 0.06, col: 1 }), blob('head', [0, 0.045, 0.13], [0.1, 0.055, 0.1], { k: 0.06, col: 1 }),
 ];
 
-const QA = new T.Quaternion(), EA = new T.Euler(), IM = new T.Matrix4(), ZZ = new T.Vector3(0, 0, 1);
-const cache = [];
+const QA = new T.Quaternion(), EA = new T.Euler(), IM = new T.Matrix4(), ZZ = new T.Vector3(0, 0, 1), YY = new T.Vector3(0, 1, 0), QB = new T.Quaternion();
+const SHELLS = 12, cache = [];
 /** geometry of one look, kept for the whole evening */
 function build(look) {
   if (cache[look]) return cache[look];
   const { rig, J, names } = skeleton(look), index = {}; names.forEach((n, i) => (index[n] = i)); stance(J, true); rig.root.updateMatrixWorld(true); const bind = {}; for (const n of names) bind[n] = J[n].matrixWorld.clone(); const inv = names.map((n) => bind[n].clone().invert());
-  const bd = BUILD[look], paw = pawShapes();
-  const C = palette(look), pal = [C.main, C.light, C.skin, C.dark, C.hair, C.extra], fur = new Part(index, bind), shine = new Part(index, bind), kit = { fur, shine, C, look, T };
+  const bd = BUILD[look], paw = pawShapes(), st = STYLE[look];
+  const C = palette(look), pal = [C.main, C.light, C.skin, C.dark, C.hair, C.pad], fur = new Part(index, bind), shine = new Part(index, bind), kit = { fur, shine, C, look, T };
   const shade = (y0, y1) => (x, y, z, c) => { const k = Math.max(0, Math.min(1, (y - y0) / (y1 - y0))); c.multiplyScalar(0.72 + 0.28 * k); };
-  fur.sculpt(trunk(bind, bd), pal, null, shade(0.05, 0.6)); fur.sculpt(paw.hands[0], pal, 'handL', null, bd.hand).sculpt(paw.hands[1], pal, 'handR', null, bd.hand).sculpt(paw.feet[0], pal, 'footL', null, bd.foot).sculpt(paw.feet[1], pal, 'footR', null, bd.foot);
-  const headShapes = skull().concat(hair(look)); fur.sculpt(thin(sculpt(headShapes, LOW ? 0.05 : 0.037, 0.03, 0.006), 0.38), pal, 'head', shade(-0.05, 0.25));
+  // the coat: how long it is and which way it lies, place by place
+  const side = (x) => (x > 0 ? 'L' : 'R'), way = {}; for (const [a, b] of [['arm', 'hand'], ['leg', 'foot']]) for (const k of ['L', 'R']) { const v = new T.Vector3().setFromMatrixPosition(bind[b + k]).sub(new T.Vector3().setFromMatrixPosition(bind[a + k])).normalize(); way[a + k] = [v.x, v.y, v.z]; }
+  const len = st.coat || 1, bodyCoat = (x, y, z, n, m, w) => { const top = w.reduce((a, b) => (b[1] > a[1] ? b : a))[0], limbs = /^(arm|fore)/.test(top) ? 'arm' : /^(leg|shin)/.test(top) ? 'leg' : null, d = limbs ? way[limbs + side(x)] : [x * 0.6, -1, 0.1]; let e = 0, a = 0, f = 0; for (const [n, v] of w) { e += v; if (n.startsWith('arm')) a = v; if (n.startsWith('fore')) f = v; } const elbow = (4 * a * f) / (e * e); return [len * (0.019 + 0.006 * m[1] + 0.008 * m[3] + (top === 'chest' ? 0.007 : 0) - (limbs === 'leg' ? 0.003 : 0) + 0.02 * elbow * Math.max(0, 0.6 - n[1])), d[0], d[1], d[2]]; };
+  // tufts of uneven length: also keeps the layers of the coat from lining up
+  const scruff = (g) => (x, y, z, n, m, w) => { const c = g(x, y, z, n, m, w), k = Math.sin(x * 91 + y * 57 + z * 73) * Math.sin(x * 37 - y * 83 + z * 29); if (c) c[0] *= c[0] > 0.02 ? 1 + 0.42 * k : 1; return c; };
+  const paw2 = (back) => (x, y, z, n, m) => (m[5] > 0.35 || (back ? y < -0.075 : z > 0.13) ? null : [Math.max(0, 0.013 * (back ? Math.max(0, 0.45 + n[2]) : Math.max(0, 0.4 + n[1]))), 0, back ? -1 : -0.2, back ? 0 : 1]);
+  fur.keep = []; const tk = trunk(bind, bd); tk.w.forEach((w, i) => { const top = w.reduce((a, b) => (b[1] > a[1] ? b : a))[0]; fur.keep[i] = /^(arm|fore)/.test(top) ? 5 : /^(leg|shin)/.test(top) ? 1.8 : 1; });
+  fur.sculpt(tk, pal, null, shade(0.05, 0.6), 1, scruff(bodyCoat)); for (const [q, k] of [[0, 'L'], [1, 'R']]) { fur.sculpt(paw.hands[q], pal, 'hand' + k, null, bd.hand, paw2(true)); fur.sculpt(paw.feet[q], pal, 'foot' + k, null, bd.foot, paw2(false)); }
+  const capped = st.hat || 9, headCoat = (x, y, z, n, m) => {
+    const ax = Math.abs(x), eye = Math.hypot(ax - EX, y - EY, z - EZ) - EYE, nose = Math.hypot(x, y - 0.185, z - 0.3), snout = Math.max(0, Math.min(1, (nose - 0.07) / 0.17)); let l = 0.011 + 0.008 * snout; if (y < 0.22 && ax > 0.15) l += 0.03 * Math.min(1, (ax - 0.15) / 0.12); if (y > 0.36) l += 0.012; l *= Math.max(0.16, Math.min(1, (eye - 0.004) / 0.05)); if (y > capped - 0.12 * Math.max(0, -z)) l = 0.004; if (m[4] > 0.4) l = st.locks === undefined ? 0.034 : st.locks;
+    return m[4] > 0.4 ? [l, x * 0.5, 1, z * 0.3] : [Math.min(0.038, l) * len, x * 1.3, (y - 0.19) * 0.9 - 0.12, z - 0.42]; };
+  // cheeks and ruff carry the tail's hoops
+  const band = (x, y, z, c, w, m) => { shade(-0.05, 0.25)(x, y, z, c); const ax = Math.abs(x); if (m[4] > 0.3 || y > 0.24) return; const k = Math.max(0, Math.min(1, (ax - 0.15) / 0.035)), b = ax > 0.235 && Math.sin(Math.atan2(y - 0.2, ax) * 11 + 0.6) > 0.25 ? C.stripe : C.main; c.lerp(b, k * 0.92); };
+  const headShapes = skull().concat(hair(look)), face = (x, y, z) => (z > 0.12 && y < 0.2 && Math.abs(x) < 0.17 ? 5 : 1), headRaw = sculpt(headShapes, LOW ? 0.05 : 0.0315, 0.03, 0.006); fur.sculpt(thin(headRaw, LOW ? 0.42 : 0.34, face), pal, 'head', band, 1, scruff(headCoat));
+  const keep = (from, v) => { for (let i = from; i < fur.f.length; i++) fur.keep[i] = v; }, e0 = fur.f.length;
   // ears: two joints each, fur outside, warm skin inside
   const E = EARS[look];
-  for (const [k, d] of [['L', 1], ['R', -1]]) fur.petal(E.len, E.w, (u, x, front) => { if (E.tip && u > E.tip) return C[E.tipCol || 'dark']; return front && Math.abs(x) < 0.8 && u > 0.05 && u < 0.93 ? mix(C.inner, C.dark, Math.max(0, 0.45 - u * 1.1)) : C.main; }, 'ear' + k, null, { thick: 0.03, cup: E.cup || 0.55, rows: LOW ? 9 : 14, seg: LOW ? 8 : 12, fine: true, sway: E.sway ? (u) => d * E.sway(u) : null, bend: E.bend, weights: (u) => { const t = Math.max(0, Math.min(1, (u - 0.3) / 0.4)); return [['ear' + k, 1 - t], ['tip' + k, t]]; } });
+  fur.surf = [0.7, 0];
+  for (const [k, d] of [['L', 1], ['R', -1]]) fur.petal(E.len, E.w, (u, x, front) => { if (E.tip && u > E.tip) return C[E.tipCol || 'dark']; return front && Math.abs(x) < 0.8 && u > 0.05 && u < 0.93 ? mix(C.inner, C.dark, Math.max(0, 0.45 - u * 1.1)) : C.main; }, 'ear' + k, null, { thick: 0.03, cup: E.cup || 0.55, rows: LOW ? 9 : 11, seg: LOW ? 8 : 14, fine: true, coat: (i, j) => { const u = 1 - Math.pow(1 - i / (LOW ? 8 : 10), 1.7), a = (j / (LOW ? 8 : 14)) * Math.PI * 2, x = Math.abs(Math.cos(a)), front = Math.sin(a) > 0.01; if (front && x < 0.72) return u < 0.34 ? [0.05 * (0.34 - u) * 3, 0, 1, 0.5] : null; return [0.014 + 0.026 * (x > 0.72 ? 1 : 0), Math.cos(a) * 0.7, 1, 0]; }, sway: E.sway ? (u) => d * E.sway(u) : null, bend: E.bend, weights: (u) => { const t = Math.max(0, Math.min(1, (u - 0.3) / 0.4)); return [['ear' + k, 1 - t], ['tip' + k, t]]; } });
+  keep(e0, 99); { const s = LOW ? 8 : 14; for (let i = e0; i < fur.f.length; i++) if ((i - e0) % s > s / 2 + 1) fur.keep[i] = 6; }
   // tail: hoops of two colours, fat at the end
-  const TL = 0.98, fat = 0.8 + 0.25 * bd.bel[0], tw = curve([0, 0.035], [0.35, 0.05], [0.8, 0.095], [0.93, 0.075], [1, 0.0001]), TR = LOW ? 13 : 21, tz = (i) => i / (TR - 1);
-  fur.sheet(TR, 9, (i, j) => { const a = (j / 9) * Math.PI * 2, r = tw(tz(i)) * fat; return [Math.cos(a) * r, Math.sin(a) * r, -tz(i) * TL + 0.05]; }, (i) => (i % (LOW ? 3 : 4) < (LOW ? 1 : 2) ? C.main : C.stripe), (i) => { const z = tz(i) * TL - 0.05, S = [['tail', 0], ['tail2', 0.26], ['tail3', 0.52], ['tail4', 0.76]]; return S.map(([n, s], q) => { const e = q < 3 ? S[q + 1][1] : 2, a = q ? Math.max(0, Math.min(1, (z - s) / 0.12 + 0.5)) : 1, b = q < 3 ? Math.max(0, Math.min(1, (z - e) / 0.12 + 0.5)) : 0; return [n, a * (1 - b) + 1e-5]; }); }, null, { home: 'tail', flip: true });
+  const TL = 0.98, fat = 0.8 + 0.25 * bd.bel[0], tw = curve([0, 0.035], [0.35, 0.05], [0.8, 0.095], [0.93, 0.075], [1, 0.0001]), TR = LOW ? 13 : 21, t0 = fur.f.length, tz = (i) => i / (TR - 1);
+  fur.sheet(TR, 9, (i, j) => { const a = (j / 9) * Math.PI * 2, r = tw(tz(i)) * fat; return [Math.cos(a) * r, Math.sin(a) * r, -tz(i) * TL + 0.05]; }, (i) => (i % (LOW ? 3 : 4) < (LOW ? 1 : 2) ? C.main : C.stripe), (i) => { const z = tz(i) * TL - 0.05, S = [['tail', 0], ['tail2', 0.26], ['tail3', 0.52], ['tail4', 0.76]]; return S.map(([n, s], q) => { const e = q < 3 ? S[q + 1][1] : 2, a = q ? Math.max(0, Math.min(1, (z - s) / 0.12 + 0.5)) : 1, b = q < 3 ? Math.max(0, Math.min(1, (z - e) / 0.12 + 0.5)) : 0; return [n, a * (1 - b) + 1e-5]; }); }, null, { home: 'tail', flip: true, coat: (i) => [0.024 + 0.03 * tz(i), 0, 0, -1] }); for (let i = t0 + (TR - 4) * 9; i < fur.f.length; i++) fur.keep[i] = 99;
   // eyes: ball, iris that slides and grows on its own joint, glints that stay put, two lids with a lash line
-  const cap = (r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / n; return [Math.sin(a) * r, Math.cos(a) * r]; }).reverse(), face = place(0, 0, 0, Math.PI / 2), lid = mix(C.main, C.dark, 0.35), lidLow = mix(C.light, C.main, 0.25);
+  const lid = mix(C.main, C.dark, 0.3), lidLow = mix(C.light, C.main, 0.12), eyes = new Part(index, bind), eg = [], SEG = LOW ? 16 : 24, RING = LOW ? 7 : 10;
   for (const k of ['L', 'R']) {
-    const d = k === 'L' ? 1 : -1; shine.lathe(cap(EYE, 0, 1.8, 5), LOW ? 12 : 14, (i) => (i < 1 ? col('#cfd6ea') : WHITE), 'eye' + k, face);
-    const IR = [[0.82, INK], [0.76, INK], [0.755, mix(C.iris, INK, 0.45)], [0.62, C.iris], [0.5, mix(C.iris, WHITE, 0.25)], [0.495, INK], [0.25, INK], [0, INK]]; shine.lathe(IR.map(([a]) => [Math.sin(a) * (EYE + 0.004), Math.cos(a) * (EYE + 0.004)]), LOW ? 12 : 18, (i) => IR[i][1], 'iris' + k, face);
-    const glint = col('#ffffff').multiplyScalar(2.4); shine.lathe(cap(EYE + 0.0065, 0, 0.21, 1), 10, glint, 'head', place(EX * d, EY, EZ).multiply(place(0, 0, 0, Math.PI / 2 - 0.42, 0.0, -0.36))); shine.lathe(cap(EYE + 0.0065, 0, 0.1, 1), 6, glint, 'head', place(EX * d, EY, EZ).multiply(place(0, 0, 0, Math.PI / 2 + 0.36, 0, 0.36)));
-    // lids are half shells turning about the eye's own x axis
-    const shell = (name, up, c) => { const R = EYE + 0.012, rows = 5, cols = 11; fur.sheet(rows, cols, (i, j) => { const e = (i / (rows - 1)) * (Math.PI / 2), a = (j / (cols - 1)) * Math.PI, x = -Math.cos(a); const s = Math.sqrt(Math.max(0, 1 - x * x)); return [x * R, (up ? 1 : -1) * s * Math.sin(e) * R, s * Math.cos(e) * R]; }, (i) => (i === 0 ? mix(c, INK, 0.75) : c), name, null, { ring: false, flip: !up }); };
+    const d = k === 'L' ? 1 : -1; eyes.sheet(RING, SEG, (i, j) => { const a = 1.9 * (1 - i / (RING - 1)), b = (j / SEG) * Math.PI * 2, x = Math.sin(a) * Math.sin(b), y = -Math.sin(a) * Math.cos(b), z = Math.cos(a), bulge = 1 + 0.035 * Math.max(0, 1 - Math.pow(a / 0.85, 2)); eg.push(x, y, z, d); return [x * EYE * bulge, y * EYE * bulge, z * EYE * bulge]; }, WHITE, 'eye' + k);
+    // lids: thick, rounded at the edge, turning about the eye's own x axis
+    const shell = (name, up, c) => { const rows = LOW ? 5 : 8, cols = LOW ? 11 : 17, out = up ? 0.021 : 0.014; fur.sheet(rows, cols, (i, j) => { const e = i === 0 ? 0.05 : i === 1 ? -0.035 : i === 2 ? 0.045 : 0.045 + ((i - 2) / (rows - 3)) * 1.55, R = EYE + (i === 0 ? 0.004 : i === 1 ? 0.0125 : out), a = (j / (cols - 1)) * Math.PI, x = -Math.cos(a), s = Math.sqrt(Math.max(0, 1 - x * x)); return [x * (R - 0.002), (up ? 1 : -1) * s * Math.sin(e) * R, s * Math.cos(e) * R]; }, (i) => (i < 2 ? mix(c, C.pad, up ? 0.45 : 0.25) : i === 2 ? mix(c, INK, up ? 0.18 : 0.04) : c), name, null, { ring: false, flip: !up, coat: up || LOW ? null : (i) => (i < 3 ? null : [i < 4 ? 0.008 : 0.014, 0, -0.6, 0.3]) }); };
     shell('up' + k, true, lid); shell('low' + k, false, lidLow);
-    const lash = []; for (let q = 0; q <= 8; q++) { const a = (q / 8) * Math.PI; lash.push([-Math.cos(a) * (EYE + 0.0125), 0, Math.sin(a) * (EYE + 0.0125)]); } shine.tube(lash, 0.0085, LOW ? 3 : 4, mix(C.dark, INK, 0.6), 'up' + k, null, { n: LOW ? 6 : 9 });
-    const bw = STYLE[look].brow || 0.024; shine.tube([[-0.085, -0.012 * 1, 0], [0, 0.018, 0.012], [0.085, -0.012, -0.012]], (u) => bw * (0.45 + Math.sin(Math.PI * Math.min(1, Math.max(0, u))) * 0.75), LOW ? 5 : 6, C.hairBrow || mix(C.dark, INK, 0.35), 'brow' + k, null, { n: LOW ? 4 : 6 });
+    const R = EYE + 0.0165, lash = []; for (let q = 0; q <= 10; q++) { const a = (0.03 + (q / 10) * 0.94) * Math.PI; lash.push([-Math.cos(a) * R * d, -0.004, Math.sin(a) * R]); } lash.push([R * 1.09 * d, 0.022, 0.0]); shine.surf = [0.5, 0]; shine.tube(lash, (u) => 0.0045 + 0.0065 * Math.min(1, u * 1.3) * (u > 0.93 ? 0.5 : 1), LOW ? 3 : 5, mix(C.dark, INK, 0.7), 'up' + k, null, { n: LOW ? 7 : 18 });
+    if (st.lash) for (let q = 0; q < 3; q++) { const a = (0.7 + q * 0.1) * Math.PI, p = [-Math.cos(a) * R * d, 0, Math.sin(a) * R]; shine.tube([p, [p[0] * 1.13, 0.022 + q * 0.005, p[2] * 1.16], [p[0] * 1.24 + 0.012 * d, 0.056 + q * 0.004, p[2] * 1.2]], (u) => 0.0085 * (1 - u * 0.85), 4, mix(C.dark, INK, 0.7), 'up' + k, null, { n: 4 }); }
+    // brows: a furry caterpillar on two joints
+    const bw = (st.brow || 0.024) * 1.02, B = mix(C.dark, INK, 0.35), bn = LOW ? 5 : 6, bs = LOW ? 5 : 6, b0 = fur.f.length; fur.sheet(bn + 2, bs, (i, j) => { const u = Math.max(0, Math.min(1, (i - 1) / (bn - 1))), a = (j / bs) * Math.PI * 2, r = i === 0 || i === bn + 1 ? 1e-6 : bw * (0.62 + 0.55 * Math.sin(Math.PI * Math.min(1, u * 0.85 + 0.18))) * (1 - 0.45 * u * u); return [(0.052 + 0.17 * u) * d, 0.45 + 0.022 * Math.sin(u * 2.7) + Math.cos(a) * r, 0.283 - 0.05 * u * u - 0.012 * (1 - u) + Math.sin(a) * r * 0.75]; }, B, (i) => { const u = Math.max(0, Math.min(1, (i - 1) / (bn - 1))); return [['bin' + k, 1 - u], ['bout' + k, u]]; }, null, { home: 'head', flip: d < 0, coat: () => ([0.02, d, 0.35, 0]) }); keep(b0, 99);
   }
-  shine.ball([0.052, 0.036, 0.034], (i) => (i > 3 ? col('#6b3a4d') : col('#2c1322')), 'head', place(0, 0.185, 0.295), 9);
+  // a wet nose with nostrils, and the crease under it
+  shine.surf = [0.13, 5]; const nz = LOW ? 0.02 : 0.0095, nose = [blob('head', [0, 0.196, 0.296], [0.05, 0.026, 0.034], { k: 0.012 }), blob('head', [0, 0.176, 0.302], [0.027, 0.028, 0.026], { k: 0.022 }), ...both([blob('head', [0.036, 0.187, 0.29], [0.024, 0.021, 0.027], { k: 0.012 })])]; if (!LOW) nose.push(...both([blob('head', [0.024, 0.182, 0.325], [0.0105, 0.0075, 0.018], { k: 0.006, cut: true, rot: [0, 0, 0.5] })]));
+  const nc = col(st.nose || '#41202c'); shine.sculpt(thin(sculpt(nose, nz), LOW ? 0.5 : 0.36), [nc], 'head', (x, y, z, c) => { if (y > 0.2) c.lerp(col('#a5667a'), Math.min(0.5, (y - 0.2) * 22)); }); shine.surf = [0.4, 0];
   gear(look, kit); stance(J, false);
   // where the face is, so that the mouth can lie on it
   const f = field(headShapes.filter((p) => p.col !== 4 && p.col !== 5)), GX = 17, GY = 15, x0 = -0.2, y0 = -0.02, gx = 0.4 / (GX - 1), gy = 0.2 / (GY - 1), H = new Float32Array(GX * GY); for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) { let z = 0.42; for (let q = 0; q < 24; q++) { const d = f(x0 + i * gx, y0 + j * gy, z); if (d < 0.001 || z < 0) break; z -= d * 0.8; } H[j * GX + i] = Math.max(0, z); }
   const surf = (x, y) => { const a = Math.max(0, Math.min(GX - 1.001, (x - x0) / gx)), b = Math.max(0, Math.min(GY - 1.001, (y - y0) / gy)), i = a | 0, j = b | 0, u = a - i, v = b - j, q = j * GX + i; return (H[q] * (1 - u) + H[q + 1] * u) * (1 - v) + (H[q + GX] * (1 - u) + H[q + GX + 1] * u) * v; };
-  const out = { fur: fur.geometry(0.25), shine: shine.geometry(), inv, surf, bindHead: bind.head, tris: [fur.tris, shine.tris, 0] }; out.tris[2] = out.fur.userData.shadow / 3; return (cache[look] = out);
-}
-
-// ---- mouth: a small patch of 13 × 9 points on the muzzle plus a rolled lip, rebuilt from six numbers
-const MC = 13, MR = 9, LC = 26, LR = 5, MN = MC * MR + LC * LR, vRow = [0, 0.1, 0.3, 0.31, 0.5, 0.62, 0.63, 0.85, 1];
-function mouthGeo(lip) {
-  const g = new T.BufferGeometry(), c = new Float32Array(MN * 3), idx = [], C = [col('#fffdf2'), col('#fffdf2'), col('#fff3dc'), col('#4a0d22'), col('#3a0a1c'), col('#5c1226'), col('#ff6f7d'), col('#ff8d92'), col('#f2606f')];
-  for (let i = 0; i < MR; i++) for (let j = 0; j < MC; j++) C[i].toArray(c, (i * MC + j) * 3); for (let i = 0; i < LC * LR; i++) lip.toArray(c, (MC * MR + i) * 3);
-  for (let i = 0; i < MR - 1; i++) for (let j = 0; j < MC - 1; j++) { const a = i * MC + j; idx.push(a, a + MC, a + 1, a + 1, a + MC, a + MC + 1); } const o = MC * MR; for (let i = 0; i < LC; i++) for (let j = 0; j < LR; j++) { const a = o + i * LR + j, b = o + i * LR + ((j + 1) % LR), e = o + ((i + 1) % LC) * LR + j, d = o + ((i + 1) % LC) * LR + ((j + 1) % LR); idx.push(a, e, b, b, e, d); }
-  g.setAttribute('position', new T.BufferAttribute(new Float32Array(MN * 3), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(MN * 3), 3)); g.setAttribute('color', new T.BufferAttribute(c, 3)); g.setIndex(idx); return g;
-}
-/** m = [half width, opening, corners up, wobble, height on the face, teeth] */
-function drawMouth(g, m, surf) {
-  const p = g.attributes.position.array, nn = g.attributes.normal.array, [w, o, k, wob, y0, teeth] = m, open = Math.max(0, o), line = (u) => y0 + k * u * u + wob * Math.sin(u * 9), top = (u) => line(u) + open * 0.22 * Math.sqrt(Math.max(0, 1 - u * u)), bot = (u) => line(u) - open * 0.78 * Math.pow(Math.max(0, 1 - u * u), 0.62);
-  for (let j = 0; j < MC; j++) { const u = -Math.cos((j / (MC - 1)) * Math.PI), a = top(u), b = bot(u); for (let i = 0; i < MR; i++) { let v = vRow[i]; if (i < 4) v *= teeth; const x = u * w, y = a + (b - a) * v, q = (i * MC + j) * 3; p[q] = x; p[q + 1] = y; p[q + 2] = surf(x, y) + 0.004 + (i > 5 ? 0.006 * Math.sin(v * 3) : 0) + (i < 3 ? 0.003 : 0); nn[q] = u * 0.4; nn[q + 1] = i > 5 ? 0.6 : 0.1; nn[q + 2] = 0.85; } }
-  const r = 0.0085, O = MC * MR; for (let i = 0; i < LC; i++) { const a = (i / LC) * Math.PI * 2, u = Math.cos(a), up = Math.sin(a) >= 0, x = u * (w + 0.004), y = up ? top(u) + 0.003 : bot(u) - 0.003, z = surf(x, y) + 0.004, l = 1 / Math.hypot(u / Math.max(0.02, w), Math.sin(a) / Math.max(0.02, open + 0.03)), ex = (u / Math.max(0.02, w)) * l, ey = (Math.sin(a) / Math.max(0.02, open + 0.03)) * l; for (let j = 0; j < LR; j++) { const b = (j / LR) * Math.PI * 2, cr = Math.cos(b), sr = Math.sin(b), q = (O + i * LR + j) * 3; p[q] = x + ex * cr * r; p[q + 1] = y + ey * cr * r; p[q + 2] = z + sr * r; nn[q] = ex * cr; nn[q + 1] = ey * cr; nn[q + 2] = sr; } }
-  g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true;
-}
-
-// ---- moods. up/low: lid angles (-1 wide open … 0.45 shut), tilt: outer corner of the upper lid, by/br: brow height and slant, pu: pupil, ear: lift, fwd, tip droop, m: mouth, tl: tail lift and wag
-const M = {
-  idle: { up: -0.78, low: 0.98, tilt: 0, by: 0, br: 0, pu: 1, ear: [0, 0, 0], m: [0.085, 0.0, 0.022, 0, 0.098, 1], tl: [1, 0.5] },
-  happy: { up: -0.85, low: 0.72, tilt: 0, by: 0.035, br: 0.12, pu: 1.12, ear: [-0.12, 0.12, 0], m: [0.115, 0.095, 0.045, 0, 0.098, 1], tl: [1.25, 1.6] },
-  sad: { up: -0.62, low: 0.85, tilt: 0.38, by: 0.01, br: 0.5, pu: 1.28, ear: [1.05, -0.35, 0.9], m: [0.07, 0.012, -0.045, 0.004, 0.09, 0.2], tl: [0.15, 0.15] },
-  shock: { up: -1.2, low: 1.2, tilt: 0, by: 0.075, br: 0.15, pu: 0.55, ear: [-0.28, 0.25, -0.25], m: [0.058, 0.125, 0, 0, 0.105, 0.35], tl: [1.5, 0.3] },
-  think: { up: -0.45, low: 0.75, tilt: 0, by: 0.02, br: -0.05, pu: 0.92, ear: [0.12, 0, 0.15], m: [0.045, 0.0, -0.01, 0, 0.1, 1], tl: [0.9, 0.3] },
-  sleep: { up: 0.42, low: 0.46, tilt: 0, by: -0.02, br: 0.1, pu: 1, ear: [0.75, -0.1, 0.75], m: [0.035, 0.035, 0, 0, 0.095, 0.1], tl: [0.1, 0.05] },
-  angry: { up: -0.38, low: 0.62, tilt: -0.42, by: -0.045, br: -0.5, pu: 0.72, ear: [0.55, -0.7, -0.1], m: [0.1, 0.05, -0.02, 0, 0.09, 2.2], tl: [1.4, 0.8] },
-  dizzy: { up: -0.62, low: 0.9, tilt: 0.1, by: 0.03, br: 0.3, pu: 0.6, ear: [0.5, 0, 0.5], m: [0.085, 0.03, 0.0, 0.012, 0.095, 0.4], tl: [0.6, 0.6] },
-  smug: { up: -0.12, low: 0.62, tilt: -0.08, by: 0.02, br: -0.1, pu: 1, ear: [0.2, 0, 0.1], m: [0.08, 0.0, 0.03, 0, 0.1, 1], tl: [1.1, 0.7] },
-};
-const nums = (d) => [d.up, d.low, d.tilt, d.by, d.br, d.pu, ...d.ear, ...d.m, ...d.tl];
-
-let mats = null;
-/** velvet: light catches the edges, and a hint of combed strands */
-function materials() {
-  if (mats) return mats;
-  const fur = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
-  if (!LOW) fur.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;\nfloat h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}')
-      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat strand = n3(vRest*vec3(95.,26.,95.)+vec3(0.,n3(vRest*14.)*4.,0.)); diffuseColor.rgb *= .87 + .26*strand;')
-      .replace('#include <opaque_fragment>', 'float rimK = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.2); outgoingLight *= 1. + rimK * 1.15;\n#include <opaque_fragment>');
-  };
-  const shine = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0, side: T.DoubleSide }), mouth = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.4 });
-  return (mats = { fur, shine, mouth });
+  shine.surf = [0.6, 0]; const cr = []; for (let q = 0; q <= 4; q++) { const y = 0.16 - q * 0.013; cr.push([0, y, surf(0, y) + 0.0015]); } shine.tube(cr, 0.0045, 4, mix(C.dark, INK, 0.4), 'head', null, { n: 5 });
+  const fg = fur.geometry(LOW ? 0.25 : 0.2), sg = shine.geometry(), ey = eyes.geometry(); ey.setAttribute('aEye', new T.Float32BufferAttribute(eg, 4)); const hd = new T.Vector3().setFromMatrixPosition(bind.head);
+  const coat = LOW ? null : shells(fur, fg, SHELLS, 0.31, (x, y, z, i) => (y > hd.y ? 1.3 : 1) * (fur.keep[i] || 1));
+  const out = { fur: fg, shine: sg, eyes: ey, coat, inv, surf, head: new T.Vector4(hd.x, hd.y, hd.z, bd.head), tris: { skin: fg.userData.full / 3, shine: shine.tris, eyes: eyes.tris, coat: coat ? coat.userData.tris : 0, shadow: fg.userData.shadow / 3 } }; return (cache[look] = out);
 }
 
 export function body(look, player) {
-  look = ((look % 12) + 12) % 12; const G = build(look), { rig, J, names } = skeleton(look), mt = materials(), sk = new T.Skeleton(names.map((n) => J[n]), G.inv), st = STYLE[look], E = EARS[look], bd = BUILD[look];
-  rig.joints.stance = new T.Group(); rig.rest.stance = new T.Vector3(); J.stance = rig.joints.stance;
+  look = ((look % 12) + 12) % 12; const G = build(look), { rig, J, names } = skeleton(look), sk = new T.Skeleton(names.map((n) => J[n]), G.inv), F = faceUniforms(), pal = palette(look), st = STYLE[look], E = EARS[look], bd = BUILD[look];
+  rig.joints.stance = new T.Group(); rig.rest.stance = new T.Vector3(); J.stance = rig.joints.stance; rig.joints.slam = new T.Group(); rig.rest.slam = new T.Vector3(); J.slam = rig.joints.slam; F.uHead.value.copy(G.head); F.uIris.value.copy(pal.iris); F.uCoat.value.fromArray(st.fur || [3.7, 0, 0.3, 0.12]);
   const add = (g, m, cast) => { const x = new T.SkinnedMesh(g, m); x.frustumCulled = false; x.castShadow = cast; x.receiveShadow = true; rig.root.add(x); x.bind(sk, new T.Matrix4()); return x; };
-  const fm = add(G.fur, mt.fur, true); fm.onBeforeShadow = (r, o, c, sc, g) => g.setDrawRange(g.userData.full, g.userData.shadow); fm.onAfterShadow = (r, o, c, sc, g) => g.setDrawRange(0, g.userData.full); add(G.shine, mt.shine, false).receiveShadow = false;
-  const mg = mouthGeo(mix(palette(look).dark, INK, 0.55)), mm = new T.Mesh(mg, mt.mouth); mm.frustumCulled = false; J.head.add(mm);
+  const fm = add(G.fur, skinMat(F, LOW), true); fm.onBeforeShadow = (r, o, c, sc, g) => g.setDrawRange(g.userData.full, g.userData.shadow); fm.onAfterShadow = (r, o, c, sc, g) => g.setDrawRange(0, g.userData.full); add(G.shine, shineMat(F, LOW), !LOW && G.tris.shine < 4000).receiveShadow = true; add(G.eyes, eyeMat(F), false).receiveShadow = false; if (G.coat) add(G.coat, coatMat(F), false);
+  const mo = mouth(LOW, mix(mix(pal.dark, pal.pad, 0.4), INK, 0.25), col('#f4687c')), mg = mo.g, mm = new T.Mesh(mg, mouthMat()); mm.frustumCulled = false; J.head.add(mm); const mats = rig.root.children.filter((x) => x.isSkinnedMesh).map((x) => x.material).concat(mm.material);
   let seed = look * 1.7 + 0.3, own = Object.assign({}, M.idle, st.idle), want = nums(own), mood = 'idle', blink = 1 + seed % 3, gaze = [0, 0], look2 = [0, 0], nextGaze = 1, reach = { L: 0, R: 0 }, sq = 0, sqv = 0, spin = 0, spinV = 3, first = true; const rnd = () => { seed = (seed * 16.807 + 0.137) % 1; return seed; };
-  const cur = want.slice(), drawn = new Float32Array(6).fill(9), P = new T.Vector3(), L = new T.Vector3(), V = new T.Vector3(), LV = new T.Vector3(), acc = new T.Vector3(), ear = [0, 1].map(() => ({ a: [0, 0, 0], v: [0, 0, 0] })), tail = [0, 1, 2, 3].map(() => ({ x: 0.6, y: 0, vx: 0, vy: 0 }));
+  const cur = want.slice(), sway = new T.Vector3(), swayV = new T.Vector3(), IQ = new T.Quaternion(), curl = [0.4, 0.4], drawn = new Float32Array(8).fill(9), P = new T.Vector3(), L = new T.Vector3(), V = new T.Vector3(), LV = new T.Vector3(), acc = new T.Vector3(), ear = [0, 1].map(() => ({ a: [0, 0, 0], v: [0, 0, 0] })), tail = [0, 1, 2, 3].map(() => ({ x: 0.6, y: 0, vx: 0, vy: 0 }));
   const spr = (x, v, to, k, d, h) => { const nv = (v + (to - x) * k * h) * Math.exp(-d * h); return [x + nv * h, nv]; };
-  const api = { palm: [0, 0, 1], root: rig.root, joints: rig.joints, rest: rig.rest, tris: G.tris,
+  const api = { palm: [0, 0, 1], root: rig.root, joints: rig.joints, rest: rig.rest, tris: Object.assign({ mouth: mo.tris }, G.tris),
     face(m) { mood = M[m] ? m : 'idle'; want = nums(mood === 'idle' ? own : M[mood]); if (m === 'shock' || m === 'happy') sqv += 1.6; },
     update(dt, t) {
       dt = Math.min(dt, 0.1); const k = 1 - Math.exp(-dt * 16), lt = t + look * 0.61; for (let i = 0; i < cur.length; i++) cur[i] += (want[i] - cur[i]) * (first ? 1 : k);
@@ -163,7 +143,7 @@ export function body(look, player) {
       // how the head is being thrown about drives ears, tail, squash
       J.head.getWorldPosition(P); if (first) { L.copy(P); first = false; } V.subVectors(P, L).divideScalar(Math.max(dt, 0.008)); if (V.lengthSq() > 900) V.set(0, 0, 0); acc.subVectors(V, LV); L.copy(P); LV.copy(V);
       const steps = Math.max(1, Math.ceil(dt / 0.016)), h = dt / steps, ax = Math.max(-4, Math.min(4, acc.x)) / steps, ay = Math.max(-5, Math.min(5, acc.y)) / steps;
-      const [up, low, tilt, by, br, pu, el, ef, et] = cur, wag = cur[16], lift = cur[15];
+      const [up, low, tilt, by, br, asym, pu, el, ef, et] = cur, wag = cur[19], lift = cur[18], ck = cur[20];
       for (let q = 0; q < steps; q++) {
         sqv += ay * 0.35; [sq, sqv] = spr(sq, sqv, 0, 260, 9, h);
         ear.forEach((e, i) => { const d = i ? -1 : 1, tw = Math.max(0, Math.sin(lt * 1.3 + i * 2.2) - 0.965) * 9; e.v[0] += ay * 1.5 * d - ax * 1.4; e.v[1] += -ay * 1.2; e.v[2] += ay * 2; const to = [(E.lean + el + tw * 0.25) * d, E.fwd + ef, E.droop + et]; for (let a = 0; a < 3; a++) [e.a[a], e.v[a]] = spr(e.a[a], e.v[a], a ? to[a] : to[0], a === 2 ? 130 : 190, 8, h); });
@@ -177,13 +157,20 @@ export function body(look, player) {
       nextGaze -= dt; if (nextGaze < 0) { nextGaze = 0.7 + rnd() * 2; gaze = rnd() < 0.45 ? [0, 0] : [(rnd() - 0.5) * 0.8, (rnd() - 0.5) * 0.35]; }
       const g = mood === 'think' ? [0.38, -0.36] : mood === 'sad' ? [gaze[0] * 0.4, -0.16] : mood === 'smug' ? [0.36, 0.02] : mood === 'shock' || mood === 'angry' ? [0, 0] : gaze; for (let i = 0; i < 2; i++) look2[i] += (g[i] - look2[i]) * (1 - Math.exp(-dt * 22));
       for (const s of ['L', 'R']) {
-        const d = s === 'L' ? 1 : -1, z = mood === 'dizzy'; J['eye' + s].rotation.set(z ? Math.sin(t * 9 * d) * 0.34 : look2[1], z ? Math.cos(t * 9) * 0.34 : look2[0] - 0.07 * d, 0); const p = pu * (1 + 0.02 * Math.sin(lt * 5)), r = 0.73 * EYE; const z0 = Math.sqrt(EYE * EYE - r * r), z1 = Math.sqrt(Math.max(0, EYE * EYE - r * r * p * p)), a = (EYE - z1) / (EYE - z0); J['iris' + s].scale.set(p, p, a); J['iris' + s].position.z = EYE * (1 - a);
-        J['up' + s].rotation.set(U, 0, -tilt * d * (1 - bl)); J['low' + s].rotation.set(W, 0, 0); J['brow' + s].position.set(EX * d, 0.465 + by - bl * 0.012, 0.268); J['brow' + s].rotation.set(0, d * 0.25, -d * (br + 0.1));
+        const d = s === 'L' ? 1 : -1, z = mood === 'dizzy', ad = asym * d * 0.8; J['eye' + s].rotation.set(z ? Math.sin(t * 9 * d) * 0.34 : look2[1], z ? Math.cos(t * 9) * 0.34 : look2[0] - 0.05 * d, 0);
+        const U2 = U - (1 - bl) * (ad + by * 1.2), tl = tilt * (1 - bl); J['up' + s].rotation.set(U2, 0, -tl * d); J['low' + s].rotation.set(W + (1 - bl) * ad * 0.25, 0, 0); F.uLid.value[s === 'L' ? 'x' : 'y'] = U2; F.uLid.value[s === 'L' ? 'z' : 'w'] = W;
+        const h = by + asym * d * 0.16 - bl * 0.012; J['bin' + s].position.set(0.075 * d, 0.452 + h + br * 0.05, 0.265 - Math.max(0, h) * 0.25); J['bout' + s].position.set(0.205 * d, 0.45 + h * 0.8 - br * 0.035, 0.225); F.uM2.value[s === 'L' ? 'z' : 'w'] = h + br * 0.02;
       }
+      F.uGaze.value.set(look2[0], -look2[1]); F.uPupil.value = pu * (1 + 0.025 * Math.sin(lt * 5));
       // mouth: chatter while happy, slow breath while asleep
-      const m = cur.slice(9, 15); if (mood === 'happy') m[1] *= 0.8 + 0.25 * Math.sin(lt * 11); if (mood === 'sleep') m[1] *= 0.7 + 0.5 * Math.sin(t * 1.5); if (mood === 'sad') m[3] = 0.005 * Math.sin(t * 14); let ch = 0; for (let i = 0; i < 6; i++) ch = Math.max(ch, Math.abs(m[i] - drawn[i])); if (ch > 0.0012) { drawMouth(mg, m, G.surf); drawn.set(m); }
+      const m = cur.slice(10, 18); if (mood === 'happy') m[1] *= 0.86 + 0.16 * Math.sin(lt * 11); if (mood === 'sleep') m[1] *= 0.7 + 0.5 * Math.sin(t * 1.5); if (mood === 'sad') m[3] = 0.005 * Math.sin(t * 14); if (mood === 'angry') m[7] = 0.006 * Math.sin(t * 23); if (!Math.round(m[1] * 200)) m[1] = 0;
+      let ch = 0; for (let i = 0; i < 8; i++) ch = Math.max(ch, Math.abs(m[i] - drawn[i])); if (ch > 0.0008) { mo.draw(m, G.surf); drawn.set(m); F.uM.value.set(m[0], m[1], m[2], m[4]); F.uM2.value.x = m[7]; } F.uM2.value.y = ck;
+      // the coat trails behind quick moves and settles
+      swayV.addScaledVector(sway, -170 * dt).addScaledVector(acc, -0.42).multiplyScalar(Math.exp(-dt * 9)); sway.addScaledVector(swayV, dt); if (sway.length() > 0.9) sway.setLength(0.9); J.hips.parent.getWorldQuaternion(IQ).invert(); F.uSway.value.copy(sway).applyQuaternion(IQ); F.uSway.value.y -= 0.22;
+      // hands: palms turn to the front when they go up; fingers hang loose, spread when raised, lie flat on a button
+      for (const [i, s] of [[0, 'L'], [1, 'R']]) { const d = i ? -1 : 1, th = (1.2 + 1.94 * reach[s]) * d, fl = s === 'R' ? Math.min(1, Math.max(0, J.slam.position.x)) : 0; QA.setFromAxisAngle(YY, th * 0.5); J['fore' + s].quaternion.multiply(QA); QB.copy(QA).invert(); J['hand' + s].quaternion.premultiply(QB).multiply(QA).multiply(QA); curl[i] += ((mood === 'angry' ? 1.25 : 0.42 + 0.1 * Math.sin(lt * 1.7 + i)) * (1 - reach[s]) * (1 - fl) - 0.12 * reach[s] - curl[i]) * k; J['curl' + s].rotation.set(curl[i], 0, 0); J['thumb' + s].rotation.set(curl[i] * 0.3, 0, -d * (0.35 * reach[s] + 0.3 * fl - curl[i] * 0.3)); }
       spinV += Math.abs(ay) * 14 * steps * (acc.y > 0 ? 1 : 0.4); spinV += (2.5 - spinV) * Math.min(1, dt * 1.2); spinV = Math.min(spinV, 40); spin += spinV * dt; J.spin.rotation.set(0, spin, 0); J.flop.rotation.set(Math.max(-0.7, Math.min(0.7, sqv * -0.12)), 0, Math.max(-0.7, Math.min(0.7, (ear[0].a[0] + ear[1].a[0]) * 0.9)));
     },
-    dispose() { mg.dispose(); sk.dispose(); } };
+    dispose() { mg.dispose(); sk.dispose(); mats.forEach((m) => m.dispose()); } };
   void player; return api;
 }

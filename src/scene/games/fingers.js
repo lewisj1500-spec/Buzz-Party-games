@@ -1,5 +1,5 @@
 // Sticky Fingers: everybody's points sit beside them in a sack. The thief tiptoes round the back and helps themselves.
-import { T, Floor, Copies, Clay, soft, ease, V, mat } from './stampede.js';
+import { T, Floor, Copies, Clay, soft, ease, V, mat } from './_old.js';
 function sack() {
   const c = new Clay(), pts = [[0, 0], [0.24, 0.01], [0.31, 0.1], [0.32, 0.24], [0.25, 0.4], [0.12, 0.5], [0.085, 0.54], [0.12, 0.62], [0.17, 0.68]].map((q) => new T.Vector2(q[0], q[1]));
   c.add(new T.LatheGeometry(pts, 18), ['#d9d2ff', '#ffffff']).add(new T.TorusGeometry(0.095, 0.028, 8, 16), '#ffc931', [0, 0.54, 0], [Math.PI / 2, 0, 0]);

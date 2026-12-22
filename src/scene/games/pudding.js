@@ -1,5 +1,5 @@
 // Hot Pudding: one enormous wobbling pudding with a temper. It swells, reddens, shakes and steams harder the closer it is to going splat.
-import { T, Floor, Clay, ease, V } from './stampede.js';
+import { T, Floor, Clay, ease, V } from './_old.js';
 import { el } from '../../shared/util.js';
 function dough() {
   const c = new Clay(), prof = [[0, 0], [0.42, 0], [0.45, 0.06], [0.42, 0.2], [0.36, 0.38], [0.26, 0.5], [0.12, 0.555], [0, 0.565]].map((q) => new T.Vector2(q[0], q[1]));
