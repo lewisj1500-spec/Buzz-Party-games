@@ -1,5 +1,5 @@
 // Expedition Stew: a cooking pot with a face, a temper and far too many cooks.
-import { T, V, Clay, Show, ease, eyes, foot, lumpy, seeded } from './_craft.js';
+import { T, V, K, Clay, Show, ease, eyes, foot, lumpy, seeded } from './_craft.js';
 import { el } from '../../shared/util.js';
 
 const RIM = 3.7, PZ = -2.6, CAM = { pos: [0, 6.1, 12.2], look: [0, 2.15, -1.4], fov: 32 };
@@ -11,7 +11,7 @@ export function stew(ctx, m) {
   const num = el('div', { style: { font: '800 132px/1 Sansita,sans-serif', color: '#fffaf0', textAlign: 'center', width: '260px', textShadow: '0 5px 0 #3a1c08' } }, '0'), lim = el('div', { style: { font: '800 44px/1.1 Sansita,sans-serif', color: '#ffe27a', textAlign: 'center', width: '260px', whiteSpace: 'nowrap' } });
   const tag = s.pin(el('div', num, lim), V(4.32, 2.55, -2.05));
   // chillies and leaf parcels, instanced
-  const chil = new T.InstancedMesh(pepper(), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.25 }), 40), par = new T.InstancedMesh(parcel(), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), 24); chil.frustumCulled = par.frustumCulled = false; root.add(chil, par);
+  const chil = new T.InstancedMesh(pepper(), K.mat(0xffffff, { vc: true, glossy: true }), 40), par = new T.InstancedMesh(parcel(), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), 24); chil.frustumCulled = par.frustumCulled = false; root.add(chil, par);
   const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), S = new T.Vector3(), P = new T.Vector3(), chs = [], pars = []; const setAt = (mesh, i, o) => { if (o) M.compose(P.copy(o.p), Q.setFromEuler(E.set(o.r, o.a, o.q || 0)), S.setScalar(o.s)); else M.makeScale(0, 0, 0); mesh.setMatrixAt(i, M); }; for (let i = 0; i < 40; i++) setAt(chil, i); for (let i = 0; i < 24; i++) setAt(par, i);
   let steam = 0, pk = 0;
   s.every((dt, t) => {
@@ -42,7 +42,8 @@ export function stew(ctx, m) {
 /** Gloria tastes; if her model is not there the pot manages alone */
 function gloria(w) { let a = null; if (w.on) import('../cast/hosts.js').then((h) => { a = w.guest(h.gloria({ jungle: true })); a.root.scale.setScalar(1.05); a.put(V(-4.5, 0, -2.6), 0.55).play('idle'); }).catch(() => {}); return { play(c, f) { if (a) { a.play(c); a.face(f); } } }; }
 
-function pepper() { const c = new Clay(), p = []; for (let k = 0; k <= 5; k++) p.push([-0.26 + k * 0.1, 0.06 * Math.sin(k * 0.7), 0]); for (let k = 0; k < 6; k++) c.ball(['#d01818', '#ff3a26'], p[k], 0.055 + 0.075 * Math.sin((k + 1) / 7 * Math.PI) + k * 0.006, undefined, 9); c.ball('#3fa648', [0.28, -0.02, 0], [0.07, 0.11, 0.11], undefined, 8); c.rod('#2f7d3a', [[0.3, -0.02, 0], [0.4, 0.04, 0], [0.45, 0.13, 0]], 0.028); return c.geometry(); }
+/** one smooth, tapering, hooked chilli with a green cap */
+function pepper() { return K.merge([K.tube([[-0.42, 0.17, 0], [-0.3, 0.03, 0], [-0.1, -0.04, 0], [0.1, -0.01, 0], [0.26, 0.05, 0]], [0.008, 0.055, 0.092, 0.115, 0.1], { c: 0xc40f12, c2: 0xe8231a, rows: 18, seg: 12 }), K.ball(0.108, { c: 0x3f9a35, at: [0.27, 0.055, 0], scale: [0.55, 1.02, 1.02], rot: [0, 0, 0.3], seg: 12 }), K.tube([[0.3, 0.06, 0], [0.4, 0.11, 0], [0.45, 0.2, 0]], [0.03, 0.024, 0.034], { c: 0x2f7d2c, c2: 0x7fbf45, rows: 8, seg: 7 })]); }
 function parcel() { const c = new Clay(); c.add(lumpy(new T.SphereGeometry(0.2, 10, 8), 0.03, 9), ['#2f8f3f', '#7fd14f']); c.rod('#f2d28a', [[-0.21, 0, 0], [0, 0.2, 0], [0.21, 0, 0], [0, -0.2, 0], [-0.21, 0, 0]], 0.025, 16); for (const r of [-0.5, 0.5]) c.leaf('#58c255', [0, 0.16, 0], [0, 0, r], 0.24, 0.13); return c.geometry(); }
 function plank() { const c = new Clay(), b = new T.BoxGeometry(1, 1, 1, 8, 1, 1); c.cyl(['#5b3a20', '#8f5c33'], [-0.95, 1.6, -0.12], 0.13, 0.11, 3.4); c.cyl(['#5b3a20', '#8f5c33'], [0.95, 1.6, -0.12], 0.13, 0.11, 3.4); for (let k = 0; k < 3; k++) c.add(lumpy(b.clone(), 0.02, 9, k), k % 2 ? '#9a6536' : '#87562c', [0, 1.95 + k * 0.62, 0], [0, 0, (k - 1) * 0.02], [2.5, 0.6, 0.16]); for (const x of [-1.05, 1.05]) c.ball('#ffd23e', [x, 3.3, 0], 0.13); for (const [x, r] of [[-1.2, 0.8], [1.2, -0.8], [-0.9, 0.3], [0.95, -0.35]]) c.leaf('#58c255', [x, 3.2, 0], [0.4, 0, r], 0.8, 0.34); return c.mesh({ double: true, receive: true }); }
 

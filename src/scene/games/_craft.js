@@ -74,8 +74,6 @@ export class Show {
     const t = this.ctx.t(), dt = Math.min(0.25, (t - this.last) / 1000); this.last = t;
     for (const j of [...this.jobs]) { const k = (t - j.t0) / j.ms; if (k < 0) continue; if (k >= 1) this.jobs.delete(j); j.fn(j.e(Math.min(1, k)), Math.min(1, k)); if (k >= 1 && j.end) j.end(); }
     for (const f of this.fns) f(dt, t / 1000); this.sparks.step(dt);
-    // people who join half way wait in the wings
-    for (const [p, a] of this.w.actors) if (!this.m.ps.includes(p)) a.root.visible = false;
     for (const p of this.pins) { const q = this.w.project(p.where()); p.n.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,-50%)${p.k === undefined ? '' : ` scale(${p.k})`}`; }
   }
   every(fn) { this.fns.push(fn); return this; }

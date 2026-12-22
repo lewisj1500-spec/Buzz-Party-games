@@ -34,8 +34,8 @@ export function paint(o = {}) { const r = o.rough === undefined ? 0.6 : o.rough,
 export const group = (...kids) => { const g = new T.Group(); kids.forEach((k) => g.add(k)); return g; };
 
 /** Shared pool of flying blobs: splashes, slime, juice, feathers. fx.burst(pos, colour, n, {up, wide, size, floor}) */
-export function droplets(world, max = 260) {
-  const m = new T.InstancedMesh(new T.SphereGeometry(1, 7, 5), new T.MeshStandardMaterial({ roughness: 0.35 }), max), D = new T.Object3D(), c = new T.Color(), ps = []; let at = 0;
+export function droplets(world, max = 260, round = 9) {
+  const m = new T.InstancedMesh(new T.SphereGeometry(1, round, Math.round(round * 0.7)), new T.MeshStandardMaterial({ roughness: 0.35 }), max), D = new T.Object3D(), c = new T.Color(), ps = []; let at = 0;
   m.frustumCulled = false; for (let i = 0; i < max; i++) { ps.push({ on: false }); D.scale.setScalar(0); D.updateMatrix(); m.setMatrixAt(i, D.matrix); m.setColorAt(i, c); } world.add(m);
   const api = {
     one(p, v, col, size, o = {}) { const i = at++ % max, x = ps[i]; x.on = true; x.p = p.clone(); x.v = v; x.s = size; x.t = 0; x.life = o.life || 1.6; x.g = o.g === undefined ? 9 : o.g; x.floor = o.floor === undefined ? -0.3 : o.floor; x.stick = o.stick; x.c = col; },

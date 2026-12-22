@@ -3,19 +3,19 @@ import { T, V, Clay, Show, clearing, colorOf, ease, eyes, foot, lumpy, seeded, s
 
 const NEAR = -0.6, FAR = -9, HI = 1, WATER = -2.75, LEN = NEAR - FAR, PLANKS = 17;
 const X = (i, u) => (i - 1.5) * (3.1 + 0.75 * u), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), S = new T.Vector3(), A = new T.Vector3(), B = new T.Vector3(), UP = V(0, 1, 0);
-const CHOOSE = { pos: [0, 5.2, 13], look: [0, 1.75, -3], fov: 32 }, WALK = { pos: [0, 7, 8.8], look: [0, 0.5, -5.6], fov: 35 };
+const CHOOSE = { pos: [0, 5.2, 13], look: [0, 1.75, -3], fov: 32 }, WALK = { pos: [0, 9, 8.6], look: [0, 0.15, -5.5], fov: 35 };
 
 export function bridges(ctx, m) {
   const w = ctx.world, s = new Show(ctx, m), undo = clearing(w, ['ground', 'foliage', 'litter', 'pool', 'life']), root = w.add(new T.Group()), n = m.ps.length, wood = w.set && w.set.parts && w.set.parts.trees;
   if (wood) { wood.position.set(0, 0.8, -7.5); wood.scale.set(1.3, 1.15, 1); } // the big trees step back to frame the far bank
   scenery(root);
   // moving parts
-  const br = [0, 1, 2, 3].map(() => ({ sag: 0.35, wob: 0.03, cut: 0 })), planks = new T.InstancedMesh(new T.BoxGeometry(1.75, 0.09, 0.4), new T.MeshStandardMaterial({ roughness: 0.75 }), 4 * PLANKS), ropes = new T.InstancedMesh(new T.CylinderGeometry(0.045, 0.045, 1, 6), new T.MeshStandardMaterial({ color: 0xe8c98a, roughness: 0.9 }), 4 * PLANKS * 4);
+  const br = [0, 1, 2, 3].map(() => ({ sag: 0.35, wob: 0.03, cut: 0 })), planks = new T.InstancedMesh(new T.BoxGeometry(2.3, 0.09, 0.4), new T.MeshStandardMaterial({ roughness: 0.75 }), 4 * PLANKS), ropes = new T.InstancedMesh(new T.CylinderGeometry(0.045, 0.045, 1, 6), new T.MeshStandardMaterial({ color: 0xe8c98a, roughness: 0.9 }), 4 * PLANKS * 4);
   planks.castShadow = planks.receiveShadow = true; planks.frustumCulled = ropes.frustumCulled = false; const c = new T.Color(); for (let i = 0; i < 4; i++) for (let k = 0; k < PLANKS; k++) planks.setColorAt(i * PLANKS + k, c.set(colorOf(i)).multiplyScalar((k % 2 ? 0.8 : 1) * (i > 1 ? 0.72 : 0.95))); root.add(planks, ropes);
   let time = 0;
   /** a point on bridge i: u 0 near … 1 far, side -1..1, h above the planks */
   const at = (i, u, side = 0, h = 0, out = new T.Vector3()) => {
-    const b = br[i]; let z = NEAR - LEN * u, y = HI * u - b.sag * 4 * u * (1 - u) + Math.sin(time * 5 + u * 9 + i) * b.wob * Math.sin(u * Math.PI), x = X(i, u) + side * 0.8 + Math.sin(time * 3.1 + i) * b.wob * Math.sin(u * Math.PI) * 1.5;
+    const b = br[i]; let z = NEAR - LEN * u, y = HI * u - b.sag * 4 * u * (1 - u) + Math.sin(time * 5 + u * 9 + i) * b.wob * Math.sin(u * Math.PI), x = X(i, u) + side * 1.08 + Math.sin(time * 3.1 + i) * b.wob * Math.sin(u * Math.PI) * 1.5;
     if (b.cut > 0) { const far = u > 0.5, d = (far ? 1 - u : u) * LEN, th = b.cut * (1.5 + 0.12 * Math.sin(time * 6)); z = far ? FAR + d * Math.cos(th) - h * Math.sin(th) : NEAR - d * Math.cos(th) + h * Math.sin(th); y = (far ? HI : 0) - d * Math.sin(th) + h * Math.cos(th); return out.set(x, y, z); }
     return out.set(x, y + h, z);
   };
@@ -29,7 +29,7 @@ export function bridges(ctx, m) {
     planks.instanceMatrix.needsUpdate = ropes.instanceMatrix.needsUpdate = true; if (planks.instanceColor) planks.instanceColor.needsUpdate = true;
   };
   // fruit: one heap per bridge, made fresh when the prices change
-  const heaps = [0, 1, 2, 3].map((i) => { const g = new T.Group(); g.position.set(X(i, 1.08), HI + 0.28, FAR - 0.75); root.add(g); const sg = sign(i, 0.62); sg.position.set(X(i, 1.1), HI + 3.1, FAR - 1.35); root.add(sg); return { g, tag: s.word('', V(X(i, 1.08) + 1.28, HI + 0.75, FAR - 0.6), { size: 66, color: '#ffe27a' }) }; });
+  const heaps = [0, 1, 2, 3].map((i) => { const g = new T.Group(); g.position.set(X(i, 1.08), HI + 0.28, FAR - 0.75); root.add(g); const sg = sign(i, 0.62); sg.position.set(X(i, 1.1), HI + 3.1, FAR - 1.35); root.add(sg); return { g, tag: s.word('', V(X(i, 1.08) + 1.4, HI + 0.75, FAR - 0.6), { size: 66, color: '#ffe27a' }) }; });
   const beast = bertha(); root.add(beast.g); beast.g.position.set(0, -6, -5.4);
   const crate = crateBox(); root.add(crate); crate.visible = false; let crateOn = -1; const spot = new Map();
   s.every((dt, t) => {
@@ -49,8 +49,9 @@ export function bridges(ctx, m) {
       w.shot(WALK, 1100);
       m.ps.forEach((p, i) => { const a = s.actor(p); if (a && !on.some((l) => l.includes(p))) { a.play(p.up || p.bot ? 'think' : 'sleep'); s.move(p, V(places[i].x * 0.8, 0, 0.5), 600); } });
       on.forEach((list, i) => list.forEach((p, k) => {
-        const a = s.actor(p); if (!a) return; const row = list.length > 4 ? k >> 1 : k, rows = list.length > 4 ? Math.ceil(list.length / 2) : list.length, x = list.length > 4 ? (k % 2 ? 0.45 : -0.45) : 0, u = rows === 1 ? 0.5 : 0.76 - row * Math.min(0.14, 0.52 / (rows - 1)), q = { i, u: 0, x, on: false }; spot.set(p, q); a.play('run');
-        s.move(p, at(i, 0, x), 450, { ry: Math.PI, end: () => { q.on = true; br[i].wob = 0.09; s.tween(1050 - row * 40, (e) => (q.u = u * e), { e: ease.lin, end: () => a.play('balance').face('idle') }); } });
+        // zigzag: every second one steps half a row forward, so no face hides behind a neighbour
+        const size = list.length, x = size < 3 ? 0 : k % 2 ? 0.52 : -0.52, u = size === 1 ? 0.5 : 0.82 - k * Math.min(size < 3 ? 0.18 : 0.085, 0.66 / (size - 1)), q = { i, u: 0, x, on: false }; spot.set(p, q); a.play('run');
+        s.move(p, at(i, 0, x), 450, { ry: Math.PI, end: () => { q.on = true; br[i].wob = 0.09; s.tween(1050 - k * 20, (e) => (q.u = u * e), { e: ease.lin, end: () => a.play('balance').face('idle') }); } });
       }));
     },
     creak(load) {
@@ -96,7 +97,7 @@ function scenery(root) {
   const r = seeded(77), c = new Clay(), box = new T.BoxGeometry(1, 1, 1, 26, 8, 4), rock = ['#6e4a35', '#c98f5a'];
   c.add(lumpy(box.clone(), 0.03, 14), rock, [0, -4.35, 5.3], [0, 0, 0], [40, 8, 11.4]); c.add(lumpy(box.clone(), 0.03, 14, 4), rock, [0, -3.4, FAR - 4.2], [0, 0, 0], [40, 8, 8]); // two cliffs
   c.add(lumpy(new T.BoxGeometry(1, 1, 1, 30, 1, 6), 0.02, 12), ['#3f8f3a', '#7ccc4b'], [0, -0.2, 5.25], [0, 0, 0], [40, 0.4, 11.8]); c.add(lumpy(new T.BoxGeometry(1, 1, 1, 30, 1, 6), 0.02, 12, 2), ['#3f8f3a', '#74c648'], [0, HI - 0.2, FAR - 4.1], [0, 0, 0], [40, 0.4, 8.4]);
-  for (let i = 0; i < 4; i++) for (const [u, h] of [[0, 0], [1, HI]]) for (const d of [-1, 1]) { c.cyl(['#5b3a20', '#a87443'], [X(i, u) + d * 0.92, h + 0.45, NEAR + 0.12 - (LEN + 0.24) * u], 0.13, 0.11, 1.15); c.ball(colorOf(i), [X(i, u) + d * 0.92, h + 1.08, NEAR + 0.12 - (LEN + 0.24) * u], 0.16); }
+  for (let i = 0; i < 4; i++) for (const [u, h] of [[0, 0], [1, HI]]) for (const d of [-1, 1]) { c.cyl(['#5b3a20', '#a87443'], [X(i, u) + d * 1.2, h + 0.45, NEAR + 0.12 - (LEN + 0.24) * u], 0.13, 0.11, 1.15); c.ball(colorOf(i), [X(i, u) + d * 1.2, h + 1.08, NEAR + 0.12 - (LEN + 0.24) * u], 0.16); }
   for (let i = 0; i < 4; i++) c.cyl('#8a5a30', [X(i, 1.1), HI + 1.5, FAR - 1.5], 0.1, 0.08, 3); // sign posts
   root.add(c.mesh({ receive: true, rough: 0.9 }));
   const l = new Clay(), g = ['#2f8f3f', '#4fb548', '#7fd14f', '#24744a']; for (let k = 0; k < 46; k++) { const far = k < 28, x = far ? -17 + (k / 27) * 34 : (k % 2 ? 1 : -1) * (7.6 + r() * 2.5), z = far ? FAR - 2.6 - r() * 3 : 2.5 - r() * 3.2, n = 6; for (let q = 0; q < n; q++) l.leaf([g[3], g[Math.floor(r() * 3)]], [x, far ? HI : 0, z], [0.35 + r() * 0.75, (q / n) * 6.28 + r(), 0], (far ? 2.3 : 1.1) * (0.7 + r() * 0.7), 0.55, 0.5); } root.add(l.mesh({ double: true, rough: 0.6 }));

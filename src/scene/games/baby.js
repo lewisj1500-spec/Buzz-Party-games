@@ -31,7 +31,7 @@ function mother() {
   return { root: group(b.mesh({ rough: 0.75 }), nk, ...wings), neck: nk, head, eyes, wings };
 }
 export function scene(ctx, players) {
-  const W = ctx.world, n = players.length; W.shot({ pos: [0, 3.0, 13], look: [0, 2.05, 0], fov: 30 }, 0); const fx = droplets(W, 260);
+  const W = ctx.world, n = players.length; W.shot({ pos: [0, 3.0, 13], look: [0, 2.05, 0], fov: 30 }, 0); const fx = droplets(W, 260, 16);
   const at = spots(W, n, 872, 0.6), k = Math.min(1.14, n > 1 ? Math.abs(at[1].x - at[0].x) * 1.04 : 1.14), idx = new Map(players.map((p, i) => [p, i])); at.forEach((v) => (v.y = 0));
   // nest: a ring of thick twigs, eggs and flowers
   const s = sculpt(); for (let i = 0; i < 90; i++) { const a = Math.random() * 6.283, r = 2.75 + Math.random() * 0.4, y = Math.random() * 0.95; s.cyl(0.06, 0.09, 1.2 + Math.random() * 0.6, ['#a8703c', '#8a5a2b', '#c99350'][i % 3], [Math.cos(a) * r, y, Math.sin(a) * r * 0.62], [(Math.random() - 0.5) * 0.5, -a + (Math.random() - 0.5) * 0.7, Math.PI / 2 + (Math.random() - 0.5) * 0.6]); }

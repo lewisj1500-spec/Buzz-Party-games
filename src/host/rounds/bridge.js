@@ -3,17 +3,17 @@ import { Mini, rnd } from './_mini.js';
 import { shuffle } from '../../shared/util.js';
 import { bridges } from '../../scene/games/bridge.js';
 
-const ROUNDS = 5, CHOOSE = 5000;
+const CHOOSE = 5000;
 export default {
   id: 'bridge', name: 'Wobbly Bridges', kind: 'mini', tag: 'mind', min: 2, secs: 55, how: ['Pick a bridge. More fruit, more points.', 'The most crowded one snaps!'],
   practice: { bars: [{ text: 'Bridge' }, { text: 'Bridge' }, { text: 'Bridge' }, { text: 'Bridge' }] },
   async play(ctx) {
     const m = new Mini(ctx), set = bridges(ctx, m);
     try {
-      let worth = [];
+      let worth = []; const ROUNDS = m.ps.length >= 8 ? 4 : 5;
       for (let r = 0; r < ROUNDS; r++) {
         let next; do next = shuffle([1, 2, 3, 4]); while (next.join() === worth.join()); worth = next;
-        const N = m.live.length, crate = r === 3 ? { on: Math.floor(Math.random() * 4), n: Math.ceil(N / 4) } : null, pick = new Map(); let settled = 0, open = true;
+        const N = m.live.length, crate = r === ROUNDS - 2 ? { on: Math.floor(Math.random() * 4), n: Math.ceil(N / 4) } : null, pick = new Map(); let settled = 0, open = true;
         m.ui.clear(); m.ui.head(crate ? 'Mind the crate!' : r === ROUNDS - 1 ? 'Last crossing!' : 'Pick a bridge', crate ? `It counts as ${crate.n} ${crate.n > 1 ? 'explorers' : 'explorer'}` : 'The fullest one snaps');
         set.ready(worth, crate); ctx.sfx('swoosh'); await ctx.wait(500);
         const pad = (p) => ({ multi: true, bars: worth.map((v) => ({ text: v > 1 ? `${v} fruits` : '1 fruit' })), note: pick.has(p) ? 'You can still switch' : 'Pick a bridge', picked: pick.has(p) ? [pick.get(p)] : [] });

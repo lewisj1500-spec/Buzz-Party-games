@@ -31,7 +31,8 @@ export function scene(ctx, players, host) {
   for (const x of [-half + 0.1, half - 0.1]) s.cyl(0.1, 0.13, 3.9, '#a8703c', [x, 2.4, -0.7], [0, 0, 0], 10).ball(0.2, '#ffc931', [x, 4.4, -0.7]);
   const cols = ['#e8344e', '#ffc931', '#17a7a0', '#ff8fb8', '#8ed13c']; for (let i = 0; i < 21; i++) { const k = (i + 0.5) / 21, x = (k * 2 - 1) * (half - 0.2), y = 4.2 - Math.sin(k * Math.PI) * 0.42; s.cone(0.22, 0.42, cols[i % 5], [x, y - 0.22, -0.7], [Math.PI, Math.PI / 4, 0], [1, 1, 0.2], 4); }
   s.tube(Array.from({ length: 13 }, (_, i) => [((i / 12) * 2 - 1) * (half - 0.1), 4.24 - Math.sin(i / 12 * Math.PI) * 0.42, -0.7]), 0.03, '#fffaf0', 40, 6); W.add(s.mesh({ rough: 0.65 }));
-  const k = Math.min(1.15, n > 1 ? Math.abs(at[1].x - at[0].x) * 1.02 : 1.15), tort = tortoise(), cam = camera(), rig = group(tort.root, cam.root); rig.position.set(-0.1, 0.3, 3.9); rig.scale.setScalar(0.7); W.add(rig); cam.root.position.set(-0.75, 1.2, -0.5);
+  const k = Math.min(1.15, n > 1 ? Math.abs(at[1].x - at[0].x) * 1.02 : 1.15), tort = tortoise(), cam = camera(), rig = group(tort.root, cam.root); rig.position.set(-0.1, W.point(960, 915, 3.9).y, 3.9); rig.scale.setScalar(n > 8 ? 0.46 : 0.56); // low enough to hide shins, never faces
+  W.add(rig); cam.root.position.set(-0.75, 1.2, -0.5);
   const st = { up: 0, want: 0, sneeze: 0, hop: 0, busy: false }, state = new Map();
   players.forEach((p, i) => { const a = W.actor(p); state.set(p, { dance: false, i }); if (!a) return; a.quiet = true; a.root.scale.setScalar(k); a.put(at[i], 0); a.play('idle').face('smug'); });
   let snap = null;
