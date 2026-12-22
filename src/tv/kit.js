@@ -13,7 +13,7 @@ export const shape = (i) => el('i.shape.' + ANSWERS[i]);
 /** a row of portraits that squeezes together to fit w */
 const heads = (ps, w, s) => el('div.heads', ps.map((p, i) => { const t = token(p); if (i) t.style.marginLeft = Math.min(6, (w - s) / Math.max(1, ps.length - 1) - s) + 'px'; return t; }));
 /** pod and lane width for n players */
-export const laneW = (n) => Math.min(240, Math.floor(1860 / n) - 10);
+export const laneW = (n) => Math.min(340, Math.floor(1860 / n) - 10);
 
 /**
  * Question on top, answers stacked in handset order (top bar on the phone = top answer here).

@@ -33,7 +33,7 @@ export const cone = (r, h, n = 8) => new T.ConeGeometry(r, h, n);
 export const cyl = (a, b, h, n = 18) => new T.CylinderGeometry(a, b, h, n);
 export const box = (x, y, z) => new T.BoxGeometry(x, y, z);
 export const caps = (r, l, n = 12) => new T.CapsuleGeometry(r, l, 5, n);
-export const ring = (r, t, n = 28, arc) => new T.TorusGeometry(r, t, 8, n, arc);
+export const ring = (r, t, n = 28, arc, around = 8) => new T.TorusGeometry(r, t, around, n, arc);
 export function group(parent, x = 0, y = 0, z = 0) { const g = new T.Group(); g.position.set(x, y, z); if (parent) parent.add(g); return g; }
 /** mesh of merged parts */
 export function solid(parent, parts, o = {}) { const m = new T.Mesh(merge(parts), o.mat || paint(o.rough)); m.castShadow = o.cast !== false; m.receiveShadow = o.receive !== false; if (parent) parent.add(m); return m; }
@@ -50,7 +50,7 @@ export function shapeGeo(i, depth = 0.16, bevel = 0.04) { const k = i + '/' + de
 /** parts for merge(): the coloured shape with a pale edge, `size` across */
 export function signParts(i, size, o = {}) { const p = o.p || [0, 0, 0], r = o.r, e = 0.1; return [[shapeGeo(i, 0.1, e), CREAM, { p: [p[0], p[1], p[2]], r, s: size * 0.9 }], [shapeGeo(i, 0.16, 0.03), COL[i], { p: r ? p : [p[0], p[1], p[2] + size * 0.12], r, s: size * 0.9 }]]; }
 /** a colour as a plaque: coloured disc, pale shape. For small sizes this reads better than the shape alone */
-export function plaqueParts(i, size, o = {}) { const p = o.p || [0, 0, 0]; return [[cyl(size / 2, size / 2, size * 0.14, 24), COL[i], { p, r: [Math.PI / 2, 0, 0] }], [shapeGeo(i, 0.08, 0.02), CREAM, { p: [p[0], p[1], p[2] + size * 0.09], s: size * 0.72 }]]; }
+export function plaqueParts(i, size, o = {}) { const p = o.p || [0, 0, 0]; return [[cyl(size / 2, size / 2, size * 0.14, 24), COL[i], { p, r: [Math.PI / 2, 0, 0] }], [shapeGeo(i, 0.1, 0), CREAM, { p: [p[0], p[1], p[2] + size * 0.09], s: size * 0.72 }]]; }
 
 /** cartoon eye facing +z. .open(0-1), .look(x, y) both -1…1, .size(pupil) */
 export function eye(parent, r, lid, x = 0, y = 0, z = 0) {

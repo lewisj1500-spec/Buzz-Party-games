@@ -1,66 +1,187 @@
-// The Last Lift: a neon lift shaft for every finalist, eight floors, and a gold landing at the top.
-// Two views of the same lifts. 'close' = everybody side by side while a question is up; 'tower' = the whole climb.
+// The Last Lift. Two views of the same lifts: 'close' = everybody side by side in the studio while a question is up;
+// 'tower' = the Grand Fanfare Hotel by night, eight floors up to a roof terrace with the trophy, and a camera that climbs with the leaders.
+// Everything is built from a few repeated pieces, one draw call each. Metres; a floor is 1 m, feet on floor f are at BASE + f.
 import { T } from '../world.js';
-import { Stations, tint } from './brass.js';
+import { Stations, tint, lane } from './brass.js';
+import { part, melt, dice } from '../sets/studio-geo.js';
+import { bulbs } from '../sets/studio-wall.js';
+import { confetti } from '../sets/studio-lights.js';
 
-export const FLOORS = 8, FEET = 866, STEP = 62;
-// board pixels: where feet stand in each view, and how far apart floors are in the tower view
-const VIEW = { close: { y: 985, step: 0, wide: 1.1 }, tower: { y: FEET, step: STEP, wide: 1.32 } }, Z = 3;
-const SHOT = { close: { pos: [0, 1.9, 16], look: [0, 2.29, 0], fov: 23.5 }, tower: { pos: [0, 3.4, 19.5], look: [0, 3.4, 0], fov: 36.2 } };
+export const FLOORS = 8;
+const BASE = 0.3, ROOF = BASE + FLOORS, PXM = 145, DIST = 9.2, FOV = 2 * Math.atan(540 / (PXM * DIST)) * 180 / Math.PI, WALL = -1.35, CAR = 2.36;
+const GOLD = '#ffb524', PINK = '#ff2f98', V2 = (a) => a.map(([x, y]) => new T.Vector2(x, y)), PI = Math.PI;
+const mesh = (list) => { const g = melt(list); g.userData.shared = false; return g; }, box = (w, h, d) => new T.BoxGeometry(w, h, d);
+/** glossy painted surface; the aEm attribute lets parts glow a little by themselves */
+function paint(o) {
+  const m = new T.MeshStandardMaterial({ vertexColors: true, ...o });
+  m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aEm; varying float vG;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG = aEm;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vG;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor * vG;'); };
+  return m;
+}
+const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
+
+// ---- pieces of the hotel ----
+/** one window with its awning and bowed balcony; origin on the balcony floor, against the wall */
+function bay() {
+  const L = [], half = (r0, r1, h, y, col, em) => L.push(part(new T.CylinderGeometry(r0, r1, h, 12, 1, true, -PI / 2, PI), col, { p: [0, y, 0], s: [1, 1, 0.92], em }));
+  half(0.4, 0.4, 0.24, 0.13, '#e0187e', 0.16); half(0.4, 0.1, 0.17, -0.085, '#7a1fd0', 0.12); L.push(part(new T.CircleGeometry(0.4, 12, 0, PI), '#3a1290', { p: [0, 0.015, 0], r: [-PI / 2, 0, PI], s: [1, 0.92, 1] }));
+  for (let i = 0; i < 6; i++) L.push(part(new T.PlaneGeometry(0.12, 0.3), i % 2 ? '#fff4e2' : PINK, { p: [(i - 2.5) * 0.12, 0.86, 0.13], r: [-0.95, 0, 0], em: 0.14 }), part(new T.CircleGeometry(0.06, 5, PI, PI), i % 2 ? '#fff4e2' : PINK, { p: [(i - 2.5) * 0.12, 0.772, 0.252], em: 0.14 }));
+  return mesh(L);
+}
+function bayGold() {
+  const L = [], g = (w, h, d, x, y, z) => L.push(part(box(w, h, d), GOLD, { p: [x, y, z], em: 0.1 })), band = (r, y, h) => L.push(part(new T.CylinderGeometry(r, r, h, 12, 1, true, -PI / 2, PI), GOLD, { p: [0, y, 0], s: [1, 1, 0.92], em: 0.16 }));
+  band(0.42, 0.262, 0.045); band(0.415, 0.02, 0.04); for (const s of [-1, 1]) g(0.045, 0.62, 0.07, s * 0.26, 0.4, 0.03); g(0.02, 0.6, 0.03, 0, 0.42, 0.02); g(0.5, 0.02, 0.03, 0, 0.5, 0.02); g(0.6, 0.04, 0.05, 0, 0.725, 0.025);
+  // little fan on the front of the bowl
+  for (const a of [-0.7, 0, 0.7]) L.push(part(new T.PlaneGeometry(0.035, 0.17), '#ffe08a', { p: [Math.sin(a) * 0.08, 0.12 + Math.cos(a) * 0.02, 0.385], r: [0, 0, -a], em: 0.3 })); return mesh(L);
+}
+const pane = () => new T.PlaneGeometry(0.5, 0.62);
+/** top of a column of windows: stepped cornice */
+const cornice = () => mesh([part(box(1, 0.1, 0.62), GOLD, { p: [0, 0.05, 0.05], em: 0.12 }), part(box(1, 0.16, 0.5), '#8a2be2', { p: [0, 0.18, 0], em: 0.12 }), part(box(0.72, 0.16, 0.42), '#c81f8e', { p: [0, 0.34, 0], em: 0.12 }), part(box(0.76, 0.045, 0.46), GOLD, { p: [0, 0.44, 0], em: 0.16 }), part(new T.OctahedronGeometry(0.13, 1), '#ffe08a', { p: [0, 0.6, 0], em: 0.5 })]);
+/** one metre of lift track */
+const track = () => mesh([part(box(0.05, 1, 0.07), GOLD, { p: [-0.2, 0.5, 0], em: 0.08 }), part(box(0.05, 1, 0.07), GOLD, { p: [0.2, 0.5, 0], em: 0.08 }), part(box(0.38, 0.035, 0.03), '#c9a0ff', { p: [0, 0.25, -0.02] }), part(box(0.38, 0.035, 0.03), '#c9a0ff', { p: [0, 0.75, -0.02] })]);
+// ---- a lift car, half a metre in radius, feet at 0 ----
+const carBody = (S) => mesh([part(new T.LatheGeometry(V2([[0.3, -0.2], [0.48, -0.17], [0.53, -0.09], [0.5, -0.02], [0.001, -0.015]]), S), '#ffffff', { em: 0.12 }), part(new T.LatheGeometry(V2([[0.55, CAR], [0.54, CAR + 0.07], [0.42, CAR + 0.17], [0.2, CAR + 0.23], [0.001, CAR + 0.24]]), S), '#ffffff', { em: 0.16 })]);
+const carGold = (S) => { const ring = (r, y, h) => part(new T.LatheGeometry(V2([[r, y - h], [r + 0.022, y], [r, y + h]]), S), GOLD, { em: 0.12 }), L = [ring(0.525, -0.02, 0.028), ring(0.55, CAR, 0.035), part(new T.LatheGeometry(V2([[0.001, -0.42], [0.06, -0.38], [0.12, -0.27], [0.3, -0.2]]), S), GOLD, { em: 0.08 }), part(new T.OctahedronGeometry(0.075, 1), GOLD, { p: [0, CAR + 0.29, 0], em: 0.2 })]; for (const a of [0.95, 2.2, -0.95, -2.2]) L.push(part(new T.CylinderGeometry(0.018, 0.018, CAR, 5, 1, true), GOLD, { p: [Math.sin(a) * 0.5, CAR / 2, Math.cos(a) * 0.5], em: 0.1 })); return mesh(L); };
+function trophy() {
+  const L = [part(box(1.15, 0.22, 1.15), '#5b1fe0', { p: [0, 0.11, 0], em: 0.15 }), part(box(0.92, 0.5, 0.92), '#d21f8c', { p: [0, 0.47, 0], em: 0.15 }), part(box(1, 0.06, 1), GOLD, { p: [0, 0.75, 0], em: 0.2 }), part(box(1.2, 0.04, 1.2), GOLD, { p: [0, 0.23, 0], em: 0.2 })];
+  L.push(part(new T.LatheGeometry(V2([[0.3, 0.78], [0.3, 0.86], [0.13, 0.95], [0.08, 1.12], [0.13, 1.2], [0.36, 1.38], [0.5, 1.7], [0.52, 2.06], [0.56, 2.1], [0.5, 2.1], [0.42, 1.75], [0.001, 1.5]]), 22), '#ffc52e', { em: 0.2 }));
+  for (const s of [-1, 1]) L.push(part(new T.TorusGeometry(0.24, 0.045, 6, 12, PI * 1.25), '#ffc52e', { p: [s * 0.52, 1.72, 0], r: [0, 0, s > 0 ? -PI * 0.62 : PI * 0.37], em: 0.2 }));
+  const star = new T.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.1 : 0.23, a = i * PI / 5; star[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } L.push(part(new T.ExtrudeGeometry(star, { depth: 0.07, bevelEnabled: false }), '#fff3b0', { p: [0, 1.76, 0.5], em: 0.7 })); return mesh(L);
+}
+/** the great fan on the roof, in the studio's own colours */
+function fan() {
+  const L = [], col = [PINK, '#7a2bff', '#ffb31a', '#18bfff']; for (let i = 0; i < 17; i++) { const a = (i - 8) * PI / 17, r = i % 2 ? 3.7 : 3.2, g = new T.CylinderGeometry(0.34 * r / 3.2, 0.12, r - 1.1, 4, 1, false); L.push(part(g, col[(i + 1) % 4], { p: [Math.sin(a) * (r + 1.1) / 2, Math.cos(a) * (r + 1.1) / 2, 0], r: [0, 0, -a], s: [1, 1, 0.35], em: 0.38 }), part(box(0.5 * r / 3.2, 0.07, 0.2), GOLD, { p: [Math.sin(a) * r, Math.cos(a) * r, 0.02], r: [0, 0, -a], em: 0.3 })); }
+  L.push(part(new T.TorusGeometry(1.2, 0.09, 6, 24, PI), GOLD, { p: [0, 0, 0.1], em: 0.25 }), part(new T.CircleGeometry(1.2, 24, 0, PI), '#5a16c0', { p: [0, 0, 0.08], em: 0.4 })); return mesh(L);
+}
+/** Gloria's window-cleaning cradle */
+function cradle() {
+  const L = [part(new T.CylinderGeometry(0.8, 0.62, 0.42, 20, 1, true), '#7a2bff', { p: [0, 0.16, 0], em: 0.16 }), part(new T.CircleGeometry(0.8, 20), '#3a1290', { p: [0, 0, 0], r: [-PI / 2, 0, 0] })];
+  for (const [r, y, h] of [[0.83, 0.38, 0.07], [0.65, -0.06, 0.06]]) L.push(part(new T.CylinderGeometry(r, r, h, 20, 1, true), GOLD, { p: [0, y, 0], em: 0.2 }));
+  for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.42; L.push(part(new T.ConeGeometry(0.11, 0.22, 3), i % 2 ? '#ffd23a' : PINK, { p: [Math.sin(a) * 0.79, 0.2, Math.cos(a) * 0.79], r: [PI, a, 0], s: [1, 1, 0.25], em: 0.25 })); }
+  for (const s of [-1, 1]) L.push(part(new T.CylinderGeometry(0.02, 0.02, 9, 5, 1, true), '#ffe08a', { p: [s * 0.8, 4.8, 0], em: 0.2 })); return mesh(L);
+}
+/** rockets over the roof, all in the vertex shader */
+function fireworks(n) {
+  const rnd = dice(41), p = [], d = [], c = [], w = [], col = ['#ffd23a', '#ff3fa4', '#35d8ff', '#8cff6a', '#ff7a2a', '#d08bff'].map((h) => new T.Color(h).convertLinearToSRGB()), at = [[-4.6, 3.2], [4.2, 3.6], [-2.2, 4.3], [2.4, 4.4], [-5.6, 1.9], [5.4, 2.2], [0.2, 4.7]];
+  at.forEach(([x, y], b) => { for (let i = 0; i < n; i++) { const z = rnd() * 2 - 1, a = rnd() * 6.283, r = Math.sqrt(1 - z * z), k = i % 3 ? 1 : 0.6, q = col[(b + (i % 3 ? 0 : 1)) % 6]; p.push(x, y, -7 - (b % 3)); d.push(Math.cos(a) * r * k, z * k, Math.sin(a) * r * k); c.push(q.r, q.g, q.b); w.push(b * 0.37 % 1, 0.7 + rnd() * 0.5); } });
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('aDir', new T.Float32BufferAttribute(d, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setAttribute('aW', new T.Float32BufferAttribute(w, 2));
+  const u = { uT: { value: 0 }, uPx: { value: 540 } }, m = new T.Points(g, new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: 'attribute vec3 aDir, color; attribute vec2 aW; uniform float uT, uPx; varying vec4 c; void main(){ float q = uT * 0.62 - aW.x, a = fract(q); float e = 1.0 - exp(-4.5 * a); vec3 p = position + aDir * 1.75 * e; p.y -= 0.9 * a * a; float f = q < 0.0 ? 0.0 : pow(1.0 - a, 1.6); c = vec4(mix(vec3(1.0), color, smoothstep(0.0, 0.25, a)), f * (0.75 + 0.25 * sin(a * 60.0 + aW.y * 40.0))); vec4 v = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * v; gl_PointSize = uPx * projectionMatrix[1][1] * 0.17 * aW.y * (0.6 + 0.6 * f) / -v.z; }', fragmentShader: 'varying vec4 c; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float k = smoothstep(1.0, 0.0, d); gl_FragColor = vec4(c.rgb * c.a * (k * k * 1.6), 1.0); }' }));
+  m.frustumCulled = false; m.visible = false; return { m, u };
+}
+function sky(s) {
+  const R = dice(9), dome = new T.Mesh(new T.PlaneGeometry(92, 52), new T.MeshBasicMaterial({ toneMapped: false, fog: false, depthWrite: false, map: canvas(1024, 580, (g) => {
+    const v = g.createLinearGradient(0, 0, 0, 580); v.addColorStop(0, '#12063f'); v.addColorStop(0.42, '#3b1392'); v.addColorStop(0.7, '#a32a9c'); v.addColorStop(0.86, '#ff6f91'); v.addColorStop(1, '#ffb36a'); g.fillStyle = v; g.fillRect(0, 0, 1024, 580);
+    for (let i = 0; i < 240; i++) { g.globalAlpha = 0.3 + R() * 0.7; g.fillStyle = '#fff6e0'; const q = 0.6 + R() * 1.3; g.beginPath(); g.arc(R() * 1024, R() * 330, q, 0, 7); g.fill(); } g.globalAlpha = 1;
+    const m = g.createRadialGradient(690, 150, 20, 690, 150, 130); m.addColorStop(0, 'rgba(255,240,200,.75)'); m.addColorStop(1, 'rgba(255,200,240,0)'); g.fillStyle = m; g.fillRect(540, 0, 300, 300); g.fillStyle = '#fff3cf'; g.beginPath(); g.arc(690, 150, 40, 0, 7); g.fill(); g.fillStyle = 'rgba(240,200,170,.55)'; for (const [x, y, r] of [[676, 140, 9], [704, 160, 6], [694, 128, 5]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  }) })); dome.position.z = -34; dome.renderOrder = -10;
+  const win = canvas(64, 128, (g) => { g.fillStyle = '#6a55a8'; g.fillRect(0, 0, 64, 128); for (let y = 0; y < 16; y++) for (let x = 0; x < 6; x++) { const q = R(); g.fillStyle = q > 0.62 ? '#ffe09a' : q > 0.52 ? '#8ff0ff' : '#33206e'; g.fillRect(4 + x * 10, 3 + y * 8, 6, 5); } });
+  const city = new T.InstancedMesh(box(1, 1, 1), new T.MeshBasicMaterial({ map: win }), 46), M = new T.Matrix4(), c = new T.Color(); for (let i = 0; i < 46; i++) { const back = i % 2, w = 1.6 + R() * 1.8, h = (back ? 8 : 5) + R() * 5.5, x = (i - 23) * 0.98 + R(); M.makeScale(w, h, 1.5).setPosition(x, h / 2 - 1, back ? -18 : -12.5); city.setMatrixAt(i, M); city.setColorAt(i, c.set(back ? '#8a5ad8' : '#6b46c8')); } city.frustumCulled = false;
+  const puff = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ color: '#ffc4ea', emissive: '#7a3ac0', emissiveIntensity: 0.55, roughness: 1 }), 40), P = new T.Vector3(), I = new T.Quaternion(), S = new T.Vector3(), list = []; for (let i = 0; i < 10; i++) { const x = (i - 4.5) * 2.7 + R() * 1.4, y = 2.5 + (i * 3.7) % 9.4, z = -7.5 - R() * 3; for (let j = 0; j < 4; j++) list.push([x + (j - 1.5) * 0.62, y + (j % 2) * 0.24, z + R() * 0.3, 0.5 + (j === 1 || j === 2 ? 0.28 : 0) + R() * 0.1]); } puff.frustumCulled = false;
+  s.add(dome, city, puff);
+  return (t, cy) => { dome.position.y = cy * 0.8 + 3.5; list.forEach((q, i) => { M.compose(P.set(q[0] + Math.sin(t * 0.13 + Math.floor(i / 4)) * 0.6, q[1], q[2]), I, S.set(q[3] * 1.25, q[3] * 0.72, q[3])); puff.setMatrixAt(i, M); }); puff.instanceMatrix.needsUpdate = true; };
+}
 export function crownMesh() {
-  const g = new T.Group(), m = new T.MeshStandardMaterial({ color: 0xffc81f, emissive: 0xa86400, emissiveIntensity: 0.6, roughness: 0.25, metalness: 0.3 }), r = new T.MeshStandardMaterial({ color: 0xff3f7a, emissive: 0x80103a, roughness: 0.2 });
-  const b = new T.Mesh(new T.CylinderGeometry(0.25, 0.23, 0.12, 20, 1, true), m); m.side = T.DoubleSide; g.add(b);
-  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, c = new T.Mesh(new T.ConeGeometry(0.075, 0.2, 6), m), j = new T.Mesh(new T.SphereGeometry(0.035, 8, 6), r); c.position.set(Math.cos(a) * 0.23, 0.14, Math.sin(a) * 0.23); j.position.set(Math.cos(a) * 0.23, 0.26, Math.sin(a) * 0.23); g.add(c, j); }
-  return g;
+  const m = new T.MeshStandardMaterial({ vertexColors: true, emissive: 0xa86400, emissiveIntensity: 0.4, roughness: 0.25, metalness: 0.3, side: T.DoubleSide }), L = [part(new T.CylinderGeometry(0.25, 0.23, 0.12, 16, 1, true), '#ffc81f')];
+  for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; L.push(part(new T.ConeGeometry(0.075, 0.2, 5), '#ffc81f', { p: [Math.cos(a) * 0.23, 0.14, Math.sin(a) * 0.23] }), part(new T.OctahedronGeometry(0.045), '#ff3f7a', { p: [Math.cos(a) * 0.23, 0.26, Math.sin(a) * 0.23] })); } return new T.Mesh(mesh(L), m);
 }
-/** the tower's front: lit windows on eight floors, and a gold sunburst above the landing. Drawn to board pixels 0-900 */
-function facade() {
-  const c = document.createElement('canvas'), k = 0.6; c.width = 1920 * k; c.height = 900 * k; const g = c.getContext('2d'); g.scale(k, k); const topY = VIEW.tower.y - FLOORS * VIEW.tower.step, R = (n) => { const x = Math.sin(n * 91.7) * 4375.5; return x - Math.floor(x); };
-  let v = g.createLinearGradient(0, 0, 0, topY); v.addColorStop(0, '#2a0f7a'); v.addColorStop(1, '#d21f8c'); g.fillStyle = v; g.fillRect(0, 0, 1920, topY + 10);
-  for (let i = 0; i < 30; i++) { const a = Math.PI + i * Math.PI / 30, d = Math.PI / 30; g.beginPath(); g.moveTo(960, topY + 40); g.arc(960, topY + 40, 1500, a, a + d); g.fillStyle = i % 2 ? 'rgba(255,190,40,.62)' : 'rgba(120,30,190,.35)'; g.fill(); }
-  v = g.createRadialGradient(960, topY + 30, 40, 960, topY + 30, 620); v.addColorStop(0, 'rgba(255,240,170,.95)'); v.addColorStop(0.35, 'rgba(255,190,60,.4)'); v.addColorStop(1, 'rgba(255,190,60,0)'); g.fillStyle = v; g.fillRect(0, 0, 1920, topY + 10);
-  v = g.createLinearGradient(0, topY, 0, 900); v.addColorStop(0, '#4a1fae'); v.addColorStop(1, '#1c0a52'); g.fillStyle = v; g.fillRect(0, topY, 1920, 900 - topY);
-  for (let f = 0; f < FLOORS; f++) { const y = VIEW.tower.y - (f + 1) * VIEW.tower.step; g.fillStyle = 'rgba(12,2,40,.42)'; g.fillRect(0, y + VIEW.tower.step - 8, 1920, 8); for (let x = 0; x < 32; x++) { const q = R(f * 40 + x); g.fillStyle = q > 0.72 ? 'rgba(255,205,90,.62)' : q > 0.6 ? 'rgba(80,220,255,.4)' : 'rgba(12,2,48,.5)'; const X = x * 60 + 12; g.beginPath(); g.moveTo(X, y + 50); g.lineTo(X, y + 24); g.arc(X + 18, y + 24, 18, Math.PI, 0); g.lineTo(X + 36, y + 50); g.closePath(); g.fill(); } }
-  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: t, toneMapped: false }));
-}
+
 export function lifts(ctx) {
-  const w = ctx.world; w.busyLine = true; if (w.set && w.set.seat) w.set.seat([]); const s = new Stations(ctx, () => ({ step: 0, y: 0, v: 0, glow: 0, shake: 0, double: false, win: false }));
-  const glowMat = (o) => new T.MeshBasicMaterial({ toneMapped: false, ...o });
-  const plate = s.bunch(new T.CylinderGeometry(0.62, 0.5, 0.2, 28), new T.MeshStandardMaterial({ roughness: 0.3 }), 12), ring = s.bunch(new T.TorusGeometry(0.62, 0.05, 8, 36), glowMat({ color: 0xffffff }), 48);
-  const glass = s.bunch(new T.CylinderGeometry(0.6, 0.6, 1, 24, 1, true), new T.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.13, side: T.DoubleSide, depthWrite: false }), 12);
-  const rail = s.bunch(new T.BoxGeometry(0.05, 1, 0.05), new T.MeshStandardMaterial({ roughness: 0.4, emissive: 0xffffff, emissiveIntensity: 0.08 }), 24), beam = s.bunch(new T.CylinderGeometry(0.34, 0.5, 1, 20, 1, true), new T.MeshBasicMaterial({ transparent: true, opacity: 0.4, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide }), 12);
-  const bar = s.bunch(new T.BoxGeometry(1, 0.045, 0.05), glowMat({ color: 0xffffff }), 12), landing = s.bunch(new T.BoxGeometry(1, 0.16, 1.1), new T.MeshStandardMaterial({ color: 0xffc81f, emissive: 0xa86400, emissiveIntensity: 0.7, roughness: 0.3 }), 1), bulb = s.bunch(new T.SphereGeometry(0.07, 10, 8), glowMat({ color: 0xffffff }), 40), front = facade(); front.visible = false; s.root.add(front);
-  const spark = s.bunch(new T.OctahedronGeometry(0.07), glowMat({ color: 0xffffff }), 160), bits = [], gold = new T.Color(0xffd23a), hot = new T.Color(0xff3fa4), cool = new T.Color(0x5a3fd0), white = new T.Color(0xffffff);
-  let mode = 'close';
-  const spot = (i, n, floor) => { const v = VIEW[mode]; return w.point(w.slotX(i, n), v.y - v.step * floor, Z); };
-  const lane = (n) => Math.abs(w.point(960 + Math.min(240, Math.floor(1860 / n)), 800, Z).x - w.point(960, 800, Z).x);
-  // the set and shaft, once a frame
+  const w = ctx.world, set = w.set || {}, home = set.root, low = w.low, SEG = low ? 12 : 18; w.busyLine = true; if (set.seat) set.seat([]);
+  const s = new Stations(ctx, () => ({ step: 0, y: 0, glow: 0, shake: 0, double: false, free: false, x: 0, at: 0 })), hotel = new T.Group(); hotel.visible = false; w.add(hotel); const inner = [];
+  const still = (g, m, n) => { const b = s.bunch(g, m, n); b.m.castShadow = false; b.m.receiveShadow = !m.transparent && !m.isMeshBasicMaterial; inner.push(b.m); return b; }, neon = (o) => new T.MeshBasicMaterial({ toneMapped: false, ...o });
+  const gloss = paint({ roughness: 0.22, metalness: 0.08 }), gilt = paint({ roughness: 0.24, metalness: 0.62 });
+  // the front of the building
+  const wall = still(box(1, 1, 0.7), new T.MeshStandardMaterial({ roughness: 0.38, metalness: 0.05, emissive: '#2a0a66', emissiveIntensity: 0.55 }), 150), bays = still(bay(), gloss, 150), trims = still(bayGold(), gilt, 150), panes = still(pane(), neon({}), 150), bands = still(box(1, 0.06, 0.12), new T.MeshStandardMaterial({ color: GOLD, emissive: '#8a4a00', emissiveIntensity: 0.35, roughness: 0.25, metalness: 0.6 }), 150), tops = still(cornice(), gilt, 16), rails = still(track(), gilt, 120);
+  // lift cars
+  const body = s.bunch(carBody(SEG), gloss, 12), trim = s.bunch(carGold(SEG), gilt, 12), glass = s.bunch(new T.CylinderGeometry(0.5, 0.5, 1, 16, 1, true, PI * 0.3, PI * 1.4), new T.MeshStandardMaterial({ color: '#bfeaff', transparent: true, opacity: 0.17, roughness: 0.04, metalness: 0.1, side: T.DoubleSide, depthWrite: false }), 12), ring = s.bunch(new T.TorusGeometry(0.5, 0.028, 4, 24), neon({}), 48), tube = s.bunch(box(1, 1, 1), neon({}), 24), sill = s.bunch(new T.CylinderGeometry(0.52, 0.46, 1, SEG, 1, true), new T.MeshStandardMaterial({ roughness: 0.25 }), 12), rim = s.bunch(new T.TorusGeometry(0.53, 0.045, 6, 26), new T.MeshStandardMaterial({ color: GOLD, emissive: '#8a4a00', emissiveIntensity: 0.4, roughness: 0.25, metalness: 0.6 }), 12); body.m.castShadow = trim.m.castShadow = false;
+  const spark = s.bunch(new T.OctahedronGeometry(0.07), neon({}), 170), bits = [], C = (h) => new T.Color(h), gold = C('#ffc52a'), hot = C('#ff3fa4'), white = C('#ffffff'), GLOW = ['#ffcf6a', '#ffcf6a', '#ffb04a', '#6fe6ff', '#ff8ad0', '#33186e', '#4a2290'].map(C), STONE = ['#5a22b8', '#4a1a9e'].map(C);
+  // sky, roof and hosts: only once something is really drawn
+  const air = w.on ? sky(hotel) : () => {}, street = new T.Mesh(new T.PlaneGeometry(40, 12), new T.MeshStandardMaterial({ color: '#3a1290', roughness: 0.2, metalness: 0.3 })); street.rotation.x = -PI / 2; hotel.add(street);
+  const roof = new T.Group(); roof.position.y = ROOF; hotel.add(roof); const slab = new T.Mesh(mesh([part(box(9, 0.3, 5.4), '#4a1a9e', { p: [0, -0.16, -4] }), part(new T.CircleGeometry(2.1, 28), '#e0187e', { p: [0, 0.004, -2.9], r: [-PI / 2, 0, 0], em: 0.12 }), part(new T.RingGeometry(2.1, 2.28, 28), GOLD, { p: [0, 0.006, -2.9], r: [-PI / 2, 0, 0], em: 0.3 }), part(new T.RingGeometry(1.1, 1.2, 24), GOLD, { p: [0, 0.008, -2.9], r: [-PI / 2, 0, 0], em: 0.3 })]), gloss), cup = new T.Mesh(trophy(), gilt), rays = new T.Mesh(fan(), gloss); slab.receiveShadow = true; cup.position.set(0, 0, -3.7); rays.position.set(0, 0.15, -6.1); roof.add(slab, cup, rays);
+  const U = {}; for (const k of ['uT', 'uUp', 'uCalm']) U[k] = { value: 0 }; U.uDim = { value: 1 }; U.uPx = { value: 540 }; { const B = []; for (let i = 0; i <= 26; i++) { const a = -PI / 2 + PI * i / 26; B.push([Math.sin(a) * 1.2, 0.15 + Math.cos(a) * 1.2, -5.88, 0.3, '#ffe2a0', i * 0.9, 5]); } for (let i = 0; i < 17; i++) { const a = (i - 8) * PI / 17, r = i % 2 ? 3.85 : 3.35; B.push([Math.sin(a) * r, 0.15 + Math.cos(a) * r, -5.9, 0.5, i % 2 ? '#ff9ad2' : '#ffd060', i * 0.7, 4]); } roof.add(bulbs(B, U)); }
+  const rockets = fireworks(low ? 34 : 64); roof.add(rockets.m); const paper = confetti(low ? 120 : 300, [[-3.6, 0.2, -2, 0.28, -0.05], [3.6, 0.2, -2, -0.28, -0.05]]); roof.add(paper.root);
+  const basket = new T.Mesh(cradle(), gloss), stand = new T.Group(); hotel.add(basket, stand); let aside = 1, bx = 5.6;
+  // hotel guests: the studio audience on their night off, one to a balcony, borrowed with their own wardrobe
+  const guests = []; if (home) home.traverse((o) => { if (o.isInstancedMesh && o.geometry.attributes.aWho && guests.length < 3) guests.push(o); }); const folk = guests.map((o) => { const m = new T.InstancedMesh(o.geometry, o.material, Math.min(26, o.count)), c = new T.Color(); for (let i = 0; i < m.instanceMatrix.count; i++) { o.getColorAt(i, c); m.setColorAt(i, c); } m.frustumCulled = false; m.count = 0; hotel.add(m); return m; });
+
+  // ---- layout, redone when somebody leaves or joins ----
+  let plan = null, lights = null; const M = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3();
+  const draw = (n) => {
+    const W = (n > 1 ? w.slotX(1, n) - w.slotX(0, n) : 250) / PXM, X = (i) => (w.slotX(i, n) - 960) / PXM, wing = n < 7 ? 1 : 0, cols = [], R = dice(23 + n);
+    for (let j = -wing; j <= n + wing; j++) { const e = Math.min(j, n - j); cols.push({ x: X(0) + (j - 0.5) * W, top: e < 0 ? 5 : n < 5 ? (e ? 8 : 7) : Math.min(8, 6 + e) }); }
+    const cells = []; for (const c of cols) for (let f = 0; f < c.top; f++) cells.push({ x: c.x, f, y: BASE + f - 0.02, g: GLOW[Math.floor(R() * GLOW.length)], r: R() });
+    if (lights) { hotel.remove(lights); lights.geometry.dispose(); } const B = []; for (const c of cols) { for (let f = 1; f <= c.top; f++) for (const q of [-0.5, -0.17, 0.17]) B.push([c.x + q * W, BASE + f - 0.03, WALL + 0.44, 0.2, f % 2 ? '#ffe2a0' : '#ffd0f0', (c.x + q) * 2.4 + f, 4]); B.push([c.x, BASE + c.top + 0.58, WALL + 0.35, 0.7, '#ffd060', c.x, 2]); } lights = bulbs(B, U); hotel.add(lights);
+    // who watches from where; the roof has the best seats
+    const seats = cells.filter((c) => c.f && c.r > (n > 8 ? 0.55 : 0.4)).map((c) => [c.x, c.y, WALL + 0.5, 0.66]); for (let i = 0; i < 12; i++) { const k = Math.floor(i / 2), q = i % 2 ? 1 : -1; seats.unshift([q * (2.25 + k % 3 * 0.72 + (k > 2 ? 0.3 : 0)), ROOF, k > 2 ? -5.5 : -4.7, 0.86]); }
+    const count = folk.map(() => 0); seats.forEach((q, i) => { const k = i % 3, m = folk[k]; if (!m || count[k] >= m.instanceMatrix.count) return; m.setMatrixAt(count[k]++, M.compose(P.set(q[0], q[1] - 11, q[2]), Q, S.setScalar(q[3]))); }); folk.forEach((m, k) => { m.position.y = 11; m.count = count[k]; m.instanceMatrix.needsUpdate = true; }); // their shader brightens whoever sits low, so tell it they do
+    plan = { n, W, X, cols, cells };
+  };
+
+  // ---- going there and back ----
+  let mode = 'close', cy = 2.2, snap = true, won = null; const hidden = [], lamps = home ? home.children.filter((o) => o.isLight && !o.isHemisphereLight) : [], lampY = lamps.map((o) => [o.position.y, o.target ? o.target.position.y : 0]), staff = [set.host, set.bongo].filter(Boolean);
+  const away = (on) => {
+    if (!home || on === !!hidden.length) return;
+    if (on) { for (const a of staff) stand.add(a.root); for (const o of home.children) if (o.visible && !o.isLight && !(o.isObject3D && lamps.some((l) => l.target === o))) { o.visible = false; hidden.push(o); } }
+    else { for (const o of hidden) o.visible = true; hidden.length = 0; for (const a of staff) home.add(a.root); lamps.forEach((l, i) => { l.position.y = lampY[i][0]; if (l.target) l.target.position.y = lampY[i][1]; }); }
+  };
+  ctx.signal.addEventListener('abort', () => away(false), { once: true });
+  const pack = () => { let hi = 0, lo = 99; for (const p of ctx.players) { const st = s.of(p); if (st.free) continue; hi = Math.max(hi, st.y); lo = Math.min(lo, st.y); } return lo > hi ? [0, 0] : [BASE + hi, BASE + lo]; };
+
+  // ---- DOM: floor plaques, and a tag for whoever is still below the picture ----
+  const dom = document.createElement('div'), plaque = Array.from({ length: FLOORS }, (_, i) => { const d = document.createElement('div'); d.textContent = i === FLOORS - 1 ? '★' : String(i + 1); d.style.cssText = `position:absolute;left:0;top:-29px;width:58px;height:58px;border-radius:50%;text-align:center;font-size:38px;line-height:56px;color:${i === FLOORS - 1 ? '#2b0a4d' : '#fff'};background:${i === FLOORS - 1 ? '#ffc81f' : '#c4157a'};box-shadow:inset 0 0 0 4px #ffe08a,0 0 0 4px #12032c`; dom.append(d); return d; }), tags = new Map();
+  dom.style.cssText = 'position:absolute;left:0;top:0';
+  const board = (y) => 540 + (cy - y) * PXM;
+
   w.tick((dt, t) => {
-    front.visible = mode === 'tower';
-    if (mode === 'tower') {
-      const l = w.point(-20, 0, Z - 1.35), r = w.point(1940, 900, Z - 1.35), W = r.x - l.x; front.position.set(0, (l.y + r.y) / 2, Z - 1.35); front.scale.set(W, l.y - r.y, 1);
-      for (let f = 1; f < FLOORS; f++) { const y = w.point(960, VIEW.tower.y - f * VIEW.tower.step, Z - 1.1).y, on = Math.floor(t * 5) % FLOORS === f; bar.put(0, y - 0.1, Z - 1.1, { sx: W, c: on ? hot : cool }); }
-      const y = w.point(960, VIEW.tower.y - FLOORS * VIEW.tower.step, Z - 0.9).y; landing.put(0, y - 0.18, Z - 0.75, { sx: W }); for (let q = 0; q < 34; q++) bulb.put((q - 16.5) * W / 34, y - 0.18, Z - 0.16, { c: (q + Math.floor(t * 6)) % 3 ? gold : white });
+    const tower = mode === 'tower'; hotel.visible = tower; for (const m of inner) m.visible = tower; U.uT.value = t % 3600; U.uPx.value = 540 * (w.scale || 1); U.uUp.value = won ? 1 : 0.3; const n = ctx.players.length;
+    if (tower && n) {
+      if (!plan || plan.n !== n) draw(n); const { W, X, cols, cells } = plan;
+      if (!won) { const [hi, lo] = pack(), to = Math.max(hi - 0.95, lo + 1.9); cy = snap ? to : cy + (to - cy) * Math.min(1, dt * 3.2); snap = false; w.pan = null; w.cam.pos.set(0, cy, DIST); w.cam.look.set(0, cy, 0); w.cam.fov = FOV; }
+      lamps.forEach((l, i) => { const up = (won ? ROOF + 0.6 : cy) - 1.5; l.position.y = lampY[i][0] + up; if (l.target) l.target.position.y = lampY[i][1] + up; }); air(t, cy);
+      const see = won ? [ROOF - 2.2, ROOF + 1] : [cy - 4.4, cy + 4.2];
+      for (const c of cells) { if (c.y + 1 < see[0] || c.y > see[1]) continue; wall.put(c.x, c.y + 0.5, WALL - 0.35, { sx: W, c: STONE[c.f % 2] }); bays.put(c.x, c.y, WALL); trims.put(c.x, c.y, WALL); panes.put(c.x, c.y + 0.41, WALL + 0.012, { c: c.r > 0.9 && Math.sin(t * 3 + c.r * 90) > 0 ? GLOW[0] : c.g }); bands.put(c.x, c.y - 0.01, WALL + 0.04, { sx: W }); }
+      for (const c of cols) if (BASE + c.top > see[0]) { bands.put(c.x, BASE + c.top - 0.03, WALL + 0.04, { sx: W }); if (c.top < FLOORS || !won) tops.put(c.x, BASE + c.top, WALL - 0.28, { sx: W, sy: c.top === FLOORS ? 0.4 : 1 }); }
+      for (let i = 0; i < n; i++) for (let f = Math.max(0, Math.floor(see[0])); f < Math.min(FLOORS, see[1]); f++) rails.put(X(i), BASE + f - 0.3 + 0.0, -0.62);
+      // Gloria keeps to the side with the slower lifts
+      if (won) { basket.visible = false; stand.scale.setScalar(0.92); } else {
+        const half = Math.min(3, Math.ceil(n / 3)), side = (a) => Math.max(0, ...a.map((p) => s.of(p).y)), L = side(ctx.players.slice(0, half)), Rr = side(ctx.players.slice(-half)); if (n > 6 && L < Rr - 0.4) aside = -1; else if (n <= 6 || Rr < L - 0.4) aside = 1;
+        bx += (aside * 5.75 - bx) * Math.min(1, dt * 2); basket.visible = true; basket.position.set(bx, cy + 0.95 + Math.sin(t * 1.3) * 0.06, -0.72); basket.rotation.z = Math.sin(t * 0.9) * 0.025; stand.scale.setScalar(0.66);
+      }
+      const g = set.host; if (g) { const k = stand.scale.x, r = g.root.position; stand.position.set((won ? 2.75 : basket.position.x) - r.x * k + (won ? 0 : 0.14), (won ? ROOF : basket.position.y) - r.y * k, (won ? -2.7 : -0.72) - r.z * k); }
+      const edge = Math.max(8, 960 + (cols[0].x + (n < 7 ? W * 0.5 : W * 0.1)) * PXM - 20); plaque.forEach((d, i) => { const y = board(BASE + i + 1); d.style.transform = `translate(${edge}px,${Math.round(y)}px)`; d.style.visibility = y < 150 || y > 868 || won ? 'hidden' : ''; });
+      for (const [p, d] of tags) if (!ctx.players.includes(p)) { d.remove(); tags.delete(p); }
+      ctx.players.forEach((p, i) => { let d = tags.get(p); if (!d) { d = document.createElement('div'); d.style.cssText = `position:absolute;left:-70px;top:822px;width:140px;padding:3px 0 5px;border-radius:16px;text-align:center;font-size:30px;line-height:34px;color:${p.ink};background:${p.color};box-shadow:0 0 0 4px #12032c,inset 0 0 0 3px rgba(255,255,255,.4)`; dom.append(d); tags.set(p, d); } const st = s.of(p), show = !won && board(BASE + st.y) > 1010; d.style.visibility = show ? '' : 'hidden'; if (show) { d.style.transform = `translateX(${w.slotX(i, n)}px)`; d.textContent = `▼ Floor ${st.step}`; } });
     }
-    for (let i = bits.length - 1; i >= 0; i--) { const o = bits[i]; o.t += dt; if (o.t > o.len) { bits.splice(i, 1); continue; } spark.put(o.x + o.vx * o.t, o.y + o.vy * o.t - 4 * o.t * o.t, o.z + 0.5, { s: (1 - o.t / o.len) * 1.6, rx: o.t * 9, ry: o.t * 7, c: o.c }); }
+    if (rockets.m.visible) { rockets.u.uT.value += dt; rockets.u.uPx.value = U.uPx.value; } paper.update(dt);
+    for (let i = bits.length - 1; i >= 0; i--) { const o = bits[i]; o.t += dt; if (o.t > o.len) { bits.splice(i, 1); continue; } spark.put(o.x + o.vx * o.t, o.y + o.vy * o.t - 4 * o.t * o.t, o.z, { s: (1 - o.t / o.len) * 1.5, rx: o.t * 9, ry: o.t * 7, c: o.c }); }
   });
-  const pop = (st, col, n = 12) => { for (let i = 0; i < n && bits.length < 150; i++) { const a = Math.random() * 6.3; bits.push({ t: 0, len: 0.6 + Math.random() * 0.5, x: st.x, y: st.at + 0.1, z: Z, vx: Math.cos(a) * (1 + Math.random() * 1.6), vy: 1.2 + Math.random() * 2.6, c: col }); } };
+  const pop = (st, col, n = 12, up = 0) => { for (let i = 0; i < n && bits.length < 160; i++) { const a = Math.random() * 6.3; bits.push({ t: 0, len: 0.6 + Math.random() * 0.5, x: st.x, y: st.at + up, z: 0.55, vx: Math.cos(a) * (0.8 + Math.random() * 1.3), vy: 1.2 + Math.random() * 2.4, c: col }); } };
   s.each((p, a, st, i, dt, t) => {
-    const n = ctx.players.length; if (!st.col) st.col = tint(p, 0.12); if (!st.lit) st.lit = tint(p, 0.22);
-    st.y += Math.sign(st.step - st.y) * Math.min(Math.abs(st.step - st.y), dt * (st.step > st.y ? 1.35 : 4)); st.shake *= Math.exp(-4 * dt); st.glow *= Math.exp(-2.5 * dt);
-    const v = spot(i, n, st.y), size = Math.min(1, lane(n) / (VIEW[mode].wide * 1.12)), jx = Math.sin(t * 60) * st.shake * 0.09; st.x = v.x; st.at = v.y; const rising = st.step - st.y > 0.02;
-    a.root.position.set(v.x + jx, v.y, v.z); a.root.rotation.y = 0;
-    plate.put(v.x + jx, v.y - 0.1, v.z, { c: st.col, sx: size, sz: size }); const rc = st.double ? gold : rising || st.glow > 0.15 ? white : st.lit; ring.put(v.x + jx, v.y - 0.03, v.z, { rx: Math.PI / 2, sx: size, sy: size, c: rc }); if (st.double) ring.put(v.x + jx, v.y - 0.17 + Math.sin(t * 10) * 0.03, v.z, { rx: Math.PI / 2, sx: size * 1.08, sy: size * 1.08, c: hot });
-    if (mode === 'close') { ring.put(v.x + jx, v.y + 0.57, v.z, { rx: Math.PI / 2, sx: size, sy: size, c: rc }); if (st.double) ring.put(v.x + jx, v.y + 0.72 + Math.sin(t * 10) * 0.05, v.z, { rx: Math.PI / 2, sx: size, sy: size, c: gold }); }
-    glass.put(v.x + jx, v.y + 1.02, v.z, { sx: size, sz: size, sy: 2.05 });
-    if (mode === 'tower') { const lo = w.point(960, VIEW.tower.y + 20, Z).y, hi = w.point(960, VIEW.tower.y - FLOORS * VIEW.tower.step, Z).y; for (const k of [-1, 1]) rail.put(v.x + k * 0.66 * size, (lo + hi) / 2, Z - 0.55, { sy: hi - lo, c: st.col, sx: 1.6 }); if (v.y - lo > 0.15) beam.put(v.x, (lo + v.y - 0.2) / 2, Z, { c: st.lit, sx: size * (rising ? 1.15 : 0.8), sz: size * 0.8, sy: Math.max(0.05, v.y - 0.2 - lo) }); } else beam.put(v.x, v.y - 0.75, Z, { c: st.lit, sx: size, sz: size, sy: 1.1 });
-    if (rising && Math.random() < dt * 14) pop(st, st.double ? gold : st.lit, 1);
+    if (!st.col) { st.col = tint(p, 0); st.lit = tint(p, 0.12); st.neon = tint(p, 0.05); }
+    st.y += Math.sign(st.step - st.y) * Math.min(Math.abs(st.step - st.y), dt * (won ? 5 : st.fast ? 6 : st.step > st.y ? 1.35 : 4)); st.shake *= Math.exp(-4 * dt); st.glow *= Math.exp(-2.5 * dt);
+    const tower = mode === 'tower', rising = st.step - st.y > 0.02, jx = Math.sin(t * 60) * st.shake * 0.07, q = tower ? null : lane(ctx), k = tower ? Math.min(1, plan.W / 1.12) : Math.min(1, q.m / 1.12), x = tower ? plan.X(i) : q.x(i), y = tower ? BASE + st.y : 0; st.x = x; st.at = y;
+    if (!st.free) { a.root.position.set(x + jx, y, 0); a.root.rotation.y = 0; a.root.scale.setScalar(Math.max(0.84, k)); }
+    const rc = st.double ? (Math.sin(t * 14) > 0 ? gold : white) : rising || st.glow > 0.15 ? white : st.lit;
+    if (tower) {
+      body.put(x + jx, y, 0, { c: st.col, sx: k, sz: k }); trim.put(x + jx, y, 0, { sx: k, sz: k }); glass.put(x + jx, y + CAR / 2, 0, { sx: k, sz: k, sy: CAR }); ring.put(x + jx, y + CAR - 0.06, 0, { rx: PI / 2, sx: k * 0.94, sy: k * 0.94, c: rc }); ring.put(x + jx, y - 0.1, 0, { rx: PI / 2, sx: k * 1.08, sy: k * 1.08, c: rc });
+      if (y - 0.3 > 0) tube.put(x, (y - 0.3) / 2, -0.6, { sx: rising ? 0.13 : 0.09, sy: y - 0.3, sz: 0.05, c: st.neon }); if (ROOF - y - CAR - 0.3 > 0) tube.put(x, (ROOF + y + CAR + 0.3) / 2, -0.3, { sx: 0.022, sy: ROOF - y - CAR - 0.3, sz: 0.02, c: gold });
+      if (rising && !won && Math.random() < dt * 16) pop(st, st.double ? gold : st.lit, 1, -0.3);
+    } else {
+      const top = w.point(960, 868, 0).y; sill.put(x + jx, top - 0.36, 0, { c: st.col, sx: k, sz: k, sy: 0.72 }); rim.put(x + jx, top, 0, { rx: PI / 2, sx: k, sy: k }); ring.put(x + jx, top + 0.05, 0, { rx: PI / 2, sx: k * 0.92, sy: k * 0.92, c: rc }); if (st.double) ring.put(x + jx, top + 0.16 + Math.sin(t * 10) * 0.05, 0, { rx: PI / 2, sx: k * 1.12, sy: k * 1.12, c: gold });
+      glass.put(x + jx, top + 0.7, 0, { sx: k, sz: k, sy: 1.4 });
+    }
   });
   return {
+    dom,
     /** instant cut between the two views */
-    view(m, ms = 0) { mode = m; w.shot(SHOT[m], ms); },
-    set(p, n) { const st = s.of(p); st.step = st.y = n; }, go(p, n) { const st = s.of(p); if (n > st.step) { st.glow = 1; pop(st, st.col, 8); } st.step = n; },
-    press(p) { const st = s.of(p); st.glow = 1; pop(st, st.lit || white, 6); }, double(p, on) { const st = s.of(p); st.double = on; if (on) pop(st, gold, 14); }, jam(p) { const st = s.of(p); st.shake = 1; pop(st, hot, 5); },
-    crown(p) { const a = w.actor(p), st = s.of(p), c = crownMesh(); c.position.y = 0.5; if (a) a.hold(c, 'head'); let k = 0; w.tick((dt) => { k = Math.min(1, k + dt * 1.6); c.position.y = 0.5 + (1 - k) * (1 - k) * 2.5; c.rotation.y = (1 - k) * 8; }); for (let i = 0; i < 5; i++) pop(st, [gold, hot, white, st.col, gold][i], 14); },
+    view(m) { mode = m; away(m === 'tower'); if (m === 'tower') { snap = true; if (!w.on) { w.pan = null; } } else w.shot('question', 0); },
+    set(p, n) { const st = s.of(p); st.step = st.y = n; }, go(p, n, fast) { const st = s.of(p); st.fast = !!fast; if (n > st.step) { st.glow = 1; pop(st, st.lit || white, 8, 0.2); } st.step = n; },
+    press(p) { const st = s.of(p); st.glow = 1; pop(st, st.lit || white, 6, 0.75); }, double(p, on) { const st = s.of(p); st.double = on; if (on) pop(st, gold, 14, 0.75); }, jam(p) { const st = s.of(p); st.shake = 1; pop(st, hot, 5, 0.75); },
+    /** the roof: winners hop out to the trophy, everybody else's lift sinks out of the picture, and the sky goes off */
+    win(ps) {
+      won = ps; const k = ps.length, gap = Math.min(1.25, 4.6 / k); cup.position.x = k === 1 ? 0.95 : 0; w.shot({ pos: [0.35, ROOF + 1.75, 4.6], look: [0.35, ROOF + 1.02, -2.4], fov: 40 }, 0);
+      for (const p of ctx.players) s.of(p).step = Math.max(0, Math.min(FLOORS, s.of(p).step) - 5);
+      ps.forEach((p, i) => { const a = w.actor(p), st = s.of(p); st.free = true; if (!a) return; const x = k === 1 ? -0.75 : (i - (k - 1) / 2) * gap; a.root.scale.setScalar(1); a.put(new T.Vector3(x + (x < 0 ? -1.2 : 1.2), ROOF + 0.6, 0.2), 0); a.go(new T.Vector3(x, ROOF, k === 1 ? -2.3 : -2.1), 800, { arc: 0.9 }); const c = crownMesh(); if (st.top === undefined) st.top = 0.5; a.hold(c, 'head'); let q = 0; w.tick((dt) => { q = Math.min(1, q + dt * 1.1); c.position.y = 0.62 + (1 - q) * (1 - q) * 2.6; c.rotation.y = (1 - q) * 9; }); });
+      rockets.u.uT.value = 0; rockets.m.visible = true; paper.fire();
+    },
   };
 }

@@ -1,5 +1,7 @@
 # The stage: how the look works
 
+**A game has 1 to 5 players. `docs/FIVE.md` overrides anything here about 12 players, sizes and budgets.**
+
 **Direction, approved by the client.** Quizzes happen in a loud, glossy TV game-show studio with a live audience. Mini-games happen in a lush jungle with its own animal tribe.
 Reference feel: early-2000s 3D console party games. Chunky rounded 3D characters with huge eyes, saturated colour, bright lights, slapstick. **Everything is our own**: never copy an existing game's
 characters, names, logos, sets, props, UI, buzzer hardware, music or wording. No coloured monkeys, no gorilla in a pool, no smooth male quizmaster in a suit. The seaside pier theme (puffin, helter-skelter, puddings on a pier) is dead: do not use it.

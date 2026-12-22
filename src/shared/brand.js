@@ -1,6 +1,6 @@
 // Name, inks and cast. The design pass owns this file; see docs/STAGE.md.
 export const SHOW = { name: 'Kerfuffle!', tagline: 'The loudest quiz on television', host: 'Gloria Fanfare', town: 'Studio Kerfuffle' };
-export const MAX_PLAYERS = 12;
+export const MAX_PLAYERS = 5;
 
 /** The show's inks. Use these in canvases; the same values are CSS variables (--ink, --rock …). */
 export const INK = {

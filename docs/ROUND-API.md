@@ -1,5 +1,7 @@
 # Kerfuffle! – builder's guide
 
+**A game has 1 to 5 players. `docs/FIVE.md` overrides anything below about 12 players, layouts and game design.**
+
 **World.** *Kerfuffle!* is a loud, glossy TV game show with a live audience, plus a jungle party with its own animal tribe. Host: Gloria Fanfare. The look, cast and 3D stage are in `docs/STAGE.md`: read it too.
 Original game: never copy names, characters, round names, questions, art or tunes from existing games or shows.
 

@@ -54,7 +54,7 @@ export class World {
   /** everyone in seat order, standing right above their name plates. The set may place them itself (podiums) */
   line() { if (!this.set) return; const as = (this.players || []).map((p) => this.actors.get(p)); if (this.set.seat) this.set.seat(as); else as.forEach((a, i) => a.put(this.point(this.slotX(i, as.length), 900, 0), 0)); }
   /** screen x of name plate i of n */
-  slotX(i, n) { const w = Math.min(240, Math.floor(1860 / n) - 10) + 10; return 960 + (i - (n - 1) / 2) * w; }
+  slotX(i, n) { const w = Math.min(340, Math.floor(1860 / n) - 10) + 10; return 960 + (i - (n - 1) / 2) * w; }
   /** camera. A named shot of the set, or {pos:[x,y,z], look:[x,y,z], fov}. ms of show time */
   shot(s, ms = 900) { const d = typeof s === 'string' ? (this.set && this.set.shots && this.set.shots[s]) || { pos: [0, 2.4, 11], look: [0, 1.7, 0], fov: 30 } : s; const to = { pos: new T.Vector3(...d.pos), look: new T.Vector3(...d.look), fov: d.fov || 30 }; if (!ms || !this.on) { this.cam = to; this.pan = null; this._place(); } else this.pan = { a: { pos: this.cam.pos.clone(), look: this.cam.look.clone(), fov: this.cam.fov }, b: to, t: 0, ms }; return this; }
   _place(extra) { const c = this.camera; c.position.copy(this.cam.pos); if (this.shake > 0.001) c.position.add(new T.Vector3((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake, 0)); c.fov = this.cam.fov; c.lookAt(this.cam.look); c.updateProjectionMatrix(); c.updateMatrixWorld(); }

@@ -36,7 +36,7 @@ function start(c, key, name) {
     patch: (m) => { if (cur && last && m.vid === last.vid && cur.patch) cur.patch(m.p); },
     fx: (m) => { buzz(m.k); blip(m.k); root.dataset.fx = ''; void root.offsetWidth; root.dataset.fx = m.k; },
     status: (s) => { if (s === 'up') setCover(null); else setCover('Reconnecting…'); },
-    refused: (why) => { ses.nets.forEach((n) => n.close()); ses = null; cur = last = null; joinScreen({ full: 'This game is full (12 players).', removed: 'You left the game. Join again any time.', version: 'The TV has a newer version. Refresh this page.' }[why] || 'Could not join.'); },
+    refused: (why) => { ses.nets.forEach((n) => n.close()); ses = null; cur = last = null; joinScreen({ full: 'This game is full (5 players).', removed: 'You left the game. Join again any time.', version: 'The TV has a newer version. Refresh this page.' }[why] || 'Could not join.'); },
   });
   window.__ses = ses;
   connectPhone(ses, { code: c, key, status: (t) => { if (ses && ses.state !== 'up') setCover(t); } });

@@ -1,7 +1,7 @@
 // The Last Lift: right answers take you up a floor. First to the top takes the show.
 import { ask, reveal, crown } from './_quiz.js';
 import { el, token } from '../../tv/kit.js';
-import { lifts, FLOORS, FEET, STEP } from '../../scene/games/finale.js';
+import { lifts, FLOORS } from '../../scene/games/finale.js';
 
 const MAX = 12, MS = 10000;
 /** head start of 0-2 floors by rank. All level = nobody gets one */
@@ -22,8 +22,7 @@ export default {
     const of = (p) => { let x = st.get(p); if (!x) st.set(p, (x = { step: 0, dbl: false, last: Infinity, best: Infinity })); return x; }; // late joiners start at the bottom
     const act = (p, clip, mood) => { const a = world.actor(p); if (a) { a.play(clip); if (mood) a.face(mood); } };
     const level = () => { const t = Math.max(0, ...ctx.players.map((p) => of(p).step)); return t >= 7 ? 3 : t >= 5 ? 2 : t >= 3 ? 1 : 0; };
-    const head = (a, b) => el('div', { style: { position: 'absolute', left: '0', top: '8px', width: '1920px', textAlign: 'center', textShadow: '0 5px 0 #1a0f3a, 0 0 18px #1a0f3a' } }, el('div', { style: { fontSize: '64px', lineHeight: '70px' } }, a), b ? el('div', { style: { fontSize: '40px', color: '#ffd84a' } }, b) : null);
-    const tower = (a, b) => { ctx.tv.say(''); /* a caption would sit on top of a lift */ lift.view('tower'); ctx.screen(el('div.fill', head(a, b), Array.from({ length: FLOORS }, (_, i) => el('div', { style: { position: 'absolute', left: '30px', top: FEET - (i + 1) * STEP - 44 + 'px', fontSize: '40px', lineHeight: '44px', color: i === FLOORS - 1 ? '#ffd84a' : '#fff', textShadow: '0 3px 0 #1a0f3a, 0 0 8px #1a0f3a' } }, i === FLOORS - 1 ? '★ TOP' : String(i + 1))))); };
+    const tower = (a, b) => { ctx.tv.say(''); /* a caption would sit on top of a lift */ lift.view('tower'); ctx.screen(el('div.fill', lift.dom, el('div.mid.sign', el('h2', a), b ? el('p', b) : null))); };
     // little tower beside the answers: who stands on which floor
     const side = () => el('div.plate', { style: { position: 'absolute', left: '1236px', top: '272px', width: '434px', padding: '6px 20px 10px' } }, Array.from({ length: FLOORS }, (_, i) => FLOORS - i).map((f) => el('div', { style: { display: 'flex', alignItems: 'center', height: '40px', borderBottom: '3px solid rgba(255,255,255,.16)', fontSize: '28px' } }, el('span', { style: { width: '54px', color: f === FLOORS ? '#ffd84a' : '#fff' } }, f === FLOORS ? '★' : String(f)), ctx.players.filter((p) => of(p).step === f).map((p, _, all) => { const t = token(p, Math.min(38, Math.floor(330 / all.length) - 5)); t.style.borderWidth = '2px'; t.style.marginRight = '5px'; return t; }))));
 
@@ -52,7 +51,7 @@ export default {
       for (const p of good) { const x = of(p); x.step = Math.min(FLOORS, x.step + (armed.has(p) ? 2 : 1)); x.last = a.got.get(p).ms; x.best = Math.min(x.best, x.last); }
       const best = Math.max(0, ...ctx.players.map((p) => of(p).step)), near = ctx.players.filter((p) => of(p).step === FLOORS - 1), top = ctx.players.filter((p) => of(p).step >= FLOORS);
       tower(good.length ? 'Going up!' : 'Nobody moves!', top.length ? '' : near.length ? `${near.length > 3 ? near.length + ' players need' : names(near) + (near.length > 1 ? ' need' : ' needs')} one more floor` : `Top lift: floor ${best} of ${FLOORS}`);
-      await ctx.wait(250); if (good.length) ctx.sfx('slide', { pitch: 1 + best * 0.05 }); ctx.music('finale', { level: level() });
+      await ctx.wait(250); if (good.length) world.cue('applause'); if (good.length) ctx.sfx('slide', { pitch: 1 + best * 0.05 }); ctx.music('finale', { level: level() });
       for (const p of ctx.players) { lift.go(p, of(p).step); if (of(p).step > from.get(p)) { act(p, 'cheer', 'happy'); ctx.view('look', { text: `Floor ${of(p).step} of ${FLOORS}`, good: true }, p); } else { act(p, 'sad'); ctx.view('look', { text: `Still on floor ${of(p).step}` }, p); } }
       await ctx.wait(good.some((p) => of(p).step - from.get(p) > 1) ? 2100 : 1500); for (const p of armed) lift.double(p, false);
       if (top.length) winners = top;
@@ -60,9 +59,11 @@ export default {
     // places: floor, then (for the top floor) the quicker press
     const ps = ctx.players, high = Math.max(0, ...ps.map((p) => of(p).step)), won = winners.length > 0, groups = order(ps, (p) => { const x = of(p); return [x.step, x.step === high ? -Math.round(won ? x.last : x.best) : 0]; });
     const first = groups[0] || []; if (!first.length) return; const photo = ps.filter((p) => of(p).step === high).length > first.length;
+    if (!won) for (const p of first) lift.go(p, FLOORS, true); // nobody got there on answers: the highest lift is taken up in style
     tower(photo ? 'Photo finish!' : won ? 'Top floor!' : 'Out of questions!', photo ? `Quickest press: ${((won ? of(first[0]).last : of(first[0]).best) / 1000).toFixed(2)} seconds` : won ? '' : 'Highest lift wins'); ctx.sfx('drumroll', { dur: 1.2 }); await ctx.wait(1700);
-    ctx.music(null); ctx.sfx('gong'); ctx.sfx('cheer', { delay: 0.2 }); world.cue('win'); world.bump(0.2); for (const p of ps) { const w = first.includes(p); act(p, w ? 'cheer' : 'sad', w ? 'happy' : 'sad'); if (w) { const a = world.actor(p); if (a) a.react('tada'); lift.crown(p); ctx.fx(p, 'win'); } }
+    tower('Top floor!'); lift.win(first);
+    ctx.music(null); ctx.sfx('gong'); ctx.sfx('cheer', { delay: 0.2 }); world.cue('cheer'); world.bump(0.2); for (const p of ps) { const w = first.includes(p); act(p, w ? 'cheer' : 'sad', w ? 'happy' : 'sad'); if (w) { const a = world.actor(p); if (a) a.react('tada'); ctx.fx(p, 'win'); } }
     crown(ctx, groups); ctx.look('What a finish!'); for (const p of first) ctx.view('look', { good: true, text: 'You took the last lift!' }, p);
-    const flag = el('div.banner', { style: { top: '470px' } }, el('span', `${names(first)} take${first.length > 1 ? '' : 's'} the show!`)); ctx.stage.append(flag); await ctx.wait(3600); // low enough to leave the winner in view
+    const flag = el('div.banner', { style: { top: '672px', fontSize: '92px', padding: '12px 80px 22px' } }, el('span', `${names(first)} take${first.length > 1 ? '' : 's'} the show!`)); ctx.stage.append(flag); await ctx.wait(3600);
   },
 };
