@@ -3,7 +3,7 @@ import { Mini, rnd } from './_mini.js';
 import { shuffle, pick } from '../../shared/util.js';
 import { hollows, OPTIONS, SAY } from '../../scene/games/windows.js';
 
-const ROUNDS = 7, BIG = ['count', 'pose', 'size', 'hat'], ALL = ['hat', 'prop', 'pose', 'count', 'plant', 'facing', 'mood', 'size'], at = (a, b, r) => a + ((b - a) * r) / (ROUNDS - 1);
+const ROUNDS = 6, BIG = ['count', 'pose', 'size', 'hat'], ALL = ['hat', 'prop', 'pose', 'count', 'plant', 'facing', 'mood', 'size'], at = (a, b, r) => a + ((b - a) * r) / (ROUNDS - 1);
 const scenes = () => { const kinds = shuffle([0, 1, 2, 3]); return kinds.map((kind) => { const s = { kind }; for (const a of ALL) s[a] = Math.floor(Math.random() * OPTIONS[a]); s.size = Math.random() < 0.7 ? 0 : 1; return s; }); };
 export default {
   id: 'windows', name: 'Something Moved', kind: 'mini', tag: 'mind', min: 1, secs: 50, how: ['The tree blinks. One hollow changes.', 'Press the colour of that hollow!'],
@@ -13,11 +13,11 @@ export default {
     try {
       set.show(state); m.ui.head('Take a good look', 'Something is about to change'); ctx.look('Study the four hollows'); await ctx.wait(1400);
       for (let r = 0; r < ROUNDS; r++) {
-        if (r === 3 || r === 5) { state = scenes(); set.blink(250, () => set.show(state)); ctx.sfx('swoosh'); await ctx.wait(500); }
+        if (r === 2 || r === 4) { state = scenes(); set.blink(250, () => set.show(state)); ctx.sfx('swoosh'); await ctx.wait(500); }
         m.ui.head(r === ROUNDS - 1 ? 'Last blink!' : 'Take a good look', ''); m.ui.clear(); for (const p of m.ps) { m.ui.text(p, left(p)); if (!hats.get(p)) m.ui.state(p, 'out'); } ctx.look('Study the four hollows'); await ctx.wait(at(2800, 1700, r));
         // the change
         let i; do i = Math.floor(Math.random() * 4); while (i === lastAt && Math.random() < 0.7); lastAt = i;
-        const what = pick(r < 3 ? BIG : ALL), old = state[i], neu = { ...old }; do neu[what] = Math.floor(Math.random() * OPTIONS[what]); while (neu[what] === old[what] || (what === 'count' && r < 2 && Math.abs(neu.count - old.count) < 2)); state = state.slice(); state[i] = neu;
+        const what = pick(r < 2 ? BIG : ALL), old = state[i], neu = { ...old }; do neu[what] = Math.floor(Math.random() * OPTIONS[what]); while (neu[what] === old[what] || (what === 'count' && r < 2 && Math.abs(neu.count - old.count) < 2)); state = state.slice(); state[i] = neu;
         ctx.sfx('tock'); set.blink(500, () => set.show(state)); await ctx.wait(500); m.ui.head('What changed?', '');
         const ms = at(3600, 2300, r), got = await ctx.ask({ w: 'pad', to: m.live, ms, p: (p) => ({ note: hats.get(p) ? 'Which hollow?' : 'Two right and you’re back!', bars: ['Star', 'Bolt', 'Moon', 'Heart'].map((text) => ({ text })) }), ok: (p, d) => d >= 0 && d < 4,
           onAnswer: (p) => { m.ui.text(p, 'In!'); if (hats.get(p)) m.ui.state(p, 'on'); ctx.sfx('lock', { player: p.look }); }, bot: (p) => ({ after: rnd(700, 1900), d: Math.random() < 0.35 + 0.55 * p.skill ? i : Math.floor(Math.random() * 4) }) });

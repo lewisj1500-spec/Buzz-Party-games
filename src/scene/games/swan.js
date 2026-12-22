@@ -21,7 +21,7 @@ function croc() {
 function swan(L) {
   const W = '#ffe6c8', P = '#ff6fa5', body = sculpt(), n = Math.round(L * 1.6) * 2 + 1;
   // two fat tubes with welded seams, a deck between them, and a scalloped pink stripe
-  for (const [z, y, r] of [[0.95, 0.1, 0.5], [-0.75, 0.22, 0.52]]) { body.pill(r, L * 2, W, [0, y, z], [0, 0, Math.PI / 2]); for (let i = 0; i <= n; i++) body.ring(r + 0.004, 0.018, '#e0a98c', [mix(-L, L, i / n), y, z], [0, Math.PI / 2, 0], 1); }
+  for (const [z, y, r] of [[0.95, 0.1, 0.5], [-0.75, 0.22, 0.52]]) { body.pill(r, L * 2, W, [0, y, z], [0, 0, Math.PI / 2]); if (z > 0) for (let i = 0; i <= n; i++) body.ring(r + 0.004, 0.018, '#e0a98c', [mix(-L, L, i / n), y, z], [0, Math.PI / 2, 0], 1); }
   for (let i = 0; i < n; i++) body.ball(0.19, P, [mix(-L, L, (i + 0.5) / n), -0.03, 1.35], [1, 0.8, 0.45]);
   for (let i = 1; i < n; i += 2) body.cyl(0.512, 0.512, L * 2 / n - 0.03, '#ff86b3', [mix(-L, L, (i + 0.5) / n), 0.1, 0.95], [0, 0, Math.PI / 2], 18);
   body.box(L * 2, 0.16, 1.6, '#ffcf4a', [0, 0.36, 0.1]);
@@ -34,7 +34,7 @@ function swan(L) {
   for (const [x, c, r] of [[-0.62, '#e8a06a', 0.4], [0.12, '#7ad0c8', -0.3], [0.7, '#e8a06a', 0.9]]) { body.box(0.4, 0.15, 0.04, c, [x * L, 0.3, 1.41], [-0.38, 0, r]); body.box(0.15, 0.16, 0.05, '#fbe2c2', [x * L, 0.3, 1.415], [-0.38, 0, r]); }
   body.cyl(0.07, 0.09, 0.2, '#ff5a7d', [L + 0.55, 0.35, 0.85], [1.1, 0, -0.4]);
   const hull = body.mesh({ rough: 0.22 });
-  const nk = sculpt().tube([[0.1, -0.3, 0], [-0.25, 0.5, 0], [0.1, 1.25, 0], [0.12, 1.95, 0], [-0.25, 2.35, 0]], 0.33, W, 22, 14); for (let i = 0; i < 6; i++) nk.ball(0.08, P, [0.4 - 0.02 * i, 0.5 + i * 0.25, 0.1], [0.6, 0.6, 1]);
+  const nk = sculpt().tube([[0.1, -0.3, 0], [-0.25, 0.5, 0], [0.1, 1.25, 0], [0.12, 1.95, 0], [-0.25, 2.35, 0]], 0.33, W, 16, 12); for (let i = 0; i < 6; i++) nk.ball(0.08, P, [0.4 - 0.02 * i, 0.5 + i * 0.25, 0.1], [0.6, 0.6, 1]);
   const neck = group(nk.mesh({ rough: 0.22 })); neck.position.set(-L - 0.35, 0.55, 0.1);
   const h = sculpt().ball(0.56, W, [0, 0, 0], [1.12, 0.95, 0.95], [0, 0, 0], 20).cone(0.3, 0.72, '#ff8a1f', [-0.78, -0.12, 0], [0, 0, Math.PI / 2 + 0.16], [1, 1, 1.15], 18).ball(0.17, '#2a2436', [-0.5, 0.1, 0], [0.9, 0.8, 1.2]).ball(0.1, P, [-0.2, -0.22, 0.44], [1.4, 0.8, 0.4]);
   h.ring(0.3, 0.05, '#ffc931', [0.12, 0.5, 0], [Math.PI / 2, 0, 0]); for (let i = 0; i < 7; i++) { const a = i * 0.898; h.cone(0.07, 0.26, '#ffc931', [0.12 + Math.cos(a) * 0.3, 0.64, Math.sin(a) * 0.3], [0, 0, 0], 1, 6).ball(0.05, i % 2 ? '#e8344e' : '#3ab5e8', [0.12 + Math.cos(a) * 0.3, 0.79, Math.sin(a) * 0.3]); }
@@ -49,11 +49,11 @@ export function scene(ctx, players) {
   const W = ctx.world, n = players.length, pitch = n > 1 ? Math.min(1.25, 9.1 / (n - 1)) : 1, L = Math.max(1.7, pitch * (n - 1) / 2 + 0.35), far = 9.6 + Math.max(0, L - 1.7) * 1.62, scale = Math.min(1.12, Math.max(0.94, pitch * 0.95));
   W.shot({ pos: [-0.35, 2.7 + far * 0.045, far], look: [-0.35, 1.62 + far * 0.016, 0], fov: 30 }, 0);
   // river, with foam streaks and lily pads drifting past so the raft seems to sail
-  const wg = new T.PlaneGeometry(46, 15, 60, 16); wg.rotateX(-Math.PI / 2); const wm = new T.MeshStandardMaterial({ color: 0x0a7f8c, roughness: 0.18, transparent: true, opacity: 0.84 }), water = new T.Mesh(wg, wm); water.position.set(0, 0, 0.5); water.receiveShadow = true; water.renderOrder = 2; W.add(water);
+  const wg = new T.PlaneGeometry(46, 15, 44, 12); wg.rotateX(-Math.PI / 2); const wm = new T.MeshStandardMaterial({ color: 0x0a7f8c, roughness: 0.18, transparent: true, opacity: 0.84 }), water = new T.Mesh(wg, wm); water.position.set(0, 0, 0.5); water.receiveShadow = true; water.renderOrder = 2; W.add(water);
   const bed = new T.Mesh(new T.PlaneGeometry(60, 26), new T.MeshStandardMaterial({ color: 0x07424d, roughness: 1 })); bed.rotation.x = -Math.PI / 2; bed.position.y = -0.56; W.add(bed);
   const drift = []; const put = (o, x, z, y, v) => { o.position.set(x, y, z); W.add(o); drift.push({ o, v, y, z, x }); return o; };
   const foam = sculpt(); for (let i = 0; i < 34; i++) foam.ball(0.22, '#d8fff6', [-18 + Math.random() * 36, 0.05, -5.5 + Math.random() * 12], [1.5 + Math.random() * 2, 0.06, 0.16], [0, 0, 0], 6); const fm = foam.mesh({ rough: 0.4, shadow: false }), fm2 = fm.clone(); W.add(fm); W.add(fm2);
-  for (let i = 0; i < 9; i++) { const s = sculpt().add(new T.CylinderGeometry(0.5, 0.46, 0.06, 18, 1, false, 0.3, 5.7), i % 2 ? '#5fb53a' : '#3f9a3c', [0, 0, 0]); if (i % 3 === 0) { for (let k = 0; k < 7; k++) s.ball(0.17, k % 2 ? '#ff9fc4' : '#ffd1e3', [Math.cos(k * 0.9) * 0.16, 0.16, Math.sin(k * 0.9) * 0.16], [0.6, 1.1, 0.6], [Math.sin(k * 0.9) * 0.5, 0, -Math.cos(k * 0.9) * 0.5], 8); s.ball(0.09, '#ffd23e', [0, 0.24, 0]); } const m = s.mesh(); m.scale.setScalar(0.9 + Math.random() * 0.8); put(m, -13 + i * 3, i % 2 ? -3.2 - Math.random() * 2 : 3.6 + Math.random(), 0.06, 0.55); }
+  for (let i = 0; i < 9; i++) { const s = sculpt().add(new T.CylinderGeometry(0.5, 0.46, 0.06, 18, 1, false, 0.3, 5.7), i % 2 ? '#5fb53a' : '#3f9a3c', [0, 0, 0]); if (i % 3 === 0) { for (let k = 0; k < 7; k++) s.ball(0.17, k % 2 ? '#ff9fc4' : '#ffd1e3', [Math.cos(k * 0.9) * 0.16, 0.16, Math.sin(k * 0.9) * 0.16], [0.6, 1.1, 0.6], [Math.sin(k * 0.9) * 0.5, 0, -Math.cos(k * 0.9) * 0.5], 8); s.ball(0.09, '#ffd23e', [0, 0.24, 0]); } const m = s.mesh({ shadow: false }); m.scale.setScalar(0.9 + Math.random() * 0.8); put(m, -13 + i * 3, i % 2 ? -3.2 - Math.random() * 2 : 3.6 + Math.random(), 0.06, 0.55); }
   const crocs = [croc(), croc()]; crocs.forEach((c, i) => { W.add(c); c.position.set(i ? L + 2.2 : -L - 2.6, -1.5, i ? 2.2 : -1.8); c.rotation.y = i ? Math.PI - 0.35 : 0.3; });
   const S = swan(L); W.add(S.root); const fx = droplets(W, 240);
   // leaks: little fountains along the near tube

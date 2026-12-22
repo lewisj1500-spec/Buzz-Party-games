@@ -22,15 +22,15 @@ export default {
     try {
       for (let i = 0; i < SHOTS && m.live.length; i++) {
         flash = Infinity; S.ready(); L.clear(); m.ui.head(i ? 'Places, please!' : 'Smile, everybody!', `Photo ${i + 1} of ${SHOTS}`); await ctx.wait(1000);
-        up = now(); live = true; S.raise(); ctx.sfx('squeak'); m.ui.head('Dance!', 'Let go before the flash'); let left = rnd(1400, 4000); const sneeze = Math.random() < 0.3;
-        let score = new Map(); const meters = async (ms) => { const end = now() + ms; while (now() < end) { await ctx.wait(Math.min(100, Math.max(1, end - now()))); for (const p of m.ps) { if (holding(p) && !m.here(p)) stop(p, now()); const n = Math.floor(danced(p, now()) / 500); if (n !== score.get(p) && n) { score.set(p, n); L.set(p, n); if (holding(p)) ctx.sfx('pop', { player: p.look, vol: 0.25 }); } } } };
+        up = now(); live = true; S.raise(); ctx.sfx('squeak'); m.ui.head('Dance!', 'Let go before the flash'); const left = rnd(1400, 4000), sneeze = Math.random() < 0.3, most = Math.floor((left + (sneeze ? 1000 : 0)) / 500); // a stalled TV must not count as dancing
+        let score = new Map(); const meters = async (ms) => { const end = now() + ms; while (now() < end) { await ctx.wait(Math.min(100, Math.max(1, end - now()))); for (const p of m.ps) { if (holding(p) && !m.here(p)) stop(p, now()); const n = Math.min(most, Math.floor(danced(p, now()) / 500)); if (n !== score.get(p) && n) { score.set(p, n); L.set(p, n); if (holding(p)) ctx.sfx('pop', { player: p.look, vol: 0.25 }); } } } };
         if (sneeze) { await meters(left); S.sneeze(); m.ui.head('Aah… aah…', ''); await meters(650); ctx.sfx('honk', { pitch: 0.8 }); m.ui.head('CHOO!', 'Sorry. Hold still…'); await meters(350); } else await meters(left);
         flash = now(); live = false; ctx.sfx('clang'); await ctx.wait(300); // releases already on their way
         const moving = m.live.filter((p) => holds.get(p).some(([a, b]) => a <= flash && (b === null || b > flash + GRACE)));
         const sharp = m.ps.filter((p) => !p.gone && !moving.includes(p)), ends = sharp.map((p) => [p, Math.max(0, ...holds.get(p).filter(([a, b]) => a < flash && b !== null && b > up).map((x) => x[1]))]).filter((x) => x[1]), best = Math.max(0, ...ends.map((x) => x[1]));
         const names = moving.map((p) => p.name), cap = !names.length ? 'Everybody sharp. How dignified.' : names.length > 3 ? `${names.length} smears!` : `Blurry: ${names.join(', ')}`;
         const peg = await S.shoot(moving, cap); m.ui.head(names.length ? 'Who moved?' : 'Perfect!', '');
-        for (const p of m.ps) { if (p.gone) continue; if (moving.includes(p)) { L.set(p, 'Blurred!', 'bad'); m.ui.state(p, 'out'); ctx.fx(p, 'bad'); continue; } const n = Math.floor(danced(p, flash) / 500), nerve = best && ends.some((x) => x[0] === p && x[1] === best) ? 2 : 0; if (n + nerve) { m.add(p, n + nerve); L.set(p, '+' + (n + nerve), nerve ? 'good' : ''); ctx.fx(p, 'good'); } else L.set(p, ''); }
+        for (const p of m.ps) { if (p.gone) continue; if (moving.includes(p)) { L.set(p, 'Blurred!', 'bad'); m.ui.state(p, 'out'); ctx.fx(p, 'bad'); continue; } const n = Math.min(most, Math.floor(danced(p, flash) / 500)), nerve = best && ends.some((x) => x[0] === p && x[1] === best) ? 2 : 0; if (n + nerve) { m.add(p, n + nerve); L.set(p, '+' + (n + nerve), nerve ? 'good' : ''); ctx.fx(p, 'good'); } else L.set(p, ''); }
         ctx.sfx(names.length ? 'laugh' : 'aww', { vol: 0.8 }); await ctx.wait(2100); peg(); m.ui.clear(); await ctx.wait(350);
       }
       h.close(); S.still(); L.clear(); await m.finish('That’s a wrap!', 'One for the album');

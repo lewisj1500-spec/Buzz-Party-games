@@ -38,8 +38,8 @@ export default {
           } else {
             const boom = last || Math.random() < risk(fails, throws), note = headline(`${holder.name} is stuck with it…`); fails++; set.blank().append(note); ctx.look(`${holder.name} is stuck with it…`); set.threaten(1300); ctx.sfx('sizzle'); ctx.sfx('drumroll'); await ctx.wait(1350); if (holder.gone) continue;
             if (!boom) { note.textContent = 'Phew! But now it is angrier.'; set.heat = risk(fails, throws); set.mood(); ctx.sfx('bubble'); ctx.world.cue('laugh'); await ctx.wait(1000); continue; }
-            note.remove(); set.splat(); ctx.sfx('splat'); ctx.world.cue('gasp'); const lost = -ctx.award(holder, -SPLAT); ctx.fx(holder, 'bad'); ctx.tv.mark(holder, 'bad'); ctx.view('look', { good: false, pts: lost ? -lost : undefined, text: 'Splat! All over you.' }, holder); await ctx.wait(600);
-            for (const p of ctx.players) if (p !== holder) { ctx.award(p, CLEAN); ctx.tv.mark(p, 'good'); ctx.view('look', { good: true, pts: CLEAN, text: 'Clean as a whistle!' }, p); } set.tag(holder, 'SPLAT!', null, { y: 380, size: 90 }); ctx.sfx('laugh'); ctx.world.cue('laugh'); await ctx.wait(2300); over = true;
+            note.remove(); set.splat(); ctx.sfx('splat'); ctx.world.cue('gasp'); const lost = -ctx.award(holder, -SPLAT); ctx.fx(holder, 'bad'); ctx.tv.clearMarks(); ctx.tv.mark(holder, 'out'); ctx.view('look', { good: false, pts: lost ? -lost : undefined, text: 'Splat! All over you.' }, holder); await ctx.wait(600);
+            for (const p of ctx.players) if (p !== holder) { ctx.award(p, CLEAN); ctx.tv.mark(p, ''); ctx.view('look', { good: true, pts: CLEAN, text: 'Clean as a whistle!' }, p); } set.tag(holder, 'SPLAT!', null, { y: 380, size: 90 }); ctx.sfx('laugh'); ctx.world.cue('laugh'); await ctx.wait(2300); over = true;
           }
         }
       }

@@ -37,7 +37,7 @@ export function scene(ctx, ps, start) {
   const bits = new Bits(w, { a: [cup, paint(0.25)], b: [cup2, paint(0.25)], plate: [merge([[cyl(0.4, 0.34, 0.05, 22), GOLD]]), paint(0.3)], shard: [merge([[box(0.12, 0.1, 0.03), '#ffffff']]), paint(0.3)] }, 460), st = new Map(ps.map((p) => [p, { p, cups: [], plate: bits.add('plate', 0, -5, 0, S), sway: 0, vsway: 0 }]));
   crew.each((a, p) => { a.put(V(crew.x(p), 0, 0), 0).play('balance'); a.lookAt(V(0, 3, -2)); });
   const R = { x: 0, z: 0, vx: 0, vz: 0 }; let t = 0, tx = 0, tz = 0, rx = 0, rz = 0, who = -1, mode = '', bt = 0, px = 0, pz = 0, k = 0, from = V(0, 0, 0), dance = 0;
-  const step = (n) => Math.min(0.2, 2.1 / Math.max(1, n)) * S;
+  const step = (n) => Math.min(0.19, 1.6 / Math.max(1, n)) * S;
   w.tick((dt) => {
     t += dt; bt += dt; rx = spring(R, 'x', tx, 150, 9, dt); rz = spring(R, 'z', tz, 150, 9, dt); tray.rotation.set(0.52 + rx, 0, rz); sway.rotation.z = 0.02 * Math.sin(t * 0.9); sway.position.y = 0.04 * Math.sin(t * 1.3) - Math.abs(tx) * 0.2;
     px = ease(px, cl(-rz * 3.2, -1, 1), 5, dt); pz = ease(pz, cl(rx * 2.4, -0.6, 0.6), 5, dt); pot.position.set(px, 0.08, -0.1 + pz); pot.rotation.z = -rz * 0.8 + 0.03 * Math.sin(t * 3); pot.rotation.y = px * 0.5;

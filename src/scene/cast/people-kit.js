@@ -11,6 +11,12 @@ export const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); r
 /** surface kinds: [roughness, metalness, glow]; glow 2 = sequins */
 export const SURF = { skin: [0.6, 0, 0.1], cloth: [0.94, 0, 0], satin: [0.5, 0, 0], gloss: [0.2, 0, 0], hair: [0.7, 0, 0], metal: [0.25, 0.6, 0.12], eye: [0.12, 0, 0.12], light: [0.5, 0, 0.9], sequin: [0.35, 0.25, 2], matte: [0.95, 0, 0] };
 
+// weak TVs (?gfx=low, or a smart TV's own browser) get the same people from about a third of the triangles; same test as tribe.js
+const q0 = typeof location === 'undefined' ? '' : location.search, gfx = (/[?&]gfx=(\w+)/.exec(q0) || [])[1], tv = typeof navigator !== 'undefined' && /SMART-TV|SmartTV|Tizen|Web0S|webOS|BRAVIA|AFT[A-Z]|CrKey|HbbTV|VIDAA|NetCast/i.test(navigator.userAgent);
+export const LOW = gfx === 'low' || (gfx !== 'high' && tv);
+/** detail for this TV: n segments, never under min */
+const few = (n, min, k = 0.6) => LOW ? Math.min(n, Math.max(min, Math.round(n * k))) : n;
+
 let MAT = null;
 /** one material for everybody. Extra vertex data: surf = roughness, metalness, glow; col2 + pat = second colour with a sharp edge */
 export function peopleMaterial() {
@@ -33,7 +39,7 @@ vec3 pHash(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 
 
 const smin = (a, b, k) => { if (k <= 0) return a < b ? a : b; const h = Math.max(k - Math.abs(a - b), 0) / k; return (a < b ? a : b) - h * h * k * 0.25; };
 /** distance to a group of shapes */
-const field = (ps) => (x, y, z) => { let d = 1e3; for (let i = 0; i < ps.length; i++) { const p = ps[i], e = p.f(x, y, z); d = p.cut ? -smin(-d, e, p.k) : smin(d, e, p.k); } return d; };
+const blend = (ps, x, y, z) => { let d = 1e3; for (let i = 0; i < ps.length; i++) { const p = ps[i], e = p.f(x, y, z); d = p.cut ? -smin(-d, e, p.k) : smin(d, e, p.k); } return d; }, field = (ps) => (x, y, z) => blend(ps, x, y, z), FAR = 1000;
 
 const MOODS = { // lid = closed 0-1, low = lower lid, bl/br = brow [height, tilt] (tilt + = angry), eye = [x, y], pupil size, mouth
   idle: { t: 0.1, lid: 0.04, low: 0, bl: [0.01, -0.08], br: [0.016, -0.08], eye: [0, 0], p: 0.92, m: 'smile' }, happy: { t: 0.12, lid: 0, low: 0.16, bl: [0.032, -0.05], br: [0.032, -0.05], eye: [0, 0.05], p: 1, m: 'grin' },
@@ -94,29 +100,45 @@ export class Kit {
     for (const n of to) { const [, a, b, r] = this.segs[n]; d.subVectors(b, a); e.subVectors(p, a); const h = clamp(e.dot(d) / d.lengthSq(), 0, 1), D = Math.max(0.01, e.addScaledVector(d, -h).length()) / r, w = Math.pow(D, -5); out.push([n, w]); }
     out.sort((a, b) => b[1] - a[1]); out.length = Math.min(4, out.length); for (const o of out) sum += o[1]; for (const o of out) o[1] /= sum; return out;
   }
-  _vert(p, n, o, C, C2) {
-    const w = this._w(o.to, p); this.pos.push(p.x, p.y, p.z); this.nor.push(n.x, n.y, n.z); const s = o.surf || SURF.satin; this.surf.push(s[0], s[1], s[2]);
-    this.col.push(C.r, C.g, C.b); this.col2.push(C2.r, C2.g, C2.b); let arm = 0; if (o.pat && typeof o.to !== 'string') for (const q of w) if (/^(arm|fore)/.test(q[0])) arm += q[1]; this.pat.push(o.pat ? o.pat(p.x, p.y, p.z, arm) : -1); this.free.push(o.ao === false ? 1 : 0);
+  _pat(o, p, w) { let arm = 0; if (typeof o.to !== 'string') for (const q of w) if (/^(arm|fore)/.test(q[0])) arm += q[1]; return o.pat(p.x, p.y, p.z, arm); }
+  _vert(p, n, o, C, C2, w = this._w(o.to, p), pat = o.pat ? this._pat(o, p, w) : -1) {
+    this.pos.push(p.x, p.y, p.z); this.nor.push(n.x, n.y, n.z); const s = o.surf || SURF.satin; this.surf.push(s[0], s[1], s[2]);
+    this.col.push(C.r, C.g, C.b); this.col2.push(C2.r, C2.g, C2.b); this.pat.push(pat); this.free.push(o.ao === false ? 1 : 0);
     for (let i = 0; i < 4; i++) { this.si.push(w[i] ? this.b[w[i][0]] : 0); this.sw.push(w[i] ? w[i][1] : 0); }
   }
   /** shapes → smooth mesh. o: {color, color2, pat(x,y,z) > 0 where color2 shows (body coordinates), surf, h: detail in metres, to: joint | [joints] | fn(point), ghost: only shapes light and faces, no mesh} */
   sculpt(shapes, o) {
-    const ps = [].concat(...shapes.map((s) => Array.isArray(s) ? [].concat(...s) : [s])), f = field(ps), h = o.h || 0.04, lo = [1e3, 1e3, 1e3], hi = [-1e3, -1e3, -1e3]; for (const p of ps) if (!p.cut) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p.lo[i]); hi[i] = Math.max(hi[i], p.hi[i]); }
-    const g = { f, lo, hi, to: o.to, i0: this.idx.length, i1: 0, v0: this.pos.length / 3 }; if (!o.noshade) this.groups.push(g); if (o.ghost) return g;
-    const i0 = this.idx.length, n = lo.map((v, i) => Math.ceil((hi[i] - v) / h) + 3), X = n[0], Y = n[1], Z = n[2], O = lo.map((v, i) => (v + hi[i]) / 2 - (n[i] - 1) * h / 2), D = new Float32Array(X * Y * Z), id = new Int32Array(X * Y * Z).fill(-1); let q = 0;
-    for (let z = 0; z < Z; z++) for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++) D[q++] = f(O[0] + x * h, O[1] + y * h, O[2] + z * h);
-    const C = new T.Color(o.color), C2 = new T.Color(o.color2 || o.color), p = new T.Vector3(), N = new T.Vector3(), sx = 1, sy = X, sz = X * Y, e = h * 0.2, cs = [0, sx, sy, sx + sy, sz, sx + sz, sy + sz, sx + sy + sz], ed = [0, 1, 0, 2, 0, 4, 1, 3, 1, 5, 2, 3, 2, 6, 3, 7, 4, 5, 4, 6, 5, 7, 6, 7];
-    const grad = () => { N.set(f(p.x + e, p.y, p.z) - f(p.x - e, p.y, p.z), f(p.x, p.y + e, p.z) - f(p.x, p.y - e, p.z), f(p.x, p.y, p.z + e) - f(p.x, p.y, p.z - e)); const l = N.length() || 1; N.multiplyScalar(1 / l); return l / (2 * e); };
-    for (let z = 0; z < Z - 1; z++) for (let y = 0; y < Y - 1; y++) for (let x = 0; x < X - 1; x++) {
-      const i = x + y * sy + z * sz; let neg = 0; for (let c = 0; c < 8; c++) if (D[i + cs[c]] < 0) neg++; if (!neg || neg === 8) continue;
-      let a = 0, b = 0, c = 0, m = 0; for (let k = 0; k < 24; k += 2) { const u = ed[k], v = ed[k + 1], du = D[i + cs[u]], dv = D[i + cs[v]]; if ((du < 0) === (dv < 0)) continue; const t = du / (du - dv); a += (u & 1) + ((v & 1) - (u & 1)) * t; b += ((u >> 1) & 1) + (((v >> 1) & 1) - ((u >> 1) & 1)) * t; c += (u >> 2) + ((v >> 2) - (u >> 2)) * t; m++; }
-      p.set(O[0] + (x + a / m) * h, O[1] + (y + b / m) * h, O[2] + (z + c / m) * h); for (let s = 0; s < 2; s++) { const gl = grad(); p.addScaledVector(N, -clamp(f(p.x, p.y, p.z) / Math.max(gl, 0.4), -h * 0.6, h * 0.6)); } grad();
-      id[i] = this.pos.length / 3; this._vert(p, N, o, C, C2);
+    const ps = [].concat(...shapes.map((s) => Array.isArray(s) ? [].concat(...s) : [s])), f = field(ps), h = (o.h || 0.04) * (LOW ? 1.5 : 1), lo = [1e3, 1e3, 1e3], hi = [-1e3, -1e3, -1e3]; for (const p of ps) if (!p.cut) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p.lo[i]); hi[i] = Math.max(hi[i], p.hi[i]); }
+    const g = { f, ps, lo, hi, to: o.to, i0: this.idx.length, i1: 0, v0: this.pos.length / 3 }; if (!o.noshade) this.groups.push(g); if (o.ghost) return g;
+    const n = lo.map((v, i) => Math.ceil((hi[i] - v) / h) + 3), X = n[0], Y = n[1], Z = n[2], O = lo.map((v, i) => (v + hi[i]) / 2 - (n[i] - 1) * h / 2), D = new Float32Array(X * Y * Z).fill(FAR), id = new Int32Array(X * Y * Z).fill(-1), sy = X, sz = X * Y, M = ps.length, E = new Float64Array(M); let mk = 0; for (const p of ps) mk = Math.max(mk, p.k);
+    // Only space near the skin is measured, and there only against the shapes that can reach it: blocks of 4 grid points, then 2, then points.
+    // all(…) measures every shape, reach(d, r) lists those that matter within r of that spot
+    const all = (x, y, z, L) => { let d = 1e3; for (let i = 0; i < L.length; i++) { const p = L[i], e = p.f(x, y, z); E[i] = e; d = p.cut ? -smin(-d, e, p.k) : smin(d, e, p.k); } return d; };
+    const reach = (d, r, L) => { const out = []; for (let i = 0; i < L.length; i++) { const p = L[i]; if (p.cut ? E[i] < r - d + p.k : E[i] < d + r + mk) out.push(p); } return out; };
+    const B = 4, R4 = h * 2.6, R2 = h * 0.87; let near = [];
+    for (let bz = 0; bz < Z; bz += B) for (let by = 0; by < Y; by += B) for (let bx = 0; bx < X; bx += B) {
+      const d4 = all(O[0] + (bx + 1.5) * h, O[1] + (by + 1.5) * h, O[2] + (bz + 1.5) * h, ps), zz = Math.min(Z, bz + B), yy = Math.min(Y, by + B), xx = Math.min(X, bx + B); if (Math.abs(d4) > R4 * 1.25 + h * 2) { if (d4 < 0) for (let z = bz; z < zz; z++) for (let y = by; y < yy; y++) for (let x = bx; x < xx; x++) D[x + y * sy + z * sz] = -FAR; continue; }
+      near = reach(d4, R4 * 2.2, ps);
+      for (let cz = bz; cz < zz; cz += 2) for (let cy = by; cy < yy; cy += 2) for (let cx = bx; cx < xx; cx += 2) {
+        const d2 = all(O[0] + (cx + 0.5) * h, O[1] + (cy + 0.5) * h, O[2] + (cz + 0.5) * h, near), far = Math.abs(d2) > R2 * 1.25 + h * 2, F = far ? null : reach(d2, R2 * 2.2, near), ze = Math.min(zz, cz + 2), ye = Math.min(yy, cy + 2), xe = Math.min(xx, cx + 2);
+        for (let z = cz; z < ze; z++) for (let y = cy; y < ye; y++) for (let x = cx; x < xe; x++) D[x + y * sy + z * sz] = far ? (d2 < 0 ? -FAR : FAR) : blend(F, O[0] + x * h, O[1] + y * h, O[2] + z * h);
+      }
     }
-    const quad = (a, b, c, d, fl) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (fl) this.idx.push(a, c, b, a, d, c); else this.idx.push(a, b, c, a, c, d); };
-    for (let z = 1; z < Z - 1; z++) for (let y = 1; y < Y - 1; y++) for (let x = 1; x < X - 1; x++) { const i = x + y * sy + z * sz, d = D[i] < 0; if (d !== D[i + sx] < 0) quad(id[i - sy - sz], id[i - sz], id[i], id[i - sy], !d); if (d !== D[i + sy] < 0) quad(id[i - sx - sz], id[i - sx], id[i], id[i - sz], !d); if (d !== D[i + sz] < 0) quad(id[i - sx - sy], id[i - sy], id[i], id[i - sx], !d); }
-    const v0 = g.v0, v1 = this.pos.length / 3; if (o.lite !== 0) { const pt = this.pat, edge = h * 0.9, two = !!o.pat, I = simplify(this.idx.slice(i0), this.pos, v0, v1, { eps: o.lite || 0.0085, long: Math.max(0.12, h * 3.4), keep: two ? (a, b) => (pt[a] > -edge && pt[a] < edge) || (pt[b] > -edge && pt[b] < edge) : null }); this.idx.length = i0; for (const i of I) this.idx.push(i); }
-    if (Kit.stats) Kit.stats.push([o.h, o.to, (this.idx.length - i0) / 3]); g.i1 = this.idx.length; return g;
+    const C = new T.Color(o.color), C2 = new T.Color(o.color2 || o.color), p = new T.Vector3(), N = new T.Vector3(), e = h * 0.2, cs = [0, 1, sy, 1 + sy, sz, 1 + sz, sy + sz, 1 + sy + sz], ed = [0, 1, 0, 2, 0, 4, 1, 3, 1, 5, 2, 3, 2, 6, 3, 7, 4, 5, 4, 6, 5, 7, 6, 7];
+    const P = [], I0 = [], who = [], W = [], pt = []; let F = ps;
+    const grad = () => { const x = p.x, y = p.y, z = p.z; N.set(blend(F, x + e, y, z) - blend(F, x - e, y, z), blend(F, x, y + e, z) - blend(F, x, y - e, z), blend(F, x, y, z + e) - blend(F, x, y, z - e)); const l = N.length() || 1; N.multiplyScalar(1 / l); return l / (2 * e); };
+    for (let z = 0; z < Z - 1; z++) for (let y = 0; y < Y - 1; y++) for (let x = 0; x < X - 1; x++) {
+      const i = x + y * sy + z * sz; if (D[i] === FAR || D[i] === -FAR) continue; let neg = 0; for (let c = 0; c < 8; c++) if (D[i + cs[c]] < 0) neg++; if (!neg || neg === 8) continue;
+      let a = 0, b = 0, c = 0, m = 0; for (let k = 0; k < 24; k += 2) { const u = ed[k], v = ed[k + 1], du = D[i + cs[u]], dv = D[i + cs[v]]; if ((du < 0) === (dv < 0)) continue; const t = du / (du - dv); a += (u & 1) + ((v & 1) - (u & 1)) * t; b += ((u >> 1) & 1) + (((v >> 1) & 1) - ((u >> 1) & 1)) * t; c += (u >> 2) + ((v >> 2) - (u >> 2)) * t; m++; }
+      p.set(O[0] + (x + a / m) * h, O[1] + (y + b / m) * h, O[2] + (z + c / m) * h); F = ps; let d = all(p.x, p.y, p.z, ps); F = reach(d, h * 3, ps); N.set(blend(F, p.x + e, p.y, p.z) - d, blend(F, p.x, p.y + e, p.z) - d, blend(F, p.x, p.y, p.z + e) - d); { const l = N.length() || 1, gl = Math.max(l / e, 0.4); N.multiplyScalar(1 / l); for (let s = 0; s < 2; s++) { if (s) d = blend(F, p.x, p.y, p.z); p.addScaledVector(N, -clamp(d / gl, -h * 0.6, h * 0.6)); } }
+      id[i] = who.length; who.push(F); P.push(p.x, p.y, p.z); if (o.pat) { const w = this._w(o.to, p); W.push(w); pt.push(this._pat(o, p, w)); }
+    }
+    const quad = (a, b, c, d, fl) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (fl) I0.push(a, c, b, a, d, c); else I0.push(a, b, c, a, c, d); };
+    for (let z = 1; z < Z - 1; z++) for (let y = 1; y < Y - 1; y++) for (let x = 1; x < X - 1; x++) { const i = x + y * sy + z * sz, v = D[i], d = v < 0; if (v === FAR || v === -FAR) continue; if (d !== D[i + 1] < 0) quad(id[i - sy - sz], id[i - sz], id[i], id[i - sy], !d); if (d !== D[i + sy] < 0) quad(id[i - 1 - sz], id[i - 1], id[i], id[i - sz], !d); if (d !== D[i + sz] < 0) quad(id[i - 1 - sy], id[i - sy], id[i], id[i - 1], !d); }
+    const edge = h * (LOW ? 0.45 : 0.9), body = o.to !== 'head' && typeof o.to !== 'function' && o.h > 0.035, eps = o.lite || (body ? 0.017 : 0.0085), I = o.lite === 0 ? I0 : simplify(I0, P, 0, who.length, { eps: LOW ? clamp(eps * 2.4, 0.008, 0.03) : eps, long: Math.max(LOW ? 0.2 : body ? 0.16 : 0.12, h * 3.4), keep: o.pat ? (a, b) => (pt[a] > -edge && pt[a] < edge) || (pt[b] > -edge && pt[b] < edge) : null });
+    // points that survived get their normal, weights and colours
+    const m = new Int32Array(who.length).fill(-1); for (const v of I) { if (m[v] < 0) { m[v] = this.pos.length / 3; p.set(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); F = who[v]; grad(); this._vert(p, N, o, C, C2, W[v], pt[v]); } this.idx.push(m[v]); }
+    if (Kit.stats) Kit.stats.push([o.h, o.to, I.length / 3]); g.i1 = this.idx.length; return g;
   }
   /** any three.js geometry, placed in joint coordinates */
   geo(G, o) {
@@ -124,39 +146,40 @@ export class Kit {
     for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i).applyMatrix4(m); n.fromBufferAttribute(Q, i).applyMatrix3(nm).normalize(); this._vert(p, n, o, C, C2); }
     const I = G.index, c = I ? I.count : P.count; for (let i = 0; i < c; i++) this.idx.push(s + (I ? I.getX(i) : i)); G.dispose(); return this;
   }
-  ball(j, at, r, color, surf = SURF.gloss, o = {}) { return this.geo(new T.SphereGeometry(1, o.seg || 12, o.seg2 || 8), Object.assign({ to: j, at, scale: typeof r === 'number' ? [r, r, r] : r, color, surf }, o)); }
+  ball(j, at, r, color, surf = SURF.gloss, o = {}) { const R = typeof r === 'number' ? r : Math.max(r[0], r[1], r[2]), sm = R < 0.03; return this.geo(new T.SphereGeometry(1, few(sm ? Math.min(8, o.seg || 8) : o.seg || 12, sm ? 5 : 7), few(sm ? Math.min(5, o.seg2 || 5) : o.seg2 || 8, sm ? 3 : 5)), Object.assign({ to: j, at, scale: typeof r === 'number' ? [r, r, r] : r, color, surf }, o)); }
   /** smooth tube through points (joint coordinates of o.to or o.on). r = radius or [radii] */
   tube(pts, r, o) {
-    const seg = o.round ? 5 : o.seg || 12, rad = o.rad || 6, curve = new T.CatmullRomCurve3(pts.map(V), !!o.closed), G = new T.TubeGeometry(curve, seg, 1, rad, !!o.closed), P = G.attributes.position, N = G.attributes.normal, c = new T.Vector3();
-    const e = o.round ? Math.min(0.45, r[r.length - 1] / curve.getLength()) : 0, us = o.round ? [0, 0.45, 1 - e, 1 - e * 0.55, 1 - e * 0.18, 1] : null;
+    const seg = o.round ? (LOW ? 4 : 5) : few(o.seg || 12, 2, 0.55), rad = few(o.rad || 6, 3), curve = new T.CatmullRomCurve3(pts.map(V), !!o.closed), G = new T.TubeGeometry(curve, seg, 1, rad, !!o.closed), P = G.attributes.position, N = G.attributes.normal, c = new T.Vector3();
+    const e = o.round ? Math.min(0.45, r[r.length - 1] / curve.getLength()) : 0, us = o.round ? (LOW ? [0, 0.45, 1 - e, 1 - e * 0.35, 1] : [0, 0.45, 1 - e, 1 - e * 0.55, 1 - e * 0.18, 1]) : null;
     for (let i = 0; i <= seg; i++) { const U = us ? us[i] : i / seg; curve.getPointAt(U, c); const u = U * ((Array.isArray(r) ? r.length : 1) - 1), a = Math.floor(u), R = Array.isArray(r) ? lerp(r[a], r[Math.min(a + 1, r.length - 1)], u - a) : r, cap = us && i > 2 ? Math.sqrt(Math.max(0.0001, 1 - Math.pow(1 - (1 - U) / e, 2))) : 1; for (let j = 0; j <= rad; j++) { const q = i * (rad + 1) + j; P.setXYZ(q, c.x + N.getX(q) * R * cap, c.y + N.getY(q) * R * cap, c.z + N.getZ(q) * R * cap); if (us && i > 2) { const t = curve.getTangentAt(U), k = Math.sqrt(Math.max(0, 1 - cap * cap)); N.setXYZ(q, N.getX(q) * cap + t.x * k, N.getY(q) * cap + t.y * k, N.getZ(q) * cap + t.z * k); } } }
     return this.geo(G, o);
   }
   /** belt, cuff, headband, hoop: an elliptic ring with an oval section. t = thickness, o.tall = height/thickness */
   band(j, c, rx, rz, t, o) {
-    const seg = o.seg || 20, rad = o.rad || 6, P = [], N = [], I = [], a = t, b = t * (o.tall || 1); for (let i = 0; i <= seg; i++) { const u = i / seg * TWO, cu = Math.cos(u), su = Math.sin(u), nl = Math.hypot(cu / rx, su / rz), nx = cu / rx / nl, nz = su / rz / nl, wv = o.wave ? o.wave(u) : 0; for (let k = 0; k <= rad; k++) { const v = k / rad * TWO, x = Math.cos(v) * a, y = Math.sin(v) * b, n = Math.hypot(Math.cos(v) / a, Math.sin(v) / b); P.push(cu * rx + nx * x, y + wv, su * rz + nz * x); N.push(nx * Math.cos(v) / a / n, Math.sin(v) / b / n, nz * Math.cos(v) / a / n); } }
+    const seg = few(o.seg || (rx < 0.09 ? 14 : 20), 8), rad = few(o.rad || 6, 4), P = [], N = [], I = [], a = t, b = t * (o.tall || 1); for (let i = 0; i <= seg; i++) { const u = i / seg * TWO, cu = Math.cos(u), su = Math.sin(u), nl = Math.hypot(cu / rx, su / rz), nx = cu / rx / nl, nz = su / rz / nl, wv = o.wave ? o.wave(u) : 0; for (let k = 0; k <= rad; k++) { const v = k / rad * TWO, x = Math.cos(v) * a, y = Math.sin(v) * b, n = Math.hypot(Math.cos(v) / a, Math.sin(v) / b); P.push(cu * rx + nx * x, y + wv, su * rz + nz * x); N.push(nx * Math.cos(v) / a / n, Math.sin(v) / b / n, nz * Math.cos(v) / a / n); } }
     for (let i = 0; i < seg; i++) for (let k = 0; k < rad; k++) { const q = i * (rad + 1) + k, w = q + rad + 1; I.push(q, q + 1, w, q + 1, w + 1, w); } return this._raw(P, N, I, Object.assign({ to: j, on: j, at: c }, o));
   }
   _raw(P, N, I, o) { const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(P, 3)); G.setIndex(I); if (N) G.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); else G.computeVertexNormals(); return this.geo(G, o); }
   /** turned shape: profile [[radius, y]…] from bottom centre round to top centre. sz: depth/width, wave(angle, r, y) lifts it, rough edges stay crisp where points are doubled */
   lathe(j, prof, o) {
-    const seg = o.seg || 24, P = [], I = [], n = prof.length; for (let i = 0; i < n; i++) for (let k = 0; k < seg; k++) { const u = k / seg * TWO, [r, y] = prof[i]; P.push(Math.sin(u) * r, y + (o.wave ? o.wave(u, r, y) : 0), Math.cos(u) * r * (o.sz || 1)); }
+    const seg = few(o.seg || 24, 9), P = [], I = [], n = prof.length; for (let i = 0; i < n; i++) for (let k = 0; k < seg; k++) { const u = k / seg * TWO, [r, y] = prof[i]; P.push(Math.sin(u) * r, y + (o.wave ? o.wave(u, r, y) : 0), Math.cos(u) * r * (o.sz || 1)); }
     for (let i = 0; i + 1 < n; i++) for (let k = 0; k < seg; k++) { const a = i * seg + k, b = i * seg + (k + 1) % seg; I.push(a, b, b + seg, a, b + seg, a + seg); } return this._raw(P, null, I, Object.assign({ to: j, on: j }, o));
   }
   /** cloth: fn(u, v) → [x, y, z] in joint coordinates, u and v 0-1; o.color outside, o.lining inside, o.t thickness */
   sheet(j, fn, nu, nv, o) {
+    nu = few(nu, 4); nv = few(nv, 2);
     const P = [], I = [], J2 = []; for (let i = 0; i <= nv; i++) for (let k = 0; k <= nu; k++) P.push(...fn(k / nu, i / nv)); for (let i = 0; i < nv; i++) for (let k = 0; k < nu; k++) { const a = i * (nu + 1) + k, b = a + nu + 1; I.push(a, b, a + 1, a + 1, b, b + 1); J2.push(a, a + 1, b, a + 1, b + 1, b); }
     const q = Object.assign({ to: j, on: j }, o); this._raw(P, null, I, q); return this._raw(P, null, J2, Object.assign({}, q, { color: o.lining || o.color }));
   }
   /** chunky star (or any outline) with bevelled edges */
-  badge(j, at, pts, depth, o) { const sh = new T.Shape(pts.map(([x, y]) => new T.Vector2(x, y))); return this.geo(new T.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelSize: depth * 0.5, bevelThickness: depth * 0.5, bevelSegments: 2, curveSegments: 1 }), Object.assign({ to: j, on: j, at }, o)); }
+  badge(j, at, pts, depth, o) { const sh = new T.Shape(pts.map(([x, y]) => new T.Vector2(x, y))); return this.geo(new T.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelSize: depth * 0.5, bevelThickness: depth * 0.5, bevelSegments: LOW ? 1 : 2, curveSegments: 1 }), Object.assign({ to: j, on: j, at }, o)); }
   /** a lock that tapers to a clean point: hair spikes, plaits, moustache ends */
   spike(j, pts, r, o) { return this.tube(pts, r.concat(0.001), Object.assign({ to: j, on: j, surf: SURF.hair, seg: 6, rad: 6 }, o)); }
   /** joint-space z of a sculpted surface at x, y, seen from the front (back: true from behind) */
   front(g, j, x, y, back) { const p = this.pt(j, [x, y, 0]), s = back ? -1 : 1; let z = s > 0 ? g.hi[2] + 0.05 : g.lo[2] - 0.05; const z0 = z; for (let i = 0; i < 40; i++) { const d = g.f(p.x, p.y, z); if (d < 0.0006) break; z -= s * d * 0.8; if (Math.abs(z - z0) > 1.2) { z = p.z; break; } } return z - p.z; }
   /** flat shape laid on a surface like a print: pts = outline [[x, y]…] around c, both in joint coordinates */
   print(g, j, pts, c, o) {
-    const rings = o.rings || 3, n = pts.length, lift = o.lift || 0.004, P = [], I = [], z = (x, y) => this.front(g, j, x, y, o.back) + (o.back ? -lift : lift); P.push(c[0], c[1], z(c[0], c[1]));
+    const rings = LOW ? Math.min(o.rings || 3, 2) : o.rings || 3, n = pts.length, lift = o.lift || 0.004, P = [], I = [], z = (x, y) => this.front(g, j, x, y, o.back) + (o.back ? -lift : lift); P.push(c[0], c[1], z(c[0], c[1]));
     for (let r = 1; r <= rings; r++) for (const q of pts) { const x = lerp(c[0], q[0], r / rings), y = lerp(c[1], q[1], r / rings); P.push(x, y, z(x, y)); }
     const v = (r, i) => (r ? 1 + (r - 1) * n + (i % n) : 0); for (let r = 0; r < rings; r++) for (let i = 0; i < n; i++) { if (r) I.push(v(r, i), v(r + 1, i), v(r + 1, i + 1), v(r, i), v(r + 1, i + 1), v(r, i + 1)); else I.push(0, v(1, i), v(1, i + 1)); }
     let ar = 0; for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; ar += a[0] * b[1] - b[0] * a[1]; } if ((ar < 0) !== !!o.back) for (let i = 0; i < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; }
@@ -171,7 +194,7 @@ export class Kit {
   /** eyes, brows and mouths on a sculpted head g. All sizes in head coordinates */
   face(g, o) {
     const e = Object.assign({ x: 0.104, y: 0.3, r: [0.096, 0.116, 0.066], sink: 0.038, iris: '#5a3517', isz: 0.66 }, o.eye), skin = new T.Color(o.skin), lidC = e.lid || '#' + skin.clone().multiplyScalar(0.8).getHexString(), F = (this.f = { glints: [], look: [], lids: [], lows: [], brows: [], mouths: {}, o: e });
-    const cap = (th, R) => { const c = new T.SphereGeometry(R, th < 0.3 ? 8 : 14, th > 1 ? 4 : 1, 0, TWO, 0, th); c.rotateX(Math.PI / 2); return c; }, half = (R, low) => { const s = new T.SphereGeometry(R, 12, 3, 0, TWO, low ? Math.PI / 2 : 0, Math.PI / 2); return s; };
+    const cap = (th, R) => { const c = new T.SphereGeometry(R, few(th < 0.3 ? 8 : 14, 6, 0.72), th > 1 ? few(4, 3) : 1, 0, TWO, 0, th); c.rotateX(Math.PI / 2); return c; }, half = (R, low) => { const s = new T.SphereGeometry(R, few(12, 8), 3, 0, TWO, low ? Math.PI / 2 : 0, Math.PI / 2); return s; };
     [1, -1].forEach((s, i) => {
       const z = this.front(g, 'head', s * e.x, e.y) - e.sink, n = 'eye' + i; this.bone(n, 'head', [s * e.x, e.y, z], { rot: [-0.02, s * 0.2, 0], scale: e.r });
       this.geo(cap(1.75, 1), { to: n, color: '#fbfbff', surf: SURF.eye, ao: false }); F.look.push(this.bone('pupil' + i, n, [0, 0, 0]));
@@ -187,7 +210,7 @@ export class Kit {
     const M = Object.assign({ y: 0.085, w: 0.1, r: 0.0125, lip: '#' + skin.clone().multiplyScalar(0.36).getHexString(), lift: 0 }, o.mouth), w = M.w, my = M.y, on = M.on || g, add = (n, fn) => { this.bone('m_' + n, 'head', [0, my, 0]); F.mouths[n] = this.list[this.b['m_' + n]]; fn('m_' + n); };
     const line = (n, pts, r = 1) => add(n, (b) => this.stroke(on, 'head', pts.map(([x, y]) => [x * w, my + y * w]), [0.4 * r, 1.05 * r, 1.1 * r, 1.05 * r, 0.4 * r].map((k) => k * M.r), { to: b, color: M.lip, surf: SURF.satin, seg: 8, rad: 4, lift: M.lift + 0.002, ao: false }));
     line('smile', [[-0.86, 0.18], [-0.45, -0.1], [0, -0.2], [0.45, -0.1], [0.9, 0.22]]); line('smirk', [[-0.6, -0.08], [-0.1, -0.13], [0.4, -0.02], [0.85, 0.32]], 1.1); line('frown', [[-0.7, -0.28], [-0.35, 0.02], [0, 0.1], [0.35, 0.02], [0.7, -0.28]], 1.1); line('skew', [[-0.1, -0.1], [0.2, 0.04], [0.5, 0.02], [0.75, 0.14]], 1.2); line('wobble', [[-0.8, 0], [-0.55, 0.16], [-0.27, -0.12], [0, 0.14], [0.27, -0.12], [0.55, 0.14], [0.8, -0.04]], 1.1);
-    const inside = (b, out, c, teeth, tongue) => { const m = (p) => p.map(([x, y]) => [x * w, my + y * w]), q = { to: b, surf: SURF.satin, ao: false }; this.print(on, 'head', m(out), [c[0] * w, my + c[1] * w], Object.assign({ color: '#4d0c1e', lift: M.lift + 0.004 }, q)); if (tongue) this.print(on, 'head', m(tongue), [0, my - 0.62 * w * (tongue.k || 1)], Object.assign({ color: '#e8506a', lift: M.lift + 0.007, rings: 2 }, q)); for (const t of teeth) { let cx = 0, cy = 0; for (const v of t) { cx += v[0] / t.length; cy += v[1] / t.length; } this.print(on, 'head', m(t), [cx * w, my + cy * w], Object.assign({ color: '#fffdf4', lift: M.lift + 0.008 + w * 0.05, rings: 2 }, q, { surf: SURF.gloss })); }
+    const inside = (b, out, c, teeth, tongue) => { const m = (p) => p.map(([x, y]) => [x * w, my + y * w]), q = { to: b, surf: SURF.satin, ao: false }; this.print(on, 'head', m(LOW ? out.filter((_, i) => i % 2 === 0) : out), [c[0] * w, my + c[1] * w], Object.assign({ color: '#4d0c1e', lift: M.lift + 0.004, rings: 2 }, q)); if (tongue) this.print(on, 'head', m(LOW ? tongue.filter((_, i) => i % 2 === 0) : tongue), [0, my - 0.62 * w * (tongue.k || 1)], Object.assign({ color: '#e8506a', lift: M.lift + 0.007, rings: 2 }, q)); for (const t of teeth) { let cx = 0, cy = 0; for (const v of t) { cx += v[0] / t.length; cy += v[1] / t.length; } this.print(on, 'head', m(t), [cx * w, my + cy * w], Object.assign({ color: '#fffdf4', lift: M.lift + 0.008 + w * 0.05, rings: 2 }, q, { surf: SURF.gloss })); }
       const lp = m(out).filter((_, i) => i % 2 === 0); this.stroke(on, 'head', lp, M.r * (M.full || 0.8), { to: b, color: M.lip, surf: SURF.satin, seg: 14, rad: 3, closed: true, lift: M.lift + 0.004, ao: false }); };
     const D = [], n = 10; for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1; D.push([u * 1.05, 0.2 * u * u - 0.02 + 0.1]); } for (let i = 1; i < n; i++) { const a = i / n * Math.PI; D.push([Math.cos(a) * 0.98, 0.18 - Math.sin(a) * 1.08 + 0.1 * Math.cos(a) * Math.cos(a)]); }
     const tt = []; for (let i = 0; i <= 8; i++) { const u = i / 4 - 1; tt.push([u * 0.9, 0.17 * u * u + 0.055]); } for (let i = 8; i >= 0; i--) { const u = i / 4 - 1; tt.push([u * 0.84, 0.12 * u * u - 0.2]); }
@@ -196,20 +219,31 @@ export class Kit {
     add('grin', (b) => inside(b, D, [0, -0.35], gap, tg));
     const O = [], Q = []; for (let i = 0; i < 16; i++) { const a = i / 16 * TWO; O.push([Math.cos(a) * 0.42, -0.2 + Math.sin(a) * 0.62]); Q.push([Math.cos(a) * 0.2, -0.05 + Math.sin(a) * 0.2]); } add('oh', (b) => inside(b, O, [0, -0.2], [], null)); add('ooh', (b) => inside(b, Q, [0, -0.05], [], null));
     const G = [], cell = (a, b, y0, y1) => [[a, y0], [b, y0], [b, y1], [a, y1]]; for (let i = 0; i < 20; i++) { const a = i / 20 * TWO, c = Math.cos(a), s = Math.sin(a); G.push([Math.sign(c) * Math.pow(Math.abs(c), 0.5) * 0.85, -0.05 + Math.sign(s) * Math.pow(Math.abs(s), 0.6) * 0.33 - 0.1 * c * c]); }
-    const gt = []; for (let i = -2; i < 2; i++) { const q = Math.abs(i + 0.5) > 1 ? 0.07 : 0; gt.push(cell(i * 0.37 + 0.02, i * 0.37 + 0.35, -0.03 - q, 0.2 - q * 1.6), cell(i * 0.37 + 0.02, i * 0.37 + 0.35, -0.3 - q * 0.4, -0.07 - q)); } add('grit', (b) => inside(b, G, [0, -0.05], gt, null));
+    const gt = []; for (let i = -2; i < 2; i++) { const q = Math.abs(i + 0.5) > 1 ? 0.07 : 0; gt.push(cell(i * 0.37 + 0.02, i * 0.37 + 0.35, -0.03 - q, 0.2 - q * 1.6), cell(i * 0.37 + 0.02, i * 0.37 + 0.35, -0.3 - q * 0.4, -0.07 - q)); } add('grit', (b) => inside(b, G, [0, -0.05], LOW ? [cell(-0.68, 0.68, 0, 0.14), cell(-0.68, 0.68, -0.27, -0.08)] : gt, null));
     return this;
   }
 
   /** forget points no triangle uses any more */
-  _compact() { const n = this.pos.length / 3, m = new Int32Array(n).fill(-1); let c = 0; for (let i = 0; i < this.idx.length; i++) { const v = this.idx[i]; if (m[v] < 0) m[v] = c++; } for (const [k, w] of [['pos', 3], ['nor', 3], ['col', 3], ['col2', 3], ['surf', 3], ['pat', 1], ['free', 1], ['si', 4], ['sw', 4]]) { const a = this[k], b = new Array(c * w); for (let v = 0; v < n; v++) if (m[v] >= 0) for (let q = 0; q < w; q++) b[m[v] * w + q] = a[v * w + q]; this[k] = b; } for (let i = 0; i < this.idx.length; i++) this.idx[i] = m[this.idx[i]]; }
+  _compact() {
+    const n = this.pos.length / 3, m = new Int32Array(n).fill(-1), I = this.idx; let c = 0; for (let i = 0; i < I.length; i++) { const v = I[i]; if (m[v] < 0) m[v] = c++; I[i] = m[v]; }
+    for (const [k, w] of [['pos', 3], ['nor', 3], ['col', 3], ['col2', 3], ['surf', 3], ['pat', 1], ['free', 1], ['si', 4], ['sw', 4]]) { const a = this[k], b = new Float32Array(c * w); for (let v = 0; v < n; v++) if (m[v] >= 0) for (let q = 0; q < w; q++) b[m[v] * w + q] = a[v * w + q]; this[k] = b; }
+  }
   /** the finished body: {root, joints, rest, face(mood), talk(on), update, dispose} */
   finish(o = {}) {
     // soft contact shadows baked into the colours: brim over face, chin over collar, arm over chest
-    this._compact(); const N = this.pos.length / 3, gs = this.groups, near = (x, y, z, r) => { let d = r; for (const g of gs) if (x > g.lo[0] - r && x < g.hi[0] + r && y > g.lo[1] - r && y < g.hi[1] + r && z > g.lo[2] - r && z < g.hi[2] + r) d = Math.min(d, g.f(x, y, z)); return clamp(d / r, 0, 1); };
-    for (let i = 0; i < N; i++) { if (this.free[i]) continue; const a = i * 3, x = this.pos[a], y = this.pos[a + 1], z = this.pos[a + 2], nx = this.nor[a], ny = this.nor[a + 1], nz = this.nor[a + 2]; const q = 0.45 * near(x + nx * 0.035, y + ny * 0.035, z + nz * 0.035, 0.035) + 0.55 * near(x + nx * 0.1, y + ny * 0.1, z + nz * 0.1, 0.1), k = lerp(0.3, 1, q); for (const c of [this.col, this.col2]) { c[a] *= lerp(k, 1, 0.12); c[a + 1] *= k; c[a + 2] *= lerp(k, 1, 0.1); } }
     // drop what can never be seen: skull inside a hat, hair inside a helmet
-    const gone = new Set(); for (const g of gs) { if (g.to !== 'head' || !g.i1) continue; for (let i = g.i0; i < g.i1; i += 3) { for (const q of gs) { if (q === g || !q.i1 || q.to !== 'head' && typeof q.to !== 'function') continue; let all = true; for (let c = 0; c < 3 && all; c++) { const a = this.idx[i + c] * 3; all = q.f(this.pos[a], this.pos[a + 1], this.pos[a + 2]) < -0.014; } if (all) { gone.add(i); break; } } } }
-    if (gone.size) { const I = []; for (let i = 0; i < this.idx.length; i += 3) if (!gone.has(i)) I.push(this.idx[i], this.idx[i + 1], this.idx[i + 2]); this.idx = I; }
+    const gs = this.groups, gone = new Set(), inside = (q, a) => { const x = this.pos[a * 3], y = this.pos[a * 3 + 1], z = this.pos[a * 3 + 2]; return x > q.lo[0] && x < q.hi[0] && y > q.lo[1] && y < q.hi[1] && z > q.lo[2] && z < q.hi[2] && q.f(x, y, z) < -0.014; };
+    for (const g of gs) { if (g.to !== 'head' || !g.i1) continue; for (let i = g.i0; i < g.i1; i += 3) for (const q of gs) { if (q === g || !q.i1 || q.to !== 'head' && typeof q.to !== 'function') continue; if (inside(q, this.idx[i]) && inside(q, this.idx[i + 1]) && inside(q, this.idx[i + 2])) { gone.add(i); break; } } }
+    // and hips deep inside a skirt or a jacket. Only where both sides hang on the trunk, so no pose can show the hole
+    const trunk = ['hips', 'spine', 'chest'].map((n) => this.b[n]), stay = (v) => { let w = 0; for (let q = 0; q < 4; q++) if (trunk.indexOf(this.si[v * 4 + q]) >= 0) w += this.sw[v * 4 + q]; return w > 0.8; }, deep = (g, v) => g.f(this.pos[v * 3], this.pos[v * 3 + 1], this.pos[v * 3 + 2]) < -0.03;
+    const cl = gs.filter((g) => g.i1 && (g.to === 'chest' || Array.isArray(g.to) && g.to.some((n) => n === 'hips' || n === 'chest'))); for (const g of cl) for (let i = g.i0; i < g.i1; i += 3) { const a = this.idx[i], b = this.idx[i + 1], c = this.idx[i + 2]; if (stay(a) && stay(b) && stay(c)) for (const q of cl) if (q !== g && deep(q, a) && deep(q, b) && deep(q, c)) { gone.add(i); break; } }
+    if (gone.size) { const I = []; for (let i = 0; i < this.idx.length; i += 3) if (!gone.has(i)) I.push(this.idx[i], this.idx[i + 1], this.idx[i + 2]); this.idx = I; } this._compact();
+    const N = this.pos.length / 3, act = [];
+    for (let i = 0; i < N; i++) {
+      if (this.free[i]) continue; const a = i * 3, x = this.pos[a], y = this.pos[a + 1], z = this.pos[a + 2], nx = this.nor[a], ny = this.nor[a + 1], nz = this.nor[a + 2]; let d1 = 0.035, d2 = 0.1;
+      for (const g of gs) { const R = 0.2; if (x < g.lo[0] - R || x > g.hi[0] + R || y < g.lo[1] - R || y > g.hi[1] + R || z < g.lo[2] - R || z > g.hi[2] + R) continue; act.length = 0; for (const p of g.ps) { const r = R + p.k; if (x > p.lo[0] - r && x < p.hi[0] + r && y > p.lo[1] - r && y < p.hi[1] + r && z > p.lo[2] - r && z < p.hi[2] + r) act.push(p); } if (!act.length) continue; d1 = Math.min(d1, blend(act, x + nx * 0.035, y + ny * 0.035, z + nz * 0.035)); d2 = Math.min(d2, blend(act, x + nx * 0.1, y + ny * 0.1, z + nz * 0.1)); }
+      const k = lerp(0.3, 1, 0.45 * clamp(d1 / 0.035, 0, 1) + 0.55 * clamp(d2 / 0.1, 0, 1)), kr = lerp(k, 1, 0.12), kb = lerp(k, 1, 0.1), c = this.col, e = this.col2; c[a] *= kr; c[a + 1] *= k; c[a + 2] *= kb; e[a] *= kr; e[a + 1] *= k; e[a + 2] *= kb;
+    }
     const G = new T.BufferGeometry(), A = (n, d, s) => G.setAttribute(n, new T.Float32BufferAttribute(d, s)); A('position', this.pos, 3); A('normal', this.nor, 3); A('color', this.col, 3); A('col2', this.col2, 3); A('surf', this.surf, 3); A('pat', this.pat, 1); G.setAttribute('skinIndex', new T.Uint8BufferAttribute(this.si, 4)); A('skinWeight', this.sw, 4); const full = this.idx.length, dim = rough(this.idx, this.pos, 0.1, (v) => this.si[v * 4]); G.setIndex(this.idx.concat(dim)); G.setDrawRange(0, full);
     const J = this.J, root = this.rig.root, sk = new T.Skeleton(this.list), mesh = new T.SkinnedMesh(G, peopleMaterial()); root.add(mesh); root.updateMatrixWorld(true); mesh.bind(sk, mesh.matrixWorld); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.onBeforeShadow = () => G.setDrawRange(full, dim.length); mesh.onAfterShadow = () => G.setDrawRange(0, full); J.armL.rotation.z = J.armR.rotation.z = 0; J.head.scale.setScalar(this.big); // caricature: a big head
     J.stance = new T.Group(); this.rig.rest.stance = new T.Vector3(); const Q1 = new T.Quaternion(), E1 = new T.Euler(), own = o.stance, sp0 = Math.random() * 9; let sw = 0; const add = (n, x = 0, y = 0, z = 0) => J[n].quaternion.multiply(Q1.setFromEuler(E1.set(x * sw, y * sw, z * sw))); add.move = (n, x, y, z) => { J[n].position.x += x * sw; J[n].position.y += y * sw; J[n].position.z += z * sw; };

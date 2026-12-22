@@ -90,7 +90,7 @@ export class TV {
 
   /** Close the doors, change the scenery behind them, open again. */
   async _change(c, set) {
-    if (this.world.name === set) { this.root.dataset.skin = set; return; }
+    if (this.world.name === set) { this.root.dataset.skin = set; await this.world.busy; return; } // busy: still being built or people still changing
     const d = this.doors; d.dataset.skin = set; d.className = 'doors'; d.hidden = false; void d.offsetWidth; d.classList.add('shut'); c.sfx('swoosh');
     try { await c.wait(480); this.root.dataset.skin = set; this.overlay.hidden = true; this.stage.replaceChildren(); await this.world.use(set); c.check(); this.world.shot('title', 0); await c.wait(500); } finally { d.classList.remove('shut'); d.classList.add('open'); setTimeout(() => { if (d.classList.contains('open')) d.hidden = true; }, 600); }
   }
@@ -121,7 +121,7 @@ export class TV {
   }
   async podium(c, list) {
     this.clearMarks(); const top = list.filter((p) => p.score === list[0].score), rest = list.filter((p) => !top.includes(p)); await this._change(c, 'studio'); c.music('winner'); c.sfx('winner'); top.forEach((p) => c.fx(p, 'win'));
-    this.world.cue('win', { player: top[0], players: top }); this.world.shot('winner'); this.pods.hidden = true;
+    this.world.cue('win', { player: top[0], players: top }); this.world.shot('winner', 0); this.pods.hidden = true;
     const name = top.length > 3 ? `${top.length} winners!` : top.map((p) => p.name).join(' & ');
     c.screen(el('div.crown', el('small', top.length > 1 ? 'It’s a tie!' : 'Winner of the show'), el('h1', { className: name.length > 9 ? 'long' : '', 'data-text': name }, name), el('div.sum', fmt(top[0].score) + ' points'), el('div.board', { className: 'board rest' + (rest.length > 5 ? ' two' : '') }, el('ol', rest.map((p) => this.row(p, 1 + list.filter((x) => x.score > p.score).length, p.score)))))); this.where('win'); await c.wait(5000);
   }

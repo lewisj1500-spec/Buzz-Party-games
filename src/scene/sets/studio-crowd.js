@@ -4,7 +4,7 @@ import { part, melt, dice, arc } from './studio-geo.js';
 const sph = (r, a = 10, b = 7) => new T.SphereGeometry(r, a, b), W = '#ffffff';
 // tag: 0 shirt, 1 skin, 2 hair, 3 painted as is, 4 mouth, 5 glow stick
 function person(kind) {
-  const L = [part(new T.LatheGeometry([[0.27, 0], [0.25, 0.3], [0.2, 0.55], [0.13, 0.64], [0.001, 0.66]].map(([x, y]) => new T.Vector2(x, y)), 8), W, { s: [1, 1, 0.8] }), part(sph(0.255, 10, 7), W, { p: [0, 0.87, 0], s: [1, 1.04, 0.95], tag: 1 })];
+  const L = [part(new T.LatheGeometry([[0.27, 0], [0.25, 0.3], [0.2, 0.55], [0.13, 0.64], [0.001, 0.66]].map(([x, y]) => new T.Vector2(x, y)), 8), W, { s: [1, 1, 0.8] }), part(sph(0.255, 9, 6), W, { p: [0, 0.87, 0], s: [1, 1.04, 0.95], tag: 1 })];
   for (const s of [1, -1]) {
     L.push(part(new T.CylinderGeometry(0.062, 0.052, 0.36, 6, 1, true), W, { p: [s * 0.23, 0.38, 0], side: s }), part(new T.OctahedronGeometry(0.095), W, { p: [s * 0.23, 0.16, 0], side: s, tag: 1 }));
     L.push(part(sph(0.078, 6, 4), W, { p: [s * 0.095, 0.92, 0.205], s: [1, 1.2, 0.6], tag: 3 }), part(sph(0.036, 5, 3), '#160a2c', { p: [s * 0.088, 0.915, 0.25], s: [1, 1.25, 0.5], tag: 3 }));

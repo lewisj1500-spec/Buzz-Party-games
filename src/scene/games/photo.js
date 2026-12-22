@@ -31,7 +31,7 @@ export function scene(ctx, players, host) {
   for (const x of [-half + 0.1, half - 0.1]) s.cyl(0.1, 0.13, 3.9, '#a8703c', [x, 2.4, -0.7], [0, 0, 0], 10).ball(0.2, '#ffc931', [x, 4.4, -0.7]);
   const cols = ['#e8344e', '#ffc931', '#17a7a0', '#ff8fb8', '#8ed13c']; for (let i = 0; i < 21; i++) { const k = (i + 0.5) / 21, x = (k * 2 - 1) * (half - 0.2), y = 4.2 - Math.sin(k * Math.PI) * 0.42; s.cone(0.22, 0.42, cols[i % 5], [x, y - 0.22, -0.7], [Math.PI, Math.PI / 4, 0], [1, 1, 0.2], 4); }
   s.tube(Array.from({ length: 13 }, (_, i) => [((i / 12) * 2 - 1) * (half - 0.1), 4.24 - Math.sin(i / 12 * Math.PI) * 0.42, -0.7]), 0.03, '#fffaf0', 40, 6); W.add(s.mesh({ rough: 0.65 }));
-  const k = Math.min(1.15, n > 1 ? Math.abs(at[1].x - at[0].x) * 1.02 : 1.15), tort = tortoise(), cam = camera(), rig = group(tort.root, cam.root); rig.position.set(-0.1, 0.42, 3.9); rig.scale.setScalar(0.8); W.add(rig); cam.root.position.set(-0.75, 1.2, -0.5);
+  const k = Math.min(1.15, n > 1 ? Math.abs(at[1].x - at[0].x) * 1.02 : 1.15), tort = tortoise(), cam = camera(), rig = group(tort.root, cam.root); rig.position.set(-0.1, 0.3, 3.9); rig.scale.setScalar(0.7); W.add(rig); cam.root.position.set(-0.75, 1.2, -0.5);
   const st = { up: 0, want: 0, sneeze: 0, hop: 0, busy: false }, state = new Map();
   players.forEach((p, i) => { const a = W.actor(p); state.set(p, { dance: false, i }); if (!a) return; a.quiet = true; a.root.scale.setScalar(k); a.put(at[i], 0); a.play('idle').face('smug'); });
   let snap = null;
@@ -45,11 +45,11 @@ export function scene(ctx, players, host) {
   const shootFrame = (eye) => (W.__off ? W.__off(W.scene, eye) : W.r.render(W.scene, eye)); // __off: the picture tool in tools/ gates normal frames
   /** a real photograph: the stage from the tortoise's side, with the dancers exposed several times over */
   const expose = (blurred) => new Promise((done) => {
-    const c = el('canvas', { width: 840, height: 330 }); if (!W.on) { done(null); return; } let sent = false; const send = (x) => { if (!sent) { sent = true; done(x); } }; ctx.wait(1500).then(() => send(null), () => send(null));
+    const c = el('canvas', { width: 840, height: 290 }); if (!W.on) { done(null); return; } let sent = false; const send = (x) => { if (!sent) { sent = true; done(x); } }; ctx.wait(1500).then(() => send(null), () => send(null));
     snap = () => {
-      const g = c.getContext('2d'), eye = new T.PerspectiveCamera(30, 1920 / 1080, 0.1, 200), span = Math.max(4.4, Math.abs(at[n - 1].x - at[0].x) + 1.8), cv = W.canvas, dist = span / 2 / (Math.tan(Math.PI / 12) * 16 / 9); eye.position.set(0, y0 + 1.35, dist); eye.lookAt(0, y0 + 0.95 * k, 0); eye.updateMatrixWorld();
+      const g = c.getContext('2d'), eye = new T.PerspectiveCamera(30, 1920 / 1080, 0.1, 200), span = Math.max(4.4, Math.abs(at[n - 1].x - at[0].x) + 1.3), cv = W.canvas, dist = span / 2 / (Math.tan(Math.PI / 12) * 16 / 9); eye.position.set(0, y0 + 1.35, dist); eye.lookAt(0, y0 + 1.12 * k, 0); eye.updateMatrixWorld();
       rig.visible = false; const steps = blurred.length ? (W.low ? 3 : 5) : 1; const was = blurred.map((p) => { const a = W.actor(p); return a && [a, a.root.position.clone(), a.root.rotation.clone()]; }).filter(Boolean); was.forEach(([a]) => a.body.face('laugh'));
-      for (let i = 0; i < steps; i++) { const u = i / Math.max(1, steps - 1) - 0.5; was.forEach(([a, v, r], j) => { a.root.position.set(v.x + u * 0.75, v.y + Math.abs(u) * 0.35, v.z + 0.15); a.root.rotation.set(0, r.y + u * 0.9, u * (j % 2 ? 0.7 : -0.7)); }); W.scene.updateMatrixWorld(); shootFrame(eye); g.globalAlpha = 1 / (i + 1); const h = cv.width * 330 / 840; g.drawImage(cv, 0, (cv.height - h) / 2, cv.width, h, 0, 0, 840, 330); }
+      for (let i = 0; i < steps; i++) { const u = i / Math.max(1, steps - 1) - 0.5; was.forEach(([a, v, r], j) => { a.root.position.set(v.x + u * 0.75, v.y + Math.abs(u) * 0.35, v.z + 0.15); a.root.rotation.set(0, r.y + u * 0.9, u * (j % 2 ? 0.7 : -0.7)); }); W.scene.updateMatrixWorld(); shootFrame(eye); g.globalAlpha = 1 / (i + 1); const h = cv.width * 290 / 840; g.drawImage(cv, 0, (cv.height - h) / 2, cv.width, h, 0, 0, 840, 290); }
       was.forEach(([a, v, r]) => { a.root.position.copy(v); a.root.rotation.copy(r); a._m = ''; }); rig.visible = true; send(c);
     };
   });

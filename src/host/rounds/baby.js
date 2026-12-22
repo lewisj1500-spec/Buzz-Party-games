@@ -64,7 +64,7 @@ export default {
         for (const p of m.ps) if (m.here(p)) show(p); if (t > LAST && !bed) { bed = true; m.ui.head('Nearly bedtime!', 'No more babies'); }
         if (t > LAST && !babies.length) break;
       }
-      on = false; h.close(); await ctx.wait(1300); L.clear(); m.ui.clear(); await m.finish('Bath time!', joke ? `${joke} goes first` : '');
+      on = false; h.close(); for (const [p, s] of st) if (s.busy > 0) S.dodge(p, false); await ctx.wait(1300); L.clear(); m.ui.clear(); await m.finish('Bath time!', joke ? `${joke} goes first` : '');
     } finally { h.close(); S.done(); }
   },
 };

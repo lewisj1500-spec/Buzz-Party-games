@@ -41,8 +41,8 @@ export function podiums(U, low) {
     hit(a) { const s = api.find(a); if (s) s.hit = 0; return s; }, mark(a, st) { const s = api.find(a); if (s) { s.state = st || ''; } },
     show(v) { root.visible = mirror.visible = v && !low; },
     update(dt, t, dim, clear) {
-      list.forEach((s, i) => {
-        s.hit += dt; s.lift += ((s.lead ? 1 : 0) - s.lift) * Math.min(1, dt * 5); const base = s.lift * LIFT; const st = s.state, press = s.hit < 0.09 ? s.hit / 0.09 : Math.exp(-(s.hit - 0.09) * 7) * Math.cos((s.hit - 0.09) * 22), sq = 1 - 0.55 * press, fl = Math.exp(-s.hit * 4);
+      let front = 0; list.forEach((s, i) => {
+        s.hit += dt; s.lift += ((s.win ? 2.8 : s.lead ? 1 : 0) - s.lift) * Math.min(1, dt * 5); const base = s.lift * LIFT; const st = s.state, press = s.hit < 0.09 ? s.hit / 0.09 : Math.exp(-(s.hit - 0.09) * 7) * Math.cos((s.hit - 0.09) * 22), sq = 1 - 0.55 * press, fl = Math.exp(-s.hit * 4);
         const blink = st === 'hot' ? (Math.sin(t * 16) > 0 ? 1 : 0.12) : st === 'good' ? 0.65 + 0.35 * Math.sin(t * 9 + i) : 1, off = st === 'out' ? 0.12 : st === 'bad' ? 0.45 : 1, pop = 1 + 0.05 * fl;
         const c2 = st === 'good' ? GREEN : st === 'bad' || st === 'hot' ? RED : st === 'in' ? W : GOLD, d = 0.35 + 0.65 * dim;
         const put = (m, y, sx, sy, col, g) => { M.compose(P.set(s.x, base + y * s.kh, s.z), Q, S.set(sx, sy, sx)); m.setMatrixAt(i, M); m.setColorAt(i, col); m.glow.setX(i, g); };
@@ -51,11 +51,12 @@ export function podiums(U, low) {
         put(dome, 0.72, s.k * (1 + 0.16 * press), s.kh * sq, C.copy(s.col).multiplyScalar(st ? 1 : 0.8).lerp(W, 0.35 * fl), ((st === 'in' ? 1.1 : st === 'good' || st === 'hot' ? 1.2 * blink : 0.12 + 0.05 * Math.sin(t * 2.4 + i)) + 2.2 * fl) * off);
         put(blob, 0.016, s.k, 1, W, 0);
         const big = st === 'good' ? 1.25 : st === 'hot' ? 1.2 * blink : st === 'in' ? 0.6 : st === 'bad' ? 0.55 : st === 'out' ? 0 : s.lead ? 0.85 : 0.3; s.up += (big - s.up) * Math.min(1, dt * 10);
-        const px = s.actor.root.position.x, ch = s.actor.body.joints.head; M.compose(P.set(s.x, 0.02, s.z - 1.05), Q, S.set(s.k * 2.1 * (1 + 0.25 * s.lift), 3 + 0.5 * fl + s.lift, 1)); halo.setMatrixAt(i, M); halo.setColorAt(i, C.copy(st === 'bad' || st === 'hot' ? RED : st === 'good' ? GREEN : s.lead ? GOLD : s.col).lerp(W, 0.05)); halo.glow.setX(i, (s.up + 0.75 * fl) * d);
+        const px = s.actor.root.position.x, ch = s.actor.body.joints.head; M.compose(P.set(s.x, 0.02, s.z - 1.05), Q, S.set(s.k * 2.1 * (1 + 0.25 * Math.min(1, s.lift)), 3 + 0.5 * fl + s.lift, 1)); halo.setMatrixAt(i, M); halo.setColorAt(i, C.copy(st === 'bad' || st === 'hot' ? RED : st === 'good' ? GREEN : s.lead ? GOLD : s.col).lerp(W, 0.05)); halo.glow.setX(i, (s.up + 0.75 * fl) * d);
         if (s.hatOf !== s.actor.body) { s.hatOf = s.actor.body; s.hat = hatOf(s.actor.body); }
-        ch.getWorldPosition(P); s.head = s.head ? s.head + (P.y - s.head) * Math.min(1, dt * 12) : P.y; const cs = s.lift < 0.02 || clear ? 0 : s.lift * s.kh; M.compose(P.set(P.x, s.head + s.hat * s.kh + 0.2 + 0.03 * Math.sin(t * 2.6), P.z), TQ.setFromAxisAngle(YA, t * 1.3), S.set(cs, cs, cs)); crown.setMatrixAt(i, M); crown.setColorAt(i, W); crown.glow.setX(i, 0.28 + 0.12 * Math.sin(t * 5));
-        M.compose(P.set(px * 0.5 + s.x * 0.5, 0, s.z * 0.45), Q, S.set(cs ? s.k * 1.25 : 0, base, cs ? s.k * 1.25 : 0)); step.setMatrixAt(i, M); step.setColorAt(i, W); step.glow.setX(i, 0.5);
+        ch.getWorldPosition(P); s.head = s.head ? s.head + (P.y - s.head) * Math.min(1, dt * 12) : P.y; const cs = clear ? 0 : Math.min(1, s.lift) * s.kh; if (cs > 0.02) { const i = front++; M.compose(P.set(P.x, s.head + s.hat * s.kh + 0.2 + 0.03 * Math.sin(t * 2.6), P.z), TQ.setFromAxisAngle(YA, t * 1.3), S.set(cs, cs, cs)); crown.setMatrixAt(i, M); crown.setColorAt(i, W); crown.glow.setX(i, 0.28 + 0.12 * Math.sin(t * 5));
+        M.compose(P.set(px * 0.5 + s.x * 0.5, 0, s.z * 0.45), Q, S.set(s.k * 1.25, base, s.k * 1.25)); step.setMatrixAt(i, M); step.setColorAt(i, W); step.glow.setX(i, 0.5); }
       });
+      crown.count = step.count = front;
       for (const m of all) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; m.glow.needsUpdate = true; }
     },
   };

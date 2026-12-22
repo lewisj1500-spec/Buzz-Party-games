@@ -18,7 +18,7 @@ export class Pudding extends Floor {
       if (!g.visible) return; this.show += (this.heat - this.show) * Math.min(1, dt * 4); const h = this.show, k = (0.78 + h * 0.36) * Math.min(1, 0.55 + this.gap() * 0.45) * this.gone, amp = 0.03 + h * 0.1, sp = 5 + h * 16, q = 1 + Math.sin(t * sp * 1.3) * amp * 0.6;
       this.body.material.emissiveIntensity = h * h * (0.3 + 0.2 * Math.sin(t * sp)); wob.rotation.set(Math.cos(t * sp * 0.83) * amp * 0.7, 0, Math.sin(t * sp) * amp); wob.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q)); this.lids.position.y = -0.04 + h * 0.08; this.mouth.scale.set(0.09, 0.02 + h * 0.055 + 0.01 * Math.sin(t * sp), 0.03); g.scale.setScalar(Math.max(0.001, k));
       const a = this.who && this.actor(this.who); if (a && !this.air) { const p = a.root.position; g.position.set(p.x, p.y + 0.62 + Math.abs(Math.sin(t * 7)) * 0.03 * (1 + h * 2), p.z + 0.5); g.rotation.set(0, 0, Math.sin(t * 3) * 0.06); }
-      if (t > this.next) { this.next = t + 0.24 - Math.min(1, h) * 0.17; this.sparks.burst({ at: V(g.position.x, g.position.y + 0.6 * k, g.position.z), n: 1 + Math.round(h * 2), color: h > 0.6 ? ['#ffb3a0', '#fffaf0'] : '#eef2ff', v: [0, 1 + h, 0], s: 0.22, g: -0.6, area: 0.2, size: 0.07 + h * 0.04, grow: 1.6, life: 0.9 }); }
+      if (t > this.next) { this.next = t + 0.24 - Math.min(1, h) * 0.17; this.sparks.burst({ at: V(g.position.x, g.position.y + 0.6 * k, g.position.z - 0.3), n: 1 + Math.round(h * 2), color: h > 0.6 ? ['#ffb3a0', '#fffaf0'] : '#eef2ff', v: [0, 1 + h, 0], s: 0.22, g: -0.6, area: 0.2, size: 0.035 + h * 0.035, grow: 1.4, life: 0.8 }); }
     });
   }
   start(first) { this.untag(); this.cam(3, 15, { ms: first ? 0 : 600 }); this.each((a) => { a.pressClip = null; }); this.line(first ? 0 : 400, 'idle'); this.soon(first ? 1 : 420, () => this.mood()); }
@@ -34,7 +34,7 @@ export class Pudding extends Floor {
   threaten(ms) { const h0 = this.heat; this.each((a, p) => { a.play(p === this.who ? 'panic' : 'shiver').face('shock'); }); this.tween(ms, (k) => { this.heat = h0 + (1.35 - h0) * k; }, { e: ease.in }); }
   splat() {
     const g = this.g, p = this.who, a = this.actor(p), at = g.position.clone(); g.visible = false; this.who = null; this.w.bump(0.5); this.sparks.burst({ at: V(at.x, at.y + 0.3, at.z), n: 70, color: ['#ffd24a', '#ffe9a0', '#8a4519', '#b9662a'], s: 4.2, v: [0, 4, 1.5], size: 0.15, life: 1.3 });
-    if (a) { const hat = new Clay().ball('#ffd24a', [0, 0.46, 0], [0.3, 0.1, 0.3], undefined, 16).ball('#e01f3d', [0.03, 0.6, 0.02], 0.08); for (let i = 0; i < 7; i++) hat.ball('#ffd24a', [Math.cos(i * 0.9) * 0.27, 0.36 - (i % 3) * 0.05, Math.sin(i * 0.9) * 0.27], 0.06, undefined, 8); a.hold(hat.mesh({ rough: 0.25 }), 'head'); a.lookAt(null).face('dizzy').play('dizzy'); this.move(p, this.home(p, -0.5), 420, { arc: 0.9 }); }
+    if (a) { const hat = new Clay().ball('#ffd24a', [0, 0.46, 0], [0.3, 0.1, 0.3], undefined, 16).ball('#e01f3d', [0.03, 0.6, 0.02], 0.08); for (let i = 0; i < 7; i++) hat.ball('#ffd24a', [Math.cos(i * 0.9) * 0.27, 0.36 - (i % 3) * 0.05, Math.sin(i * 0.9) * 0.27], 0.06, undefined, 8); const m = hat.mesh({ rough: 0.25 }); m.scale.setScalar(1.25); a.hold(m, 'head'); a.lookAt(null).face('dizzy').play('dizzy'); this.move(p, this.home(p, -0.5), 420, { arc: 0.9 }); }
     this.each((b, q) => { if (q !== p) b.lookAt(a || null).play('laugh').face('happy'); }); this.custard();
   }
   /** gone cold: a shrug, and off it shrinks */

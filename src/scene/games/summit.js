@@ -5,7 +5,7 @@ import { ANSWER_LOOKS } from '../../shared/brand.js';
 
 const CAM = { pos: [0, 4.05, 15], look: [0, 4.05, 0], fov: 30 }, PX = 134.4, yOf = (b) => 4.05 + (540 - b) / PX, FOOT = 770, HEAD = 322;
 export function bigTree(ctx, m, { TOP, KNOT }) {
-  const w = ctx.world, s = new Show(ctx, m), root = w.add(new T.Group()), n = m.ps.length, undo = clearing(w, n > 8 ? ['ground', 'near', 'far', 'life'] : ['ground', 'foliage', 'litter', 'pool', 'life']); w.shot(CAM, 0); const laneX = (i) => (w.slotX(i, n) - 960) / PX, wide = w.slotX(n - 1, n) - w.slotX(0, n) + 240, half = Math.max(4.2, wide / 2 / PX + (n > 8 ? 1.3 : 0.35)), size = n > 9 ? 0.78 : n > 6 ? 0.84 : 0.92;
+  const w = ctx.world, s = new Show(ctx, m), root = w.add(new T.Group()), n = m.ps.length, undo = clearing(w, n > 8 ? ['ground', 'near', 'life'] : ['litter', 'life']); w.shot(CAM, 0); const laneX = (i) => (w.slotX(i, n) - 960) / PX, wide = w.slotX(n - 1, n) - w.slotX(0, n) + 240, half = Math.max(4.2, wide / 2 / PX + (n > 8 ? 1.3 : 0.35)), size = n > 9 ? 0.78 : n > 6 ? 0.84 : 0.92;
   const y = (r) => yOf(FOOT) + ((yOf(HEAD) - yOf(FOOT)) * r) / TOP, face = trunk(root, half, n, laneX, y, TOP, KNOT);
   const cs = new Map(m.ps.map((p, i) => [p, { i, x: laneX(i), rung: 0, y: y(0), to: y(0), sway: 0, grip: false, busy: false, last: -9 }])); let wind = 0, wantWind = 0, breath = 0, frozen = false, lead = null;
   m.ps.forEach((p) => { const a = s.actor(p), c = cs.get(p); if (a) { a.quiet = true; a.root.scale.setScalar(size); a.root.rotation.set(0, Math.PI, 0); a.put(V(c.x, c.y, 0.42), Math.PI).play('climb', { speed: 0.15 }); } });
