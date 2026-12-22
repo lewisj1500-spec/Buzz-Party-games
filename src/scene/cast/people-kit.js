@@ -58,7 +58,7 @@ export class Kit {
     this.rig = makeRig(Object.assign({ hips: [0, leg * 2 + 0.07, 0], chest: [0, o.spine || 0.2, 0], neck: [0, o.neck || 0.19, 0], head: [0, o.headY || 0.05, 0], armL: [sh, sy, 0], armR: [-sh, sy, 0], foreL: [0, -arm, 0], foreR: [0, -arm, 0], handL: [0, -arm, 0], handR: [0, -arm, 0],
       legL: [hw, -0.02, 0], legR: [-hw, -0.02, 0], shinL: [0, -leg, 0], shinR: [0, -leg, 0], footL: [0, -leg, 0], footR: [0, -leg, 0] }, o.joints));
     const J = (this.J = this.rig.joints); J.armL.rotation.z = 0.62; J.armR.rotation.z = -0.62; this.rig.root.updateMatrixWorld(true);
-    this.b = {}; this.list = []; for (const n in J) this._reg(n, J[n]); this.pos = []; this.nor = []; this.col = []; this.col2 = []; this.surf = []; this.pat = []; this.si = []; this.sw = []; this.idx = []; this.groups = []; this.springs = []; this.free = []; this.big = o.big || 1.22;
+    this.b = {}; this.list = []; for (const n in J) this._reg(n, J[n]); this.pos = []; this.nor = []; this.col = []; this.col2 = []; this.surf = []; this.pat = []; this.si = []; this.sw = []; this.idx = []; this.groups = []; this.springs = []; this.free = []; this.thrift = o.thrift || 1; this.big = o.big || 1.22;
   }
   _reg(n, g) { this.b[n] = this.list.length; this.list.push(g); }
   /** an extra moving part: hat, puffs, propeller. spring: {len, k, max} makes it wobble when the head moves */
@@ -106,11 +106,11 @@ export class Kit {
     this.col.push(C.r, C.g, C.b); this.col2.push(C2.r, C2.g, C2.b); this.pat.push(pat); this.free.push(o.ao === false ? 1 : 0);
     for (let i = 0; i < 4; i++) { this.si.push(w[i] ? this.b[w[i][0]] : 0); this.sw.push(w[i] ? w[i][1] : 0); }
   }
-  /** shapes → smooth mesh. o: {color, color2, pat(x,y,z) > 0 where color2 shows (body coordinates), surf, h: detail in metres, to: joint | [joints] | fn(point), ghost: only shapes light and faces, no mesh} */
+  /** shapes → smooth mesh. o: {color, color2, pat(x,y,z) > 0 where color2 shows (body coordinates), surf, h: detail in metres, to: joint | [joints] | fn(point), ghost: only shapes light and faces, no mesh, fine: thin or striped, keep it finer on weak TVs} */
   sculpt(shapes, o) {
-    const ps = [].concat(...shapes.map((s) => Array.isArray(s) ? [].concat(...s) : [s])), f = field(ps), h = (o.h || 0.04) * (LOW ? 1.5 : 1), lo = [1e3, 1e3, 1e3], hi = [-1e3, -1e3, -1e3]; for (const p of ps) if (!p.cut) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p.lo[i]); hi[i] = Math.max(hi[i], p.hi[i]); }
+    const ps = [].concat(...shapes.map((s) => Array.isArray(s) ? [].concat(...s) : [s])), f = field(ps), h = (o.h || 0.04) * (LOW ? (o.fine ? 1.3 : o.to === 'head' ? 1.5 : o.h > 0.035 ? 1.75 : 1.6) : 1), lo = [1e3, 1e3, 1e3], hi = [-1e3, -1e3, -1e3]; for (const p of ps) if (!p.cut) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p.lo[i]); hi[i] = Math.max(hi[i], p.hi[i]); }
     const g = { f, ps, lo, hi, to: o.to, i0: this.idx.length, i1: 0, v0: this.pos.length / 3 }; if (!o.noshade) this.groups.push(g); if (o.ghost) return g;
-    const n = lo.map((v, i) => Math.ceil((hi[i] - v) / h) + 4), X = n[0], Y = n[1], Z = n[2], O = lo.map((v, i) => (v + hi[i]) / 2 - (n[i] - 1) * h / 2), D = new Float32Array(X * Y * Z).fill(FAR), id = new Int32Array(X * Y * Z).fill(-1), sy = X, sz = X * Y, M = ps.length, E = new Float64Array(M); let mk = 0; for (const p of ps) mk = Math.max(mk, p.k);
+    const n = lo.map((v, i) => Math.ceil((hi[i] - v) / h) + (o.pat && !LOW ? 3 : 4)), X = n[0], Y = n[1], Z = n[2], O = lo.map((v, i) => (v + hi[i]) / 2 - (n[i] - 1) * h / 2), D = new Float32Array(X * Y * Z).fill(FAR), id = new Int32Array(X * Y * Z).fill(-1), sy = X, sz = X * Y, M = ps.length, E = new Float64Array(M); let mk = 0; for (const p of ps) mk = Math.max(mk, p.k);
     // Only space near the skin is measured, and there only against the shapes that can reach it: blocks of 4 grid points, then 2, then points.
     // all(…) measures every shape, reach(d, r) lists those that matter within r of that spot
     const all = (x, y, z, L) => { let d = 1e3; for (let i = 0; i < L.length; i++) { const p = L[i], e = p.f(x, y, z); E[i] = e; d = p.cut ? -smin(-d, e, p.k) : smin(d, e, p.k); } return d; };
@@ -120,7 +120,7 @@ export class Kit {
       const d4 = all(O[0] + (bx + 1.5) * h, O[1] + (by + 1.5) * h, O[2] + (bz + 1.5) * h, ps), zz = Math.min(Z, bz + B), yy = Math.min(Y, by + B), xx = Math.min(X, bx + B); if (Math.abs(d4) > R4 * 2 + h * 2) { if (d4 < 0) for (let z = bz; z < zz; z++) for (let y = by; y < yy; y++) for (let x = bx; x < xx; x++) D[x + y * sy + z * sz] = -FAR; continue; }
       near = reach(d4, R4 * 3, ps);
       for (let cz = bz; cz < zz; cz += 2) for (let cy = by; cy < yy; cy += 2) for (let cx = bx; cx < xx; cx += 2) {
-        const d2 = all(O[0] + (cx + 0.5) * h, O[1] + (cy + 0.5) * h, O[2] + (cz + 0.5) * h, near), far = Math.abs(d2) > R2 * 4 + h * 2, F = far ? null : reach(d2, R2 * 4, near), ze = Math.min(zz, cz + 2), ye = Math.min(yy, cy + 2), xe = Math.min(xx, cx + 2);
+        const d2 = all(O[0] + (cx + 0.5) * h, O[1] + (cy + 0.5) * h, O[2] + (cz + 0.5) * h, near), far = Math.abs(d2) > R2 * 5 + h * 2, F = far ? null : reach(d2, R2 * 4, near), ze = Math.min(zz, cz + 2), ye = Math.min(yy, cy + 2), xe = Math.min(xx, cx + 2);
         for (let z = cz; z < ze; z++) for (let y = cy; y < ye; y++) for (let x = cx; x < xe; x++) D[x + y * sy + z * sz] = far ? (d2 < 0 ? -FAR : FAR) : blend(F, O[0] + x * h, O[1] + y * h, O[2] + z * h);
       }
     }
@@ -135,7 +135,7 @@ export class Kit {
     }
     const quad = (a, b, c, d, fl) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (fl) I0.push(a, c, b, a, d, c); else I0.push(a, b, c, a, c, d); };
     for (let z = 1; z < Z - 1; z++) for (let y = 1; y < Y - 1; y++) for (let x = 1; x < X - 1; x++) { const i = x + y * sy + z * sz, v = D[i], d = v < 0; if (v === FAR || v === -FAR) continue; if (d !== D[i + 1] < 0) quad(id[i - sy - sz], id[i - sz], id[i], id[i - sy], !d); if (d !== D[i + sy] < 0) quad(id[i - 1 - sz], id[i - 1], id[i], id[i - sz], !d); if (d !== D[i + sz] < 0) quad(id[i - 1 - sy], id[i - sy], id[i], id[i - 1], !d); }
-    const edge = h * (LOW ? 0.6 : 0.9), body = o.to !== 'head' && typeof o.to !== 'function' && o.h > 0.035, eps = o.lite || (body ? 0.017 : o.h > 0.035 && o.to !== 'head' ? 0.0095 : 0.0085), I = o.lite === 0 ? I0 : simplify(I0, P, 0, who.length, { eps: LOW ? clamp(eps * 2.4, 0.008, 0.03) : eps, long: Math.max(LOW ? 0.2 : body ? 0.16 : 0.12, h * 3.4), keep: o.pat ? (a, b) => (pt[a] > -edge && pt[a] < edge) || (pt[b] > -edge && pt[b] < edge) : null });
+    const edge = h * (LOW ? 0.6 : 0.9), body = o.to !== 'head' && typeof o.to !== 'function' && o.h > 0.035, eps = o.lite || (body ? (o.pat ? 0.0095 : 0.017) : o.h > 0.035 && o.to !== 'head' ? 0.0095 : o.h < 0.028 && !LOW ? 0.006 : 0.0085), I = o.lite === 0 ? I0 : simplify(I0, P, 0, who.length, { eps: LOW ? clamp(eps * 2.6 * this.thrift, 0.008, 0.045) : eps, long: Math.max(LOW ? 0.3 : body ? 0.16 : 0.12, h * 3.4), keep: o.pat ? (a, b) => (pt[a] > -edge && pt[a] < edge) || (pt[b] > -edge && pt[b] < edge) : null });
     // points that survived get their normal, weights and colours
     const m = new Int32Array(who.length).fill(-1); for (const v of I) { if (m[v] < 0) { m[v] = this.pos.length / 3; p.set(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); F = who[v]; grad(); this._vert(p, N, o, C, C2, W[v], pt[v]); } this.idx.push(m[v]); }
     if (Kit.stats) Kit.stats.push([o.h, o.to, I.length / 3]); g.i1 = this.idx.length; return g;
@@ -149,7 +149,7 @@ export class Kit {
   ball(j, at, r, color, surf = SURF.gloss, o = {}) { const R = typeof r === 'number' ? r : Math.max(r[0], r[1], r[2]), sm = R < 0.03; return this.geo(new T.SphereGeometry(1, few(sm ? Math.min(8, o.seg || 8) : o.seg || 12, sm ? 5 : 7), few(sm ? Math.min(5, o.seg2 || 5) : o.seg2 || 8, sm ? 3 : 5)), Object.assign({ to: j, at, scale: typeof r === 'number' ? [r, r, r] : r, color, surf }, o)); }
   /** smooth tube through points (joint coordinates of o.to or o.on). r = radius or [radii] */
   tube(pts, r, o) {
-    const seg = o.round ? (LOW ? 4 : 5) : few(o.seg || 12, 2, 0.55), rad = few(o.rad || 6, 3), curve = new T.CatmullRomCurve3(pts.map(V), !!o.closed), G = new T.TubeGeometry(curve, seg, 1, rad, !!o.closed), P = G.attributes.position, N = G.attributes.normal, c = new T.Vector3();
+    const seg = o.round ? (LOW ? 4 : 5) : few(o.seg || 12, 2, 0.55), rad = few(o.rad || 6, 3), curve = new T.CatmullRomCurve3(pts.map(V), !!o.closed), G = (curve.arcLengthDivisions = 48, new T.TubeGeometry(curve, seg, 1, rad, !!o.closed)), P = G.attributes.position, N = G.attributes.normal, c = new T.Vector3();
     const e = o.round ? Math.min(0.45, r[r.length - 1] / curve.getLength()) : 0, us = o.round ? (LOW ? [0, 0.45, 1 - e, 1 - e * 0.35, 1] : [0, 0.45, 1 - e, 1 - e * 0.55, 1 - e * 0.18, 1]) : null;
     for (let i = 0; i <= seg; i++) { const U = us ? us[i] : i / seg; curve.getPointAt(U, c); const u = U * ((Array.isArray(r) ? r.length : 1) - 1), a = Math.floor(u), R = Array.isArray(r) ? lerp(r[a], r[Math.min(a + 1, r.length - 1)], u - a) : r, cap = us && i > 2 ? Math.sqrt(Math.max(0.0001, 1 - Math.pow(1 - (1 - U) / e, 2))) : 1; for (let j = 0; j <= rad; j++) { const q = i * (rad + 1) + j; P.setXYZ(q, c.x + N.getX(q) * R * cap, c.y + N.getY(q) * R * cap, c.z + N.getZ(q) * R * cap); if (us && i > 2) { const t = curve.getTangentAt(U), k = Math.sqrt(Math.max(0, 1 - cap * cap)); N.setXYZ(q, N.getX(q) * cap + t.x * k, N.getY(q) * cap + t.y * k, N.getZ(q) * cap + t.z * k); } } }
     return this.geo(G, o);
@@ -172,7 +172,7 @@ export class Kit {
     const q = Object.assign({ to: j, on: j }, o); this._raw(P, null, I, q); return this._raw(P, null, J2, Object.assign({}, q, { color: o.lining || o.color }));
   }
   /** chunky star (or any outline) with bevelled edges */
-  badge(j, at, pts, depth, o) { const sh = new T.Shape(pts.map(([x, y]) => new T.Vector2(x, y))); return this.geo(new T.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelSize: depth * 0.5, bevelThickness: depth * 0.5, bevelSegments: LOW ? 1 : 2, curveSegments: 1 }), Object.assign({ to: j, on: j, at }, o)); }
+  badge(j, at, pts, depth, o) { const sh = new T.Shape(pts.map(([x, y]) => new T.Vector2(x, y))); const G = new T.ExtrudeGeometry(sh, LOW ? { depth: depth * 2, bevelEnabled: false, curveSegments: 1 } : { depth, bevelEnabled: true, bevelSize: depth * 0.5, bevelThickness: depth * 0.5, bevelSegments: 2, curveSegments: 1 }); if (LOW) G.translate(0, 0, -depth * 0.5); return this.geo(G, Object.assign({ to: j, on: j, at }, o)); }
   /** a lock that tapers to a clean point: hair spikes, plaits, moustache ends */
   spike(j, pts, r, o) { return this.tube(pts, r.concat(0.001), Object.assign({ to: j, on: j, surf: SURF.hair, seg: 5, rad: 5 }, o)); }
   /** joint-space z of a sculpted surface at x, y, seen from the front (back: true from behind) */

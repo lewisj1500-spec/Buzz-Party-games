@@ -28,6 +28,7 @@ export default {
         flash = now(); live = false; ctx.sfx('clang'); await ctx.wait(300); // releases already on their way
         const moving = m.live.filter((p) => holds.get(p).some(([a, b]) => a <= flash && (b === null || b > flash + GRACE)));
         const sharp = m.ps.filter((p) => !p.gone && !moving.includes(p)), ends = sharp.map((p) => [p, Math.max(0, ...holds.get(p).filter(([a, b]) => a < flash && b !== null && b > up).map((x) => x[1]))]).filter((x) => x[1]), best = Math.max(0, ...ends.map((x) => x[1]));
+        for (const p of moving) if (holding(p)) last(p)[1] = now(); // caught: a fresh press is needed for the next photo
         const names = moving.map((p) => p.name), cap = !names.length ? 'Everybody sharp. How dignified.' : names.length > 3 ? `${names.length} smears!` : `Blurry: ${names.join(', ')}`;
         const peg = await S.shoot(moving, cap); m.ui.head(names.length ? 'Who moved?' : 'Perfect!', '');
         for (const p of m.ps) { if (p.gone) continue; if (moving.includes(p)) { L.set(p, 'Blurred!', 'bad'); m.ui.state(p, 'out'); ctx.fx(p, 'bad'); continue; } const n = Math.min(most, Math.floor(danced(p, flash) / 500)), nerve = best && ends.some((x) => x[0] === p && x[1] === best) ? 2 : 0; if (n + nerve) { m.add(p, n + nerve); L.set(p, '+' + (n + nerve), nerve ? 'good' : ''); ctx.fx(p, 'good'); } else L.set(p, ''); }

@@ -37,7 +37,7 @@ export function shoes(k, color, sole, o = {}) {
 export function legs(k, color, o = {}) {
   const r = o.r || [0.088, 0.075, 0.072], hw = o.hip || [0.165, 0.11, 0.13], e = o.end === undefined ? 0.03 : o.end, s = o.nohip ? [] : [k.ell('hips', [0, 0.02, 0], hw)];
   const q = Object.assign({ color, surf: SURF.cloth, h: 0.042, to: LEGS }, o); if (o.more) s.push(...o.more); if (s.length) k.sculpt(s, q);
-  LR((S) => { const g = [k.rod('leg' + S, [0, 0.0, 0], [0, 0, 0], r[0], r[1], { to: 'shin' + S })]; if (!o.short) g.push(k.rod('shin' + S, [0, 0, 0], [0, e, 0], r[1], r[2], { to: 'foot' + S, k: 0.04 })); k.sculpt(g, Object.assign({}, q, { to: ['hips', 'leg' + S, 'shin' + S] })); });
+  LR((S) => { const g = [k.rod('leg' + S, [0, 0.0, 0], [0, 0, 0], r[0], r[1], { to: 'shin' + S })]; if (!o.short) g.push(k.rod('shin' + S, [0, 0, 0], [0, e, 0], r[1], r[2], { to: 'foot' + S, k: 0.04 })); k.sculpt(g, Object.assign({ fine: !!o.pat || r[2] > 0 && r[2] < 0.07 }, q, { to: ['hips', 'leg' + S, 'shin' + S] })); });
 }
 /** jacket, shirt or jumper: chest, tummy and sleeves in one skin. chest/belly/hem = [rx, ry, rz], sleeve = [shoulder, elbow, wrist] radii; sleeve[2] = 0 for short */
 export function top(k, color, o = {}) {
@@ -47,5 +47,5 @@ export function top(k, color, o = {}) {
   if (o.more) s.push(...o.more); return k.sculpt(s, Object.assign({ color, surf: SURF.cloth, h: 0.042, to: TOP }, o));
 }
 /** bare arms or legs under short sleeves and shorts */
-export function skinLimb(k, color, a, b, r0, r1, o = {}) { LR((S) => k.sculpt([k.rod(a + S, o.from || [0, 0, 0], [0, 0, 0], r0, (r0 + r1) / 2, { to: b + S }), k.rod(b + S, [0, 0, 0], o.end || [0, 0.02, 0], (r0 + r1) / 2, r1, { to: (b === 'fore' ? 'hand' : 'foot') + S, k: 0.03 })], Object.assign({ color, surf: SURF.skin, h: 0.036, to: [a + S, b + S] }, o))); }
+export function skinLimb(k, color, a, b, r0, r1, o = {}) { LR((S) => k.sculpt([k.rod(a + S, o.from || [0, 0, 0], [0, 0, 0], r0, (r0 + r1) / 2, { to: b + S }), k.rod(b + S, [0, 0, 0], o.end || [0, 0.02, 0], (r0 + r1) / 2, r1, { to: (b === 'fore' ? 'hand' : 'foot') + S, k: 0.03 })], Object.assign({ color, surf: SURF.skin, h: 0.036, fine: true, to: [a + S, b + S] }, o))); }
 export { Kit, SURF };

@@ -49,7 +49,7 @@ export function scene(ctx, players, host) {
     snap = () => {
       const g = c.getContext('2d'), eye = new T.PerspectiveCamera(30, 1920 / 1080, 0.1, 200), span = Math.max(4.4, Math.abs(at[n - 1].x - at[0].x) + 1.3), cv = W.canvas, dist = span / 2 / (Math.tan(Math.PI / 12) * 16 / 9); eye.position.set(0, y0 + 1.35, dist); eye.lookAt(0, y0 + 1.12 * k, 0); eye.updateMatrixWorld();
       rig.visible = false; const steps = blurred.length ? (W.low ? 3 : 5) : 1; const was = blurred.map((p) => { const a = W.actor(p); return a && [a, a.root.position.clone(), a.root.rotation.clone()]; }).filter(Boolean); was.forEach(([a]) => a.body.face('laugh'));
-      for (let i = 0; i < steps; i++) { const u = i / Math.max(1, steps - 1) - 0.5; was.forEach(([a, v, r], j) => { a.root.position.set(v.x + u * 0.75, v.y + Math.abs(u) * 0.35, v.z + 0.15); a.root.rotation.set(0, r.y + u * 0.9, u * (j % 2 ? 0.7 : -0.7)); }); W.scene.updateMatrixWorld(); shootFrame(eye); g.globalAlpha = 1 / (i + 1); const h = cv.width * 290 / 840; g.drawImage(cv, 0, (cv.height - h) / 2, cv.width, h, 0, 0, 840, 290); }
+      for (let i = 0; i < steps; i++) { const u = steps === 1 ? 0 : steps < 5 ? [-0.4, 0.4, 0][i] : [-0.5, 0.5, -0.24, 0.24, 0][i]; was.forEach(([a, v, r], j) => { a.root.position.set(v.x + u * 0.5, v.y + Math.abs(u) * 0.35, v.z + 0.15); a.root.rotation.set(0, r.y + u * 0.9, u * (j % 2 ? 0.7 : -0.7)); }); W.scene.updateMatrixWorld(); shootFrame(eye); g.globalAlpha = i && i === steps - 1 ? 0.42 : 1 / (i + 1); const h = cv.width * 290 / 840; g.drawImage(cv, 0, (cv.height - h) / 2, cv.width, h, 0, 0, 840, 290); }
       was.forEach(([a, v, r]) => { a.root.position.copy(v); a.root.rotation.copy(r); a._m = ''; }); rig.visible = true; send(c);
     };
   });
@@ -62,7 +62,7 @@ export function scene(ctx, players, host) {
     async shoot(blurred, caption) {
       flash.style.opacity = 0.85; setTimeout(() => (flash.style.opacity = 0), 170); W.bump(0.08); const c = await expose(blurred), i = shown++;
       const card = el('div', { style: { position: 'absolute', left: '500px', top: '250px', width: '920px', padding: '24px 34px 20px', background: '#fffaf0', color: '#23304f', textAlign: 'center', borderRadius: '10px', boxShadow: '0 18px 50px rgba(0,0,0,.45)', transform: 'scale(.2) rotate(9deg)', transition: 'transform .35s cubic-bezier(.2,1.5,.5,1)', font: '800 50px/64px Sansita,"Trebuchet MS",sans-serif' } }, c, el('div', caption)); line.append(card); void card.offsetWidth; card.style.transform = `rotate(${i % 2 ? 2 : -2}deg)`;
-      for (const p of blurred) { const a = W.actor(p); if (a) a.play('dizzy').face('shock'); }
+      for (const p of blurred) { state.get(p).dance = false; const a = W.actor(p); if (a) a.play('dizzy').face('shock'); }
       return () => { card.style.transition = 'transform .5s'; card.style.transform = `translate(${(i - 2) * 330}px,${-262 + Math.abs(i - 2) * -8}px) scale(.27) rotate(${i % 2 ? 4 : -4}deg)`; };
     },
     done() { for (const p of players) { const a = W.actor(p); if (a) { a.quiet = false; a.root.rotation.y = 0; } } }, still() { for (const s of state.values()) s.dance = false; },

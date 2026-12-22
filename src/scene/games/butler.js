@@ -19,27 +19,27 @@ function butterfly(parent) {
 export function scene(ctx, ps, start) {
   const w = ctx.world; w.shot({ pos: [0, 2.8, 12.4], look: [0, 1.94, 0], fov: 30 }, 0);
   if (w.set && w.set.dress) w.set.dress('treetop');
-  const crew = new Crew(ctx, ps), puff = sparks(w), S = crew.fit, root = group(null, 0, 2.95, -2.9), sway = group(root), tray = group(sway);
+  const crew = new Crew(ctx, ps), puff = sparks(w), S = crew.fit, root = group(null, 0, 3.2, -2.9), sway = group(root), tray = group(sway);
   // deck under everyone's feet
   const deck = group(null); const planks = []; for (let i = 0; i < 9; i++) planks.push([box(15, 0.16, 0.56), i % 2 ? '#c78a4a' : '#b67739', { p: [0, -0.09, 1.7 - i * 0.6], r: [0, (i % 3 - 1) * 0.006, 0] }]); for (let i = -3; i <= 3; i++) planks.push([ball(0.05, 6, 5), '#6a3f1c', { p: [i * 2.2, 0, 1.7] }]); solid(deck, planks, { cast: false }); w.add(deck);
   // the great tray
   const rim = []; for (const s of [-1, 1]) { rim.push([caps(0.13, W * 2 - 0.5), GOLD, { p: [0, 0.1, s * D], r: [0, 0, 1.57] }], [caps(0.13, D * 2 - 0.5), GOLD, { p: [s * W, 0.1, 0], r: [1.57, 0, 0] }], [ring(0.42, 0.09, 20), GOLD, { p: [s * (W + 0.3), 0.2, 0], r: [0, 1.57, 0], s: [1, 0.8, 1] }]); }
   at.forEach(([x, z], i) => { rim.push([ball(0.24, 14, 10), GOLD, { p: [Math.sign(x) * (W - 0.03), 0.12, Math.sign(z) * (D - 0.03)] }], [cyl(0.66, 0.72, 0.1, 28), CREAM, { p: [x, 0.1, z] }], [cyl(0.58, 0.58, 0.05, 28), COL[i], { p: [x, 0.17, z] }]); });
   solid(tray, [[box(W * 2, 0.12, D * 2), '#6d2f7d'], [box(W * 2 - 0.5, 0.02, D * 2 - 0.5), '#86409a', { p: [0, 0.065, 0] }], ...rim], { rough: 0.35 });
-  const signs = at.map(([x, z], i) => { const g = group(tray, x - Math.sign(x) * 0.28, 0.22, z + (z < 0 ? 0.1 : 0.45)); const q = group(g, 0, 0.47, 0); solid(q, signParts(i, 1.2), { mat: paint(0.35, { glow: 0.1 }) }); return g; });
+  const signs = at.map(([x, z], i) => { const g = group(tray, x - Math.sign(x) * 0.28, 0.22, z + (z < 0 ? 0.1 : 0.15)); const q = group(g, 0, 0.47, 0); solid(q, signParts(i, 1.2), { mat: paint(0.35, { glow: 0.1 }) }); return g; });
   // the tea things in the middle slide about
   const pot = group(tray, 0, 0.08, -0.1); solid(pot, [[ball(0.6, 24, 16), '#ffffff', { p: [0, 0.55, 0], s: [1, 0.86, 1] }], [ball(0.5, 20, 6), '#ff6f91', { p: [0, 0.55, 0], s: [1.215, 0.25, 1.215] }], [cyl(0.3, 0.36, 0.08), '#ff6f91', { p: [0, 1.03, 0] }], [ball(0.1, 10, 8), GOLD, { p: [0, 1.15, 0] }], [ring(0.3, 0.075, 18), '#ffffff', { p: [-0.68, 0.58, 0] }], [caps(0.1, 0.5), '#ffffff', { p: [0.72, 0.72, 0], r: [0, 0, -0.75] }], ...[-1, 1].map((s) => [ball(0.07, 8, 8), '#2b2140', { p: [s * 0.17, 0.62, 0.57] }]), [caps(0.03, 0.12), '#2b2140', { p: [0, 0.47, 0.6], r: [0, 0, 1.57] }]], { rough: 0.25 });
   // vines up to the canopy
-  [-1, 1].forEach((s) => { const v = group(sway, s * (W - 0.5), 0, -0.2); const parts = [[caps(0.055, 5), '#3f8f2e', { p: [-s * 0.55, 2.45, -0.4], r: [0, 0, s * 0.22] }]]; for (let i = 0; i < 9; i++) parts.push([ball(0.17, 8, 6), i % 2 ? '#57b53a' : '#2f7d2b', { p: [-s * (0.05 + i * 0.12) + (i % 2 ? 0.16 : -0.16), 0.4 + i * 0.52, -0.35], s: [1, 0.35, 0.6], r: [0, 0, i % 2 ? 0.6 : -0.6] }]); solid(v, parts, { cast: false }); });
+  [-1, 1].forEach((s) => { const v = group(sway, s * (W - 0.1), 0.6, -1.7); const parts = [[caps(0.055, 5), '#3f8f2e', { p: [-s * 0.55, 2.45, -0.4], r: [0, 0, s * 0.22] }]]; for (let i = 0; i < 9; i++) parts.push([ball(0.17, 8, 6), i % 2 ? '#57b53a' : '#2f7d2b', { p: [-s * (0.05 + i * 0.12) + (i % 2 ? 0.16 : -0.16), 0.4 + i * 0.52, -0.35], s: [1, 0.35, 0.6], r: [0, 0, i % 2 ? 0.6 : -0.6] }]); solid(v, parts, { cast: false }); });
   w.add(root); const bird = toucan(tray), fly = butterfly(tray); bird.g.visible = fly.g.visible = false; bird.g.scale.setScalar(0.92);
   // cups
   const cup = merge([[cyl(0.2, 0.13, 0.17, 18), '#ffffff'], [cyl(0.175, 0.175, 0.01, 16), '#a0562a', { p: [0, 0.082, 0] }], [cyl(0.206, 0.2, 0.035, 18), '#ff6f91', { p: [0, 0.05, 0] }], [ring(0.07, 0.022, 12), '#ffffff', { p: [0.22, 0, 0] }], [cyl(0.29, 0.2, 0.035, 20), '#ffffff', { p: [0, -0.095, 0] }]]), cup2 = merge([[cyl(0.2, 0.13, 0.17, 18), '#fff4c2'], [cyl(0.175, 0.175, 0.01, 16), '#a0562a', { p: [0, 0.082, 0] }], [cyl(0.206, 0.2, 0.035, 18), '#2fb7c9', { p: [0, 0.05, 0] }], [ring(0.07, 0.022, 12), '#fff4c2', { p: [-0.22, 0, 0] }], [cyl(0.29, 0.2, 0.035, 20), '#fff4c2', { p: [0, -0.095, 0] }]]);
   const bits = new Bits(w, { a: [cup, paint(0.25)], b: [cup2, paint(0.25)], plate: [merge([[cyl(0.4, 0.34, 0.05, 22), GOLD]]), paint(0.3)], shard: [merge([[box(0.12, 0.1, 0.03), '#ffffff']]), paint(0.3)] }, 460), st = new Map(ps.map((p) => [p, { p, cups: [], plate: bits.add('plate', 0, -5, 0, S), sway: 0, vsway: 0 }]));
   crew.each((a, p) => { a.put(V(crew.x(p), 0, 0), 0).play('balance'); a.lookAt(V(0, 3, -2)); });
   const R = { x: 0, z: 0, vx: 0, vz: 0 }; let t = 0, tx = 0, tz = 0, rx = 0, rz = 0, who = -1, lit = -1, mode = '', bt = 0, px = 0, pz = 0, k = 0, from = V(0, 0, 0), dance = 0;
-  const step = (n) => Math.min(0.19, 1.6 / Math.max(1, n)) * S;
+  const step = (n) => Math.min(0.19, (ps.length > 6 ? 1.15 : 1.6) / Math.max(1, n)) * S;
   w.tick((dt) => {
-    t += dt; bt += dt; rx = spring(R, 'x', tx, 150, 9, dt); rz = spring(R, 'z', tz, 150, 9, dt); tray.rotation.set(0.7 + rx, 0, rz); sway.rotation.z = 0.02 * Math.sin(t * 0.9); sway.position.y = 0.04 * Math.sin(t * 1.3) - Math.abs(tx) * 0.2 - 0.1;
+    t += dt; bt += dt; rx = spring(R, 'x', tx, 150, 9, dt); rz = spring(R, 'z', tz, 150, 9, dt); tray.rotation.set(0.62 + rx, 0, rz); sway.rotation.z = 0.02 * Math.sin(t * 0.9); sway.position.y = 0.04 * Math.sin(t * 1.3) - Math.abs(tx) * 0.2 - 0.1;
     px = ease(px, cl(-rz * 3.2, -1, 1), 5, dt); pz = ease(pz, cl(rx * 2.4, -0.6, 0.6), 5, dt); pot.position.set(px, 0.08, -0.1 + pz); pot.rotation.z = -rz * 0.8 + 0.03 * Math.sin(t * 3); pot.rotation.y = px * 0.5;
     signs.forEach((g, i) => { const on = i === lit; g.rotation.x = -0.6 - rx * 0.8; k = on ? 1.32 + 0.07 * Math.sin(t * 16) : lit < 0 ? 1 : 0.74; const s = ease(g.scale.x, k, 14, dt); g.scale.setScalar(s); });
     if (mode) {

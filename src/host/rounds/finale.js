@@ -31,8 +31,8 @@ export default {
     tower('The Last Lift', `${FLOORS} floors. First to the top wins the show!`); world.cue('cheer'); ctx.look('Going up!'); await ctx.wait(1800);
     if (ctx.players.some((p) => of(p).step)) { tower('Head starts for the leaders', low.length ? 'Lower half: one double lift each!' : ''); ctx.sfx('slide'); for (const p of ctx.players) { lift.go(p, of(p).step); act(p, of(p).step ? 'cheer' : 'idle'); } await ctx.wait(2300); }
 
-    let winners = [];
-    for (let i = 0; i < MAX && !winners.length; i++) {
+    let winners = [], silent = 0;
+    for (let i = 0; i < MAX && !winners.length && silent < 3; i++) {
       const q = ctx.questions.take({ type: 'mc', n: 1, level: ctx.game.settings.level })[0]; if (!q) break; const armed = new Set();
       for (const p of ctx.players) act(p, 'idle', 'idle'); lift.view('close');
       const read = 900 + q.q.length / 17 * 1000, holders = ctx.players.filter((p) => of(p).dbl);
@@ -45,7 +45,7 @@ export default {
           bot: async (p, emit, wait) => { await wait(700 + Math.random() * 1200); if (Math.random() < 0.22 + i * 0.06) emit('a', 'dome'); } });
         await ctx.wait(Math.max(300, read - 60)); h.close();
       }
-      const a = await run, show = a.board.reveal; a.board.reveal = (r, o) => { mini.remove(); return show(r, o); };
+      const a = await run; silent = a.got.size ? 0 : silent + 1; const show = a.board.reveal; a.board.reveal = (r, o) => { mini.remove(); return show(r, o); };
       const good = await reveal(ctx, a, { q, streaks: false, hold: 1900, keepMusic: true, score: (p, x, ok) => { act(p, ok ? 'cheer' : 'sad'); if (!ok) lift.jam(p); return 0; } });
       // up they go
       const from = new Map(ctx.players.map((p) => [p, of(p).step])); for (const p of armed) of(p).dbl = false;

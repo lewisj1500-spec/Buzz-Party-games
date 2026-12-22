@@ -13,7 +13,7 @@ export default {
     const next = (c) => { let d; do d = Math.floor(Math.random() * 4); while (d === c.seq[c.seq.length - 1]); c.seq.push(d); };
     const cs = new Map(m.ps.map((p) => { const c = { p, rung: hi > lo ? Math.round((6 * (p.score - lo)) / (hi - lo)) : 0, seq: [], when: 0, stun: 0, code: null, at: 0, peek: 0, bell: 0, holds: [], down: null }; for (let i = 0; i < 3; i++) next(c); return [p, c]; }));
     const set = bigTree(ctx, m, { TOP, KNOT }), T = () => ctx.t() - t0; let t0 = Infinity, gust = null, first = 0, ended = false, close; const over = new Promise((r) => (close = r)), left = () => m.ps.filter((p) => m.here(p) && !cs.get(p).bell);
-    const note = (p, text, big) => { if (!p.bot && h) h.set(p, { ...clean, note: text, big: !!big, dome: { label: big ? 'HOLD!' : 'Hold on!' } }); };
+    const note = (p, text, big) => { if (!p.bot && h) h.set(p, { ...clean, note: text, dome: { label: big ? 'HOLD!' : 'Hold on!' } }); };
     const say = (c) => (c.bell ? 'You did it!' : c.code ? 'Copy the four colours' : c.rung ? 'Climb!' : 'Your colours are on the TV');
     const go = (c, r, how) => { const was = c.rung; c.rung = Math.max(0, Math.min(TOP, r)); c.when = T(); if (c.rung !== was || how) set.climb(c.p, c.rung, how); m.ui.pips(c.p, c.rung); };
     const show = (c) => { if (c.bell) return set.next(c.p, null); if (c.code) return set.knot(c.p, c.code, c.at, T() < c.peek); set.next(c.p, c.seq); };

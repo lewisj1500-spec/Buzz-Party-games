@@ -32,7 +32,7 @@ export class World {
   people(players) {
     const live = players.filter((p) => !p.gone); this.players = live;
     for (const [p, a] of this.actors) if (!live.includes(p)) { this.scene.remove(a.root); this.actors.delete(p); }
-    for (const p of live) { let a = this.actors.get(p); if (!a) { a = new Actor(this, placeholderBody(p.look, p.color), p); a._look = -1; this.actors.set(p, a); this.scene.add(a.root); } if (a._look !== p.look) { a._look = p.look; this._body(p).then((b) => { if (a._look === p.look) a.setBody(b); }); } a.awake = p.up || p.bot; }
+    for (const p of live) { let a = this.actors.get(p); if (!a) { a = new Actor(this, placeholderBody(p.look, p.color), p); a._look = -1; if (this.busyLine) a.root.visible = false; this.actors.set(p, a); this.scene.add(a.root); } if (a._look !== p.look) { a._look = p.look; this._body(p).then((b) => { if (a._look === p.look) a.setBody(b); }); } a.awake = p.up || p.bot; }
     if (!this.busyLine) this.line(); this._warm();
   }
   /** sculpt everybody for the other place too, one at a time, so the doors never wait on a slow TV. Builders remember finished sculptures */
