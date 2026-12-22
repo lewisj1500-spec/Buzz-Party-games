@@ -112,7 +112,7 @@ export class TV {
     let h = null; const got = new Set();
     try {
       if (r.practice) h = c.open({ w: 'pad', p: { note: 'Try it!', ...r.practice, multi: true }, input: (p, k) => { if (k !== 'press' || got.has(p)) return; got.add(p); if (p.pod) this._mark(p, 'ready'); c.sfx('pop', { player: p.look }); }, bot: async (p, emit, wait) => { await wait(600 + Math.random() * 1800); emit('press', 'dome'); } });
-      const full = r.practice ? 7000 : 4500, t0 = c.t(); while (c.t() - t0 < full && !(h && c.t() - t0 > 3500 && [...h.who].every((p) => got.has(p) || (!p.up && !p.bot)))) await c.wait(200);
+      const full = r.shown ? 2300 : r.practice ? 7000 : 4500, t0 = c.t(); while (c.t() - t0 < full && !(h && c.t() - t0 > 3500 && [...h.who].every((p) => got.has(p) || (!p.up && !p.bot)))) await c.wait(200);
       if (h) { h.close(); c.look('Here we go!'); } this.world.shot('wide', 700);
     } finally { this.overlay.hidden = true; this.clearMarks(); this.where('free'); }
   }

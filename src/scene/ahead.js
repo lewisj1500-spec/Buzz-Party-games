@@ -5,6 +5,7 @@ import * as T from './vendor/three.js';
 /** What a round will need. place = set.dress(place); point / dir / hemi = how many lights of its own it adds (another number of lights means another set of shaders for everything) */
 export const PLAN = {
   sandwich: { place: 'glasshouse', hemi: 1 }, butler: { place: 'village', hemi: 1 }, yak: { place: 'spring' }, timber: { place: 'meadow' }, swan: { place: 'rapids' }, summit: { place: 'peak' }, baby: { place: 'nest' }, windows: { place: 'hollow' }, bridge: { place: 'gorge' },
+  chase: { place: 'gorge' }, vines: { place: 'river' }, shove: { place: 'river' },
   zap: { place: 'kitchen', point: 2 }, photo: { point: 2 }, quickdraw: { place: 'night', point: 3 },
 };
 const SLICE = 5; // ms of getting ready per frame

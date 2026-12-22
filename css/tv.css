@@ -185,3 +185,16 @@ h1,h2,h3,p,ol{margin:0;padding:0;font-weight:inherit;list-style:none}svg{display
 [data-at=scores] .bubble{left:1160px;top:60px;width:700px;margin:0}
 [data-at=win] .bubble{left:900px;top:930px;width:940px;margin:0}
 @media (prefers-reduced-motion:reduce){.try{animation:none!important}}
+/* the buzzer that shows what to do, and the count-in */
+.coach{position:absolute;left:60px;top:190px;z-index:6;display:flex;flex-direction:column;align-items:center;pointer-events:none;animation:popin .3s backwards}
+.coach b{position:relative;z-index:0;padding:4px 44px 12px;font-size:92px;font-weight:900;line-height:1.05;color:var(--ink)}
+.coach b::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;bottom:0;background:var(--hi);border-radius:10px;transform:skewX(-8deg)}
+.coach[data-good="1"] b::before{background:#fff}
+.dome2{position:relative;width:270px;height:200px;margin-bottom:-6px}
+.dome2 .base{position:absolute;left:0;right:0;bottom:0;height:110px;border-radius:50%;background:#1b1030}
+.dome2 .cap{position:absolute;left:26px;right:26px;bottom:34px;height:150px;border-radius:50% 50% 46% 46%/62% 62% 38% 38%;background:#e5322d;box-shadow:inset 0 -22px 0 #a81d25,inset 0 14px 0 #ff6a5c;transition:transform .07s;transform-origin:50% 100%}
+.coach.down .cap{transform:scaleY(.6)}
+.coach.down .base{background:#fff}
+.countin{position:absolute;left:0;top:330px;width:1920px;text-align:center;z-index:7;pointer-events:none}
+.countin b{display:inline-block;font-size:330px;font-weight:900;line-height:1;color:#fff;-webkit-text-stroke:26px var(--ink);paint-order:stroke fill;animation:popin .2s backwards}
+.countin b.go{color:var(--hi);font-size:260px}

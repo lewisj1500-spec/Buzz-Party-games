@@ -2,7 +2,7 @@
 import { shuffle, store } from '../../shared/util.js';
 
 const IDS = ['warmup', 'dibs', 'stampede', 'inline', 'nearenough', 'fingers', 'pudding', 'brass', 'heights', 'tune', 'pies', 'finale',
-  'swan', 'quickdraw', 'photo', 'baby', 'sandwich', 'butler', 'timber', 'yak', 'bridge', 'zap', 'windows', 'summit'];
+  'swan', 'quickdraw', 'photo', 'baby', 'sandwich', 'butler', 'timber', 'yak', 'bridge', 'zap', 'windows', 'summit', 'chase', 'vines', 'shove'];
 export const ROUNDS = [];
 export async function loadRounds() {
   const mods = await Promise.all(IDS.map((id) => import(`./${id}.js`).then((m) => m.default, (e) => { console.warn(`round ${id} not available:`, e.message); return null; })));
@@ -12,10 +12,10 @@ const byId = (id) => ROUNDS.find((r) => r.id === id);
 
 // Arc: everyone scores, speed, silliness, sabotage, brains, nerve, finale. '*' = a mini-game.
 const KNOW = ['stampede', 'inline', 'nearenough', 'heights', 'tune'], NASTY = ['fingers', 'pudding', 'pies'];
-const NERVE = ['swan', 'yak', 'photo'], SPEED = ['quickdraw', 'zap', 'baby']; // for the short show: the quickest to understand
+const FRESH = ['chase', 'vines', 'shove']; // the short shows only use games you understand by watching
 const ARCS = {
   mix: {
-    quick: ['warmup', NERVE, 'dibs', SPEED, ['stampede', 'pies', 'heights'], NERVE, 'finale'],
+    quick: ['warmup', FRESH, 'dibs', FRESH, ['stampede', 'pies', 'heights'], FRESH, 'finale'],
     standard: ['warmup', '*', 'dibs', NASTY, '*', KNOW, 'brass', '*', 'finale'],
     long: ['warmup', '*', 'dibs', 'fingers', '*', KNOW, 'pies', '*', 'pudding', KNOW, '*', 'brass', '*', 'finale'],
   },
@@ -24,7 +24,7 @@ const ARCS = {
     standard: ['warmup', 'dibs', KNOW, NASTY, KNOW, 'brass', KNOW, 'finale'],
     long: ['warmup', 'dibs', KNOW, 'fingers', KNOW, 'pies', 'pudding', KNOW, 'brass', KNOW, 'finale'],
   },
-  jungle: { quick: ['*', '*', '*', '*', 'summit'], standard: ['*', '*', '*', '*', '*', '*', '*', 'summit'], long: ['*', '*', '*', '*', '*', '*', '*', '*', '*', '*', '*', 'summit'] },
+  jungle: { quick: FRESH, standard: ['*', '*', '*', '*', '*', '*', '*', 'summit'], long: ['*', '*', '*', '*', '*', '*', '*', '*', '*', '*', '*', 'summit'] },
 };
 export function buildShow(settings, count) {
   const recent = store.get('recentRounds', []), used = new Set();
@@ -35,7 +35,7 @@ export function buildShow(settings, count) {
     ok.sort((a, b) => recent.lastIndexOf(a) - recent.lastIndexOf(b)); // longest ago (or never) first
     if (ok[0]) { used.add(ok[0]); tag = byId(ok[0]).tag || null; } return ok[0];
   };
-  const out = ((ARCS[settings.mode] || ARCS.mix)[settings.length] || ARCS.mix.standard).map((slot) => slot === '*' ? choose(minis) : choose(Array.isArray(slot) ? slot : [slot])).filter(Boolean);
+  const out = ((ARCS[settings.mode] || ARCS.mix)[settings.length] || ARCS.mix.standard).map((slot) => slot === '*' ? choose(minis) : choose(Array.isArray(slot) ? slot : [slot]) || (FRESH.includes(slot) || slot === FRESH ? choose(minis) : null)).filter(Boolean);
   store.set('recentRounds', [...recent, ...out].slice(-24));
   return out.map(byId);
 }
