@@ -1,7 +1,7 @@
 // The show's presenters. gloria({jungle}): Gloria Fanfare, gold sequins (khaki ones on expedition) under an enormous lilac beehive.
 // bongo(): her floor manager, a small fussy robot with a clapperboard for a head. Both are bodies for Actor, with talk(on) for speech.
 import { Kit, SURF, LR, head, cheeks, hands, legs, top } from './people-parts.js';
-import { star, oval, smooth } from './people-kit.js';
+import { star, oval, smooth, LOW } from './people-kit.js';
 
 const s = Math.sin, LILAC = '#b98cff', PALE = '#dcc4ff', DEEP = '#7a45d6', PINK = '#ff3f94', GOLD = '#ffb81c';
 const beat = (t) => Math.max(0, s(t * 3.1)) * (0.6 + 0.4 * s(t * 1.27)); // the rhythm of someone explaining something
@@ -13,7 +13,13 @@ function gloriaStance(t, P, talking) {
   if (talking) { P('armL', -0.55 - 0.75 * b, 0, 0.28 + 0.4 * b); P('foreL', -0.8 + 0.35 * b, 0, 0.35 + 0.2 * b); P('handL', 0.3 - 0.5 * b, 0, 0.45); } else { P('armL', 0.5, 0, 0.42); P('foreL', 0.35, 0, -1.65); P('handL', 0, 0, 0.5); }
 }
 
-export function gloria({ jungle = false } = {}) {
+// Sculpting takes a moment, so whoever leaves the stage is kept for the next time. Guests of a round are only taken off the scene, never disposed
+const made = { gold: [], safari: [], bongo: [] }, off = (o) => { while (o.parent) o = o.parent; return !o.isScene; };
+function again(list, build, guest) { let b = list.find((q) => (q.free && !q.root.parent) || (guest && off(q.root))); if (b) { b.free = false; b.root.removeFromParent(); b.face('idle'); b.talk(false); } else { b = build(); list.push(b); } return b; }
+export const gloria = ({ jungle = false } = {}) => again(jungle ? made.safari : made.gold, () => sculptGloria(jungle), jungle);
+export const bongo = () => again(made.bongo, sculptBongo);
+
+function sculptGloria(jungle) {
   const k = new Kit({ leg: 0.36, sh: 0.262, arm: 0.295, hipw: 0.12, spine: 0.24, neck: 0.215, headY: 0.055, big: 1.12 }), sk = '#c98458', main = jungle ? '#b99a4e' : GOLD, trim = jungle ? '#3f8f4f' : LILAC, seq = SURF.sequin;
   // legs: flares and platforms on stage, breeches and boots in the jungle
   if (jungle) legs(k, main, { r: [0.125, 0.1, 0.085], hip: [0.225, 0.13, 0.185], surf: seq, end: 0.12 }); else legs(k, main, { r: [0.12, 0.085, 0.145], hip: [0.222, 0.13, 0.182], surf: seq, end: 0.075 });
@@ -26,7 +32,7 @@ export function gloria({ jungle = false } = {}) {
     else k.sculpt([k.ell('arm' + S, [x * -0.01, 0.075, 0], [0.095, 0.024, 0.055], { rot: [0, 0, x * -0.35] })], { color: '#e8cf7a', surf: SURF.cloth, h: 0.028, to: () => [['arm' + S, 0.5], ['chest', 0.5]] });
     // lapels that arrive a second before she does
     const lap = [[0.02, -0.1], [0.075, -0.02], [0.185, 0.045], [0.155, 0.08], [0.19, 0.125], [0.135, 0.2], [0.1, 0.16], [0.07, 0.08]].map(([a, b]) => [x * a, b]); k.print(t, 'chest', lap, [x * 0.115, 0.085], { color: trim, surf: jungle ? SURF.cloth : SURF.satin, lift: 0.024, rings: 4 }); k.stroke(t, 'chest', lap, 0.0085, { color: jungle ? '#8fd07a' : PALE, surf: SURF.satin, seg: 26, rad: 4, closed: true, lift: 0.022 });
-    const j = 'fore' + S, cy = -0.245; if (!jungle) { const q = [k.ring(j, [0, cy, 0], 0.075, 0.075, 0.042)]; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; q.push(k.ell(j, [Math.cos(a) * 0.1, cy - 0.012 + 0.02 * s(i * 2.3), Math.sin(a) * 0.1], [0.055, 0.045, 0.055], { k: 0.02 })); } k.sculpt(q, { color: PALE, surf: SURF.cloth, h: 0.034, to: j }); } else { k.band(j, [0, cy + 0.01, 0], 0.082, 0.082, 0.022, { tall: 1.6, color: '#e8cf7a', surf: SURF.satin }); k.print(t, 'chest', [[-0.045, -0.13], [0.045, -0.13], [0.045, -0.045], [-0.045, -0.045]].map(([a, b]) => [a + x * 0.135, b]), [x * 0.135, -0.088], { color: '#d9bd74', surf: SURF.cloth, lift: 0.012 }); k.ball('chest', [x * 0.135, -0.068, k.front(t, 'chest', x * 0.135, -0.068) + 0.012], 0.014, '#fff0c0', SURF.gloss, { seg: 7, seg2: 5 }); }
+    const j = 'fore' + S, cy = -0.245; if (!jungle) { const q = [k.ring(j, [0, cy, 0], 0.075, 0.075, 0.042)]; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; q.push(k.ell(j, [Math.cos(a) * 0.1, cy - 0.012 + 0.02 * s(i * 2.3), Math.sin(a) * 0.1], [0.055, 0.045, 0.055], { k: 0.02 })); } k.sculpt(q, { color: PALE, surf: SURF.cloth, h: 0.034, lite: 0.012, to: j }); } else { k.band(j, [0, cy + 0.01, 0], 0.082, 0.082, 0.022, { tall: 1.6, color: '#e8cf7a', surf: SURF.satin }); k.print(t, 'chest', [[-0.045, -0.13], [0.045, -0.13], [0.045, -0.045], [-0.045, -0.045]].map(([a, b]) => [a + x * 0.135, b]), [x * 0.135, -0.088], { color: '#d9bd74', surf: SURF.cloth, lift: 0.012 }); k.ball('chest', [x * 0.135, -0.068, k.front(t, 'chest', x * 0.135, -0.068) + 0.012], 0.014, '#fff0c0', SURF.gloss, { seg: 7, seg2: 5 }); }
   });
   k.sculpt([k.ring('spine', [0, 0.0, 0.0], 0.176, 0.146, 0.022, { flat: 0.5 })], { color: jungle ? '#6b4220' : DEEP, surf: SURF.gloss, h: 0.032, to: ['hips', 'spine'] }); k.badge('spine', [0, 0.0, 0.158], star(0, 0, 0.068), 0.02, { color: '#ffe27a', surf: SURF.metal });
   // jewels
@@ -44,10 +50,10 @@ export function gloria({ jungle = false } = {}) {
   const cz = -0.055, R = (v) => 0.315 * Math.pow(Math.max(0, 1 - Math.pow(Math.max(0, v - 0.12) / 0.92, 2.6)), 0.5) * (0.9 + 0.1 * Math.min(1, v * 5)), Y = (v) => 0.4 + v * 0.74, hx = (v, off = 0, ph = 0) => { const a = v * 6.283 * 3.6 + ph; return [s(a) * (R(v) + off), Y(v), cz + Math.cos(a) * (R(v) + off) * 0.92]; };
   const H = [k.ell('head', [0, 0.38, -0.06], [0.275, 0.235, 0.232]), k.ell('head', [0, 0.215, 0.285], [0.232, 0.272, 0.255], { cut: true, k: 0.025 }), ...k.lock('head', [0.05, 0.2, 0.35, 0.5, 0.65, 0.78, 0.9].map((v) => [0, Y(v), cz]), [0.05, 0.2, 0.35, 0.5, 0.65, 0.78, 0.9].map((v) => R(v) - 0.03), { k: 0.05 })]; for (let i = 0; i < 34; i++) { const a = i / 34 * 0.985, b = (i + 1) / 34 * 0.985, q = (v) => 0.094 * (1 - 0.35 * v); H.push(k.rod('head', hx(a, -0.045), hx(b, -0.045), q(a), q(b), { k: 0.03 })); }
   H.push(...k.lock('head', [[0.2, 0.42, 0.13], [0.08, 0.475, 0.2], [-0.08, 0.5, 0.19], [-0.2, 0.44, 0.12], [-0.27, 0.33, 0.04]], [0.05, 0.07, 0.075, 0.066, 0.05], { k: 0.03 }), ...k.lock('head', [[0.16, 0.45, 0.13], [0.25, 0.4, 0.06], [0.275, 0.3, 0.0]], [0.06, 0.06, 0.045], { k: 0.03 }));
-  k.sculpt(H, { color: LILAC, color2: '#d9beff', pat: (x, y, z) => { const v = (y - k.pt('head', [0, 0.4, 0]).y) / 0.74, a = Math.atan2(x, (z - cz) / 0.92) - v * 22.62 - 0.45, d = Math.atan2(s(a), Math.cos(a)); return Math.min((0.5 - Math.abs(d)) * 0.16 * (1 - 0.5 * v), (v - 0.14) * 0.5); }, surf: SURF.hair, h: 0.041, lite: 0.0065, to: w });
+  k.sculpt(H, { color: LILAC, color2: '#d9beff', pat: (x, y, z) => { const v = (y - k.pt('head', [0, 0.4, 0]).y) / 0.74, a = Math.atan2(x, (z - cz) / 0.92) - v * 22.62 - 0.45, d = Math.atan2(s(a), Math.cos(a)); return Math.min((0.5 - Math.abs(d)) * 0.16 * (1 - 0.5 * v), (v - 0.14) * 0.5); }, surf: SURF.hair, h: 0.041, lite: LOW ? 0.0125 : 0.0075, to: w });
   LR((S, x) => k.tube([[x * 0.262, 0.33, 0.045], [x * 0.285, 0.2, 0.05], [x * 0.275, 0.09, 0.055], [x * 0.31, 0.035, 0.06], [x * 0.352, 0.065, 0.06], [x * 0.335, 0.105, 0.06]], [0.042, 0.04, 0.034, 0.028, 0.02, 0.004], { to: 'head', color: LILAC, surf: SURF.hair, seg: 16, rad: 7 }));
   if (!jungle) {
-    for (let i = 0; i < 26; i++) { const v = 0.075 + i * 0.0335, p = hx(v, -0.004, 3.14); k.ball('head', p, 0.0175, '#fff8e6', SURF.gloss, { seg: 6, seg2: 4, to: w, on: 'head' }); }
+    for (let i = 0; i < 26; i += LOW ? 2 : 1) { const v = 0.075 + i * 0.0335, p = hx(v, -0.004, 3.14); k.ball('head', p, LOW ? 0.023 : 0.0175, '#fff8e6', SURF.gloss, { seg: 6, seg2: 4, to: w, on: 'head' }); }
     [[0.3, 0.06, 0.072], [0.55, -0.16, 0.055], [0.7, 0.13, 0.045]].forEach(([v, x, q]) => k.badge('head', [x, Y(v), cz + Math.sqrt(Math.max(0, (R(v) + 0.04) ** 2 - x * x)) * 0.92 - 0.004], star(0, 0, q), 0.014, { rot: [-0.1, x * 3, x], color: '#ffe27a', surf: SURF.metal, to: w, on: 'head' }));
     k.bone('topper', 'hair', [0, 0.72, 0], {}); k.tube([[0, 1.1, cz], [0, 1.2, cz]], 0.012, { to: () => [['hair', 1]], on: 'head', color: '#ffe27a', surf: SURF.metal, seg: 2 }); k.badge('topper', [0, 0.1, -0.012], star(0, 0, 0.105), 0.028, { color: '#ffd84a', surf: [0.25, 0.3, 0.45] });
   } else {
@@ -68,11 +74,11 @@ function bongoStance(t, P, talking) {
   if (talking) { P('armR', -1.3 - 0.35 * f, 0, -0.1); P('foreR', -0.65 + 0.3 * f); P.move('hips', 0, 0.018 * Math.abs(s(t * 9)), 0); } else { P('armR', -0.75, 0, 0.3); P('foreR', -0.85 + 0.08 * f, 0, 0.55); }
 }
 
-export function bongo() {
+function sculptBongo() {
   const k = new Kit({ leg: 0.13, sh: 0.235, arm: 0.19, hipw: 0.11, spine: 0.14, neck: 0.17, headY: 0.05, shY: 0.07, big: 1.15 }), shell = '#24b5a8', cream = '#fff0d2', or = '#ff7a1f', dark = '#262c4a', steel = '#c9d3ea', slate = '#333c66';
   // boots and concertina legs
-  LR((S, x) => { const j = 'foot' + S; k.sculpt([k.ell(j, [x * 0.01, 0.015, 0.035], [0.088, 0.07, 0.125])], { color: or, surf: SURF.gloss, h: 0.034, to: j }); k.lathe(j, [[0.001, -0.066], [0.098, -0.066], [0.102, -0.058], [0.102, -0.036], [0.094, -0.028], [0.001, -0.026]], { at: [x * 0.01, 0, 0.04], sz: 1.35, seg: 16, color: dark, surf: SURF.satin }); for (let i = 0; i < 4; i++) k.band(i < 2 ? 'leg' + S : 'shin' + S, [0, i % 2 ? -0.1 : -0.035, 0], 0.038, 0.038, 0.026, { seg: 12, rad: 6, color: steel, surf: SURF.metal });
-    for (let i = 0; i < 5; i++) k.band(i < 3 ? 'arm' + S : 'fore' + S, [0, i < 3 ? -0.04 - i * 0.056 : -0.045 - (i - 3) * 0.06, 0], 0.03, 0.03, 0.024, { seg: 11, rad: 6, color: steel, surf: SURF.metal }); k.ball('arm' + S, [0, 0, 0], 0.066, or, SURF.gloss, { seg: 12, seg2: 8 }); });
+  LR((S, x) => { const j = 'foot' + S; k.sculpt([k.ell(j, [x * 0.01, 0.015, 0.035], [0.088, 0.07, 0.125])], { color: or, surf: SURF.gloss, h: 0.034, to: j }); k.lathe(j, [[0.001, -0.066], [0.098, -0.066], [0.102, -0.058], [0.102, -0.036], [0.094, -0.028], [0.001, -0.026]], { at: [x * 0.01, 0, 0.04], sz: 1.35, seg: 16, color: dark, surf: SURF.satin }); for (let i = 0; i < 4; i++) k.band(i < 2 ? 'leg' + S : 'shin' + S, [0, i % 2 ? -0.1 : -0.035, 0], 0.038, 0.038, 0.026, { seg: 12, color: steel, surf: SURF.metal });
+    for (let i = 0; i < 5; i++) k.band(i < 3 ? 'arm' + S : 'fore' + S, [0, i < 3 ? -0.04 - i * 0.056 : -0.045 - (i - 3) * 0.06, 0], 0.03, 0.03, 0.024, { seg: 11, color: steel, surf: SURF.metal }); k.ball('arm' + S, [0, 0, 0], 0.066, or, SURF.gloss, { seg: 12, seg2: 8 }); });
   // a biscuit-tin body with a bib, dials and a stopwatch
   const t = k.sculpt([k.ell('spine', [0, 0.09, 0], [0.24, 0.215, 0.19]), k.ell('hips', [0, 0.03, 0], [0.2, 0.09, 0.165], { k: 0.09 }), k.ell('chest', [0, 0.08, 0], [0.205, 0.1, 0.165], { k: 0.09 })], { color: shell, color2: cream, pat: (x, y, z) => { const c = k.pt('spine', [0, 0.09, 0]).y; return z > 0 ? 1 - Math.hypot(x / 0.155, (y - c) / 0.145) > 0 ? 0.14 * (1 - Math.hypot(x / 0.155, (y - c) / 0.145)) : 0.14 * (1 - Math.hypot(x / 0.155, (y - c) / 0.145)) : -1; }, surf: SURF.gloss, h: 0.038, lite: 0.004, to: ['hips', 'spine', 'chest'] });
   k.band('spine', [0, -0.065, 0], 0.212, 0.172, 0.024, { tall: 1.5, color: dark, surf: SURF.satin }); k.print(t, 'spine', oval(-0.045, 0.12, 0.048), [-0.045, 0.12], { color: dark, lift: 0.004, rings: 2 }); k.bone('needle', 'spine', [-0.045, 0.12, 0.2]); k.tube([[0, -0.01, 0], [0, 0.036, 0]], 0.0065, { to: 'needle', color: or, surf: SURF.light, seg: 2, rad: 5 }); [['#ff4f6d', 0.045, 0.145], ['#ffd23c', 0.09, 0.12], ['#5fe08a', 0.05, 0.095]].forEach(([c, x, y]) => k.ball('spine', [x, y, k.front(t, 'spine', x, y)], 0.02, c, [0.2, 0, 0.5], { seg: 8, seg2: 6 })); k.stroke(t, 'spine', [[-0.07, 0.035], [0, 0.02], [0.07, 0.035]], 0.007, { color: '#c9b48a', surf: SURF.satin, seg: 6 });

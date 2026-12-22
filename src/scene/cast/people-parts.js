@@ -31,7 +31,7 @@ export function hands(k, color, o = {}) {
 export function shoes(k, color, sole, o = {}) {
   const w = o.w || 0.07, l = o.len || 0.12;
   LR((s, x) => { const j = 'foot' + s, q = [k.ell(j, [x * 0.008, 0.012, 0.03], [w, 0.062, l * 0.85]), k.ell(j, [x * 0.014, 0.004, 0.03 + l * 0.6], [w * 1.12, 0.054, l * 0.6], { k: 0.04 }), k.rod(j, [0, 0.0, -0.02], [0, o.tall || 0.05, -0.012], w * 0.85, o.top || w * 0.85, { k: 0.04 })];
-    k.sculpt(q, { color, color2: o.color2, pat: o.pat ? (X, Y, Z) => o.pat(X, Y, Z, s) : null, surf: o.surf || SURF.gloss, h: o.h || 0.031, to: o.tall > 0.12 ? ['foot' + s, 'shin' + s] : j }); if (sole) { const R = w * 1.17; k.lathe(j, [[R * 0.6, -0.066], [R * 0.94, -0.066], [R, -0.058], [R, -0.034], [R * 0.9, -0.024]], { at: [x * 0.012, 0, 0.045 + (l - 0.12) * 0.5], sz: l * 1.2 / R, seg: 16, color: sole, surf: SURF.satin }); } });
+    k.sculpt(q, { color, color2: o.color2, pat: o.pat ? (X, Y, Z) => o.pat(X, Y, Z, s) : null, surf: o.surf || SURF.gloss, h: o.h || 0.031, lite: 0.0125, to: o.tall > 0.12 ? ['foot' + s, 'shin' + s] : j }); if (sole) { const R = w * 1.17; k.lathe(j, [[R * 0.6, -0.066], [R * 0.94, -0.066], [R, -0.058], [R, -0.034], [R * 0.9, -0.024]], { at: [x * 0.012, 0, 0.045 + (l - 0.12) * 0.5], sz: l * 1.2 / R, seg: 16, color: sole, surf: SURF.satin }); } });
 }
 /** trousers or leggings: hip shapes + two legs. r = [thigh, knee, ankle] */
 export function legs(k, color, o = {}) {

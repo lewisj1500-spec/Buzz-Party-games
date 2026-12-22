@@ -22,7 +22,7 @@ export default {
         bot: (p) => ({ after: 900 + Math.random() * 4500, d: Math.min(3, Math.floor(Math.random() * 2.2 + p.skill * 2.2)) }) });
       const stake = new Map(ctx.players.map((p) => [p, STAKES[bets.has(p) ? bets.get(p).d : 0]])), of = (p) => stake.get(p) || STAKES[0];
       // 2. lids off, all together
-      ctx.look('Lids off!'); ctx.tv.clearMarks(); ctx.sfx('drumroll', { dur: 0.8 }); await ctx.wait(900);
+      ctx.look('Lids off!'); ctx.tv.clearMarks(); ctx.sfx('drumroll', { dur: 0.8 }); world.cue('reveal', { ms: 900 }); await ctx.wait(900);
       const top = Math.max(...stake.values()), brave = ctx.players.filter((p) => of(p) === top);
       ctx.screen(el('div.fill', el('div.mid', { style: { height: '240px', top: '60px' } }, el('h2', top === 1000 ? (brave.length === 1 ? `${brave[0].name} is all in!` : `${brave.length} are all in!`) : 'Nobody dares go all in!'), el('p', CATS[q.cat] || q.cat)), tags(ctx, 505, (p) => fmt(of(p)))));
       ctx.sfx('cymbal'); ctx.sfx('points', { n: 8, delay: 0.1 }); world.cue(top === 1000 ? 'gasp' : 'laugh'); world.bump(0.15);

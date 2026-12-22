@@ -33,7 +33,7 @@ export class Host {
     return this.say(bag.pop().replace(/\{(\w+)\}/g, (_, k) => (vars[k] === undefined ? '' : vars[k])), o);
   }
   /** the 3D host moves her mouth while a caption is up */
-  _mouth(on) { const s = this.tv.world && this.tv.world.set, b = s && s.host && s.host.body; if (b && b.talk) b.talk(on); }
+  _mouth(on) { if (this.tv.world) this.tv.world.cue('talk', { on, ms: 9000 }); }
   joined(p) { if (this.game.phase === 'lobby' && !p.bot) this.line('join', { name: p.name }, { wait: false }); }
   async opening(c) { c.look('Here we go!'); c.world.cue('cheer'); await this.line('open', {}, { signal: c.signal }); }
 }

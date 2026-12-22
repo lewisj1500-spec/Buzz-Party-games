@@ -26,7 +26,7 @@ Name plates (`.pods`) along the bottom, y 880–1080. Characters stand directly 
 | `world.point(x, y, z)` | world position under board pixel x,y on the depth plane z. Best way to place things: `world.point(world.slotX(i, n), 900, 0)` = feet of player i above their plate |
 | `world.project(v)` | the reverse, for DOM labels |
 | `world.add(obj)`, `world.tick((dt, t) => …)`, `world.guest(body)` | props, animation and extra creatures for this round; removed automatically |
-| `world.cue(name)` | scenery reacts: `applause` `cheer` `gasp` `laugh` `spot` `blackout` `lights` `win` |
+| `world.cue(name)` | scenery reacts: `applause` `cheer` `gasp` `laugh` `spot` `blackout` `lights` `win`. Studio also: `reveal` `right` `wrong` `buzz` (with `{player, shot:true, ms}` for a close-up), `talk` `{who, on, ms}`, `floor` `{on}` (clears the podiums), `wave` |
 | `world.bump(k)` | camera shake |
 | `world.busyLine = true` | the round moves the players itself (mini-games do) |
 | `world.low`, `world.on` | weak TV; drawing switched off. Game logic must never depend on the 3D |

@@ -120,7 +120,7 @@ export class TV {
     if (moved) c.sfx('swoosh'); await c.wait(3000);
   }
   async podium(c, list) {
-    this.clearMarks(); const top = list.filter((p) => p.score === list[0].score), rest = list.filter((p) => !top.includes(p)); await this._change(c, 'studio'); c.music('winner'); c.sfx('winner'); top.forEach((p) => c.fx(p, 'win'));
+    this.clearMarks(); const top = list.filter((p) => p.score === list[0].score), rest = list.filter((p) => !top.includes(p)); await this._change(c, 'studio'); c.music('winner'); c.sfx('winner'); for (const p of list) { const a = this.world.actor(p), w = top.includes(p); if (a) a.play(w ? 'dance' : 'cheer').face('happy'); if (w) c.fx(p, 'win'); }
     this.world.cue('win', { player: top[0], players: top }); this.world.shot('winner', 0); this.pods.hidden = true;
     const name = top.length > 3 ? `${top.length} winners!` : top.map((p) => p.name).join(' & ');
     c.screen(el('div.crown', el('small', top.length > 1 ? 'It’s a tie!' : 'Winner of the show'), el('h1', { className: name.length > 9 ? 'long' : '', 'data-text': name }, name), el('div.sum', fmt(top[0].score) + ' points'), el('div.board', { className: 'board rest' + (rest.length > 5 ? ' two' : '') }, el('ol', rest.map((p) => this.row(p, 1 + list.filter((x) => x.score > p.score).length, p.score)))))); this.where('win'); await c.wait(5000);

@@ -71,8 +71,8 @@ export function scene(ctx, players) {
     fm.position.x = (t * 0.8) % 36; fm2.position.x = fm.position.x - 36; for (const d of drift) { d.x += d.v * dt; if (d.x > 13) d.x = -13; d.o.position.set(d.x, d.y + Math.sin(t * 1.6 + d.x) * 0.04, d.z); d.o.rotation.set(Math.sin(t + d.x) * 0.05, d.x * 0.3, 0); }
     const hungry = k > 0.6 || st.sunk; crocs.forEach((c, i) => { c.position.y += ((hungry ? 0.02 : -0.62) - c.position.y) * Math.min(1, dt * 2); c.position.x += (((i ? 1 : -1) * (L + (st.sunk ? 0.6 : 2.0))) - c.position.x) * Math.min(1, dt * 0.8); c.rotation.x = Math.sin(t * 1.5 + i) * 0.05; });
     // fountains
-    if (!st.sunk && k > 0.04) { const on = Math.min(7, 1 + Math.floor(k * 8)); for (let i = 0; i < on; i++) if (Math.random() < dt * 16) { const h = S.root.localToWorld(holes[i].clone()); fx.one(h, v3((Math.random() - 0.5) * 0.7, 2.4 + k * 2 + Math.random(), 0.7 + Math.random() * 0.4), '#e2fcff', 0.05 + Math.random() * 0.045, { life: 0.9, floor: 0 }); } }
-    if (st.sink > 0.2 && st.sunk && Math.random() < dt * 22) fx.one(v3((Math.random() - 0.5) * L * 2, 0.02, Math.random() * 1.5), v3(0, 0.9, 0), '#e6fffb', 0.07 + Math.random() * 0.09, { g: 0, life: 0.5 });
+    if (!st.sunk && k > 0.04) { const on = Math.min(7, 1 + Math.floor(k * 8)); for (let i = 0; i < on; i++) if (Math.random() < dt * 16) { const h = S.root.localToWorld(holes[i].clone()); fx.one(h, v3((Math.random() - 0.5) * 0.7, 2.4 + k * 2 + Math.random(), 0.7 + Math.random() * 0.4), '#c4f3fa', 0.035 + Math.random() * 0.035, { life: 0.9, floor: 0 }); } }
+    if (st.sink > 0.2 && st.sunk && Math.random() < dt * 22) fx.one(v3((Math.random() - 0.5) * L * 2, 0.02, Math.random() * 1.5), v3(0, 0.9, 0), '#bdeff2', 0.04 + Math.random() * 0.06, { g: 0, life: 0.5 });
     for (const [p, w] of where) { const a = W.actor(p); if (!a) continue; if (w === 'raft') { at.copy(seat.get(p)); S.root.localToWorld(at); a.root.position.copy(at); a.root.rotation.z = S.root.rotation.z; } else { a.root.rotation.z = 0; if (w === 'ring' && !a.mv) { const s = shore[players.indexOf(p)], b = Math.sin(t * 2 + s.x) * 0.05; a.root.position.set(s.x, s.y - 0.52 * scale + b, s.z); rings.get(p).position.set(s.x, s.y + 0.06 + b, s.z); rings.get(p).rotation.set(Math.sin(t * 1.7 + s.x) * 0.08, t * 0.3, 0); } else if (w === 'sea' && !a.mv) a.root.position.y = -0.42 * scale + Math.sin(t * 2.3 + a.root.position.x * 2) * 0.07; } }
     for (const s of stacks.values()) { const b = s.userData.pop || 0; if (b > 0) s.userData.pop = Math.max(0, b - dt * 5); s.scale.set(0.95 + b * 0.25, 0.95 - b * 0.25, 0.95 + b * 0.25); s.rotation.z = Math.sin(t * 3 + s.id) * 0.05; }
   });
@@ -82,14 +82,14 @@ export function scene(ctx, players) {
     },
     level(v) { st.water = v; },
     loot(p, n) { const s = stacks.get(p); s.userData.show(n); s.userData.pop = 1; },
-    gulp() { fx.burst(v3((Math.random() - 0.5) * L, 0.2, 1.4), '#e2fcff', 26, { up: 5, floor: 0 }); W.bump(0.12); },
+    gulp() { fx.burst(v3((Math.random() - 0.5) * L, 0.2, 1.4), '#c4f3fa', 26, { up: 5, floor: 0 }); W.bump(0.12); },
     mood(aboard, k) { for (const p of aboard) { const a = W.actor(p); if (!a) continue; if (k > 0.8) a.play('panic').face('shock'); else if (k > 0.5) a.play('balance').face('shock'); } },
     jump(p) {
       const a = W.actor(p); if (!a) return; const i = players.indexOf(p), s = shore[i]; where.set(p, 'leap'); a.react('jump').face('happy');
-      a.go(v3(s.x, s.y - 0.52 * scale, s.z), 620, { arc: 1.5, ease: 'linear' }).then(() => { if (where.get(p) !== 'leap') return; where.set(p, 'ring'); rings.get(p).visible = true; a.play('cheer').face('happy'); fx.burst(v3(s.x, 0, s.z), ['#e2fcff', '#ffffff'], 16, { up: 3.6, floor: 0 }); });
+      a.go(v3(s.x, s.y - 0.52 * scale, s.z), 620, { arc: 1.5, ease: 'linear' }).then(() => { if (where.get(p) !== 'leap') return; where.set(p, 'ring'); rings.get(p).visible = true; a.play('cheer').face('happy'); fx.burst(v3(s.x, 0, s.z), ['#c4f3fa', '#ffffff'], 16, { up: 3.6, floor: 0 }); });
     },
     sink(losers) {
-      st.sunk = true; st.water = 1; W.bump(0.35); for (let i = 0; i < 5; i++) fx.burst(v3(mix(-L, L, i / 4), 0, 0.8), ['#e2fcff', '#ffffff'], 18, { up: 6, floor: 0, size: 0.12 });
+      st.sunk = true; st.water = 1; W.bump(0.35); for (let i = 0; i < 5; i++) fx.burst(v3(mix(-L, L, i / 4), 0, 0.8), ['#c4f3fa', '#8fe0ea'], 22, { up: 6, floor: 0, size: 0.075 });
       losers.forEach((p) => { const a = W.actor(p); if (!a) return; const s = a.root.position.clone(), old = a.hold(null, 'head'); if (old) old.userData.show(0); fx.burst(a.root.position.clone().add(v3(0, 1.6, 0)), FRUIT, 9, { up: 4, floor: 0, size: 0.13 }); where.set(p, 'fall'); a.play('fall').face('shock'); a.go(v3(s.x, -2.1, s.z + 0.5), 620, { ease: 'in' }).then(() => a.go(v3(s.x, -0.42 * scale, 1.75), 520, { ease: 'out' })).then(() => { if (where.get(p) !== 'fall') return; where.set(p, 'sea'); a.play('swim').face('dizzy'); a.hold(weed(), 'head'); }); });
     },
     /** always call this when the round is over */

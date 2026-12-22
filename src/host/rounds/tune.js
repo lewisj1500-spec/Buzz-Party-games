@@ -16,8 +16,8 @@ export default {
       const t = list[i], q = { q: 'Name that tune!', a: t.title, w: t.w, cat: 'music', d: 2, fact: `${t.title}${t.aka ? ` (${t.aka})` : ''}, ${/trad/i.test(t.composer) ? t.composer : 'by ' + t.composer}` };
       const beat = 60000 / t.bpm, lo = Math.min(...t.notes.filter((x) => x[0]).map((x) => x[0])), hi = Math.max(...t.notes.map((x) => x[0] || 0)); let sum = 0; const ev = []; for (const [m, b] of t.notes) { if (m) ev.push({ at: sum * beat, len: b * beat, v: (m - lo) / Math.max(1, hi - lo) }); sum += b; } const total = sum * beat;
       // the notes run past a line: high notes high, long notes long
-      const W = 600, H = 150, cv = el('canvas', { width: W, height: H, style: { position: 'absolute', left: '1236px', top: '272px', width: W + 'px', height: H + 'px', borderRadius: '26px', background: 'rgba(24,8,60,.9)', boxShadow: '0 0 0 5px #12032c' } }), g = cv.getContext('2d');
-      const hint = el('div', { style: { position: 'absolute', left: '1236px', top: '430px', width: '600px', textAlign: 'center', fontSize: '40px', color: '#ffd84a', textShadow: '0 3px 0 #1a0f3a' } });
+      const W = 600, H = 132, cv = el('canvas', { width: W, height: H, style: { position: 'absolute', left: '1236px', top: '272px', width: W + 'px', height: H + 'px', borderRadius: '26px', background: 'rgba(24,8,60,.9)', boxShadow: '0 0 0 5px #12032c' } }), g = cv.getContext('2d');
+      const hint = el('div', { style: { position: 'absolute', left: '1236px', top: '416px', width: '600px', textAlign: 'center', fontSize: '38px', color: '#ffd84a', textShadow: '0 3px 0 #1a0f3a' } });
       const muted = !audio.ready, tip = /trad/i.test(t.composer) ? 'An old favourite' : `Composer: ${t.composer}`; if (muted) hint.textContent = tip;
       let play = null, off = null, live = true, hinted = false; const dance = (a) => a && a.play('dance', { speed: Math.max(0.7, Math.min(1.5, (t.bpm / 120) * (t.bpm > 170 ? 0.5 : 1))) }).face('happy');
       const start = () => { if (!live) return; try { play = audio.tune(t.notes, { bpm: t.bpm, voice: t.voice }); } catch (e) { console.warn('tune', e); } };

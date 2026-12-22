@@ -21,7 +21,7 @@ export async function ask(ctx, o) {
 /** Show the answer. score(player, answer|undefined, good) → points to award. Returns the players who got it right, fastest first. */
 export async function reveal(ctx, a, { q, score, to, hold = 3400, streaks = true, keepMusic } = {}) {
   const who = to || ctx.players, good = [...a.got].filter(([, x]) => x.d === a.right).map(([p]) => p);
-  if (!keepMusic) ctx.music(null); await ctx.wait(500); a.board.reveal(a.right, { fact: q.fact, picks: a.got }); ctx.sfx('reveal'); ctx.sfx(good.length ? 'right' : 'wrong', { delay: 0.25 }); ctx.world.cue(good.length ? 'applause' : 'gasp');
+  if (!keepMusic) ctx.music(null); ctx.world.cue('reveal', { ms: 500 }); await ctx.wait(500); a.board.reveal(a.right, { fact: q.fact, picks: a.got }); ctx.sfx('reveal'); ctx.sfx(good.length ? 'right' : 'wrong', { delay: 0.25 }); ctx.world.cue(good.length ? 'right' : 'wrong'); if (ctx.world.name !== 'studio') ctx.world.cue(good.length ? 'applause' : 'gasp');
   for (const p of who) {
     const x = a.got.get(p), ok = good.includes(p), s = p.stats; s.asked++; if (ok) { s.right++; s.streak++; s.best = Math.max(s.best, s.streak); s.fastest = Math.min(s.fastest, x.ms); } else s.streak = 0;
     let pts = score ? score(p, x, ok) || 0 : 0; if (ok && streaks && s.streak >= 3) pts += 100; pts = pts ? ctx.award(p, pts) : 0;
