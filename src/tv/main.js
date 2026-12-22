@@ -5,6 +5,8 @@ import { Questions } from '../host/questions.js';
 import { GameAudio } from '../audio/audio.js';
 import { connectHost } from '../net/connect.js';
 import { qrSvg } from '../shared/qr.js';
+import { loadRounds } from '../host/rounds/index.js';
+import { loadBanks } from '../content/index.js';
 import { store } from '../shared/util.js';
 
 const params = new URLSearchParams(location.search);
@@ -20,6 +22,7 @@ const game = new Game({ tv, host, audio, questions: new Questions(), params });
 window.game = game;
 
 async function boot() {
+  await Promise.all([loadRounds(), loadBanks()]);
   let base = new URL('play.html', location.href);
   const mode = await connectHost(game.net, { code: room.code, key: room.key, params, status: (s) => { tv.netStatus(s); if (game.phase === 'lobby') tv.lobby(game); } });
   if (mode === 'lan') { try { const j = await (await fetch('/pq-lan?info')).json(); if (/^(localhost|127\.)/.test(location.hostname) && j.ip) base = new URL('play.html', `http://${j.ip}:${j.port}/`); } catch { /* use our own address */ } }
@@ -28,6 +31,7 @@ async function boot() {
   tv.lobby(game); audio.music('lobby');
 }
 boot();
+addEventListener('beforeunload', (e) => { if (game.phase === 'show') e.preventDefault(); });
 
 // First press anywhere unlocks sound (browsers insist) and goes full screen.
 const wake = () => { audio.unlock(); };

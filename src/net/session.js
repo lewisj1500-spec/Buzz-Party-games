@@ -81,7 +81,12 @@ export class ClientSession {
   hello() { if (!this.stopped) this._all({ t: 'hello', v: PROTO, boot: this.boot, ...this.info }); }
   hostNow() { return now() + this.offset; }
   input(vid, k, d) { const m = { t: 'in', n: ++this.n, vid, k, d, at: this.synced ? Math.round(this.hostNow()) : 0 }; this.q.push({ m, at: now() }); this._all(m); }
-  fast(vid, d) { const b = this.best; if (b) b.send({ t: 'fast', vid, s: ++this.fastS, d }); }
+  fast(vid, d) {
+    const b = this.best; if (!b) return; const gap = (b.slow || 0) - (now() - (this.fastAt || 0));
+    this.fastNext = { t: 'fast', vid, d };
+    const go = () => { this.fastT = 0; const n = this.best; if (!n || !this.fastNext) return; this.fastAt = now(); n.send({ ...this.fastNext, s: ++this.fastS }); this.fastNext = null; };
+    if (gap <= 0) go(); else if (!this.fastT) this.fastT = setTimeout(go, gap); // slow path: thin out, but always deliver the final position
+  }
   cmd(c, a) { const m = { t: 'cmd', id: uid(6), c, a }; this._all(m); }
   receive(m) {
     if (this.stopped || !m) return;

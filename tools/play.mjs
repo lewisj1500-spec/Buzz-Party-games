@@ -5,16 +5,16 @@ const require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright'); } catch { pw = createRequire((await import('node:child_process')).execSync('npm root -g').toString().trim() + '/')('playwright'); }
 const a = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map((s) => { const [k, ...v] = s.trim().split(' '); return [k, v.join(' ') || true]; }));
 const port = 8100 + Math.floor(Math.random() * 800), srv = spawn(process.execPath, [new URL('../server.js', import.meta.url).pathname, String(port)], { stdio: 'ignore' });
-const shots = a.shots; if (shots) fs.mkdirSync(shots, { recursive: true });
+const shots = a.shots, code = 'T' + Math.random().toString(36).slice(2, 6).toUpperCase().replace(/[01OIL]/g, 'X'); if (shots) fs.mkdirSync(shots, { recursive: true });
 const errs = []; const watch = (p, who) => { p.on('pageerror', (e) => errs.push(`${who}: ${e.message}`)); p.on('console', (m) => m.type() === 'error' && errs.push(`${who}: ${m.text()}`)); };
 const b = await pw.chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 try {
   await new Promise((r) => setTimeout(r, 400));
-  const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 } }); const net = a.net || 'bc', q = `net=${net}`;
+  const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 } }); const net = a.net || 'bc', q = `net=${net}` + (a.relay ? '&relay=' + a.relay : '') + (a.rtc ? '&rtc=' + a.rtc : '');
   const tv = await ctx.newPage(); watch(tv, 'tv');
-  await tv.goto(`http://localhost:${port}/?${q}&code=TEST${a.round ? '&round=' + a.round : ''}${a.speed ? '&speed=' + a.speed : ''}`); await tv.waitForFunction(() => window.game && game.tv.join);
+  await tv.goto(`http://localhost:${port}/?${q}&code=${code}${a.round ? '&round=' + a.round : ''}${a.speed ? '&speed=' + a.speed : ''}`); await tv.waitForFunction(() => window.game && game.tv.join);
   const phones = [], n = +(a.phones ?? 2), names = ['Ada', 'Bo', 'Cy', 'Dee', 'Eli', 'Flo', 'Gus', 'Hal', 'Ivy', 'Jo', 'Kit', 'Lou'];
-  for (let i = 0; i < n; i++) { const p = await ctx.newPage(); await p.setViewportSize(i % 2 ? { width: 360, height: 640 } : { width: 390, height: 780 }); watch(p, 'phone' + i); await p.goto(`http://localhost:${port}/play.html?${q}&p=${i}&auto=${names[i]}#TEST.testkey`); phones.push(p); await p.waitForFunction(() => window.__ses && __ses.state === 'up', null, { timeout: 8000 }); }
+  for (let i = 0; i < n; i++) { const p = await ctx.newPage(); await p.setViewportSize(i % 2 ? { width: 360, height: 640 } : { width: 390, height: 780 }); watch(p, 'phone' + i); await p.goto(`http://localhost:${port}/play.html?${q}&p=${i}&auto=${names[i]}#${code}`); phones.push(p); await p.waitForFunction(() => window.__ses && __ses.state === 'up', null, { timeout: 8000 }); }
   await tv.evaluate((k) => { for (let i = 0; i < k; i++) game.addBot(); }, +(a.bots ?? 2));
   await tv.waitForTimeout(600);
   const snap = async (tag) => { if (!shots) return; await tv.screenshot({ path: `${shots}/${tag}-tv.png` }); for (let i = 0; i < Math.min(2, n); i++) await phones[i].screenshot({ path: `${shots}/${tag}-ph${i}.png` }); };
@@ -25,7 +25,7 @@ try {
   const end = Date.now() + (+(a.secs || 60)) * 1000, every = +(a.every || 4000); let i = 1, phase;
   while (Date.now() < end) { await tv.waitForTimeout(every); await snap(String(i++).padStart(2, '0')); phase = await tv.evaluate(() => game.phase); if (phase === 'end' || phase === 'lobby') break; }
   if (phase === 'end') { await tv.waitForTimeout(500); await snap('zz-end'); }
-  console.log(JSON.stringify(await tv.evaluate(() => ({ phase: game.phase, round: game.ctx && game.ctx.round.id, players: game.players.map((p) => [p.name, p.score, p.up]), errors: window.__errors || [] })), null, 1));
+  console.log(JSON.stringify(await tv.evaluate(() => ({ phase: game.phase, round: game.ctx && game.ctx.round.id, players: game.players.map((p) => [p.name, p.score, p.up]), errors: window.__errors || [], links: [...game.net.links.values()].map((l) => [l.via.kind, l.rtt]) })), null, 1));
   console.log(errs.length ? 'ERRORS\n' + [...new Set(errs)].join('\n') : 'no page errors');
 } finally { await b.close(); srv.kill(); }
 process.exit(errs.length ? 1 : 0);
