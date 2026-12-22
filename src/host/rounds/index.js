@@ -2,7 +2,7 @@
 import { shuffle, store } from '../../shared/util.js';
 
 const IDS = ['warmup', 'stampede', 'inline', 'nearenough', 'fingers', 'pudding', 'brass', 'reveal', 'tune', 'flags', 'finale',
-  'nap', 'soup', 'hat', 'windows', 'sandwich', 'witness', 'geese', 'butler', 'yak', 'summit'];
+  'swan', 'nap', 'photo', 'baby', 'sandwich', 'butler', 'geese', 'yak', 'bridge', 'soup', 'windows', 'summit'];
 export const ROUNDS = [];
 export async function loadRounds() {
   const mods = await Promise.all(IDS.map((id) => import(`./${id}.js`).then((m) => m.default, (e) => { console.warn(`round ${id} not available:`, e.message); return null; })));
