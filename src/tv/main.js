@@ -1,4 +1,6 @@
 import { TV } from './tv.js';
+import { World } from '../scene/world.js';
+import { Clock } from '../host/clock.js';
 import { Game } from '../host/game.js';
 import { Host } from '../host/voice.js';
 import { Questions } from '../host/questions.js';
@@ -17,9 +19,10 @@ if (params.get('code')) room = { code: params.get('code').toUpperCase(), key: 't
 else if (!room || Date.now() - room.at > 6 * 3600e3) room = { code: rnd(5, abc), key: rnd(12, abc.toLowerCase()), at: Date.now() };
 store.set('room', { ...room, at: Date.now() });
 
-const tv = new TV(document.getElementById('tv')), audio = new GameAudio(), host = new Host(tv, audio);
-const game = new Game({ tv, host, audio, questions: new Questions(), params });
-window.game = game;
+const clock = new Clock(), canvas = document.createElement('canvas'); canvas.className = 'world';
+const world = new World(canvas, clock, params), tv = new TV(document.getElementById('tv'), world), audio = new GameAudio(), host = new Host(tv, audio);
+const game = new Game({ clock, tv, host, audio, questions: new Questions(), params });
+window.game = game; world.use('studio');
 
 async function boot() {
   await Promise.all([loadRounds(), loadBanks()]);

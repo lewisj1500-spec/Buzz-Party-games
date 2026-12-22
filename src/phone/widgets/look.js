@@ -4,9 +4,11 @@ import { handset, lampTest } from '../handset.js';
 let tested = false;
 export function mount(box, p, api) {
   const draw = handset(box);
-  const paint = (p) => draw({
+  // nothing to answer: every control is a toy that makes your own character on the TV do something
+  const press = (id) => { api.buzz('tick'); api.cmd('react', id); return true; };
+  const paint = (p) => draw({ press, dome: { s: 'toy' },
     look: api.me.look, sign: { text: p.text === undefined ? 'Eyes on the TV' : p.text, big: p.big, good: p.good, pts: p.pts },
-    bars: [0, 1, 2, 3].map((i) => (i === p.right ? { s: 'right', text: p.bars ? p.bars[i] : '' } : { s: 'dark' })),
+    bars: [0, 1, 2, 3].map((i) => (i === p.right ? { s: 'right', text: p.bars ? p.bars[i] : '' } : { s: 'toy' })),
   });
   paint(p); if (!tested) { tested = true; lampTest(); }
   return { update: paint };

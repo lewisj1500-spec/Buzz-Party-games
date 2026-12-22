@@ -9,9 +9,9 @@ import { PLAYER_LOOKS, MAX_PLAYERS, SHOW } from '../shared/brand.js';
 const BOT_NAMES = ['Biscuit', 'Turnip', 'Wellington', 'Pickle', 'Gravy', 'Noodle', 'Crumpet', 'Sprocket', 'Marmot', 'Trifle', 'Bobbin', 'Kipper'];
 
 export class Game {
-  constructor({ tv, host, audio, questions, params }) {
+  constructor({ clock, tv, host, audio, questions, params }) {
     Object.assign(this, { tv, host, audio, questions, params });
-    this.clock = new Clock(); this.players = []; this.handles = new Map(); this.phase = 'lobby'; this.ctx = null; this.vip = null;
+    this.clock = clock || new Clock(); this.players = []; this.handles = new Map(); this.phase = 'lobby'; this.ctx = null; this.vip = null;
     this.speed = +params.get('speed') || 0; // tests can run the show faster
     this.settings = { length: 'standard', level: 'mixed', mode: 'mix', voice: true, ...store.get('settings', {}) };
     this.net = new HostSession({
@@ -84,13 +84,13 @@ export class Game {
   patch(p, vid, d) { if (!p.bot) this.net.patch(p.cid, { vid, p: d }); }
   _input(cid, m, arrived) { const p = this.byCid(cid), h = this.handles.get(m.vid); if (!p || !h) return; p.rtt = this.net.links.get(cid).rtt; h.input(p, String(m.k), m.d, +m.at || 0, arrived); }
   _fast(cid, m) { const p = this.byCid(cid), h = this.handles.get(m.vid); if (p && h) h.fast(p, m.d); }
-  _lobbyView(p) { return { w: 'lobby', vid: 0, p: { count: this.players.length, bots: this.players.filter((x) => x.bot).length, settings: this.settings, vipName: this.vip ? this.vip.name : '' } }; }
+  _lobbyView(p) { return { w: 'lobby', vid: 0, p: { count: this.players.length, bots: this.players.filter((x) => x.bot).length, settings: this.settings, vipName: this.vip ? this.vip.name : '', taken: this.players.filter((x) => !x.gone).map((x) => x.look) } }; }
   _lobbyAll() { if (this.phase !== 'lobby') return; for (const p of this.players) { p.view = this._lobbyView(p); this._send(p); } this.tv.seats(this.players); this.tv.lobby(this); }
 
   /** Remote-control actions, from the lead phone or the TV keyboard/remote. */
   _cmd(cid, c, a) {
     const p = this.byCid(cid); if (!p) return;
-    if (c === 'react') { if (typeof a === 'number' && !(p.lastReact > this.clock.t() - 400)) { p.lastReact = this.clock.t(); this.tv.react(p, a | 0); } return; }
+    if (c === 'react') { if ((a === 'dome' || [0, 1, 2, 3].includes(a)) && !(p.lastReact > this.clock.t() - 400)) { p.lastReact = this.clock.t(); this.tv.react(p, a); } return; }
     if (c === 'look' && this.phase === 'lobby' && PLAYER_LOOKS[a] && !this.players.some((x) => !x.gone && x.look === a)) { const l = PLAYER_LOOKS[a]; Object.assign(p, { look: a, avatar: a, color: l.color, ink: l.ink }); this._lobbyAll(); return; }
     if (c === 'name' && this.phase === 'lobby') { p.name = this._uniqueName(cleanName(a) || p.name, p); this._lobbyAll(); return; }
     if (c === 'leave') return this.remove(p);
@@ -143,7 +143,7 @@ export class Game {
   async _segment(r, fn) {
     const c = (this.ctx = new RoundCtx(this, r));
     try { await fn(c); } catch (e) { if (!(e instanceof AbortError) && e.name !== 'AbortError') { console.error(`[${r.id}]`, e); (window.__errors = window.__errors || []).push(`${r.id}: ${e.stack || e}`); } }
-    finally { c.end(); this.ctx = null; this.tv.clearTimer(); this.handles.clear(); }
+    finally { c.end(); this.tv.world.clear(); this.tv.world.line(); this.ctx = null; this.tv.clearTimer(); this.handles.clear(); }
     return c;
   }
 }

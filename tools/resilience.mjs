@@ -8,8 +8,8 @@ try {
   await new Promise((r) => setTimeout(r, 300)); const ctx = await b.newContext(); const tv = await ctx.newPage(); await tv.goto(`http://localhost:${port}/?${q}&code=${code}&round=warmup`);
   const open = async (i, n) => { const p = await (await b.newContext()).newPage(); await p.goto(`http://localhost:${port}/play.html?${q}&p=${i}&auto=${n}#${code}`); await p.waitForFunction(() => window.__ses && __ses.rev >= 0, null, { timeout: 9000 }); return p; };
   const p1 = await open(1, 'Ann'), p2 = await open(2, 'Ben'); ok('two joined', await tv.evaluate(() => game.players.length === 2));
-  await tv.evaluate(() => game.control('start')); await p1.waitForSelector('.w-choice', { timeout: 40000 });
-  await p1.reload(); await p1.waitForSelector('.w-choice, .w-look', { timeout: 9000 }); ok('refresh keeps the seat', await tv.evaluate(() => game.players.length === 2 && game.players[0].up));
+  await tv.evaluate(() => game.control('start')); await p1.waitForSelector('.w-pad', { timeout: 40000 });
+  await p1.reload(); await p1.waitForSelector('.w-pad, .w-look', { timeout: 9000 }); ok('refresh keeps the seat', await tv.evaluate(() => game.players.length === 2 && game.players[0].up));
   await p2.context().setOffline(true); if (mode === 'lan') await p2.evaluate(() => __ses.nets.forEach((n) => n.close())); else await p2.evaluate(() => { __ses.nets.forEach((n) => { n._s = n.send; n.send = () => {}; }); });
   await tv.waitForFunction(() => !game.players[1].up, null, { timeout: 9000 }); ok('missing phone noticed', true);
   await p2.context().setOffline(false); if (mode === 'lan') await p2.reload(); else await p2.evaluate(() => __ses.nets.forEach((n) => { n.send = n._s; }));

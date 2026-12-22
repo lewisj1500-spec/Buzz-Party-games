@@ -1,6 +1,7 @@
 // The host: picks lines, shows captions, and speaks them if the browser has a usable voice.
 import { shuffle } from '../shared/util.js';
 import { LINES } from '../content/lines.js';
+import { THEME_READY } from '../shared/brand.js';
 
 export class Host {
   constructor(tv, audio) { this.tv = tv; this.audio = audio; this.enabled = true; this.bags = {}; this.voice = null; this.n = 0; this._findVoice(); if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => this._findVoice(); }
@@ -28,6 +29,7 @@ export class Host {
   }
   /** Say a random line from a bank without repeats. vars fill {name} style slots. */
   line(key, vars = {}, o) {
+    if (!THEME_READY) return Promise.resolve();
     const bank = LINES[key]; if (!bank || !bank.length) return Promise.resolve();
     let bag = this.bags[key]; if (!bag || !bag.length) bag = this.bags[key] = shuffle(bank);
     return this.say(bag.pop().replace(/\{(\w+)\}/g, (_, k) => (vars[k] === undefined ? '' : vars[k])), o);

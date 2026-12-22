@@ -7,7 +7,7 @@ const a = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(
 const port = 8100 + Math.floor(Math.random() * 800), srv = spawn(process.execPath, [new URL('../server.js', import.meta.url).pathname, String(port)], { stdio: 'ignore' });
 const shots = a.shots, code = 'T' + Math.random().toString(36).slice(2, 6).toUpperCase().replace(/[01OIL]/g, 'X'); if (shots) fs.mkdirSync(shots, { recursive: true });
 const errs = []; const watch = (p, who) => { p.on('pageerror', (e) => errs.push(`${who}: ${e.message}`)); p.on('console', (m) => m.type() === 'error' && errs.push(`${who}: ${m.text()}`)); };
-const b = await pw.chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 try {
   await new Promise((r) => setTimeout(r, 400));
   const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 } }); const net = a.net || 'bc', q = `net=${net}` + (a.relay ? '&relay=' + a.relay : '') + (a.rtc ? '&rtc=' + a.rtc : '');

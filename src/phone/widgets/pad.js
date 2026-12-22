@@ -6,7 +6,7 @@ export function mount(box, p, api) {
   const draw = handset(box); let mine = null, props = p;
   const bar = (i) => (props.bars || [])[i], usable = (id) => (id === 'dome' ? !!props.dome : !!bar(id) && !bar(id).off);
   const press = (id) => {
-    if (props.locked || !usable(id) || (!props.multi && (mine !== null || (props.picked && props.picked.length)))) return false;
+    if (props.locked || !usable(id) || (!props.multi && (mine !== null || (props.picked && props.picked.length)))) { if (!props.multi) api.cmd('react', 'dome'); return false; }
     api.buzz('tap'); api.blip('tap'); api.send(props.multi ? 'press' : 'a', id);
     if (!props.multi) { mine = id; paint(); }
     return true;

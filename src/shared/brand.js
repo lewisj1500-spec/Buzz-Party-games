@@ -26,8 +26,11 @@ export const PLAYER_LOOKS = [
 ];
 
 // Answer slots, always in this order: top-left, top-right, bottom-left, bottom-right. Class names: .a0-.a3 and .shape.<name>
-export const ANSWERS = ['star', 'fish', 'anchor', 'shell'];
+export const ANSWERS = ['star', 'bolt', 'moon', 'heart'];
 export const ANSWER_LOOKS = [
-  { shape: 'star', color: '#e5322d', ink: '#fffaf0' }, { shape: 'fish', color: '#0b8389', ink: '#fffaf0' },
-  { shape: 'anchor', color: '#ffc931', ink: '#12213f' }, { shape: 'shell', color: '#ff9dbb', ink: '#12213f' },
+  { shape: 'star', color: '#e5322d', ink: '#fffaf0' }, { shape: 'bolt', color: '#0b8389', ink: '#fffaf0' },
+  { shape: 'moon', color: '#ffc931', ink: '#12213f' }, { shape: 'heart', color: '#ff9dbb', ink: '#12213f' },
 ];
+
+// The show's theme is still being chosen. Until it is, the big screen is a plain working layout and the old host script stays silent.
+export const THEME_READY = false; // flips to true once src/content/lines.js holds the new host's script

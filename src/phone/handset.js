@@ -30,7 +30,7 @@ function build() {
 /**
  * Borrow the handset. Returns draw(state) where state is
  * { sign: {text, big?, good?, pts?}, dome: {s, label}, bars: [{s, text, tag}] x4, look, press(id, event) -> accepted?, release(id, ms) }
- * s: 'lit' (press me) | 'dark' (not in use) | 'off' (shown but not available) | 'picked' | 'dim' (you chose another) | 'right'
+ * s: 'lit' (press me) | 'toy' (soft glow: only moves your character) | 'dark' (not in use) | 'off' (shown but not available) | 'picked' | 'dim' (you chose another) | 'right'
  */
 export function handset(box) {
   if (!H) build();

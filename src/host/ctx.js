@@ -16,9 +16,15 @@ export class RoundCtx {
   player(id) { return this.game.byId(id); }
   get stage() { return this.game.tv.stage; }
   get tv() { return this.game.tv; }
-  t() { return this.clock.t(); }
-  wait(ms) { return this.clock.wait(this.game.speed ? ms / this.game.speed : ms, this.signal); }
-  raf(fn) { return this.clock.raf(fn, this.signal); }
+  /** the 3D stage, see docs/STAGE.md */
+  get world() { return this.game.tv.world; }
+  /** 'studio' | 'jungle' look for the flat layer */
+  skin(s) { this.game.tv.root.dataset.skin = s; }
+  /** test speed-up factor. Every ms a round sees (waits, press times, raf) is in show time, so rounds never need to know about it */
+  get k() { return this.game.speed || 1; }
+  t() { return this.clock.t() * this.k; }
+  wait(ms) { return this.clock.wait(ms / this.k, this.signal); }
+  raf(fn) { const k = this.k; return this.clock.raf((dt, t) => fn(dt * k, t * k), this.signal); }
   check() { if (this.signal.aborted) throw new AbortError(); }
 
   /** Replace the round area on the TV with a node (cross-fades). Returns the node. */
@@ -36,11 +42,11 @@ export class RoundCtx {
   /**
    * Open an interactive widget on phones and stream inputs.
    * o: {to, w, p: props|fn(player), input(player, kind, data, ms), fast(player, data), bot(player, emit, wait)}
-   * `ms` is when the press happened on the phone, in game time since open (already latency-compensated).
+   * `ms` is when the press happened on the phone, in show time since open (already latency-compensated).
    */
   open(o) {
     this.check();
-    const vid = VID++, who = new Set(this._to(o.to)), t0 = this.t();
+    const vid = VID++, who = new Set(this._to(o.to)), t0 = this.clock.t(), k0 = this.k;
     const ac = new AbortController();
     const h = {
       vid, t0, open: true, who,
@@ -49,7 +55,9 @@ export class RoundCtx {
         const a = this.clock.toGame(arrived);
         // trust the phone's own timestamp, but only within a sane window of when it reached us
         const at = wall ? clamp(this.clock.toGame(wall), Math.max(t0, a - 1500), a) : a - Math.min(150, (pl.rtt || 0) / 2);
-        if (o.input) o.input(pl, k, d, Math.max(0, at - t0));
+        if (k0 !== 1 && !pl.bot && d && d.held) d = { ...d, held: d.held * k0 };
+        if (k !== 'release') this.world.pressed(pl, d, k); else this.world.pressed(pl, d && d.b, k);
+        if (o.input) o.input(pl, k, d, Math.max(0, at - t0) * k0);
       },
       fast: (pl, d) => { if (h.open && who.has(pl) && !this.clock.paused && o.fast) o.fast(pl, d); },
       /** replace the props on one phone (keeps the same widget mounted) */
@@ -64,7 +72,7 @@ export class RoundCtx {
       this.game.setView(pl, { w: o.w, p: typeof o.p === 'function' ? o.p(pl) : o.p || {}, vid });
       if (pl.bot && o.bot) {
         const emit = (k, d) => h.input(pl, k, d, 0, now());
-        Promise.resolve(o.bot(pl, emit, (ms) => this.clock.wait(this.game.speed ? ms / this.game.speed : ms, ac.signal), ac.signal)).catch((e) => { if (e.name !== 'AbortError') console.error('bot', e); });
+        Promise.resolve(o.bot(pl, emit, (ms) => this.clock.wait(ms / k0, ac.signal), ac.signal)).catch((e) => { if (e.name !== 'AbortError') console.error('bot', e); });
       }
     }
     return h;
@@ -76,7 +84,7 @@ export class RoundCtx {
    *    onAnswer(player, ans, map), timer: true|false, bot(player) -> {after, d} | null}
    */
   async ask(o) {
-    const got = new Map(), limit = (o.ms || 15000) / (this.game.speed || 1);
+    const got = new Map(), limit = o.ms || 15000, real = limit / this.k;
     let finish; const done = new Promise((r) => (finish = r));
     const enough = () => {
       if (typeof o.until === 'function') return o.until(got);
@@ -94,11 +102,11 @@ export class RoundCtx {
         if (enough()) this.clock.after(o.until === 'first' ? (o.grace === undefined ? 180 : o.grace) : 120, finish);
       },
     });
-    const bar = o.timer === false ? null : this.game.tv.timer(limit, this.clock);
+    const bar = o.timer === false ? null : this.game.tv.timer(real, this.clock);
     // people who leave mid-question must not hold everyone up
     const poll = setInterval(() => { if (h.who.size && enough() && got.size) finish(); }, 1000);
     try {
-      await Promise.race([done, this.clock.wait(limit + (o.grace === undefined ? 350 : o.grace), this.signal)]);
+      await Promise.race([done, this.clock.wait(real + (o.grace === undefined ? 350 : o.grace), this.signal)]);
       this.check();
     } finally { clearInterval(poll); if (bar) bar.stop(); h.close(); }
     return new Map([...got].sort((a, b) => a[1].ms - b[1].ms));

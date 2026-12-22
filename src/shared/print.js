@@ -7,10 +7,10 @@ const { ink, paper } = INK;
 
 // ---------- answer shapes: seaside objects with four unmistakable outlines ----------
 const SHAPES = {
-  star: ['M50 5Q54 5 56 10L64 32Q65 35 69 35L92 36Q99 37 94 43L76 58Q73 61 74 65L81 88Q82 96 75 92L54 78Q50 76 46 78L25 92Q18 96 19 88L26 65Q27 61 24 58L6 43Q1 37 8 36L31 35Q35 35 36 32L44 10Q46 5 50 5z', '<circle cx="50" cy="40" r="4.5"/><circle cx="41" cy="53" r="4.5"/><circle cx="59" cy="53" r="4.5"/>'],
-  fish: ['M4 50C16 20 48 12 70 37L90 21Q97 16 96 25L89 50L96 75Q97 84 90 79L70 63C48 88 16 80 4 50z', '<circle cx="24" cy="44" r="6"/><path d="M42 33Q53 50 42 67M57 37Q66 50 57 63" fill="none" stroke-width="6"/>'],
-  anchor: ['M43 34A16 16 0 1 1 57 34V42H73V55H57V79Q73 76 78 63L69 62L84 43L98 64L90 64C87 85 68 96 50 98C32 96 13 85 10 64L2 64L16 43L31 62L22 63Q27 76 43 79V55H27V42H43z', '<circle cx="50" cy="19" r="6.5"/>'],
-  shell: ['M39 95L36 81C12 75 0 57 6 41Q10 32 18 34Q17 20 29 17Q36 16 39 21Q42 8 50 8Q58 8 61 21Q64 16 71 17Q83 20 82 34Q90 32 94 41C100 57 88 75 64 81L61 95z', '<path d="M50 79V28M41 77L29 37M59 77L71 37M35 74L16 50M65 74L84 50" fill="none" stroke-width="6"/>'],
+  star: ['M50 5Q54 5 56 10L64 32Q65 35 69 35L92 36Q99 37 94 43L76 58Q73 61 74 65L81 88Q82 96 75 92L54 78Q50 76 46 78L25 92Q18 96 19 88L26 65Q27 61 24 58L6 43Q1 37 8 36L31 35Q35 35 36 32L44 10Q46 5 50 5z', ''],
+  bolt: ['M58 4L16 56H44L34 96L84 40H54L70 4z', ''],
+  moon: ['M62 6A45 45 0 1 0 92 66A36 36 0 0 1 62 6z', ''],
+  heart: ['M50 92C20 68 5 52 5 32C5 8 38 2 50 26C62 2 95 8 95 32C95 52 80 68 50 92z', ''],
 };
 /** One answer shape as SVG markup. fill = body, mark = detail colour, line = outline */
 export function shapeSvg(name, fill = paper, mark = ink, line = ink) {
