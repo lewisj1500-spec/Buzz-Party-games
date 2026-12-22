@@ -14,7 +14,7 @@ const byId = (id) => ROUNDS.find((r) => r.id === id);
 const KNOW = ['stampede', 'inline', 'nearenough', 'reveal', 'tune', 'flags'], NASTY = ['fingers', 'pudding'];
 const ARCS = {
   mix: {
-    quick: ['warmup', '*', 'dibs', NASTY, '*', 'finale'],
+    quick: ['warmup', 'yak', 'dibs', 'stampede', 'swan', 'finale'], // the trial show: the six that are ready
     standard: ['warmup', '*', 'dibs', NASTY, '*', KNOW, 'brass', '*', 'finale'],
     long: ['warmup', '*', 'dibs', 'fingers', '*', KNOW, KNOW, '*', 'pudding', KNOW, '*', 'brass', '*', 'finale'],
   },

@@ -2,12 +2,14 @@
 import { shuffle, store } from '../shared/util.js';
 import { BANKS } from '../content/index.js';
 
-const LEVELS = { easy: [[1, 0.6], [2, 0.4]], mixed: [[1, 0.3], [2, 0.45], [3, 0.25]], hard: [[2, 0.4], [3, 0.6]] };
+// d: 1 = nearly everyone knows it, 2 = most adults, 3 = a good pub-quiz question, 4 = one person at the table might. Everybody playing is an adult.
+const LEVELS = { easy: [[1, 0.45], [2, 0.55]], mixed: [[2, 0.35], [3, 0.45], [4, 0.2]], hard: [[3, 0.35], [4, 0.65]] };
 export class Questions {
   constructor() { this.all = BANKS; this.seen = new Set(store.get('seen', [])); this.lastCat = null; }
   /** Deal n questions. o: {type:'mc'|'tf'|'num'|'order'|'odd'|'clues'|'emoji', n, cat?, level?, filter?} */
   take({ type = 'mc', n = 1, cat, level = 'mixed', filter } = {}) {
     let pool = this.all.filter((q) => q.type === type && (!cat || q.cat === cat) && (!filter || filter(q)));
+    const ds = (LEVELS[level] || LEVELS.mixed).map((x) => x[0]), fits = pool.filter((q) => ds.includes(q.d)); if (fits.length >= n) pool = fits; // never outside the chosen level while there is something in it
     let fresh = pool.filter((q) => !this.seen.has(q.id));
     if (fresh.length < n) { pool.forEach((q) => this.seen.delete(q.id)); fresh = pool; } // been through them all: start again
     fresh = shuffle(fresh); const out = [];

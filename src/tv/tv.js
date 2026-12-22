@@ -93,8 +93,8 @@ export class TV {
   paused(why) { this.pauseEl.hidden = !why; this.pauseEl.replaceChildren(...(why ? [el('div.card', el('div.logo', { html: logoSvg() }), el('h1', why), el('p', why === 'Paused' ? 'Press play on the lead phone to carry on' : 'The show carries on by itself'))] : [])); }
   /** the host's caption */
   say(text) {
-    this.bubble.hidden = !text; if (!text) return; this.bubbleText.textContent = text; this.bubble.classList.toggle('long', text.length > 70); pop(this.bubble);
-    const quiz = this.root.dataset.at === 'quiz', art = quiz && this.stage.querySelector('.with-art'), fact = quiz && !art && this.stage.querySelector('.qfact'); this.bubble.classList.toggle('beside', !!art); if (art) art.classList.add('told'); this.bubble.style.top = fact ? Math.min(600, fact.offsetTop + fact.offsetHeight + 40) + 'px' : '';
+    const told = this.root.dataset.at === 'quiz' && this.stage.querySelector('.qfact'); this.bubble.hidden = !text || !!told; if (!text || told) return; /* the fact is there to be read: one thing at a time */ this.bubbleText.textContent = text; this.bubble.classList.toggle('long', text.length > 70); pop(this.bubble);
+    const quiz = this.root.dataset.at === 'quiz', art = quiz && this.stage.querySelector('.with-art'); this.bubble.classList.toggle('beside', !!art); if (art) art.classList.add('told');
   }
 
   /** Close the doors, change the scenery behind them, open again. */

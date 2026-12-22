@@ -13,7 +13,7 @@ export class Game {
     Object.assign(this, { tv, host, audio, questions, params });
     this.clock = clock || new Clock(); this.players = []; this.handles = new Map(); this.phase = 'lobby'; this.ctx = null; this.vip = null;
     this.speed = +params.get('speed') || 0; // tests can run the show faster
-    this.settings = { length: 'standard', level: 'mixed', mode: 'mix', voice: true, ...store.get('settings', {}) };
+    this.settings = { length: 'quick', level: 'mixed', mode: 'mix', voice: true, ...store.get('settings', {}) };
     this.net = new HostSession({
       hello: (cid, m) => this._hello(cid, m), input: (cid, m, t) => this._input(cid, m, t), fast: (cid, m) => this._fast(cid, m),
       cmd: (cid, c, a) => this._cmd(cid, c, a), link: (cid, up) => this._link(cid, up),

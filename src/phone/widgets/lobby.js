@@ -11,7 +11,7 @@ export function mount(box, p, api) {
       v.vip ? el('div.vip',
         seg('mode', 'Show type', [['mix', 'Full mix'], ['quiz', 'Quiz only'], ['jungle', 'Jungle party']]),
         seg('length', 'Show length', [['quick', 'Quick'], ['standard', 'Standard'], ['long', 'Long']]),
-        seg('level', 'Questions', [['easy', 'Family'], ['mixed', 'Mixed'], ['hard', 'Tricky']]),
+        seg('level', 'Questions', [['easy', 'Easy'], ['mixed', 'Pub quiz'], ['hard', 'Fiendish']]),
         seg('voice', 'Host voice', [[true, 'On'], [false, 'Off']]),
         el('div.row', taken.length < MAX_PLAYERS ? el('button.quiet', { type: 'button', onclick: () => api.cmd('bot') }, 'Add a robot') : null, p.bots ? el('button.quiet', { type: 'button', onclick: () => api.cmd('unbot') }, 'Remove one') : null),
         el('div.start', el('button.big', { type: 'button', onclick: () => api.cmd('start') }, 'Start the show'))) : el('p.note', { style: { marginTop: '18px' } }, `${p.vipName || 'The first player'} starts the show when everyone’s in.`));

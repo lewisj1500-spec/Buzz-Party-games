@@ -50,3 +50,23 @@ on screen. `world.project(v)` gives true screen pixels: use it for any DOM that 
 **Pace.** Quiz rounds 45-75 s, mini-games 35-55 s, title card included in neither. Reading time before answers open: 0.35 s + 45 ms per letter is the ceiling. Answer revealed within 0.6 s of the last answer; the result holds 2 s, 3 at most.
 **One rule per game.** Learn it by watching for five seconds. Later stages are the SAME action, faster, closer or with less warning, never a new rule or a new control. A stage card is at most 4 words and lasts 1.2 s with the game already running.
 **The big buzzer is the star.** If a round can be decided by hitting the dome at the right moment, do that rather than one more colour pick.
+
+## Questions (Lewis, 22 Dec: "make sure the questions are not too easy, only adults will play this")
+Everybody playing is an adult, mostly British, in a mixed group. `d`: **1** nearly everyone knows it (Easy only) · **2** most adults get it · **3** a good pub-quiz question: about 2 in 5 get it · **4** Fiendish: about 1 in 5 knows it, but everyone has HEARD of the thing and goes "ohh!" at the answer.
+Hard never means obscure: no dates for their own sake, no footnotes, no names nobody has met. The best ones are surprising facts about familiar things, or things people half remember.
+Grade honestly for adults: "What is a baby kangaroo called" is 1 everywhere. From d 2 up all wrong answers are plausible (same kind, same length, tempting): no jokes, no odd one out. Humour goes in the fact. Exactly one answer is right, it will still be right in ten years, and it is checked against a source.
+Grown-up subjects welcome (drink, money, politics, crime, film for adults, 70s-2010s nostalgia); nothing crude, nothing about private people, no live political opinions.
+Question <= 90 characters (<= 60 is best, it is read off a TV and typed out in Dibs!), answers <= 24 characters, fact <= 110. British spelling. All our own wording; never lift from a published quiz.
+
+## Recreated rules (Lewis, 22 Dec: "find descriptions of the games from the original and recreate some")
+Recreate how it PLAYS: same idea, simple rule, pace. Everything you see, hear and read is ours: names, characters, sets, props, art, sounds, questions. Never their titles or animals doing their exact scene.
+| ours | replaces | the rule |
+|---|---|---|
+| `fingers` Sticky Fingers | itself | Question up; the four answers appear ONE AT A TIME in random order, each on its own colour for ~1.6 s. Hit the BUZZER while the right one is showing. First to do so robs 300 from a rival they pick (bars). Buzzing on a wrong one: out until the next question |
+| `pies` | `flags` | First right answer wins a custard pie and gets ~3 s to fire it: a sight sweeps along the rivals, buzzer throws, whoever it is on gets it. Two hits and you are out of the round (but still answer for small points). Last one clean: 1000, then 500, 250 |
+| `heights` | `reveal` | Everybody stands on a rising column. First right answer lifts all rivals one step; a wrong answer lifts yourself. Five steps and you go through the roof. Paid by how long you last |
+| `finale` | itself | Your score becomes your starting height. All sink all the time, faster and faster. Right answers lift you (quickest most), wrong ones drop you a little. Touch bottom and you are out; last one up wins the show |
+| `timber` | `geese` | A tower of coloured blocks each. Press the colour of the BOTTOM block to knock it out. Wrong: frozen for a second. First tower down wins, three quick towers |
+| `quickdraw` | `nap` | Stand still... fake signals... the real signal: hit the buzzer. Fastest wins, slowest gets splatted, too early gets it at once. Five or six draws, show hundredths |
+| `zap` | `soup` | Signal: fastest on the buzzer picks a rival on the bars, who gets zapped and loses one of three lives. Last one standing wins. Knocked-out players keep a small job (e.g. a tiny shock to give away) |
+Old ones leave `IDS` and the arcs in `src/host/rounds/index.js` when the new one is in; the lead edits that file.
