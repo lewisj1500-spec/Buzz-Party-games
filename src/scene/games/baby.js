@@ -34,11 +34,11 @@ export function scene(ctx, players) {
   const W = ctx.world, n = players.length; W.shot({ pos: [0, 3.0, 13], look: [0, 2.05, 0], fov: 30 }, 0); const fx = droplets(W, 260);
   const at = spots(W, n, 872, 0.6), k = Math.min(1.14, n > 1 ? Math.abs(at[1].x - at[0].x) * 1.04 : 1.14), idx = new Map(players.map((p, i) => [p, i])); at.forEach((v) => (v.y = 0));
   // nest: a ring of thick twigs, eggs and flowers
-  const s = sculpt(); for (let i = 0; i < 90; i++) { const a = Math.random() * 6.283, r = 2.75 + Math.random() * 0.4, y = Math.random() * 0.95; s.pill(0.06 + Math.random() * 0.04, 1.1 + Math.random() * 0.6, ['#a8703c', '#8a5a2b', '#c99350'][i % 3], [Math.cos(a) * r, y, Math.sin(a) * r * 0.62], [(Math.random() - 0.5) * 0.5, -a + (Math.random() - 0.5) * 0.7, Math.PI / 2 + (Math.random() - 0.5) * 0.6], [1, 1, 1]); }
+  const s = sculpt(); for (let i = 0; i < 90; i++) { const a = Math.random() * 6.283, r = 2.75 + Math.random() * 0.4, y = Math.random() * 0.95; s.cyl(0.06, 0.09, 1.2 + Math.random() * 0.6, ['#a8703c', '#8a5a2b', '#c99350'][i % 3], [Math.cos(a) * r, y, Math.sin(a) * r * 0.62], [(Math.random() - 0.5) * 0.5, -a + (Math.random() - 0.5) * 0.7, Math.PI / 2 + (Math.random() - 0.5) * 0.6]); }
   for (let i = 0; i < 7; i++) { const a = 0.35 + i * 0.41; s.ball(0.13, ['#ff9fc4', '#ffd23e', '#ffffff'][i % 3], [Math.cos(a) * 3.1, 0.85, Math.sin(a) * 1.95], [1, 0.7, 1]); } for (const [x, c] of [[-1.7, '#fff6e2'], [1.75, '#e8fbff'], [2.35, '#ffe9f2']]) s.ball(0.42, c, [x, 1.1, 1.2], [0.85, 1.1, 0.85], [0, 0, x * 0.1]);
   const nest = s.mesh({ rough: 0.85 }), mum = mother(); nest.position.set(0, 0, -2.6); mum.root.position.set(0, 0.35, -3.0); W.add(nest); W.add(mum.root); const babies = [], goo = new Map(), Q = v3(0, 0, 0), mood = { v: 'calm', t: 0 };
   players.forEach((p, i) => { const a = W.actor(p); if (!a) return; a.root.scale.setScalar(k); a.put(at[i], 0); a.play('idle').face('happy'); });
-  const chest = (p) => { const i = idx.get(p); return v3(at[i].x, 0.98 * k, 0.6 + 0.5 * k); }, scaleB = Math.max(0.92, k * 1.05);
+  const chest = (p) => { const i = idx.get(p); return v3(at[i].x, 0.7 * k, 0.6 + 0.42 * k); }, scaleB = Math.max(0.74, k * 0.8);
   W.tick((dt, t) => {
     mood.t = Math.max(0, mood.t - dt); const b0 = babies.find((b) => b.on), look = b0 ? b0.root.position : null, sh = mood.t > 0; const yaw = look ? Math.atan2(look.x, 4.2) : Math.sin(t * 0.7) * 0.4;
     mum.head.rotation.y += (yaw - mum.head.rotation.y) * Math.min(1, dt * 5); mum.head.rotation.x = look ? 0.2 : 0.05; mum.neck.rotation.z = -mum.head.rotation.y * 0.22 + Math.sin(t * 1.3) * 0.03; mum.neck.position.y = 2.1 + Math.sin(t * 1.9) * 0.04 + (sh ? 0.35 : 0); const worry = b0 ? b0.stage : 0;
@@ -46,13 +46,13 @@ export function scene(ctx, players) {
     for (const b of babies) {
       if (!b.on) continue; b.t += dt; const q = b.stage, f = b.fly;
       if (f) { f.t += dt * 1000; const u = Math.min(1, f.t / f.ms); b.root.position.lerpVectors(f.a, f.b, u); b.root.position.y += Math.sin(u * Math.PI) * f.arc; b.g.rotation.z = -Math.sign(f.b.x - f.a.x || 1) * u * Math.PI * 2 * f.spin; if (Math.random() < dt * 30) fx.one(b.root.position.clone(), v3(0, 0.2, 0), q > 1 ? '#b6ea4c' : '#fff6e2', 0.07, { g: 0.5, life: 0.6 }); if (u >= 1) { b.fly = null; b.g.rotation.z = 0; if (f.away) { b.on = false; b.root.visible = false; } } }
-      else if (b.at) { Q.copy(chest(b.at)); const a = W.actor(b.at); if (q > 1) { Q.y += 0.95 * k; Q.z -= 0.35; } b.root.position.lerp(Q, Math.min(1, dt * 14)); if (a) b.root.position.x = Q.x + Math.sin(t * 3 + b.id) * 0.03; }
+      else if (b.at) { Q.copy(chest(b.at)); const a = W.actor(b.at); if (q > 1) { Q.y += 1.28 * k; Q.z -= 0.3; } b.root.position.lerp(Q, Math.min(1, dt * 14)); if (a) b.root.position.x = Q.x + Math.sin(t * 3 + b.id) * 0.03; }
       const sq = q > 1 ? Math.sin(b.t * 34) * 0.05 : q ? Math.sin(b.t * 9) * 0.035 : Math.sin(b.t * 4) * 0.025, fat = 1 + (q > 1 ? 0.24 : q ? 0.08 : 0); b.g.scale.set(fat + sq, fat - sq, fat + sq); if (!f) b.g.rotation.z = q > 1 ? Math.sin(b.t * 40) * 0.09 : Math.sin(b.t * 2.4) * 0.12; b.tint += ((q > 1 ? 1 : q ? 0.35 : 0) - b.tint) * Math.min(1, dt * 4); b.body.material.color.setRGB(1 - 0.38 * b.tint, 1, 1 - 0.5 * b.tint);
       if (q && Math.random() < dt * (q > 1 ? 16 : 4)) fx.one(b.root.position.clone().add(v3((Math.random() - 0.5) * 0.5, 0.35, 0.1)), v3((Math.random() - 0.5) * 0.4, 0.9, 0), GOO[0], 0.045 + q * 0.015, { g: -0.6, life: 0.8 });
     }
     for (const [p, g] of goo) { g.t += dt; const a = W.actor(p); g.m.scale.setScalar(Math.min(1, g.t * 9) * (g.t > 3 ? Math.max(0, 1 - (g.t - 3) * 3) : 1)); if (g.t > 3.4) { if (a) a.hold(null, 'head'); goo.delete(p); } }
   });
-  const splat = () => { const q = sculpt().half(0.42, GOO[0], [0, 0.18, 0], [1.05, 0.85, 1.05]); for (let i = 0; i < 9; i++) { const a = i * 0.698; q.pill(0.075, 0.12 + (i % 3) * 0.1, GOO[i % 3], [Math.cos(a) * 0.4, 0.12 - (i % 3) * 0.05, Math.sin(a) * 0.4]); } return q.mesh({ rough: 0.15 }); };
+  const splat = () => { const q = sculpt().half(0.42, GOO[0], [0, 0.18, 0], [1.05, 0.85, 1.05]); for (let i = 0; i < 9; i++) { const a = i * 0.698; q.pill(0.075, 0.12 + (i % 3) * 0.1, GOO[i % 3], [Math.cos(a) * 0.4, 0.12 - (i % 3) * 0.05, Math.sin(a) * 0.4]); } const g = q.mesh({ rough: 0.15 }); g.position.y = 0.34; return group(g); };
   const pose = (p, stage) => { const a = W.actor(p); if (a) a.play(stage > 1 ? 'carry' : 'hold', { speed: stage > 1 ? 1.9 : 1 }).face(['happy', 'think', 'shock'][stage]); };
   const nestAt = () => v3(0, 2.0, -1.2);
   return {

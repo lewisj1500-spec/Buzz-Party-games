@@ -9,12 +9,12 @@ export default {
   id: 'windows', name: 'Something Moved', kind: 'mini', tag: 'mind', min: 1, secs: 50, how: ['The tree blinks. One hollow changes.', 'Press the colour of that hollow!'],
   practice: { bars: [{ text: 'Star' }, { text: 'Bolt' }, { text: 'Moon' }, { text: 'Heart' }] },
   async play(ctx) {
-    const m = new Mini(ctx), set = hollows(ctx, m), hats = new Map(m.ps.map((p) => [p, 3])), run = new Map(); let state = scenes(), lastAt = -1; m.ps.forEach((p) => set.helmets(p, 3));
+    const m = new Mini(ctx), set = hollows(ctx, m), hats = new Map(m.ps.map((p) => [p, 3])), run = new Map(); let state = scenes(), lastAt = -1; const left = (p) => (hats.get(p) ? '●'.repeat(hats.get(p)) + '○'.repeat(3 - hats.get(p)) : 'Out'); m.ps.forEach((p) => set.helmets(p, 3));
     try {
       set.show(state); m.ui.head('Take a good look', 'Something is about to change'); ctx.look('Study the four hollows'); await ctx.wait(1400);
       for (let r = 0; r < ROUNDS; r++) {
         if (r === 3 || r === 5) { state = scenes(); set.blink(250, () => set.show(state)); ctx.sfx('swoosh'); await ctx.wait(500); }
-        m.ui.head(r === ROUNDS - 1 ? 'Last blink!' : 'Take a good look', ''); m.ui.clear(); for (const p of m.ps) if (!hats.get(p)) m.ui.state(p, 'out'); ctx.look('Study the four hollows'); await ctx.wait(at(2800, 1700, r));
+        m.ui.head(r === ROUNDS - 1 ? 'Last blink!' : 'Take a good look', ''); m.ui.clear(); for (const p of m.ps) { m.ui.text(p, left(p)); if (!hats.get(p)) m.ui.state(p, 'out'); } ctx.look('Study the four hollows'); await ctx.wait(at(2800, 1700, r));
         // the change
         let i; do i = Math.floor(Math.random() * 4); while (i === lastAt && Math.random() < 0.7); lastAt = i;
         const what = pick(r < 3 ? BIG : ALL), old = state[i], neu = { ...old }; do neu[what] = Math.floor(Math.random() * OPTIONS[what]); while (neu[what] === old[what] || (what === 'count' && r < 2 && Math.abs(neu.count - old.count) < 2)); state = state.slice(); state[i] = neu;
@@ -29,7 +29,7 @@ export default {
           else { run.set(p, 0); if (h) { hats.set(p, h - 1); set.bonk(p, h - 1, hit * 70); hit++; m.ui.state(p, h > 1 ? 'hot' : 'out'); m.ui.text(p, h > 1 ? (got.has(p) ? 'Bonk!' : 'Too slow!') : 'Out!'); } else { m.ui.state(p, 'out'); m.ui.text(p, 'Out'); } }
           ctx.fx(p, good ? 'good' : 'bad'); ctx.view('look', { good, text: good ? 'Sharp eyes!' : hats.get(p) ? 'Bonk! One helmet gone' : 'No helmets left. Keep playing!' }, p);
         }
-        if (ok) ctx.sfx('right'); if (hit) ctx.sfx('boing', { delay: 0.3 }); await ctx.wait(1900); if (m.live.every((p) => !hats.get(p))) break;
+        if (ok) ctx.sfx('right'); if (hit) ctx.sfx('boing', { delay: 0.3 }); await ctx.wait(1100); for (const p of m.ps) if (hats.get(p)) m.ui.text(p, left(p)); await ctx.wait(800); if (m.live.every((p) => !hats.get(p))) break;
       }
       for (const p of m.ps) if (hats.get(p)) { m.add(p, hats.get(p)); m.ui.text(p, `+${hats.get(p)} for helmets`); } set.rest(); await m.finish('Eyes shut!', 'A bonus for every helmet saved');
     } finally { set.done(); }

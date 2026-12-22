@@ -21,7 +21,7 @@ export class Pudding extends Floor {
       if (t > this.next) { this.next = t + 0.24 - Math.min(1, h) * 0.17; this.sparks.burst({ at: V(g.position.x, g.position.y + 0.6 * k, g.position.z), n: 1 + Math.round(h * 2), color: h > 0.6 ? ['#ffb3a0', '#fffaf0'] : '#eef2ff', v: [0, 1 + h, 0], s: 0.22, g: -0.6, area: 0.2, size: 0.07 + h * 0.04, grow: 1.6, life: 0.9 }); }
     });
   }
-  start(first) { this.untag(); this.cam(2.7, 13, { ms: first ? 0 : 600 }); this.each((a) => { a.pressClip = null; }); this.line(first ? 0 : 400, 'idle'); this.soon(first ? 1 : 420, () => this.mood()); }
+  start(first) { this.untag(); this.cam(3, 15, { ms: first ? 0 : 600 }); this.each((a) => { a.pressClip = null; }); this.line(first ? 0 : 400, 'idle'); this.soon(first ? 1 : 420, () => this.mood()); }
   /** the holder juggles it, the rest watch it like a wasp */
   mood() { const h = this.who && this.actor(this.who); this.each((a, p) => { if (p === this.who) a.play(this.heat > 0.7 ? 'panic' : 'carry').face(this.heat > 0.3 ? 'shock' : 'happy').lookAt(null); else a.play(this.heat > 0.6 ? 'shiver' : 'idle').lookAt(h || null); }); }
   /** a fresh one drops out of the lights on to somebody */
@@ -39,6 +39,13 @@ export class Pudding extends Floor {
   }
   /** gone cold: a shrug, and off it shrinks */
   cool() { this.heat = 0; this.tween(900, (k) => { this.gone = 1 - k; }, { delay: 500, end: () => { this.g.visible = false; this.who = null; } }); this.each((a) => { a.lookAt(null).play('cheer').face('happy'); }); }
-  /** custard on the inside of the TV */
-  custard() { for (let i = 0; i < 9; i++) { const s = 90 + Math.random() * 230, n = el('div', { style: { position: 'absolute', left: Math.random() * 1750 + 'px', top: Math.random() * 640 + 'px', width: s + 'px', height: s * 0.86 + 'px', opacity: 0, borderRadius: '48% 52% 55% 45% / 55% 48% 52% 45%', background: 'radial-gradient(circle at 35% 28%,#fff3b8 0 9%,#ffd24a 24%,#f3ae1d 100%)' } }); this.layer.append(n); this.tween(1900, (k, r) => { const z = Math.min(1, r * 14); n.style.transform = `translateY(${(r * r * 260).toFixed(0)}px) scale(${z.toFixed(2)},${(z * (1 + r * 0.5)).toFixed(2)})`; n.style.opacity = r > 0.65 ? (1 - r) / 0.35 : 1; }, { delay: Math.random() * 60, e: ease.lin, end: () => n.remove() }); } }
+  /** custard on the inside of the TV: ragged splats that slide down and leave a trail */
+  custard() {
+    for (let i = 0; i < 8; i++) {
+      const s = 240 + Math.random() * 260, n = 9 + Math.floor(Math.random() * 4), pt = []; for (let k = 0; k < n * 2; k++) { const a = k / n * Math.PI, r = k % 2 ? 26 + Math.random() * 7 : 36 + Math.random() * 30; pt.push([100 + Math.cos(a) * r, 80 + Math.sin(a) * r]); }
+      const mid = (a, b) => `${((a[0] + b[0]) / 2).toFixed(1)} ${((a[1] + b[1]) / 2).toFixed(1)}`, d = `M${mid(pt[pt.length - 1], pt[0])}` + pt.map((q, k) => `Q${q[0].toFixed(1)} ${q[1].toFixed(1)} ${mid(q, pt[(k + 1) % pt.length])}`).join('') + 'z', drip = [70, 96, 124].map((x) => `<rect x="${x}" y="90" width="${9 + Math.random() * 7}" height="${40 + Math.random() * 65}" rx="7"/>`).join('');
+      const m = el('div', { style: { position: 'absolute', left: -60 + (i % 4) * 480 + Math.random() * 160 + 'px', top: -60 + (i > 3 ? 330 : 0) + Math.random() * 170 + 'px', width: s + 'px', height: s + 'px', opacity: 0 }, html: `<svg viewBox="0 0 200 200" width="100%" height="100%"><g fill="#d98f12" transform="translate(0 6)"><path d="${d}"/>${drip}</g><g fill="#ffcf3f"><path d="${d}"/>${drip}</g><path d="M78 66q10 -16 30 -14" stroke="#fff6c9" stroke-width="7" stroke-linecap="round" fill="none"/></svg>` });
+      this.layer.append(m); this.tween(2100, (k, r) => { const z = Math.min(1, r * 16); m.style.transform = `translateY(${(r * r * 300).toFixed(0)}px) scale(${z.toFixed(2)})`; m.style.opacity = r > 0.6 ? Math.max(0, (1 - r) / 0.4) : 1; }, { delay: Math.random() * 90, e: ease.lin, end: () => m.remove() });
+    }
+  }
 }

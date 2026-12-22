@@ -1,5 +1,5 @@
 // Four things, one right order: press the colours first to last. The dome clears until the fourth press locks it.
-import { questionBoard } from '../../tv/kit.js';
+import { questionBoard, el } from '../../tv/kit.js';
 import { shuffle } from '../../shared/util.js';
 import { knows } from './_quiz.js';
 import { Parcels } from '../../scene/games/inline.js';
@@ -38,12 +38,14 @@ export default {
           const i = right[k], from = at.indexOf(i); at.splice(from, 1); at.splice(k, 0, i); at.forEach((o, slot) => { board.opts[o].style.transform = `translateY(${top[slot] - top[o]}px)`; }); await ctx.wait(330);
           if (vals[i]) vals[i].style.opacity = 1; ctx.sfx('step', { pitch: 1 + k * 0.15 }); pit.uncover(k, i, order); await ctx.wait(620);
         }
-        let any = false; for (const p of ctx.players) {
+        if (q.fact) board.node.append(el('div.qfact', q.fact)); await ctx.wait(2300);
+        // then the floor to themselves: whole piles get climbed
+        pit.blank(); pit.cam(3.4, 14); let any = false; for (const p of ctx.players) {
           const l = order.get(p) || [], hits = l.filter((b, k) => b === right[k]).length, all = hits === 4, s = p.stats; s.asked++; if (all) { s.right++; s.streak++; s.best = Math.max(s.best, s.streak); } else s.streak = 0; any = any || hits > 0;
           const pts = hits ? ctx.award(p, hits * EACH + (all ? ALL : 0)) : 0; ctx.tv.mark(p, all ? 'good' : hits ? '' : 'bad'); ctx.fx(p, all ? 'good' : hits ? 'tick' : 'bad'); ctx.view('look', { good: all || (hits ? undefined : false), pts: pts || undefined, text: all ? 'All four!' : hits ? `${hits} in the right place` : l.length ? 'All in a muddle' : 'No parcels!' }, p);
-          const a = ctx.world.actor(p); if (all) pit.climb(p); else if (a) a.play(hits ? 'wave' : 'sad').face(hits ? 'happy' : 'sad');
+          const a = ctx.world.actor(p); pit.tag(p, `${hits}/4`, null, { y: all ? 330 : 470, size: all ? 80 : 60 }); if (all) pit.climb(p); else if (a) a.play(hits ? 'idle' : 'sad').face(hits ? 'happy' : 'sad');
         }
-        if (q.fact) board.node.append(Object.assign(document.createElement('div'), { className: 'qfact', textContent: q.fact })); ctx.sfx(any ? 'right' : 'wrong'); ctx.world.cue(any ? 'applause' : 'gasp'); await ctx.wait(3600);
+        ctx.sfx(any ? 'right' : 'wrong'); ctx.world.cue(any ? 'applause' : 'gasp'); await ctx.wait(2600);
       }
     } finally { pit.end(); }
   },

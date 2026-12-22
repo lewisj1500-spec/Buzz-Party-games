@@ -9,7 +9,7 @@ export default {
   id: 'baby', name: 'Hold the Baby', kind: 'mini', min: 2, secs: 42, tag: 'nerve',
   how: ['Cuddle the baby to score.', 'Pass it on before it blows!'], practice: { dome: { label: 'Look busy' }, bars: ['Pass', 'Pass', 'Pass', 'Pass'].map((text) => ({ text })) },
   async play(ctx) {
-    const m = new Mini(ctx), S = scene(ctx, m.ps), L = labels(ctx, m.ui.node, m.ps, 0.55), N = m.ps.length, t0 = ctx.t(), now = () => ctx.t() - t0;
+    const m = new Mini(ctx), S = scene(ctx, m.ps), L = labels(ctx, m.ui.node, m.ps), N = m.ps.length, t0 = ctx.t(), now = () => ctx.t() - t0;
     const st = new Map(m.ps.map((p) => [p, { turns: 0, busy: -1, ready: 0, opts: null, view: '' }])), babies = [], two = N === 2; let on = true, id = 0, joke = '';
     const holds = (p) => babies.find((b) => b.at === p), taken = (p) => babies.some((b) => b.at === p || b.to === p), dodging = (p) => st.get(p).busy > now();
     const show = (p) => { // phones follow the state; sent only when something changed
@@ -42,7 +42,7 @@ export default {
       let bed = false;
       while ((now() < LENGTH || babies.length) && m.live.length) {
         await ctx.wait(50); const t = now();
-        for (let i = queue.length - 1; i >= 0; i--) if (t >= queue[i]) { queue.splice(i, 1); const free = shuffle(m.live.filter((p) => !taken(p))).sort((a, b) => m.get(a) - m.get(b)); if (free[0] && t < LAST) hatch(free[0]); }
+        for (let i = queue.length - 1; i >= 0; i--) if (t >= queue[i]) { queue.splice(i, 1); const free = shuffle(m.live.filter((p) => !taken(p))).sort((a, b) => m.get(a) - m.get(b)); if (free[0] && t < LAST) { hatch(free[0]); m.ui.head('Another one!', 'Who wants a cuddle?'); } }
         for (const [p, s] of st) if (s.busy > 0 && s.busy <= t) { s.busy = -1; if (!holds(p)) { S.dodge(p, false); L.set(p, ''); } }
         for (const b of babies.slice()) {
           if (b.to) { // in the air: the fuse is kind enough to wait

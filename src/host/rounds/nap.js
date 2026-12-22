@@ -14,7 +14,7 @@ export default {
   id: 'nap', name: 'Nine-Second Nap', kind: 'mini', min: 2, secs: 28, tag: 'mind',
   how: ['Hold the dome for exactly nine seconds.', 'Never trust the owl.'], practice: { dome: { label: 'Hold' }, hold: true },
   async play(ctx) {
-    const m = new Mini(ctx), S = scene(ctx, m.ps), L = labels(ctx, m.ui.node, m.ps), say = L.say(1390, 270);
+    const m = new Mini(ctx), S = scene(ctx, m.ps), L = labels(ctx, m.ui.node, m.ps), say = L.say(1290, 250);
     ctx.music(null); const down = new Map(), held = new Map(), lost = new Set(); let h = null, on = true;
     const pad = { dome: { label: 'Hold to sleep' }, multi: true, hold: true, note: 'Nine seconds. No peeking!' };
     try {
@@ -23,9 +23,9 @@ export default {
         w: 'pad', p: pad,
         input: (p, k, d, ms) => {
           if (!on || held.has(p) || lost.has(p)) return;
-          if (k === 'press' && d === 'dome' && !down.has(p) && ms <= LATEST) { down.set(p, ms); S.sleep(p); ctx.sfx('snore', { vol: 0.35, pitch: 0.8 + p.look * 0.05 }); }
+          if (k === 'press' && d === 'dome' && !down.has(p) && ms <= LATEST) { down.set(p, ms); S.sleep(p); L.set(p, 'Zzz', 'quiet'); ctx.sfx('snore', { vol: 0.35, pitch: 0.8 + p.look * 0.05 }); }
           else if (k === 'release' && d && d.b === 'dome' && down.has(p)) {
-            const n = Number.isFinite(d.held) ? d.held : ms - down.get(p); down.delete(p); if (n < 1000) { S.up(p); return; } // a slip of the thumb: try again
+            const n = Number.isFinite(d.held) ? d.held : ms - down.get(p); down.delete(p); if (n < 1000) { S.up(p); L.set(p, ''); return; } // a slip of the thumb: try again
             held.set(p, n); S.pretend(p); h.set(p, { dome: false, multi: true, hold: true, note: 'Shh. Pretend to be asleep', big: true });
           }
         },
@@ -39,7 +39,7 @@ export default {
         if (t > next) { say(lie[i++ % lie.length]); S.hoot(); if (Math.random() < 0.2) ctx.sfx('gong', { vol: 0.35, pitch: rnd(0.9, 1.4) }); else ctx.sfx('tock', { pitch: rnd(0.8, 1.2) }); if (i === 2) m.ui.head('Zzz…', 'Don’t listen to the owl'); next = t + rnd(520, 1500); }
         if (m.live.every((p) => held.has(p) || lost.has(p) || (t > LATEST + 400 && !down.has(p)))) { if (!all) all = t; if (t - all > 700) break; } else all = 0;
       }
-      on = false; for (const [p, at] of down) held.set(p, ctx.t() - t0 - at); h.close(); say(''); ctx.look('Who slept nine seconds?');
+      on = false; for (const [p, at] of down) held.set(p, ctx.t() - t0 - at); h.close(); say(''); L.clear(); ctx.look('Who slept nine seconds?');
       // worst first
       m.ui.head('Rise and shine!', 'Nine seconds was the target'); S.lights(true); ctx.sfx('honk'); await ctx.wait(900);
       const off = (p) => Math.abs(held.get(p) - NINE), order = m.ps.filter((p) => held.has(p) && !p.gone).sort((a, b) => off(b) - off(a)), none = m.ps.filter((p) => !held.has(p) && !p.gone);

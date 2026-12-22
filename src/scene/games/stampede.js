@@ -37,8 +37,8 @@ export class Floor extends Show {
   /** everyone back to their place, facing out */
   line(ms = 500, clip) { if (clip) this.idle = clip; this.each((a, p) => { a.lookAt(null).face('idle'); a.root.rotation.x = 0; a.root.visible = true; if (ms) { this.move(p, this.home(p), ms, { ry: 0, e: ease.io, end: () => { const b = this.actor(p); if (b) b.play(this.idle); } }); a.play('run'); } else { this.still(p); a.put(this.home(p), 0).play(this.idle); } }); }
   /** big letters in the player's column: [text, small text]; stays until off() */
-  tag(p, text, small, { y = 560, bg } = {}) {
-    const w = Math.min(230, Math.floor(1860 / this.ctx.players.length)), n = el('div', { style: { position: 'absolute', left: this.px(p) - w / 2 + 'px', top: y + 'px', width: w + 'px', textAlign: 'center', font: '800 50px/1.05 Sansita,sans-serif', color: '#fffaf0', textShadow: '0 0 8px #0e0a24,0 5px 0 #0e0a24,3px 0 0 #0e0a24,-3px 0 0 #0e0a24,0 -3px 0 #0e0a24', whiteSpace: 'nowrap' } }, el('div', { style: bg ? { background: bg, borderRadius: '14px' } : {} }, text), small ? el('div', { style: { fontSize: '32px' } }, small) : null); this.layer.append(n); return n;
+  tag(p, text, small, { y = 560, bg, size = 50 } = {}) {
+    const w = Math.min(230, Math.floor(1860 / this.ctx.players.length)), n = el('div', { style: { position: 'absolute', left: this.px(p) - w / 2 + 'px', top: y + 'px', width: w + 'px', textAlign: 'center', font: `800 ${size}px/1.05 Sansita,sans-serif`, color: '#fffaf0', textShadow: '0 0 8px #0e0a24,0 5px 0 #0e0a24,3px 0 0 #0e0a24,-3px 0 0 #0e0a24,0 -3px 0 #0e0a24', whiteSpace: 'nowrap' } }, el('div', { style: bg ? { background: bg, borderRadius: '14px' } : {} }, text), small ? el('div', { style: { fontSize: '32px' } }, small) : null); this.layer.append(n); return n;
   }
   untag() { [...this.layer.children].forEach((n) => { if (![...this.pins].some((p) => p.n === n)) n.remove(); }); }
   /** put everything borrowed from the studio back; call in finally */
@@ -46,9 +46,9 @@ export class Floor extends Show {
 }
 
 function sofa() {
-  const c = new Clay(), red = '#c2185b', dark = '#8e0f45', gold = '#ffc94d';
-  c.add(soft(1, 0.3, 0.72, 0.09), red, [0, 0.36, 0]).add(soft(0.94, 0.66, 0.2, 0.09), [dark, '#e0327a'], [0, 0.72, -0.28], [-0.12, 0, 0]).add(soft(0.62, 0.13, 0.56, 0.06), '#ff5f9e', [0, 0.54, 0.06]);
-  for (const s of [-1, 1]) { c.add(soft(0.2, 0.46, 0.72, 0.09), '#e0327a', [s * 0.46, 0.52, 0.02]).cyl(gold, [s * 0.46, 0.62, 0.385], 0.09, 0.09, 0.02, [Math.PI / 2, 0, 0], 12); for (const z of [-0.24, 0.26]) c.cyl(gold, [s * 0.36, 0.12, z], 0.035, 0.065, 0.24, [0, 0, 0], 8); c.ball('#fffdf4', [s * 0.15, 0.42, 0.36], [0.115, 0.13, 0.07], undefined, 14).ball('#1a1030', [s * 0.13, 0.41, 0.42], [0.05, 0.06, 0.03], undefined, 8).add(soft(0.2, 0.045, 0.04, 0.02, 1), dark, [s * 0.16, 0.54, 0.4], [0, 0, s * 0.4]); }
+  const c = new Clay(), red = '#00a58c', dark = '#04614f', gold = '#ffc94d';
+  c.add(soft(1, 0.3, 0.72, 0.09, 2), red, [0, 0.36, 0]).add(soft(0.94, 0.66, 0.2, 0.09, 2), [dark, '#19cfae'], [0, 0.72, -0.28], [-0.12, 0, 0]).add(soft(0.62, 0.13, 0.56, 0.06, 2), '#8ff5d2', [0, 0.54, 0.06]);
+  for (const s of [-1, 1]) { c.add(soft(0.2, 0.46, 0.72, 0.09, 2), '#19cfae', [s * 0.46, 0.52, 0.02]).cyl(gold, [s * 0.46, 0.62, 0.385], 0.09, 0.09, 0.02, [Math.PI / 2, 0, 0], 12); for (const z of [-0.24, 0.26]) c.cyl(gold, [s * 0.36, 0.12, z], 0.035, 0.065, 0.24, [0, 0, 0], 8); c.ball('#fffdf4', [s * 0.15, 0.42, 0.36], [0.115, 0.13, 0.07], undefined, 14).ball('#1a1030', [s * 0.13, 0.41, 0.42], [0.05, 0.06, 0.03], undefined, 8).add(soft(0.2, 0.045, 0.04, 0.02, 1), dark, [s * 0.16, 0.54, 0.4], [0, 0, s * 0.4]); }
   return c.geometry();
 }
 export class Herd extends Floor {
@@ -61,7 +61,7 @@ export class Herd extends Floor {
       this.st.forEach((s, i) => { const o = this.sofas.items[i], p = ctx.players[i]; if (!p) { o.s = 0; return; } const run = s.ride ? 0.5 : 1; Object.assign(o, { x: this.home(p, s.z).x, z: s.z, y: Math.abs(Math.sin(t * 9 + s.ph)) * 0.24 * run, rx: Math.sin(t * 9 + s.ph + 0.8) * 0.13 * run, rz: Math.sin(t * 4.5 + s.ph) * 0.05, s: k }); if (s.ride) { const a = this.actor(p); if (a) a.put(V(o.x, o.y + 0.6 * k - 0.36, s.z + 0.06), 0); } }); this.sofas.sync(); });
   }
   /** everyone running on the spot, the herd at their heels */
-  start(first) { this.speed = 5; this.finish.visible = false; this.untag(); this.cam(3.4, 13, { ms: first ? 0 : 600 }); this.st.forEach((s) => { s.ride = false; const z0 = s.z; this.tween(900, (k) => { s.z = z0 + (-2.3 - (s.i % 2) * 1.2 - z0) * k; }); }); this.each((a) => { a.pressClip = 'jump'; }); this.line(600, 'run'); }
+  start(first) { this.speed = 5; this.finish.visible = false; this.untag(); this.cam(3.9, 15, { ms: first ? 0 : 600 }); this.st.forEach((s) => { s.ride = false; const z0 = s.z; this.tween(900, (k) => { s.z = z0 + (-2.3 - (s.i % 2) * 1.2 - z0) * k; }); }); this.each((a) => { a.pressClip = 'jump'; }); this.line(600, 'run'); }
   /** a press is a hurdle: a real leap, ahead of the pack */
   leap(p) { this.move(p, this.home(p, 0.35), 420, { arc: 0.55, e: ease.out }); }
   gather() { this.blank(); this.speed = 9; this.finish.visible = true; this.cam(3.7, 13.4, { z: 1.5, ms: 550 }); this.each((a, p) => { this.move(p, this.home(p, -0.3), 450, {}); a.play('run', { speed: 1.4 }); }); this.st.forEach((s) => { const z0 = s.z; this.tween(500, (k) => { s.z = z0 + (-1.9 - z0) * k; }); }); }

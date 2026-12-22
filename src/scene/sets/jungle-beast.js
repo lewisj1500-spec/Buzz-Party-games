@@ -1,15 +1,18 @@
 // Big original cartoon creatures on the shared rig, and living eyes. Use through props.js, which documents them.
 import * as T from '../vendor/three.js';
 import { makeRig } from '../rig.js';
-import { COL, ball, cone, cyl, dome, geo, lathe, leaf, merge, mesh, mix, slab, torus, tube, box } from '../props.js';
+import { COL, ball as ball0, cone, cyl, dome as dome0, geo, lathe, leaf, merge, mesh, mix, slab, torus as torus0, tube as tube0, box } from '../props.js';
 const PI = Math.PI, LR = [1, -1];
+// creatures stand next to twelve players, so their round bits are frugal
+const few = (r, o) => { const s = o.scale === undefined ? 1 : typeof o.scale === 'number' ? o.scale : Math.max(...o.scale), q = r * s; return q > 0.4 ? 16 : q > 0.2 ? 12 : q > 0.09 ? 9 : 6; };
+const ball = (r, o) => ball0(r, Object.assign({}, o, { seg: few(r, o) })), dome = (r, o) => dome0(r, Object.assign({}, o, { seg: Math.max(12, few(r, o)) })), tube = (p, r, o) => tube0(p, r, Object.assign({}, o, { seg: Math.min(o.seg || 8, 9), rows: Math.max(4, p.length * 2) })), torus = (r, t, o) => torus0(r, t, Object.assign({}, o, { seg: 16, seg2: 5 }));
 // lid 0-1, brow tilt, open mouth 0-1
 const FACE = { idle: [0.1, 0, 0], happy: [0.04, 0.12, 0.8], sad: [0.36, -0.45, 0.1], shock: [-0.1, 0.25, 1], think: [0.3, 0.2, 0.05], sleep: [1, -0.1, 0.15], angry: [0.3, 0.6, 0.4], dizzy: [0.25, -0.2, 0.6], smug: [0.48, 0.18, 0.15] };
 /** a pair of living eyes, centred between them: {group, face(mood), update(dt,t), mouth 0-1 (how open the mood wants it)}. o: r radius, gap between centres, lid colour, iris, brow colour (null = none) */
 export function eyes(o = {}) {
   const r = o.r || 0.12, x = (o.gap || r * 2.05) / 2, g = new T.Group(), e = { group: g, mouth: 0 }, ix = x - r * 0.1;
   const white = mesh(LR.map((s) => ball(r, { c: 0xdfe8ff, c2: 0xffffff, at: [s * x, 0, 0], seg: 18 })), { glossy: true });
-  const pup = mesh(LR.map((s) => [ball(r * 0.62, { c: o.iris === undefined ? 0x7a4a1c : o.iris, at: [s * ix, 0, r * 0.62], scale: [1, 1, 0.62], seg: 16 }), ball(r * 0.44, { c: 0x120b18, at: [s * ix, 0, r * 0.79], scale: [1, 1, 0.55], seg: 14 }), ball(r * 0.15, { c: 0xffffff, at: [s * ix + r * 0.17, r * 0.2, r], seg: 8 }), ball(r * 0.07, { c: 0xffffff, at: [s * ix - r * 0.15, -r * 0.15, r * 1.01], seg: 6 })]), { glossy: true, shadow: false });
+  const pup = mesh(LR.map((s) => [ball(r * 0.72, { c: o.iris === undefined ? 0x7a4a1c : o.iris, at: [s * ix, 0, r * 0.56], scale: [1, 1, 0.68], seg: 16 }), ball(r * 0.54, { c: 0x120b18, at: [s * ix, 0, r * 0.76], scale: [1, 1, 0.58], seg: 14 }), ball(r * 0.15, { c: 0xffffff, at: [s * ix + r * 0.17, r * 0.2, r], seg: 8 }), ball(r * 0.07, { c: 0xffffff, at: [s * ix - r * 0.15, -r * 0.15, r * 1.01], seg: 6 })]), { glossy: true, shadow: false });
   const lid = mesh(LR.map((s) => dome(r * 1.1, { c: o.lid === undefined ? 0x888888 : o.lid, at: [s * x, 0, 0], seg: 18 })), { double: true, shadow: false });
   const brow = o.brow === null ? [] : LR.map((s) => { const m = mesh(tube([[-r * 0.75, 0, 0], [0, r * 0.2, r * 0.1], [r * 0.75, 0, 0]], [r * 0.13, r * 0.2, r * 0.1], { c: o.brow === undefined ? COL.ink : o.brow, seg: 7 }), { shadow: false }); m.position.set(s * x, r * 1.35, r * 0.55); return m; });
   g.add(white, pup, lid, ...brow); let F = FACE.idle, cur = F.slice(), blink = 1 + Math.random() * 3, name = 'idle';
@@ -52,7 +55,7 @@ export function beast(o = {}) {
   if (k.shag) for (let q = 0; q < 3; q++) for (let i = 0; i < 18; i++) { const a = i * 0.349 + q * 0.17, y = [0.5, 0.3, 0.12][q], r = [0.94, 1.0, 0.96][q]; if (!four && Math.cos(a) > 0.72 && q < 2) continue; tor.push(geo(cone(0.12, 0.44, { c: q % 2 ? C : dk, c2: C, rot: [PI, 0, 0], scale: [1.15, 1, 0.55], seg: 7 }), { rot: [-0.22, a, 0], at: four ? [Math.sin(a) * bx * r, by * (y - 0.2), L * 0.45 + Math.cos(a) * (L * 0.5 + bz * 0.6) * r] : [Math.sin(a) * bx * r, H * y - 0.06, Math.cos(a) * bz * r] })); }
   if (k.spikes) for (let i = 0; i < 5; i++) tor.push(cone(0.09, 0.2, { c: 0xffd84a, seg: 4, rot: four ? [0, 0, 0] : [-PI / 2, 0, 0], at: four ? [0, by, L * (0.05 + i * 0.2)] : [0, H * (0.15 + i * 0.17), -bz * (0.98 - Math.abs(i - 1.5) * 0.08)] }));
   if (k.wing && four) for (const s of LR) tor.push(ball(1, { c: k.wingC || dk, c2: k.wingC || C, scale: [0.1, by * 0.42, L * 0.42], at: [s * bx * 0.98, by * 0.3, L * 0.35] }));
-  if (k.moth) { for (const s of LR) tor.push(slab([[0, 0], [0.5, 0.45], [0.95, 0.5], [1.0, 0.1], [0.6, -0.15]], 0.03, { c: k.accent, at: [s * 0.05, H * 0.55, -bz], scale: [s, 1, 1] }), slab([[0, 0], [0.35, -0.6], [0.7, -0.55], [0.6, -0.15]], 0.03, { c: C, at: [s * 0.05, H * 0.55, -bz - 0.03], scale: [s, 1, 1] }), ball(0.13, { c: 0xffe27a, scale: [1, 1, 0.25], at: [s * 0.75, H * 0.8, -bz + 0.03] })); for (let i = 0; i < 12; i++) tor.push(ball(0.12, { c: 0xffffff, at: [Math.sin(i * 0.52) * bx * 0.62, H * 0.84, Math.cos(i * 0.52) * bz * 0.62], seg: 8 })); }
+  if (k.moth) { for (const s of LR) tor.push(slab([[0, 0], [0.5, 0.45], [0.95, 0.5], [1.0, 0.1], [0.6, -0.15]], 0.03, { c: k.accent, at: [s * 0.05, H * 0.55, -bz * 0.6], scale: [s, 1, 1] }), slab([[0, 0], [0.35, -0.6], [0.7, -0.55], [0.6, -0.15]], 0.03, { c: C, at: [s * 0.05, H * 0.55, -bz * 0.6 - 0.03], scale: [s, 1, 1] }), ball(0.13, { c: 0xffe27a, scale: [1, 1, 0.25], at: [s * 0.75, H * 0.8, -bz * 0.6 + 0.03] })); for (let i = 0; i < 12; i++) tor.push(ball(0.12, { c: 0xffffff, at: [Math.sin(i * 0.52) * bx * 0.62, H * 0.84, Math.cos(i * 0.52) * bz * 0.62], seg: 8 })); }
   on(four ? 'hips' : 'chest', tor, { double: !!k.moth }); if (!four) on('hips', [ball(1, { c: dk, scale: [bx * 0.8, by * 0.32, bz * 0.8], at: [0, 0.06, 0] })]);
   // limbs
   const thin = k.feet === 'web' || k.feet === 'claw';

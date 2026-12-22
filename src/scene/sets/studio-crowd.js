@@ -4,12 +4,12 @@ import { part, melt, dice, arc } from './studio-geo.js';
 const sph = (r, a = 10, b = 7) => new T.SphereGeometry(r, a, b), W = '#ffffff';
 // tag: 0 shirt, 1 skin, 2 hair, 3 painted as is, 4 mouth, 5 glow stick
 function person(kind) {
-  const L = [part(new T.LatheGeometry([[0.27, 0], [0.25, 0.3], [0.2, 0.55], [0.13, 0.64], [0.001, 0.66]].map(([x, y]) => new T.Vector2(x, y)), 10), W, { s: [1, 1, 0.8] }), part(sph(0.255, 10, 7), W, { p: [0, 0.87, 0], s: [1, 1.04, 0.95], tag: 1 })];
+  const L = [part(new T.LatheGeometry([[0.27, 0], [0.25, 0.3], [0.2, 0.55], [0.13, 0.64], [0.001, 0.66]].map(([x, y]) => new T.Vector2(x, y)), 8), W, { s: [1, 1, 0.8] }), part(sph(0.255, 10, 7), W, { p: [0, 0.87, 0], s: [1, 1.04, 0.95], tag: 1 })];
   for (const s of [1, -1]) {
-    L.push(part(new T.CylinderGeometry(0.062, 0.052, 0.36, 6, 1, true), W, { p: [s * 0.23, 0.38, 0], side: s }), part(sph(0.085, 5, 4), W, { p: [s * 0.23, 0.16, 0], side: s, tag: 1 }));
-    L.push(part(sph(0.078, 7, 4), W, { p: [s * 0.095, 0.92, 0.205], s: [1, 1.2, 0.6], tag: 3 }), part(sph(0.036, 5, 3), '#160a2c', { p: [s * 0.088, 0.915, 0.25], s: [1, 1.25, 0.5], tag: 3 }));
+    L.push(part(new T.CylinderGeometry(0.062, 0.052, 0.36, 6, 1, true), W, { p: [s * 0.23, 0.38, 0], side: s }), part(new T.OctahedronGeometry(0.095), W, { p: [s * 0.23, 0.16, 0], side: s, tag: 1 }));
+    L.push(part(sph(0.078, 6, 4), W, { p: [s * 0.095, 0.92, 0.205], s: [1, 1.2, 0.6], tag: 3 }), part(sph(0.036, 5, 3), '#160a2c', { p: [s * 0.088, 0.915, 0.25], s: [1, 1.25, 0.5], tag: 3 }));
   }
-  for (const s of [1, -1]) L.push(part(new T.BoxGeometry(0.115, 0.026, 0.03), W, { p: [s * 0.1, 1.035, 0.19], r: [-0.4, 0, 0], tag: 6, side: 0 }));
+  for (const s of [1, -1]) L.push(part(new T.PlaneGeometry(0.115, 0.028), W, { p: [s * 0.1, 1.035, 0.212], r: [-0.4, 0, 0], tag: 6, side: 0 }));
   { const m = new T.CircleGeometry(0.092, 8, Math.PI, Math.PI), q = m.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i) + 0.81; q.setZ(i, Math.sqrt(Math.max(0, 0.0655 - x * x - (y - 0.87) * (y - 0.87))) + 0.012); q.setY(i, y); } L.push(part(m, '#8a1238', { tag: 4 })); }
   if (kind === 0) L.push(part(new T.SphereGeometry(0.285, 9, 4, 0, 6.3, 0, 1.5), W, { p: [0, 0.92, -0.03], r: [-0.25, 0, 0], tag: 2 }), part(sph(0.13, 6, 5), W, { p: [0, 1.24, -0.03], tag: 2 }));
   if (kind === 1) { L.push(part(new T.SphereGeometry(0.29, 9, 4, 0, 6.3, 0, 1.45), W, { p: [0, 0.92, -0.03], r: [-0.2, 0, 0], tag: 2 })); for (const s of [1, -1]) L.push(part(sph(0.13, 6, 5), W, { p: [s * 0.29, 0.86, -0.05], s: [0.8, 1.5, 0.9], tag: 2 })); L.push(part(new T.CylinderGeometry(0.024, 0.024, 0.42, 6), W, { p: [0.23, 0, 0.05], side: 1, tag: 5 })); }

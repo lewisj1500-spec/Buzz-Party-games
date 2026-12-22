@@ -43,6 +43,27 @@ export function sculpt(prims, cell, soft = 0.03, edge = 0.01) {
   return { pos, nrm, idx, w, mix };
 }
 
+/** drop points where the surface is calm. keep: share of triangles to end with. Normals are exact, so big facets still shade round */
+export function thin(m, keep) {
+  const n = m.w.length, P = m.pos, N = m.nrm, tri = m.idx.slice(), T3 = tri.length / 3, dead = new Uint8Array(T3), at = Array.from({ length: n }, () => []), goal = Math.round(T3 * keep); let left = T3; for (let t = 0; t < T3; t++) for (let k = 0; k < 3; k++) at[tri[t * 3 + k]].push(t);
+  const cost = (a, b) => { const x = P[b * 3] - P[a * 3], y = P[b * 3 + 1] - P[a * 3 + 1], z = P[b * 3 + 2] - P[a * 3 + 2], l = Math.sqrt(x * x + y * y + z * z), nn = N[a * 3] * N[b * 3] + N[a * 3 + 1] * N[b * 3 + 1] + N[a * 3 + 2] * N[b * 3 + 2]; let c = 0; for (let k = 0; k < 6; k++) c += Math.abs(m.mix[a * 6 + k] - m.mix[b * 6 + k]); return l * (0.05 + (1 - nn) * 2 + c * 0.6) + l * l * 1.2; };
+  const face = (i, j, k) => { const ax = P[j * 3] - P[i * 3], ay = P[j * 3 + 1] - P[i * 3 + 1], az = P[j * 3 + 2] - P[i * 3 + 2], bx = P[k * 3] - P[i * 3], by = P[k * 3 + 1] - P[i * 3 + 1], bz = P[k * 3 + 2] - P[i * 3 + 2]; return [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx]; };
+  for (let pass = 0; pass < 12 && left > goal; pass++) {
+    const E = [], lock = new Uint8Array(n); for (let t = 0; t < T3; t++) if (!dead[t]) for (let k = 0; k < 3; k++) { const a = tri[t * 3 + k], b = tri[t * 3 + ((k + 1) % 3)]; E.push([cost(a, b), a, b]); } E.sort((a, b) => a[0] - b[0]);
+    const stop = Math.ceil(E.length * 0.35); let did = 0;
+    for (let e = 0; e < stop && left > goal; e++) {
+      const a = E[e][1], b = E[e][2]; if (lock[a] || lock[b]) continue; const ring = new Set(), rb = new Set(); let share = 0, ok = true;
+      for (const t of at[a]) if (!dead[t]) for (let k = 0; k < 3; k++) ring.add(tri[t * 3 + k]); for (const t of at[b]) if (!dead[t]) for (let k = 0; k < 3; k++) rb.add(tri[t * 3 + k]); for (const v of ring) if (v !== a && v !== b && rb.has(v)) share++; if (share !== 2) continue;
+      for (const t of at[a]) { if (dead[t]) continue; const q = [tri[t * 3], tri[t * 3 + 1], tri[t * 3 + 2]]; if (q.includes(b)) continue; const f = face(...q.map((v) => (v === a ? b : v))), l = Math.hypot(f[0], f[1], f[2]); for (const v of q) { const w = v === a ? b : v; if (f[0] * N[w * 3] + f[1] * N[w * 3 + 1] + f[2] * N[w * 3 + 2] < l * 0.45) ok = false; } if (l < 1e-9) ok = false; if (!ok) break; } if (!ok) continue;
+      for (const t of at[a]) { if (dead[t]) continue; const o = t * 3; if (tri[o] === b || tri[o + 1] === b || tri[o + 2] === b) { dead[t] = 1; left--; } else { for (let k = 0; k < 3; k++) if (tri[o + k] === a) tri[o + k] = b; at[b].push(t); } } for (const v of ring) lock[v] = 1; at[a].length = 0; did++;
+    }
+    if (!did) break;
+  }
+  if (m.raw) return tri.filter((v, i) => !dead[(i / 3) | 0]);
+  const map = new Int32Array(n).fill(-1), out = { pos: [], nrm: [], idx: [], w: [], mix: [] }; for (let t = 0; t < T3; t++) if (!dead[t]) for (let k = 0; k < 3; k++) { const v = tri[t * 3 + k]; if (map[v] < 0) { map[v] = out.w.length; out.w.push(m.w[v]); for (let q = 0; q < 3; q++) { out.pos.push(P[v * 3 + q]); out.nrm.push(N[v * 3 + q]); } for (let q = 0; q < 6; q++) out.mix.push(m.mix[v * 6 + q]); } out.idx.push(map[v]); }
+  return out;
+}
+
 /** collects shapes of one material. bones: {name: index}, bind: {name: Matrix4} (a shape given in a joint's own space is moved to where that joint stands while modelling) */
 export class Part {
   constructor(bones, bind) { this.bones = bones; this.bind = bind; this.p = []; this.n = []; this.c = []; this.i = []; this.si = []; this.sw = []; }
@@ -82,7 +103,8 @@ export class Part {
     return this.sheet(rows, seg, (i, j) => { const u = along(i), a = (j / seg) * Math.PI * 2, x = Math.cos(a), W = i === rows - 1 ? 1e-6 : Math.max(1e-6, w(u)), t = Math.min(th, W * 0.8); return [x * W + (o.sway ? o.sway(u) : 0), u * len, Math.sin(a) * t + cup * x * x * W + (o.bend ? o.bend(u) : 0)]; },
       (i, j) => { const a = (j / seg) * Math.PI * 2; return typeof col === 'function' ? col(along(i), Math.cos(a), Math.sin(a) > 0.01) : col; }, o.weights ? (i) => o.weights(along(i)) : bone, M, Object.assign({ home: bone, flip: true }));
   }
-  geometry() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(this.si, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(this.sw, 4)); g.setIndex(this.i); g.userData.shared = true; return g; }
+  /** cast: also store a much coarser list of triangles behind the real one, for the shadow pass (see tribe.js) */
+  geometry(cast) { let all = this.i; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(this.si, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(this.sw, 4)); if (cast) { all = this.i.concat(thin({ pos: this.p, nrm: this.n, idx: this.i, w: { length: this.p.length / 3 }, mix: new Float32Array(this.p.length * 2), raw: true }, cast)); } g.setIndex(all); g.setDrawRange(0, this.i.length); g.userData.full = this.i.length; g.userData.shadow = all.length - this.i.length; g.userData.shared = true; return g; }
 }
 /** place(x, y, z, rx, ry, rz, scale) → Matrix4 */
 export const place = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) => new T.Matrix4().compose(new T.Vector3(x, y, z), rx || ry || rz ? new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)) : Q0, Array.isArray(s) ? new T.Vector3(...s) : new T.Vector3(s, s, s));

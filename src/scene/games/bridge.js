@@ -1,16 +1,17 @@
 // The gorge for Wobbly Bridges: four painted rope bridges, four piles of fruit and Bertha, a hippo who has learned to wait underneath.
 import { T, V, Clay, Show, clearing, colorOf, ease, eyes, foot, lumpy, seeded, sign } from './_craft.js';
 
-const NEAR = -0.6, FAR = -9, HI = 1, WATER = -3, LEN = NEAR - FAR, PLANKS = 17;
+const NEAR = -0.6, FAR = -9, HI = 1, WATER = -2.75, LEN = NEAR - FAR, PLANKS = 17;
 const X = (i, u) => (i - 1.5) * (3.1 + 0.75 * u), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), S = new T.Vector3(), A = new T.Vector3(), B = new T.Vector3(), UP = V(0, 1, 0);
-const CHOOSE = { pos: [0, 5.2, 13], look: [0, 0.9, -3], fov: 32 }, WALK = { pos: [0, 6.6, 7.6], look: [0, -0.3, -5.6], fov: 35 };
+const CHOOSE = { pos: [0, 5.2, 13], look: [0, 1.75, -3], fov: 32 }, WALK = { pos: [0, 7, 8.8], look: [0, 0.5, -5.6], fov: 35 };
 
 export function bridges(ctx, m) {
-  const w = ctx.world, s = new Show(ctx, m), undo = clearing(w, ['ground', 'near']), root = w.add(new T.Group()), n = m.ps.length;
+  const w = ctx.world, s = new Show(ctx, m), undo = clearing(w, ['ground', 'foliage', 'litter', 'pool', 'life']), root = w.add(new T.Group()), n = m.ps.length, wood = w.set && w.set.parts && w.set.parts.trees;
+  if (wood) { wood.position.set(0, 0.8, -7.5); wood.scale.set(1.3, 1.15, 1); } // the big trees step back to frame the far bank
   scenery(root);
   // moving parts
   const br = [0, 1, 2, 3].map(() => ({ sag: 0.35, wob: 0.03, cut: 0 })), planks = new T.InstancedMesh(new T.BoxGeometry(1.75, 0.09, 0.4), new T.MeshStandardMaterial({ roughness: 0.75 }), 4 * PLANKS), ropes = new T.InstancedMesh(new T.CylinderGeometry(0.045, 0.045, 1, 6), new T.MeshStandardMaterial({ color: 0xe8c98a, roughness: 0.9 }), 4 * PLANKS * 4);
-  planks.castShadow = planks.receiveShadow = true; planks.frustumCulled = ropes.frustumCulled = false; const c = new T.Color(); for (let i = 0; i < 4; i++) for (let k = 0; k < PLANKS; k++) planks.setColorAt(i * PLANKS + k, c.set(colorOf(i)).multiplyScalar(k % 2 ? 0.82 : 1)); root.add(planks, ropes);
+  planks.castShadow = planks.receiveShadow = true; planks.frustumCulled = ropes.frustumCulled = false; const c = new T.Color(); for (let i = 0; i < 4; i++) for (let k = 0; k < PLANKS; k++) planks.setColorAt(i * PLANKS + k, c.set(colorOf(i)).multiplyScalar((k % 2 ? 0.8 : 1) * (i > 1 ? 0.72 : 0.95))); root.add(planks, ropes);
   let time = 0;
   /** a point on bridge i: u 0 near … 1 far, side -1..1, h above the planks */
   const at = (i, u, side = 0, h = 0, out = new T.Vector3()) => {
@@ -70,7 +71,7 @@ export function bridges(ctx, m) {
       on.forEach((list, i) => { if (i === bad) return; br[i].wob = 0.05; list.forEach((p, k) => { const a = s.actor(p), q = spot.get(p); if (!a) return; a.play('run').face('happy'); const u0 = q.u, r = a.root; s.tween(300, (e) => (r.rotation.y = Math.PI * e), { delay: 500 }); s.tween(750, (e) => (q.u = u0 + (1 - u0) * e), { delay: 550 + k * 40, e: ease.lin, end: () => { q.on = false; const cols = Math.min(4, list.length), row = Math.floor(k / cols); s.move(p, V(X(i, 1.05) + ((k % cols) - (cols - 1) / 2) * 0.72, HI, FAR - 0.25 - row * 0.5), 260, { arc: 0.5, ry: 0, turn: 1.2, end: () => { a.play('cheer').face('happy'); a.hold(oneFruit(worth[i]), 'R'); } }); } }); }); if (list.length) s.later(1450, () => { s.sparks.burst({ at: V(X(i, 1.08), HI + 0.8, FAR - 0.5), n: 14, color: ['#ffd23e', '#ff8a3c', '#fff6c8'], v: [0, 5, 1], s: 1.6, size: 0.11 }); heaps[i].g.visible = false; }); });
     },
     home() { lineUp(); crate.visible = false; crateOn = -1; br.forEach((b) => Object.assign(b, { sag: 0.35, wob: 0.03, cut: 0 })); heaps.forEach((h) => { h.g.visible = false; h.tag.n.style.opacity = 0; }); },
-    done() { undo(); for (const p of m.ps) { const a = s.actor(p); if (a) a.root.rotation.set(0, 0, 0); } },
+    done() { undo(); if (wood) { wood.position.set(0, 0, 0); wood.scale.setScalar(1); } for (const p of m.ps) { const a = s.actor(p); if (a) a.root.rotation.set(0, 0, 0); } },
   };
 }
 

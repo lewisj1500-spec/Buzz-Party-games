@@ -7,6 +7,7 @@ const PAY = [1000, 700, 500, 400, 300, 250, 200, 150, 100, 100, 100, 100], EXACT
 const text = (q, v) => (!q.unit && Math.abs(v) >= 1000 && Math.abs(v) < 2200 ? String(v) : fmt(v)).replace('-', '−') + (q.unit ? ' ' + q.unit : ''), sign = (v) => (v > 0 ? '+' : '−') + fmt(Math.abs(v));
 /** where everybody starts: anywhere on the scale the answer can be reached from, but never on it or a small nudge away. Says nothing about where it is */
 export function startFor(q) { const at = []; for (let v = q.min; v <= q.max; v++) if ((q.a - v) % q.step === 0) at.push(v); const far = at.filter((v) => Math.abs(v - q.a) >= q.big), ok = far.length ? far : at.filter((v) => v !== q.a); return pick(ok); }
+const strip = (t) => el('div.qboard', { style: { height: '110px', top: '30px', fontSize: t.length > 62 ? '40px' : '48px' } }, t);
 export default {
   id: 'nearenough', name: 'Near Enough', kind: 'quiz', min: 1, secs: 110, how: ['Top two bars go down, bottom two go up.', 'Hit the buzzer to lock. Closest wins.'],
   async play(ctx) {
@@ -30,15 +31,15 @@ export default {
         });
         // the reveal: everybody on the ruler, and the arrow comes looking
         ctx.music(null); ctx.look('How close were you?'); for (const p of [...at.keys()]) if (p.gone) at.delete(p); const vs = [...at.values(), q.a]; let lo = Math.min(...vs), hi = Math.max(...vs); const pad = Math.max(q.step * 2, (hi - lo) * 0.09); lo -= pad; hi += pad; const pos = (v) => (v - lo) / (hi - lo);
-        const top = questionBoard({ q: q.q, cat: q.cat, n: n + 1, of: qs.length }); set.screen(top.node); set.mount(at, pos, (v) => text({}, v)); ctx.sfx('swoosh'); await ctx.wait(1500);
+        const top = strip(q.q); set.blank().append(top); set.mount(at, pos, (v) => text({}, v)); ctx.sfx('swoosh'); await ctx.wait(1500);
         ctx.sfx('drumroll'); const s = Math.max(1, Math.round((hi - lo) / 60)); set.hunt(pos(q.a), 2300, (k) => text(q, k === null ? q.a : Math.round((lo + clamp(k, 0, 1) * (hi - lo)) / s) * s)); await ctx.wait(2650);
         ctx.sfx('reveal'); const list = [...at].map(([p, v]) => [p, Math.abs(v - q.a)]).filter(([p]) => !p.gone).sort((a, b) => a[1] - b[1]); let exact = false;
         for (const p of ctx.players) {
           const k = list.findIndex((x) => x[0] === p), st = p.stats; st.asked++; if (k < 0) { ctx.tv.mark(p, 'bad'); set.result(p, 99, 1); ctx.view('look', { good: false, text: 'No guess this time' }, p); continue; }
-          const off = list[k][1], place = list.findIndex((x) => x[1] === off), hit = off === 0; exact = exact || hit; if (hit) st.right++; const pts = ctx.award(p, PAY[place] + (hit ? EXACT : 0)); set.result(p, place, list.length, hit); ctx.tv.mark(p, place === 0 ? 'good' : ''); ctx.fx(p, place === 0 ? 'good' : 'tick');
+          const off = list[k][1], place = list.findIndex((x) => x[1] === off), hit = off === 0; exact = exact || hit; if (hit) st.right++; const pts = ctx.award(p, PAY[place] + (hit ? EXACT : 0)); set.result(p, place, list.length, hit); ctx.tv.mark(p, hit ? 'good' : ''); ctx.fx(p, place === 0 ? 'good' : 'tick');
           ctx.view('look', { good: place === 0 ? true : undefined, pts, text: hit ? 'Exactly right!' : place === 0 ? 'Closest!' : `${fmt(off)} away` }, p);
         }
-        ctx.sfx(exact ? 'cheer' : list.length ? 'right' : 'wrong'); ctx.world.cue(list.length ? 'applause' : 'gasp'); await ctx.wait(4000);
+        ctx.sfx(exact ? 'cheer' : list.length ? 'right' : 'wrong'); ctx.world.cue(list.length ? 'applause' : 'gasp'); await ctx.wait(1700); if (q.fact) top.textContent = q.fact; await ctx.wait(2900);
       }
     } finally { set.end(); }
   },

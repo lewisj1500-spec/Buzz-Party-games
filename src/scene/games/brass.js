@@ -3,12 +3,12 @@
 import { T } from '../world.js';
 
 const M4 = new T.Matrix4(), Q = new T.Quaternion(), E3 = new T.Euler(), V = new T.Vector3(), S = new T.Vector3();
-/** Props that follow the contestants. each(fn(p, actor, state, i, dt, t)) runs every frame for whoever is still playing. */
+/** Props that follow the contestants. each(fn(p, actor, state, i, dt, t)) runs every frame for whoever is still playing. Other ticks may put() too: whatever is there when this one ends gets drawn. */
 export class Stations {
   constructor(ctx, init) { this.ctx = ctx; this.w = ctx.world; this.init = init; this.st = new Map(); this.bunches = []; this.root = new T.Group(); this.w.add(this.root); }
   /** state of one player, made on first use so late joiners just work */
   of(p) { let s = this.st.get(p); if (!s) this.st.set(p, (s = this.init(p))); return s; }
-  each(fn) { this.w.tick((dt, t) => { for (const b of this.bunches) b.n = 0; this.ctx.players.forEach((p, i) => { const a = this.w.actor(p); if (a) fn(p, a, this.of(p), i, dt, t); }); for (const b of this.bunches) b.done(); }); }
+  each(fn) { this.w.tick((dt, t) => { this.ctx.players.forEach((p, i) => { const a = this.w.actor(p); if (a) fn(p, a, this.of(p), i, dt, t); }); for (const b of this.bunches) { b.done(); b.n = 0; } }); }
   /** many copies of one shape in a single draw call. put(x, y, z, o) adds a copy for this frame */
   bunch(geo, mat, max) {
     const m = new T.InstancedMesh(geo, mat, max); m.frustumCulled = false; m.castShadow = !mat.transparent; m.count = 0; this.root.add(m);

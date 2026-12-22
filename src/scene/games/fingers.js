@@ -16,13 +16,13 @@ export class Heist extends Floor {
     this.every((dt, t) => {
       const top = Math.max(1500, ...ctx.players.map((p) => p.score)), k = Math.min(1, this.gap() * 0.85);
       this.sacks.items.forEach((o, i) => {
-        const p = ctx.players[i]; if (!p) { o.s = 0; return; } const want = p.score > 0 ? (0.42 + 0.72 * Math.sqrt(p.score / top)) * k : 0, was = this.size.has(p) ? this.size.get(p) : want, s = was + (want - was) * Math.min(1, dt * 5), h = this.home(p, 0.42); this.size.set(p, s);
-        Object.assign(o, { x: h.x + this.gap() * 0.34, y: 0, z: h.z, s: s * (1 + 0.03 * Math.sin(t * 3 + i)), rz: Math.sin(t * 2 + i) * 0.03 }); if (this.dye[i] !== p.color) { this.dye[i] = p.color; this.sacks.color(i, p.color); }
+        const p = ctx.players[i]; if (!p) { o.s = 0; return; } const want = p.score > 0 ? (0.6 + 0.75 * Math.sqrt(p.score / top)) * k : 0, was = this.size.has(p) ? this.size.get(p) : want, s = was + (want - was) * Math.min(1, dt * 5), h = this.home(p, -0.12); this.size.set(p, s);
+        Object.assign(o, { x: h.x + this.gap() * 0.4, y: 0, z: h.z, s: s * (1 + 0.03 * Math.sin(t * 3 + i)), rz: Math.sin(t * 2 + i) * 0.03 }); if (this.dye[i] !== p.color) { this.dye[i] = p.color; this.sacks.color(i, p.color); }
       }); this.sacks.sync();
       const o = this.loot.items[0], a = this.carrier && this.actor(this.carrier); if (a) { const r = a.root.position, f = a.root.rotation.y; Object.assign(o, { x: r.x - Math.cos(f) * 0.22 - Math.sin(f) * 0.3, y: r.y + 0.8 + Math.abs(Math.sin(t * 12)) * 0.05, z: r.z - 0.32 * Math.cos(f) + Math.sin(f) * 0.2, s: 0.7, rz: 0.35 }); } else o.s = 0; this.loot.sync();
     });
   }
-  start(first) { this.untag(); this.carrier = null; this.safe.visible = false; this.cam(2.7, 13, { ms: first ? 0 : 600 }); this.each((a) => { a.pressClip = null; }); this.line(first ? 0 : 450, 'idle'); }
+  start(first) { this.untag(); this.carrier = null; this.safe.visible = false; this.w.cue('lights'); this.cam(3, 15, { ms: first ? 0 : 600 }); this.each((a) => { a.pressClip = null; }); this.line(first ? 0 : 450, 'idle'); }
   /** the thief rubs their hands, everyone they might visit gets the shivers */
   scheme(thief, victims) { this.blank(); this.cam(3.3, 12.2, { ms: 600 }); this.w.cue('spot', { at: this.actor(thief) }); const a = this.actor(thief); if (!a) return; this.each((b, p) => { if (p !== thief) b.lookAt(a).play(victims.includes(p) ? 'shiver' : 'idle').face(victims.includes(p) ? 'shock' : 'happy'); }); a.lookAt(null).play('scrub').face('smug'); this.move(thief, this.home(thief, 0.5), 350, { arc: 0.3 }); }
   /** out, round the back, and up behind the victim (or the studio safe). ms in total */

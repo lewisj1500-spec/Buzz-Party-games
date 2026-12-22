@@ -57,10 +57,15 @@ export function grass(w = 512, seed = 8) {
   return finish(c, { tile: [1, 1] });
 }
 export function stone(w = 512, seed = 12) {
-  const [c, g] = cv(w, w), R = rng(seed); g.fillStyle = '#9a8f8a'; g.fillRect(0, 0, w, w);
-  for (let i = 0; i < 260; i++) { const x = R() * w, y = R() * w, r = 20 + R() * 60, l = R() > 0.5; g.globalAlpha = 0.13; g.fillStyle = l ? '#dcc8a8' : '#554c60'; wrap(g, w, w, x, y, 100, () => { g.beginPath(); g.ellipse(0, 0, r, r * 0.4, 0, 0, PI * 2); g.fill(); }); }
-  g.globalAlpha = 1; for (let i = 0; i < 46; i++) { const x = R() * w, y = R() * w, l = 40 + R() * 150, b = (R() - 0.5) * 60, v = i % 3 === 0; wrap(g, w, w, x, y, 220, () => { if (v) g.rotate(1.4); for (const [col, lw, d] of [['rgba(50,40,58,.7)', 5, 0], ['rgba(246,230,200,.5)', 3, 4]]) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(0, d); g.lineTo(l * 0.35, d + b * 0.4); g.lineTo(l * 0.7, d + b * 0.2); g.lineTo(l, d + b * 0.7); g.stroke(); } }); }
+  const [c, g] = cv(w, w), R = rng(seed); g.fillStyle = '#a3968e'; g.fillRect(0, 0, w, w);
+  for (let i = 0; i < 420; i++) { const x = R() * w, y = R() * w, r = 12 + R() * 60, l = R() > 0.5, an = (R() - 0.5) * 0.5; g.globalAlpha = 0.12; g.fillStyle = l ? '#ecd9b8' : '#5b4c60'; wrap(g, w, w, x, y, 100, () => { g.rotate(an); g.beginPath(); g.ellipse(0, 0, r, r * 0.28, 0, 0, PI * 2); g.fill(); }); }
+  g.lineCap = 'round'; for (let i = 0; i < 30; i++) { const x = R() * w, y = R() * w, l = 30 + R() * 110, b = (R() - 0.5) * 44; wrap(g, w, w, x, y, 180, () => { for (const [col, lw, d] of [['rgba(70,52,66,.28)', 7, 0], ['rgba(60,44,60,.35)', 2.5, 0], ['rgba(255,240,210,.35)', 3, 5]]) { g.globalAlpha = 1; g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(0, d); g.bezierCurveTo(l * 0.3, d + b * 0.6, l * 0.6, d - b * 0.3, l, d + b * 0.4); g.stroke(); } }); }
   return finish(c, { tile: [1, 1] });
+}
+/** leaves right in front of the lens: painted tiny and stretched, so they are out of focus */
+export function nearLeaves(seed = 1) {
+  const [c, g] = cv(112, 112), R = rng(seed); for (let i = 0; i < 11; i++) { const t = i / 11, a = -0.12 + (i * 0.37) % 1.75, L = 62 + R() * 44; g.save(); g.translate(-4 + R() * 12, -4 + R() * 12); g.rotate(-a); blade(g, L, 9 + R() * 6, 138 - t * 40, 66, 11 + t * 22); g.restore(); }
+  const [d, h] = cv(56, 56); h.imageSmoothingEnabled = true; h.drawImage(c, 0, 0, 56, 56); const [e, k] = cv(128, 128); k.imageSmoothingEnabled = true; k.globalAlpha = 0.34; for (const [x, y] of [[0, 0], [2, 0], [0, 2], [2, 2], [1, 1], [-1, 1], [1, -1]]) k.drawImage(d, x, y, 128, 128); return finish(e, { cut: [14, 44, 24] });
 }
 /** soft round spot, for mist, glows and dust */
 export function soft(size = 128) { const [c, g] = cv(size, size), q = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.35, 'rgba(255,255,255,.55)'); q.addColorStop(0.7, 'rgba(255,255,255,.13)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, size, size); return finish(c); }
@@ -72,3 +77,5 @@ export function sky(night) {
   for (let i = 0; i < 26; i++) { const x = R() * 1024, y = 120 + R() * 110, s = 14 + R() * 26, n = 14; for (let k = 0; k < 3; k++) for (let j = 0; j < n; j++) { const a = (j / n) * PI, r = s * (0.45 + 0.5 * Math.sin(a)) * (1 - k * 0.12), X = x + (j / n - 0.5) * s * 4.4, Y = y - Math.sin(a) * s * 0.5 - k * s * 0.16; g.fillStyle = night ? `rgba(120,150,210,${0.05 + k * 0.03})` : ['rgba(150,196,226,.2)', 'rgba(235,246,250,.3)', 'rgba(255,255,255,.42)'][k]; for (const w of [-1024, 0, 1024]) { g.beginPath(); g.arc(X + w, Y, r, 0, 7); g.fill(); } } }
   return finish(c);
 }
+/** a dim copy of the sky for reflections only: highlights on glossy things without washing out everybody's colours */
+export function gleam(day) { const [c, g] = cv(256, 128); g.drawImage(day.image, 0, 0, 256, 128); g.fillStyle = 'rgba(8,26,40,.66)'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#1c3a18'; g.fillRect(0, 66, 256, 62); for (const [x, y] of [[90, 26], [176, 34]]) { const q = g.createRadialGradient(x, y, 0, x, y, 15); q.addColorStop(0, '#fffdf0'); q.addColorStop(0.5, 'rgba(255,248,220,.8)'); q.addColorStop(1, 'rgba(255,248,220,0)'); g.fillStyle = q; g.fillRect(x - 15, y - 15, 30, 30); } const t = finish(c); t.mapping = T.EquirectangularReflectionMapping; return t; }

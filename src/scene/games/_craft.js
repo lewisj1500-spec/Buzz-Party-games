@@ -60,6 +60,8 @@ export function signTexture(i) {
 /** thick round sign facing the audience */
 export function sign(i, r = 0.5) { const g = new T.Group(), rim = new T.Mesh(new T.CylinderGeometry(r * 1.02, r * 1.02, 0.1, 28), new T.MeshStandardMaterial({ color: 0x7a4a22, roughness: 0.7 })); rim.rotation.x = Math.PI / 2; rim.position.z = -0.06; const f = new T.Mesh(new T.CircleGeometry(r, 32), new T.MeshBasicMaterial({ map: signTexture(i), toneMapped: false, transparent: true })); g.add(rim, f); return g; }
 export const colorOf = (i) => ANSWER_LOOKS[i].color;
+/** the same colour, darker, for painted things in bright sun */
+export const deep = (c, k = 0.7) => new T.Color(c).multiplyScalar(k);
 
 /** a round's animator: tweens, sparks and pinned labels, all on show time so slow machines skip frames instead of falling behind */
 export class Show {
@@ -96,13 +98,13 @@ export class Show {
 }
 /** one instanced pool for splashes, steam, leaves and stars */
 class Sparks {
-  constructor(world) { const n = (this.n = world.low ? 90 : 180); this.m = new T.InstancedMesh(new T.SphereGeometry(1, 9, 7), K.mat(0xffffff, { rim: 0.5, glow: 0.25 }), n); this.m.frustumCulled = false; this.list = []; this.k = 0; const z = new T.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < n; i++) { this.m.setMatrixAt(i, z); this.m.setColorAt(i, C0.set(0xffffff)); this.list.push(null); } world.add(this.m); }
+  constructor(world) { const n = (this.n = world.low ? 90 : 180); this.m = new T.InstancedMesh(new T.SphereGeometry(1, 8, 5), K.mat(0xffffff, { rim: 0.5, glow: 0.25 }), n); this.m.frustumCulled = false; this.list = []; this.k = 0; const z = new T.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < n; i++) { this.m.setMatrixAt(i, z); this.m.setColorAt(i, C0.set(0xffffff)); this.list.push(null); } world.add(this.m); }
   /** o: {at, n, v: [x,y,z] mean, s: spread, color: one or list, size, life, g: gravity, flat: leaf-shaped, grow} */
   burst(o) { const cs = [].concat(o.color || '#ffffff'); for (let q = 0; q < (o.n || 10); q++) { const i = this.k++ % this.n, r = () => (Math.random() - 0.5) * 2, s = o.s === undefined ? 1 : o.s, v = o.v || [0, 3, 0], a = o.area || 0; this.list[i] = { p: V(o.at.x + r() * a, o.at.y + r() * a * 0.3, o.at.z + r() * a * 0.5), v: V(v[0] + r() * s, v[1] + r() * s, v[2] + r() * s), t: 0, life: (o.life || 0.9) * (0.7 + Math.random() * 0.6), g: o.g === undefined ? 9 : o.g, z: (o.size || 0.08) * (0.6 + Math.random() * 0.8), flat: o.flat, grow: o.grow || 0, r: Math.random() * 6 }; this.m.setColorAt(i, C0.set(cs[q % cs.length])); } this.m.instanceColor.needsUpdate = true; }
   step(dt) { for (let i = 0; i < this.n; i++) { const p = this.list[i]; if (!p) continue; p.t += dt; const k = p.t / p.life; if (k >= 1) { this.list[i] = null; S0.setScalar(0); } else { p.v.y -= p.g * dt; p.p.addScaledVector(p.v, dt); const z = p.z * (1 + p.grow * k) * Math.min(1, (1 - k) * 3); p.flat ? S0.set(z * 1.6, z * 0.25, z) : S0.setScalar(z); } EU.set(p.r + p.t * 5 * (p.flat ? 1 : 0), p.r, p.t * 3); this.m.setMatrixAt(i, M4.compose(p.p, QQ.setFromEuler(EU), S0)); } this.m.instanceMatrix.needsUpdate = true; }
 }
 /** hide the shared set's floor or trees while a game brings its own; world.clear() at the end of the round is not enough, so call the returned function */
-export function clearing(world, names) { const hid = [], hide = (o) => { if (o && o.visible) { o.visible = false; hid.push(o); } }, set = world.set || {}; if (set.parts) names.forEach((n) => [].concat(set.parts[n] || []).forEach(hide)); else if (set.root) set.root.children.forEach((o) => { if (!o.isLight && !o.target) hide(o); }); return () => hid.forEach((o) => (o.visible = true)); }
+export function clearing(world, names) { const hid = [], hide = (o) => { if (o && o.visible) { o.visible = false; hid.push(o); } }, set = world.set || {}; if (set.parts) names.forEach((n) => hide(set.parts[n] || set.root.getObjectByName(n))); else if (set.root) set.root.children.forEach((o) => { if (!o.isLight && !o.target) hide(o); }); return () => hid.forEach((o) => (o.visible = true)); }
 /** names for the overlay: "Ada, Bo and Cy", or a count when it gets long */
 export const names = (ps, many = 'players') => (ps.length === 1 ? ps[0].name : ps.length <= 3 ? ps.slice(0, -1).map((p) => p.name).join(', ') + ' and ' + ps[ps.length - 1].name : `${ps.length} ${many}`);
 /** big cartoon eyes: whites in one mesh, pupils that can look about. spots: [[x,y,z,r],…] */

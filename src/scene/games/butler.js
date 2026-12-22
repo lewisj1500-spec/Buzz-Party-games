@@ -25,8 +25,8 @@ export function scene(ctx, ps, start) {
   // the great tray
   const rim = []; for (const s of [-1, 1]) { rim.push([caps(0.13, W * 2 - 0.5), GOLD, { p: [0, 0.1, s * D], r: [0, 0, 1.57] }], [caps(0.13, D * 2 - 0.5), GOLD, { p: [s * W, 0.1, 0], r: [1.57, 0, 0] }], [ring(0.42, 0.09, 20), GOLD, { p: [s * (W + 0.3), 0.2, 0], r: [0, 1.57, 0], s: [1, 0.8, 1] }]); }
   at.forEach(([x, z], i) => { rim.push([ball(0.24, 14, 10), GOLD, { p: [Math.sign(x) * (W - 0.03), 0.12, Math.sign(z) * (D - 0.03)] }], [cyl(0.66, 0.72, 0.1, 28), CREAM, { p: [x, 0.1, z] }], [cyl(0.58, 0.58, 0.05, 28), COL[i], { p: [x, 0.17, z] }]); });
-  solid(tray, [[box(W * 2, 0.12, D * 2), '#fff1cf'], [box(W * 2 - 0.5, 0.02, D * 2 - 0.5), '#ffd9a0', { p: [0, 0.065, 0] }], ...rim], { rough: 0.35 });
-  const signs = at.map(([x, z], i) => { const g = group(tray, x - Math.sign(x) * 0.28, 0.22, z + 0.4); const q = group(g, 0, 0.4, 0); solid(q, signParts(i, 1.02), { mat: paint(0.35, { glow: 0.3 }) }); return g; });
+  solid(tray, [[box(W * 2, 0.12, D * 2), '#6d2f7d'], [box(W * 2 - 0.5, 0.02, D * 2 - 0.5), '#86409a', { p: [0, 0.065, 0] }], ...rim], { rough: 0.35 });
+  const signs = at.map(([x, z], i) => { const g = group(tray, x - Math.sign(x) * 0.28, 0.22, z + 0.4); const q = group(g, 0, 0.47, 0); solid(q, signParts(i, 1.2), { mat: paint(0.35, { glow: 0.1 }) }); return g; });
   // the tea things in the middle slide about
   const pot = group(tray, 0, 0.08, -0.1); solid(pot, [[ball(0.6, 24, 16), '#ffffff', { p: [0, 0.55, 0], s: [1, 0.86, 1] }], [ball(0.5, 20, 6), '#ff6f91', { p: [0, 0.55, 0], s: [1.215, 0.25, 1.215] }], [cyl(0.3, 0.36, 0.08), '#ff6f91', { p: [0, 1.03, 0] }], [ball(0.1, 10, 8), GOLD, { p: [0, 1.15, 0] }], [ring(0.3, 0.075, 18), '#ffffff', { p: [-0.68, 0.58, 0] }], [caps(0.1, 0.5), '#ffffff', { p: [0.72, 0.72, 0], r: [0, 0, -0.75] }], ...[-1, 1].map((s) => [ball(0.07, 8, 8), '#2b2140', { p: [s * 0.17, 0.62, 0.57] }]), [caps(0.03, 0.12), '#2b2140', { p: [0, 0.47, 0.6], r: [0, 0, 1.57] }]], { rough: 0.25 });
   // vines up to the canopy

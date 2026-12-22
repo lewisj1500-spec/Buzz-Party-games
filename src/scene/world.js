@@ -27,7 +27,13 @@ export class World {
     const live = players.filter((p) => !p.gone); this.players = live;
     for (const [p, a] of this.actors) if (!live.includes(p)) { this.scene.remove(a.root); this.actors.delete(p); }
     for (const p of live) { let a = this.actors.get(p); if (!a) { a = new Actor(this, placeholderBody(p.look, p.color), p); a._look = -1; this.actors.set(p, a); this.scene.add(a.root); } if (a._look !== p.look) { a._look = p.look; this._body(p).then((b) => { if (a._look === p.look) a.setBody(b); }); } a.awake = p.up || p.bot; }
-    if (!this.busyLine) this.line();
+    if (!this.busyLine) this.line(); this._warm();
+  }
+  /** sculpt everybody for the other place too, one at a time, so the doors never wait on a slow TV. Builders remember finished sculptures */
+  _warm() {
+    if (!this.on || this._warming) return; const done = this._done || (this._done = new Set()), files = { studio: './cast/contestants.js', jungle: './cast/tribe.js' };
+    const next = async () => { let k = null; for (const f of [files[this.name === 'jungle' ? 'studio' : 'jungle'], files[this.name] || files.studio]) for (const p of this.players || []) if (!k && !done.has(f + p.look)) k = [f, p]; if (!k) { this._warming = false; return; } done.add(k[0] + k[1].look); const m = await load(k[0]); try { if (m) { const b = m.body(k[1].look, k[1]); if (b.dispose) b.dispose(); } } catch (e) { console.warn('warm', e.message); } setTimeout(next, 350); };
+    this._warming = true; setTimeout(next, 1500);
   }
   actor(p) { return this.actors.get(p); }
   /** someone who isn't a player: host, giant beast. body as for Actor. Removed at the end of the round unless keep */
@@ -56,7 +62,7 @@ export class World {
   /** between questions the five controls are toys */
   toy(p, id) { const a = this.actors.get(p); if (a) a.react({ dome: 'press', 0: 'wave', 1: 'jump', 2: 'dance', 3: 'laugh' }[id] || 'press'); if (this.set && this.set.pressed) this.set.pressed(a, id); }
   /** podium state, mirrored from tv.mark */
-  mark(p, s) { const a = this.actors.get(p); if (!a || this.busyLine) return; if (s === 'good') a.play('cheer'); else if (s === 'bad') a.play('sad'); else if (s === 'hot') a.play('panic'); else if (s === 'out') a.play('sad'); else a.play('idle').face('idle'); if (this.set && this.set.mark) this.set.mark(a, s); }
+  mark(p, s) { const a = this.actors.get(p); if (!a || this.busyLine) return; if (s === 'good') a.play('cheer', { from: Math.random() * 0.5 }); else if (s === 'bad') a.play('sad'); else if (s === 'hot') a.play('panic'); else if (s === 'out') a.play('sad'); else a.play('idle').face('idle'); if (this.set && this.set.mark) this.set.mark(a, s); }
   /** ask the scenery for something: 'applause' 'gasp' 'laugh' (audience) 'blackout' 'spot' 'win' … unknown names are ignored */
   cue(name, o) { if (this.set && this.set.cue) this.set.cue(name, o || {}); }
   _loop(now) {

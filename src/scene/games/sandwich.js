@@ -3,7 +3,7 @@ import { T, V, COL, CREAM, mix, cl, ease, paint, merge, solid, group, ball, cone
 
 const LEAF = '#4fae32', DARK = '#2c7d2b', LIP = '#a8e04a', PINK = '#ff4d79', DEEP = '#a81c4f', BONE = '#fff3cf';
 function plant(world) {
-  const root = group(null, 0, 0, -3.4), body = group(root), head = group(root, 0, 2.86, 0), roll = group(head);
+  const root = group(null, 0, 0, -3.4), body = group(root), head = group(root, 0, 2.62, 0), roll = group(head);
   // tub, stem and leaves
   solid(body, [[cyl(1.25, 0.95, 1.05, 22), '#c8622e', { p: [0, 0.52, 0] }], [ring(1.27, 0.13, 28), '#e58241', { p: [0, 1.02, 0], r: [1.57, 0, 0] }], [ring(1.1, 0.09, 28), CREAM, { p: [0, 0.6, 0], r: [1.57, 0, 0] }], [cyl(1.18, 1.18, 0.1, 22), '#3b2417', { p: [0, 1.02, 0] }], [cyl(0.3, 0.42, 2, 12), DARK, { p: [0, 1.7, -0.2] }],
     ...[-1, 1].flatMap((s) => [0, 1, 2].map((i) => [ball(1, 14, 8), i % 2 ? LEAF : DARK, { p: [s * (1.35 + i * 0.35), 1.15 + i * 0.32, 0.25 - i * 0.35], r: [0.3, 0, s * (0.35 - i * 0.28)], s: [1.15, 0.09, 0.42] }]))]);
@@ -21,14 +21,14 @@ function plant(world) {
   const brows = [-1, 1].map((s) => { const b = group(top, s * 0.7, 1.95, 1.42); solid(b, [[caps(0.085, 0.5), DARK, { r: [0, 0, 1.57] }]]); return b; });
   // tongue
   const tongue = group(low, 0, 0.05, 1); solid(tongue, [[ball(1, 20, 12), PINK, { p: [0, 0, 0.72], s: [0.72, 0.12, 1.1] }], [box(0.05, 0.02, 1.5), DEEP, { p: [0, 0.115, 0.7] }]], { rough: 0.3 });
-  world.add(root); return { root, body, head, roll, arms, top, low, eyes, brows, tongue };
+  head.scale.setScalar(1.12); world.add(root); return { root, body, head, roll, arms, top, low, eyes, brows, tongue };
 }
 
 export function scene(ctx, ps) {
   const w = ctx.world; w.shot({ pos: [0, 2.6, 12.4], look: [0, 1.98, 0], fov: 30 }, 0);
   const crew = new Crew(ctx, ps), P = plant(w), puff = sparks(w), S = crew.fit;
   const kinds = { board: [merge([[cyl(0.42, 0.42, 0.07, 20), '#e0a457'], [cyl(0.36, 0.36, 0.03, 20), '#f7cf8d', { p: [0, 0.04, 0] }]])], wrap: [merge([[ball(1, 14, 10), '#57a83a', { s: [0.36, 0.125, 0.32] }], [ring(0.345, 0.025, 20), '#ffe9b0', { r: [1.57, 0, 0], s: [1, 0.92, 1] }], [ring(0.11, 0.02, 14), '#ffe9b0', { p: [0, 0.02, 0.29], s: [1, 0.5, 1] }]])], bun: [merge([[new T.SphereGeometry(1, 18, 8, 0, 6.2832, 0, Math.PI / 2), '#d98a3d', { s: [0.38, 0.2, 0.34] }], ...[0, 1, 2, 3, 4].map((i) => [ball(0.025, 6, 5), CREAM, { p: [Math.cos(i * 1.9) * 0.2, 0.16, Math.sin(i * 1.9) * 0.16] }])])] };
-  COL.forEach((c, i) => { kinds['f' + i] = [merge([[cyl(0.37, 0.37, 0.18, 22), c], [ring(0.355, 0.05, 22), c, { r: [1.57, 0, 0] }], ...plaqueParts(i, 0.27, { p: [0, 0.01, 0.35] })]), paint(0.35)]; kinds['big' + i] = [merge(signParts(i, 1.75)), paint(0.35, { glow: 0.3 })]; });
+  COL.forEach((c, i) => { kinds['f' + i] = [merge([[cyl(0.37, 0.37, 0.18, 22), c], [ring(0.355, 0.05, 22), c, { r: [1.57, 0, 0] }], ...plaqueParts(i, 0.27, { p: [0, 0.01, 0.35] })]), paint(0.35)]; kinds['big' + i] = [merge(signParts(i, 1.75)), paint(0.35, { glow: 0.1 })]; });
   const bits = new Bits(w, kinds, 90), st = new Map();
   let jawT = 0.12, jaw = 0.12, tT = 0, tk = 0, rollT = 0, chew = 0, sulk = 0, lick = 0, t = 0, look = [0, -0.2], hit = 0, squash = 0, goalMood = 'sulk';
   crew.each((a, p) => { a.put(V(crew.x(p), 0, 0), 0).play('balance'); a.lookAt(P.head.position.clone().add(V(0, 0, -2.5))); });
@@ -37,7 +37,7 @@ export function scene(ctx, ps) {
   w.tick((dt) => {
     t += dt; tk = ease(tk, tT, 11, dt); squash *= Math.exp(-7 * dt); hit *= Math.exp(-5 * dt); let j = jawT; if (chew > 0) { chew -= dt; j = 0.05 + 0.24 * Math.abs(Math.sin(t * 13)); } jaw = ease(jaw, j, 16, dt);
     P.top.rotation.x = -jaw * 0.85; P.low.rotation.x = jaw * 0.62; P.tongue.scale.set(mix(0.55, 1, tk), 1, mix(0.35, 1, tk)); P.tongue.rotation.x = mix(0.1, -0.02, tk) - lick * 0.9 - squash * 0.1; lick = ease(lick, 0, 6, dt);
-    P.roll.rotation.z = ease(P.roll.rotation.z, rollT, 7, dt); P.roll.position.y = Math.sin(P.roll.rotation.z / 2) * 0.55; P.head.rotation.set(0.1 + 0.05 * Math.sin(t * 1.3) + hit * 0.3, 0.1 * Math.sin(t * 0.8), 0.04 * Math.sin(t * 1.1)); P.head.position.y = 2.86 + 0.07 * Math.sin(t * 1.9) - squash * 0.18; P.head.scale.set(1 + squash * 0.06, 1 - squash * 0.08, 1);
+    P.roll.rotation.z = ease(P.roll.rotation.z, rollT, 7, dt); P.roll.position.y = Math.sin(P.roll.rotation.z / 2) * 0.55; P.head.rotation.set(0.1 + 0.05 * Math.sin(t * 1.3) + hit * 0.3, 0.1 * Math.sin(t * 0.8), 0.04 * Math.sin(t * 1.1)); P.head.position.y = 2.62 + 0.07 * Math.sin(t * 1.9) - squash * 0.18; P.head.scale.set(1.12 + squash * 0.06, 1.12 - squash * 0.08, 1.12);
     P.arms.forEach((a, i) => { a.rotation.z = (i ? -1 : 1) * (0.1 * Math.sin(t * 2.1 + i) + (tk > 0.5 || chew > 0 ? 0.12 * Math.abs(Math.sin(t * 7)) : 0)); });
     const blink = (t % 3.7) < 0.12 ? 0 : 1; P.eyes.forEach((e) => e.open(blink * (goalMood === 'sulk' ? 0.62 : 1)).look(look[0] + 0.25 * Math.sin(t * 0.9), look[1])); P.brows.forEach((b, i) => { b.rotation.z = ease(b.rotation.z, (i ? 1 : -1) * (goalMood === 'sulk' ? 0.42 : goalMood === 'glad' ? -0.3 : 0.1), 8, dt); b.position.y = 1.95 + (goalMood === 'glad' ? 0.16 : 0); });
     // stacks ride on heads and wobble
@@ -47,13 +47,13 @@ export function scene(ctx, ps) {
       s.board.x = h.x; s.board.y = h.y; s.board.z = h.z; s.board.rz = sw * 0.3; s.items.forEach((it, i) => { if (it.f) return; const k = (i + 1) * 0.205 * S; it.x = h.x - sw * k * 1.4; it.y = h.y + k - 0.04 * S; it.z = h.z; it.rz = sw * (0.4 + i * 0.12); });
     }
   });
-  const slot = (s, i) => [s.x || 0, (s.y || 1.9) + (i + 1) * 0.205 * S - 0.04 * S, s.z || 0], mouth = () => V(0, 2.86, -2.2);
+  const slot = (s, i) => [s.x || 0, (s.y || 1.9) + (i + 1) * 0.205 * S - 0.04 * S, s.z || 0], mouth = () => V(0, 2.62, -2.2);
   return {
     fresh() { reset(); goalMood = 'sulk'; look = [0, -0.2]; crew.each((a) => { a.play('balance').face('idle').lookAt(V(0, 3, -2)); }); },
     tongue(on) { tT = on ? 1 : 0; jawT = on ? 0.62 : 0.1; if (on) look = [0, -0.8]; },
     show(c, i) {
       const it = bits.add('big' + c, 0, 6.4, -1.15, 1); it.rz = (i % 2 ? -1 : 1) * 0.25; puff(0, 5.6, -1.2, { n: 5, col: ['#7ac74a', '#3f8f2e'], v: 1.5, up: 0.5, r: 0.09 });
-      bits.fly(it, 0, 3.4, -1.15, 150, { ease: 'in', then: () => { it.pop = 1; it.rz = (i % 2 ? -1 : 1) * 0.06; squash = 1; puff(0, 2.9, -1, { n: 9, col: [COL[c], CREAM], v: 2.4, up: 2.4, r: 0.08 }); bits.fly(it, 0, 3.4, -1.15, 330, { then: () => { lick = 1; bits.fly(it, 0, 3.1, -2.6, 170, { arc: 0.5, gone: true, spinX: -0.3 }); } }); } });
+      bits.fly(it, 0, 3.25, -1.15, 150, { ease: 'in', then: () => { it.pop = 1; it.rz = (i % 2 ? -1 : 1) * 0.06; squash = 1; puff(0, 2.9, -1, { n: 9, col: [COL[c], CREAM], v: 2.4, up: 2.4, r: 0.08 }); bits.fly(it, 0, 3.25, -1.15, 330, { then: () => { lick = 1; bits.fly(it, 0, 3.1, -2.6, 170, { arc: 0.5, gone: true, spinX: -0.3 }); } }); } });
     },
     flip(on) { rollT = on ? Math.PI : 0; if (on) { hit = 1; goalMood = 'odd'; w.bump(0.15); crew.each((a) => a.face('shock')); } },
     stack(p, n) { const s = st.get(p); if (!s) return; const q = slot(s, n - 1), it = bits.add('wrap', q[0], q[1] + 0.75, q[2], S); s.items.push(it); bits.fly(it, q[0], q[1], q[2], 90, { ease: 'in', then: () => { it.pop = 1; } }); s.vsway += (n % 2 ? 1 : -1) * 2.6; crew.tip(p, 0.1, (n % 2 ? 1 : -1) * 0.07, 0.12); },

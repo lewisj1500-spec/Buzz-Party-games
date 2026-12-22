@@ -4,10 +4,10 @@ import { ANSWER_LOOKS } from '../../shared/brand.js';
 const H = 0.21;
 export class Parcels extends Floor {
   constructor(ctx) {
-    super(ctx); const c = new Clay(); c.add(soft(0.6, 0.2, 0.42, 0.045), '#ffffff').add(soft(0.1, 0.212, 0.432, 0.02, 1), '#ffe9a8').add(soft(0.612, 0.212, 0.08, 0.02, 1), '#ffe9a8');
+    super(ctx); const c = new Clay(); c.add(soft(0.6, 0.2, 0.42, 0.045, 2), '#ffffff').add(soft(0.1, 0.212, 0.432, 0.02, 1), '#ffe9a8').add(soft(0.612, 0.212, 0.08, 0.02, 1), '#ffe9a8');
     this.box = new Copies(ctx.world, c.geometry(), 60, mat({ rough: 0.35 })); this.box.items.forEach((_, i) => this.box.color(i, '#ffffff')); this.free = this.box.items.map((_, i) => i); this.piles = new Map(); this.every(() => this.box.sync());
   }
-  start(first) { this.untag(); this.cam(2.7, 13, { ms: first ? 0 : 600 }); for (const [, l] of this.piles) l.forEach((i) => this.toss(i)); this.piles = new Map(); this.each((a) => { a.pressClip = 'throw'; }); this.line(first ? 0 : 450, 'idle'); }
+  start(first) { this.untag(); this.cam(3, 15, { ms: first ? 0 : 600 }); for (const [, l] of this.piles) l.forEach((i) => this.toss(i)); this.piles = new Map(); this.each((a) => { a.pressClip = 'throw'; }); this.line(first ? 0 : 450, 'idle'); }
   pile(p) { let l = this.piles.get(p); if (!l) this.piles.set(p, (l = [])); return l; }
   toss(i) { if (i === undefined) return; const o = this.box.items[i], a = { ...o }, dx = (Math.random() - 0.5) * 2.4, dz = 0.6 + Math.random(); this.tween(520, (k) => { o.x = a.x + dx * k; o.z = a.z + dz * k; o.y = a.y + 1.5 * k - 2.2 * k * k; o.rx = 7 * k; o.rz = 5 * dx * k; o.s = a.s * (1 - k * k); }, { e: ease.lin, end: () => { o.s = 0; this.free.push(i); } }); }
   drop(p) {

@@ -1,3 +1,4 @@
+import * as T from './vendor/three.js';
 // Every movement, written as pose functions: clip(t seconds, P) sets joint angles on a blank pose. Actor blends between them.
 // P(joint, rx, ry, rz) adds a rotation; P.move(joint, x, y, z) adds an offset; P.face(mood); P.o = the options given to play/react.
 // Signs: arm/leg rx < 0 swings forward, elbow (fore) rx < 0 bends, knee (shin) rx > 0 bends; armL rz > 0 and armR rz < 0 lift outwards; chest/head rx > 0 bows forward.
@@ -14,7 +15,7 @@ const arms = (P, rx, rz, fx = 0, fz = 0) => { P('armL', rx, 0, rz); P('armR', rx
 const step = (P, h, a, k) => { P('legL', -a * s(h) - k * 0.35); P('legR', a * s(h) - k * 0.35); P('shinL', k * (0.35 + Math.max(0, c(h)))); P('shinR', k * (0.35 + Math.max(0, -c(h)))); P('footL', -0.25 * c(h)); P('footR', 0.25 * c(h)); };
 
 export const CLIPS = {
-  // The made-up joint 'stance' only tells a body how much of this resting pose is showing, so it can add its own way of standing (see tribe.js).
+  // The made-up joints 'stance' (here) and 'slam' (press, 0-1 = palm on the button) are ignored by bodies without them. 'stance' tells a body how much of this resting pose is showing, so it can add its own way of standing (see tribe.js).
   idle: { loop: true, f: (t, P) => {
     P.move('stance', 1, 0, 0);
     const b = s(t * 2.4), w = s(t * 1.2); crouch(P, 0.12 + 0.06 * b, 0.1); P.move('hips', 0.025 * w, 0, 0); P('hips', 0, 0, -0.04 * w); P('spine', 0.02, 0, 0.05 * w); P('chest', 0.03 + 0.035 * b); P('head', -0.03 * b, 0.14 * s(t * 0.7), 0.06 * s(t * 1.2 + 0.8));
@@ -23,7 +24,7 @@ export const CLIPS = {
   // Hand is over the head by 0.05 s and flat on the button at 0.12 s: little hop, slam, squash, wobble.
   press: { len: 0.48, f: (t, P) => {
     const up = key(t, 0, 0.6, 0.05, 1, 0.12, 0), hit = key(t, 0.05, 0, 0.12, 1, 0.3, 0.92, 0.48, 0), q = boing(t, 0.12, 6, 9);
-    crouch(P, 0.65 * hit + 0.12, 0.16 * hit); P.move('hips', 0, 0.16 * up, 0.04 * hit); P('spine', -0.2 * up + 0.28 * hit); P('chest', -0.25 * up + 0.42 * hit + 0.12 * q, 0.45 * hit - 0.4 * up); P('head', -0.2 * up - 0.3 * hit + 0.18 * q, -0.4 * hit);
+    P.move('slam', hit, 0, 0); crouch(P, 0.42 * hit + 0.12, 0.16 * hit); P.move('hips', 0, 0.16 * up, 0.04 * hit); P('spine', -0.2 * up + 0.2 * hit); P('chest', -0.25 * up + 0.3 * hit + 0.12 * q, 0.45 * hit - 0.4 * up); P('head', -0.2 * up - 0.38 * hit + 0.18 * q, -0.4 * hit);
     P('armR', -3 * up - 1.3 * hit, 0, -0.25); P('foreR', -0.5 * up - 0.05 * hit); P('handR', -0.6 * up - 0.5 * hit); P('armL', 0.9 * hit - 0.4 * up, 0, 0.7 + 0.7 * hit); P('foreL', -0.9);
   } },
   think: { loop: true, f: (t, P) => {
@@ -92,3 +93,42 @@ export const CLIPS = {
   faint: { len: 1.45, f: (t, P) => { const w = key(t, 0, 0, 0.22, 1, 0.7, 1, 0.95, 0), f = Math.pow(Math.max(0, Math.min(1, (t - 0.62) / 0.42)), 2), b = t > 1.04 ? abs(s((t - 1.04) * 15)) * Math.exp(-(t - 1.04) * 7) : 0, teeter = s(t * 16) * w * 0.08; P('hips', -1.52 * f, 0, teeter); P.move('hips', 0, -0.44 * f + 0.16 * b, -0.2 * f); P('chest', -0.22 * w); P('head', -0.4 * w - 0.12 * f, 0, 0.2 * w); P('armR', -2.05 * w, 0, -0.5 * w - 1.5 * f); P('foreR', -1.2 * w, 0, 1.05 * w); P('armL', 0.3 * w, 0, 0.6 * w + 1.5 * f); P('legL', -0.2 * w - 0.75 * b, 0, 0.32 * f); P('legR', -0.2 * w - 0.95 * b, 0, -0.32 * f); P('shinL', 0.4 * w + 0.15 * f); P('shinR', 0.4 * w); P.face(t < 0.75 ? 'shock' : 'dizzy'); } },
   tada: { len: 1.3, f: (t, P) => { const w = key(t, 0, 0.3, 0.12, 1, 0.24, 0), k = key(t, 0.12, 0, 0.26, 1.15, 0.36, 1, 1.08, 1, 1.3, 0), j = s(t * 34) * k; crouch(P, 0.7 * w, 0.1); P.move('hips', 0, 0.12 * key(t, 0.14, 0, 0.24, 1, 0.36, 0), 0); P('chest', 0.45 * w - 0.2 * k); P('spine', 0, 0, 0.1 * k); P('head', 0.35 * w - 0.12 * k, 0, -0.2 * k); arms(P, -0.6 * w - 0.12 * k, 0.1 + 2.05 * k, -1.7 * w, -0.4 * w + 0.15 * k); P('handL', 0, 0, 0.35 * j); P('handR', 0, 0, 0.35 * j); P('legL', -0.2 * k, 0, 0.42 * k); P('footL', -0.35 * k); P.face('happy'); } },
 };
+
+// ---- hands on furniture. Clips cannot know how long somebody's arms are, so these bend an arm to reach a real point, after the actor has posed.
+const A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3(), D = new T.Vector3(), E = new T.Vector3(), F = new T.Vector3(), N = new T.Vector3(), G = new T.Vector3(), K = new T.Vector3(), UP = new T.Vector3(0, 1, 0), M1 = new T.Matrix4(), M2 = new T.Matrix4(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion();
+/** turn a joint so that its -Y points along the world direction dir, keeping the twist */
+function aim(j, dir) { j.updateWorldMatrix(true, false); j.getWorldQuaternion(q1); A.set(0, -1, 0).applyQuaternion(q1); q2.setFromUnitVectors(A, dir).multiply(q1); j.parent.getWorldQuaternion(q3); j.quaternion.copy(q2.premultiply(q3.invert())); }
+/**
+ * Bend one arm so the wrist is at a world point. Call after actor.update(), or from a set's update().
+ * body: actor.body, side 'L' | 'R', to: Vector3, w: 0-1. fingers: world direction the fingers point, laid flat (palm down). Arms stretch a little when the point is too far.
+ */
+export function reach(body, side, to, w = 1, fingers = null) {
+  if (w <= 0.001) return; const J = body.joints, a = J['arm' + side], f = J['fore' + side], h = J['hand' + side], d = side === 'L' ? 1 : -1;
+  h.updateWorldMatrix(true, false); a.getWorldPosition(B); f.getWorldPosition(C); h.getWorldPosition(D); let l1 = B.distanceTo(C), l2 = C.distanceTo(D); E.copy(to).lerp(D, 1 - w); F.subVectors(E, B); const full = F.length() || 1e-4; let len = full;
+  const far = len / ((l1 + l2) * 0.985); if (far > 1) { const k = Math.min(1.35, far); f.position.multiplyScalar(k); h.position.multiplyScalar(k); l1 *= k; l2 *= k; len = Math.min(len, (l1 + l2) * 0.985); }
+  F.divideScalar(full); const x = (l1 * l1 - l2 * l2 + len * len) / (2 * len), y = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+  // the elbow goes out to the side and down
+  body.root.getWorldQuaternion(q1); K.set(d, -0.55, -0.25).applyQuaternion(q1); K.addScaledVector(F, -K.dot(F)).normalize(); G.copy(B).addScaledVector(F, len); N.copy(F).multiplyScalar(x).addScaledVector(K, y).normalize();
+  aim(a, N); f.updateWorldMatrix(true, false); f.getWorldPosition(C); aim(f, N.subVectors(G, C).normalize());
+  if (fingers) {
+    // palm normal in the hand's own space; of the two ways to lay it flat take the one with the thumb inside
+    const p = body.palm || [0.58 * d, 0, -0.81], back = new T.Vector3().copy(fingers).negate().normalize(), flat = new T.Vector3().copy(UP).addScaledVector(back, -back.y).normalize(), out = new T.Quaternion(); let best = -9; h.updateWorldMatrix(true, false); body.root.getWorldQuaternion(q1); N.set(-d, 0, 0).applyQuaternion(q1);
+    for (const g of [1, -1]) { K.set(p[0] * g, p[1] * g, p[2] * g).normalize(); M1.makeBasis(K, A.set(0, 1, 0), new T.Vector3().crossVectors(K, A)).transpose(); M2.makeBasis(flat, back, B.crossVectors(flat, back)).multiply(M1); const v = C.set(-d, 0, 0).transformDirection(M2).dot(N); if (v > best) { best = v; out.setFromRotationMatrix(M2); } }
+    h.parent.getWorldQuaternion(q3); h.quaternion.slerp(out.premultiply(q3.invert()), w);
+  }
+}
+const PT = new T.Vector3(), FD = new T.Vector3(), PD = new T.Vector3();
+/**
+ * A contestant at a studio podium: hands lie on the top either side of the dome while they stand idle or think, and a press goes from there straight onto the dome.
+ * Call every frame after the actors have moved. seat: {x, z: centre, k: width scale, kh: height scale} as in studio-podium.js (top 0.70, radius 0.47, dome top 0.86).
+ * A body may set gesture = {L: true} or {R: true}: that hand is busy with its own idle habit and is left alone until a press.
+ */
+export function podiumHands(actor, seat, dt) {
+  const b = actor.base.name, sh = actor.shot, press = sh && sh.name === 'press', calm = b === 'idle' || b === 'think', rest = calm && (!sh || press), st = actor._rim || (actor._rim = { L: 0, R: 0 }), e = 1 - Math.exp(-dt * 14); const busy = (!sh && b === 'idle' && actor.body.gesture) || {}; st.L += ((rest && !busy.L ? 1 : 0) - st.L) * e; st.R += ((rest && !busy.R && (b === 'idle' || press) ? 1 : 0) - st.R) * e;
+  const top = 0.735 * seat.kh, r = 0.4 * seat.k, sc = actor.root.scale.y, t = press ? sh.t : 9, up = press ? key(t, 0, 0.3, 0.05, 1, 0.12, 0) : 0, on = key(t, 0, 0, 0.05, 0.75, 0.12, 1, 0.3, 1, 0.46, 0);
+  for (const s of ['L', 'R']) {
+    const d = s === 'L' ? 1 : -1; let w = st[s]; PT.set(seat.x + d * r * 0.72, top + 0.012 * sc, seat.z - r * 0.78); FD.set(-d * 0.45, -0.12, 1);
+    if (s === 'R' && press) { PD.set(seat.x - 0.02, (0.86 - 0.05 * key(t, 0.08, 0, 0.12, 1, 0.3, 0)) * seat.kh + 0.03 * sc, seat.z - 0.1 * sc); PT.lerp(PD, on); PT.y += 0.5 * up * sc; FD.set(-d * 0.45 * (1 - on), -0.12 + 0.9 * up, 1); w = Math.max(w, Math.min(1, t / 0.04) * (t > 0.4 && !calm ? Math.max(0, 1 - (t - 0.4) / 0.08) : 1)); }
+    reach(actor.body, s, PT, w, FD);
+  }
+}

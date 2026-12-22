@@ -1,11 +1,11 @@
 // The quiz studio: polished floor, a giant light fan with a half-moon screen, trumpet podiums, moving beams and a live audience. See docs/STAGE.md.
 import * as T from '../vendor/three.js';
 import { Actor } from '../actor.js';
-import { CLIPS } from '../clips.js';
+import * as Clips from '../clips.js';
 import { part, melt } from './studio-geo.js';
 import { crowd } from './studio-crowd.js';
 import { wall, bulbs, WALL } from './studio-wall.js';
-import { podiums } from './studio-podium.js';
+import { podiums, LIFT } from './studio-podium.js';
 import { beams, confetti, gloss, truss } from './studio-lights.js';
 
 const PX = 215, PQ = 165, PZ = 0.62; // board pixels per metre where the players stand, in most shots and in 'question' (smaller, so faces clear the answers); podium distance in front of them
@@ -59,41 +59,56 @@ export async function build(world) {
   // moving light
   const hexes = ['#ff3aa5', '#35c8ff', '#ffd24a', '#a04bff', '#a04bff', '#ffd24a', '#35c8ff', '#ff3aa5'], pickB = low ? [0, 2, 5, 7] : [0, 1, 2, 3, 4, 5, 6, 7];
   const bm = beams(pickB.map((i) => ({ x: xs[i], y: lampY - 0.55, z: lampZ + 0.1, tx: xs[i] * 0.75, tz: -1.6 - (i % 3) * 0.9, hex: hexes[i], w: 0.95, amp: 1.5, sp: 0.7 + (i % 3) * 0.12, ph: i * 1.3 })), U); root.add(bm.root);
-  const pods = podiums(U); root.add(pods.root); mirror.add(pods.mirror); pods.mirror.scale.y = 1; root.add(mirror);
+  const pods = podiums(U, low); root.add(pods.root); mirror.add(pods.mirror); pods.mirror.scale.y = 1; root.add(mirror);
   const guns = [[-5.6, 0.5, 0.6, 0.42, -0.1], [5.6, 0.5, 0.6, -0.42, -0.1], [-5, 0.5, -5.5, 0.25, 0.42], [5, 0.5, -5.5, -0.25, 0.42]], paper = confetti(low ? 180 : 460, guns); root.add(paper.root);
   // lamps that light the people
   const hemi = new T.HemisphereLight('#cdbdff', '#4a1a8a', 0.62), key = new T.DirectionalLight('#fff0dc', 2.5), rimL = new T.DirectionalLight('#ff3fa8', 4), rimR = new T.DirectionalLight('#28b8ff', 4); key.position.set(-3, 8, 9); key.target.position.set(0, 0.6, 0); rimL.position.set(-7, 5, -6); rimR.position.set(7, 5, -6);
-  if (!low) { key.castShadow = true; key.shadow.mapSize.set(2048, 1024); const s = key.shadow.camera; s.left = -7; s.right = 7; s.top = 3.5; s.bottom = -3.5; s.near = 2; s.far = 22; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; key.shadow.radius = 4; } const spot = new T.SpotLight('#fff1dd', 26, 11.5, 0.62, 0.7, 1.2); spot.position.set(0.8, 5.4, 7.2); spot.target.position.set(0, 1, 0); root.add(hemi, key, key.target, rimL, rimR, spot, spot.target);
+  if (!low) { key.castShadow = true; key.shadow.mapSize.set(2048, 1024); const s = key.shadow.camera; s.left = -7; s.right = 7; s.top = 3.5; s.bottom = -3.5; s.near = 2; s.far = 22; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; key.shadow.radius = 4; } const spot = new T.SpotLight('#fff1dd', 26, 11.5, 0.62, 0.7, 1.2); spot.position.set(0.8, 5.4, 7.2); spot.target.position.set(0, 1, 0); root.add(hemi, key, key.target, rimL); if (!low) root.add(rimR, spot, spot.target);
 
   // Gloria and Bongo, once their builder is there
   const cast = []; let host = null, bongo = null;
   if (world.on) try { const m = await import('../cast/hosts.js'); if (m.gloria) { host = new Actor(world, m.gloria({})); host.put(new T.Vector3(4.72, 0.6, -2.55), -0.22); cast.push(host); } if (m.bongo) { bongo = new Actor(world, m.bongo()); bongo.put(new T.Vector3(3.95, 0.6, -2.1), -0.15); cast.push(bongo); } for (const a of cast) root.add(a.root); } catch (e) { console.warn('hosts', e.message); }
-  const has = (c) => (CLIPS[c] ? c : 'idle'), act = (a, base, mood, ms) => { if (!a) return; a.play(has(base)).face(mood); a._until = now + ms; };
+  const has = (c) => (Clips.CLIPS[c] ? c : 'idle'), act = (a, base, mood, ms) => { if (!a) return; a.play(has(base)).face(mood); a._until = now + ms; };
 
   const shots = {
     wide: frame(9.4, 2.15, 905), front: frame(10.5, 2.6, 905), question: frame(13, 1.9, 978, PQ),
-    title: { pos: [-3.2, 3.5, 12.5], look: [0, 3.05, -3], fov: 40 }, host: { pos: [2.3, 2.15, 3.6], look: [3.75, 1.75, -2.5], fov: 34 },
-    get winner() { const s = star(); if (!s) return shots.wide; return { pos: [s.x + 1.0, 1.25, 4.6], look: [s.x + 0.92, 1.45, 0], fov: 33 }; },
+    title: { pos: [-3.2, 3.5, 12.5], look: [0, 3.05, -3], fov: 40 }, host: { pos: [7.4, 1.9, 1.2], look: [4.0, 1.78, -1.8], fov: 36 },
+    get winner() { const s = star(); if (!s) return shots.wide; const x = s.u / PX; return { pos: [x + 1.0, 1.25, 4.6], look: [x + 0.92, 1.45, 0], fov: 33 }; },
+    // quick turns: one player large in the right third, clear of the question and answers; cue(name, {player, shot: true}) goes there and back by itself
+    get buzz() { return close(1.35, 1.46, 4.3, 33); }, get right() { return close(0.75, 1.5, 4.7, 34); }, get wrong() { return close(2.5, 1.35, 4.9, 33); }, get reveal() { return shots.question; },
   };
   let now = 0, chosen = null, focus = null, dim = 1, dimTo = 1, back4 = 0, hold = { up: 0, clap: 0, jump: 0, gasp: 0, laugh: 0 }, till = { up: 0, clap: 0, jump: 0, gasp: 0, laugh: 0 }, wave = 0, next = 9, clear = false; const gain = { up: 1, clap: 1, jump: 1, gasp: 1, laugh: 1 };
+  let hands = Clips.podiumHands || null, away = null, tint = null, tintTo = 0, tinted = 0, rush = 0, one = null;
+  const close = (h, y, d, fov) => { const s = (one && pods.find(one)) || star(); if (!s) return shots.wide; const x = s.u / PX, off = 0.545 * d * Math.tan(fov * Math.PI / 360) * 16 / 9; return { pos: [x - off, h, d], look: [x - off, y, 0], fov }; };
+  const camNow = () => (world.pan ? world.pan.b : world.cam);
+  /** cut to a shot and come back after ms, unless somebody else has moved the camera since */
+  const turn = (name, ms) => { const c = away && away.ours.equals(camNow().pos) ? away.was : camNow(); world.shot(name, 160); away = { was: { pos: c.pos.clone(), look: c.look.clone(), fov: c.fov }, ours: camNow().pos.clone(), at: now + ms / 1000 }; };
+  const colour = (hex, s) => { tint = new T.Color(hex); tintTo = now + s; };
   const star = () => (chosen && pods.find(chosen)) || pods.list.slice().sort((a, b) => (b.actor.p ? b.actor.p.score : 0) - (a.actor.p ? a.actor.p.score : 0))[0];
   const mood = (o) => { for (const k in o) { till[k] = now + o[k][0]; gain[k] = o[k][1]; } }, hit = (hex, k = 1) => { U.uHitC.value.set(hex).convertLinearToSRGB(); U.uHit.value = k; };
   const who = (o) => (o && (o.actor || (o.player && world.actor(o.player)) || (o.root ? o : null))) || null;
   const clearFloor = (v) => { clear = v; pods.show(!v); desk.visible = !v; for (const a of cast) a.root.visible = !v; };
   /** the question camera shows people smaller, so there they stand further apart: each stays exactly above their plate */
   let lane = 250, px = PX; const place = (all) => { const w = lane / px, k = Math.min(1.08, w * 0.93 / 1.02), body = Math.max(0.8, Math.min(1, w / 0.95)); for (const s of pods.list) { const x = s.u / px; s.k = k; s.kh = body; s.z = PZ * (0.55 + 0.45 * Math.min(1, k)); s.x = x * (1 - PZ / 11); if (all || (!world.busyLine && !s.actor.mv)) { s.actor.root.position.x = x; s.actor.root.scale.setScalar(body); } } };
-  const set = {
+  /** in front: a gold step, gold light and a crown. Nobody when everyone is level or more than three share the lead */
+  const lead = () => { const l = pods.list, of = (s) => (s.actor.p ? s.actor.p.score : 0); let top = 0, n = 0; for (const s of l) { const v = of(s); if (v > top) { top = v; n = 1; } else if (v === top) n++; } for (const s of l) s.lead = top > 0 && n <= 3 && (n < l.length || n === 1) && of(s) === top; };
+  const KEY = key.color.clone(), HEMI = hemi.color.clone(), faceTo = new T.Vector3(); const set = {
     root, background: new T.Color('#0d0428'), fog: new T.Fog('#1b0750', 16, 40), environment: world.r ? gloss(world.r) : null, exposure: 1.02, shots, host, bongo, crowd: cr.count,
     /** players behind podiums, straight above their name plates */
     seat(actors) {
       const list = actors.filter(Boolean), n = list.length; lane = n ? (n > 1 ? world.slotX(1, n) - world.slotX(0, n) : 250) : 250;
       pods.set(list.map((a, i) => { a.put(new T.Vector3(0, 0, 0), 0); return { actor: a, u: world.slotX(i, n) - 960, x: 0, z: 0, k: 1, kh: 1, color: a.p ? a.p.color : '#ffffff' }; })); place(true);
     },
-    reset() { focus = null; dimTo = 1; chosen = null; paper.stop(); clearFloor(false); for (const s of pods.list) s.state = ''; for (const k in till) till[k] = 0; for (const a of cast) a.play('idle').face('idle').lookAt(null); },
+    reset() { focus = null; one = null; away = null; tintTo = 0; rush = 0; dimTo = 1; chosen = null; paper.stop(); clearFloor(false); for (const s of pods.list) s.state = ''; for (const k in till) till[k] = 0; for (const a of cast) a.play('idle').face('idle').lookAt(null); },
     pressed(a) { pods.hit(a); },
     mark(a, s) { pods.mark(a, s); if (s === 'in' && bongo && !bongo.shot && Math.random() < 0.3) bongo.react('point'); },
     cue(name, o) {
-      if (name === 'applause') { mood({ clap: [3.2, 1], up: [2.2, 0.3] }); hit('#ffd24a', 0.8); act(host, 'cheer', 'happy', 1.8); act(bongo, 'cheer', 'happy', 1.6); }
+      const p1 = who(o), quick = !!(o && o.shot), long = (o && o.ms) || 1500; if (p1) one = p1;
+      if (name === 'buzz') { const s = one && pods.find(one); focus = s ? { x: s.u / PX, z: 0 } : null; dimTo = 0.32; back4 = now + long / 1000; mood({ gasp: [0.7, 0.55] }); hit('#ffffff', 0.9); if (s) s.hit = 0; if (quick) turn('buzz', long); act(host, 'point', 'happy', 1); }
+      else if (name === 'reveal') { dimTo = 0.45; focus = null; back4 = rush = now + long / 1000; mood({ gasp: [long / 1000, 0.3] }); colour('#7a5cff', long / 1000); act(host, 'think', 'think', long / 1000); }
+      else if (name === 'right') { dimTo = 1; focus = null; rush = now + 2; mood({ clap: [3, 1], up: [2.6, 0.55], jump: [1.8, 0.6] }); hit('#35ff6a', 1); colour('#c8ff9a', 1.6); if (quick) turn('right', long); act(host, 'cheer', 'happy', 1.8); act(bongo, 'cheer', 'happy', 1.8); }
+      else if (name === 'wrong') { dimTo = 0.5; focus = null; back4 = now + long / 1000; mood({ gasp: [1.6, 1] }); hit('#ff1c3c', 1); colour('#6a86ff', long / 1000); if (quick) turn('wrong', long); act(host, 'sad', 'shock', 1.5); act(bongo, 'panic', 'shock', 1.5); }
+      else if (name === 'applause') { mood({ clap: [3.2, 1], up: [2.2, 0.3] }); hit('#ffd24a', 0.8); act(host, 'cheer', 'happy', 1.8); act(bongo, 'cheer', 'happy', 1.6); }
       else if (name === 'cheer') { mood({ up: [3.4, 0.9], jump: [3.4, 1], clap: [3.4, 1] }); wave = 0.001; hit('#ff5ab4', 1); act(host, 'cheer', 'happy', 2.6); act(bongo, 'dance', 'happy', 2.6); }
       else if (name === 'gasp') { mood({ gasp: [1.7, 1] }); hit('#2f5cff', 0.7); act(host, 'think', 'shock', 1.6); act(bongo, 'panic', 'shock', 1.6); }
       else if (name === 'laugh') { mood({ laugh: [2.4, 1] }); act(host, 'laugh', 'happy', 2); act(bongo, 'laugh', 'happy', 2); }
@@ -102,6 +117,7 @@ export async function build(world) {
       else if (name === 'lights') { dimTo = 1; focus = null; hit('#ffffff', 0.7); }
       else if (name === 'win') { chosen = who(o); mood({ up: [9, 1], jump: [9, 1], clap: [9, 1] }); wave = 0.001; dimTo = 1; focus = null; paper.fire(); hit('#ffd24a', 1); act(host, 'cheer', 'happy', 8); act(bongo, 'dance', 'happy', 8); }
       else if (name === 'wave') wave = 0.001;
+      else if (name === 'talk') { const a = o && o.who === 'bongo' ? bongo : host; if (a && a.body.talk) { a.body.talk(!(o && o.on === false)); a._hush = now + ((o && o.ms) || 4000) / 1000; } }
       else if (name === 'floor') clearFloor(!(o && o.on === false));
     },
     update(dt, t) {
@@ -109,11 +125,13 @@ export async function build(world) {
       const pk = world.pan ? Math.min(1, world.pan.t / world.pan.ms) : 1, want = calm ? PQ : PX, npx = world.pan ? px + (want - px) * Math.min(1, dt * 1000 / Math.max(1, world.pan.ms * (1 - pk) + dt * 1000) * (1 + pk)) : want; if (npx !== px) { px = npx; if (!clear) place(false); }
       for (const k in till) hold[k] += ((now < till[k] ? gain[k] : 0) - hold[k]) * e(now < till[k] ? 9 : 3.5); U.uUp.value = hold.up; U.uClap.value = hold.clap; U.uJump.value = hold.jump; U.uGasp.value = hold.gasp; U.uLaugh.value = hold.laugh;
       if (wave) { wave += dt * 0.55; if (wave > 1) wave = 0; } U.uWave.value = wave; U.uHit.value = Math.max(0, U.uHit.value - dt * 1.3);
-      if (dimTo < 1 && now > back4) { dimTo = 1; focus = null; } dim += (dimTo - dim) * e(7); U.uCalm.value += (calm - U.uCalm.value) * e(4); const c = U.uCalm.value;
-      U.uDim.value = Math.max(0.02, dim) * (0.88 - 0.2 * c); U.uCrowd.value = (0.08 + 0.92 * dim) * (1 - 0.5 * c); U.uBeam.value = focus ? 0.5 : dim * (0.62 + 0.3 * hold.up) * (1 - 0.45 * c); hemi.intensity = 0.1 + 0.55 * dim; spot.intensity = (focus ? 22 : 0) + 26 * dim; key.intensity = 0.1 + 1.75 * dim + (focus ? 0.5 : 0); rimL.intensity = rimR.intensity = 0.4 + 3.6 * dim; if (world.r && world.set === set) world.r.toneMappingExposure = 1.02 * (0.35 + 0.65 * dim);
+      if (dimTo < 1 && now > back4) { dimTo = 1; focus = null; } dim += (dimTo - dim) * e(7); U.uCalm.value += ((calm || focus ? 1 : 0) - U.uCalm.value) * e(4); const c = U.uCalm.value;
+      U.uDim.value = Math.max(0.02, dim) * (0.88 - 0.2 * c); U.uCrowd.value = (0.08 + 0.92 * dim) * (1 - 0.5 * c); U.uBeam.value = focus ? 0.5 : dim * (0.62 + 0.3 * hold.up) * (1 - 0.45 * c); hemi.intensity = 0.1 + 0.55 * dim; spot.intensity = (focus ? 30 : 0) + 26 * dim; key.intensity = 0.1 + (low ? 2.5 : 1.75) * dim + (focus ? 1.1 : 0); rimL.intensity = rimR.intensity = 0.4 + 3.6 * dim; if (world.r && world.set === set) world.r.toneMappingExposure = 1.02 * (0.35 + 0.65 * dim);
       next -= dt; if (next < 0) { next = 9; U.uFrom.value = U.uTo.value; U.uTo.value = (U.uTo.value + 1) % 4; U.uMix.value = 0; } U.uMix.value = Math.min(1, U.uMix.value + dt * 1.1);
-      bm.update(dt, t, focus, 1 + 1.2 * hold.up); if (!clear) pods.update(dt, t, dim); paper.update(dt);
-      for (const a of cast) { if (a._until && now > a._until) { a._until = 0; a.play('idle').face('idle'); } if (!clear) a.update(dt, t); }
+      bm.update(dt, t, focus, now < rush ? 4 : 1 + 1.2 * hold.up); tinted += ((now < tintTo ? 1 : 0) - tinted) * e(8); if (tint) { key.color.copy(KEY).lerp(tint, tinted * 0.85); hemi.color.copy(HEMI).lerp(tint, tinted * 0.6); }
+      if (away && now > away.at) { const a = away; away = null; if (a.ours.equals(camNow().pos)) world.shot({ pos: a.was.pos.toArray(), look: a.was.look.toArray(), fov: a.was.fov }, 320); }
+      if (!clear) { lead(); pods.update(dt, t, dim); if (!world.busyLine) for (const s of pods.list) if (!s.actor.mv) { s.actor.root.position.y = s.lift * LIFT; if (hands) try { hands(s.actor, s, dt); } catch (err) { hands = null; console.error(err); } } } paper.update(dt);
+      const mine = Math.abs(to.pos.z - shots.host.pos[2]) + Math.abs(to.pos.x - shots.host.pos[0]) < 0.05; for (const a of cast) { faceTo.copy(to.pos).sub(a.root.position); a.root.rotation.y += ((mine ? Math.atan2(faceTo.x, faceTo.z) * 0.85 : -0.2) - a.root.rotation.y) * e(6); if (a._hush && now > a._hush) { a._hush = 0; a.body.talk(false); } if (a._until && now > a._until) { a._until = 0; a.play('idle').face('idle'); } if (!clear) a.update(dt, t); }
     },
   };
   return set;
