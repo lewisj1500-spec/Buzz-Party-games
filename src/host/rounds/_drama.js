@@ -7,16 +7,16 @@ export const names = (ps) => ps.map((p) => p.name).join(', ').replace(/, ([^,]*)
 /** one line, nothing else in the way of the stage */
 export function sign(ctx, head, sub, ...more) { ctx.tv.say(''); const n = el('div.fill', el('div.mid.sign', el('h2', head), sub ? el('p', sub) : null), ...more); ctx.screen(n); return n; }
 /** camera in front of one contestant, who ends up at board x. Works at the podiums (their place in the wide shots) and for anybody a round has moved itself */
-export function near(ctx, p, x = 960, ms = 260) {
-  const w = ctx.world, a = w.actor(p), f = w.set && w.set.shots && w.set.shots.front; if (!a) return; const px = f ? 540 / (Math.tan(f.fov * Math.PI / 360) * f.pos[2]) : 320, X = w.busyLine ? a.root.position.x : (w.slotX(ctx.players.indexOf(p), ctx.players.length) - 960) / px, off = (x - 960) / 440;
-  w.shot({ pos: [X - off, 1.62, 4.05], look: [X - off, 1.27, 0], fov: 33.6 }, ms);
+export function near(ctx, p, x = 960, ms = 260, d = 4.05) {
+  const w = ctx.world, a = w.actor(p), f = w.set && w.set.shots && w.set.shots.front; if (!a) return; const px = f ? 540 / (Math.tan(f.fov * Math.PI / 360) * f.pos[2]) : 320, X = w.busyLine ? a.root.position.x : (w.slotX(ctx.players.indexOf(p), ctx.players.length) - 960) / px, off = (x - 960) / 440 * d / 4.05;
+  w.shot({ pos: [X - off, 1.62 * d / 4.05, d], look: [X - off, 1.27 + (d - 4.05) * 0.16, 0], fov: 33.6 }, ms);
 }
 /** one contestant fills the picture. how: 'right' | 'wrong' | 'buzz' */
-export async function closeUp(ctx, p, how, head, ms = 1300) { if (!ctx.players.includes(p)) return; sign(ctx, head); ctx.world.cue(how, { player: p, ms: ms + 200 }); near(ctx, p); await ctx.wait(ms); }
-/** a number over every head, following it. text(p) → string | '' ; returns the node */
+export async function closeUp(ctx, p, how, head, ms = 1300) { if (!ctx.players.includes(p)) return; sign(ctx, head); ctx.world.cue(how, { player: p, ms: ms + 200 }); near(ctx, p, 960, 260, how === 'right' ? 5.1 : 4.05); await ctx.wait(ms); }
+/** a number on the front of every podium, following it. text(p) → string | '' ; returns the node */
 export function over(ctx, text) {
-  const root = el('div.fill'), tags = new Map(); for (const p of ctx.players) { const t = text(p); if (!t) continue; const n = el('div', { style: { position: 'absolute', left: '-130px', top: '0', width: '260px', textAlign: 'center' } }, el('div.plate', { style: { display: 'inline-block', padding: '0 34px 4px', fontSize: '60px', fontWeight: 900, lineHeight: '76px', color: '#ffd23e' } }, t)); root.append(n); tags.set(p, n); }
-  const off = ctx.raf(() => { if (root._seen && !root.isConnected) { off(); return; } root._seen = root._seen || root.isConnected; for (const [p, n] of tags) { const a = ctx.world.actor(p), q = a && a.top(0.5); if (q) n.style.transform = `translate(${Math.round(q.x)}px,${Math.round(Math.max(230, q.y - 70))}px)`; } }); return root;
+  const root = el('div.fill'), tags = new Map(); for (const p of ctx.players) { const t = text(p); if (!t) continue; const n = el('div', { style: { position: 'absolute', left: '-130px', top: '0', width: '260px', textAlign: 'center', transform: 'translateX(-999px)' } }, el('div.plate', { style: { display: 'inline-block', padding: '0 34px 4px', fontSize: '60px', fontWeight: 900, lineHeight: '76px', color: '#ffd23e' } }, t)); root.append(n); tags.set(p, n); }
+  const off = ctx.raf(() => { if (root._seen && !root.isConnected) { off(); return; } root._seen = root._seen || root.isConnected; for (const [p, n] of tags) { const a = ctx.world.actor(p), q = a && ctx.world.project(a.root.position.clone().add({ x: 0, y: 0.5, z: 0.95 })); if (q) n.style.transform = `translate(${Math.round(q.x)}px,${Math.round(Math.min(920, q.y - 40))}px)`; } }); return root;
 }
 
 const WORTH = [1000, 800, 600, 400, 200], LATE = 300; // LATE: noticing a step is not the same moment as it being drawn
@@ -26,7 +26,7 @@ const WORTH = [1000, 800, 600, 400, 200], LATE = 300; // LATE: noticing a step i
  */
 export async function buzzIn(ctx, o) {
   const { q, every } = o, steps = WORTH.length, total = every * steps + 600, { options, right } = deal(q), out = new Set(), w = ctx.world, know = new Map(); let spent = 0, at = -1, won = null;
-  const when = (p) => { if (!know.has(p)) know.set(p, Math.min(4.4, 0.35 + Math.random() * 2.4 + (1 - p.skill) * 2.6) * every); return know.get(p); };
+  const when = (p) => { if (!know.has(p)) know.set(p, Math.min(4.5, 0.9 + Math.random() * 3.2 + (1 - p.skill) * 1.7) * every); return know.get(p); };
   const worth = el('div.plate', { style: { position: 'absolute', left: '0', top: '234px', width: '330px', padding: '0 0 4px 80px', fontSize: '76px', fontWeight: 900, lineHeight: '92px', color: '#ffd23e' } }), face = () => questionBoard({ q: o.text(Math.max(0, at)), options: [], cat: q.cat, n: o.n, of: o.of }); let slab = null;
   const stepTo = (k) => { while (at < k) { at++; if (o.onStep) o.onStep(at, out); } worth.textContent = fmt(WORTH[at]); if (slab) { const b = slab.node.querySelector('.qboard'); if (b.textContent !== o.text(at)) { b.textContent = o.text(at); pop(b); } } pop(worth); };
   ctx.tv.clearMarks(); ctx.tv.say('');
@@ -39,7 +39,7 @@ export async function buzzIn(ctx, o) {
     // the stage is theirs
     ctx.sfx('buzz', { player: p.look }); ctx.fx(p, 'turn'); ctx.tv.mark(p, 'in'); w.cue('buzz', { player: p, ms: 6000 }); near(ctx, p, 1400, 200); if (o.buzz) o.buzz(p); const board = questionBoard({ q: o.text(at), options, cat: q.cat, n: o.n, of: o.of }); ctx.screen(board.node); ctx.look(`${p.name} buzzed`, ctx.players.filter((y) => y !== p));
     const a = await ctx.ask({ w: 'pad', to: [p], p: { bars: options.map((t) => ({ text: t })) }, ms: 5000, ok: (_, d) => d >= 0 && d < options.length, bot: () => ({ after: 900 + Math.random() * 1200, d: knows(p, 1.4) ? right : (right + 1 + Math.floor(Math.random() * 3)) % 4 }) });
-    const ok = a.has(p) && a.get(p).d === right; if (ok) { won = p; if (o.win) o.win(p); await reveal(ctx, { board, options, right, got: a }, { q, to: [p], hold: 2000, score: () => pts }); break; }
+    const ok = a.has(p) && a.get(p).d === right; if (ok) { won = p; near(ctx, p, 1400, 200, 5.1); if (o.win) o.win(p); await reveal(ctx, { board, options, right, got: a }, { q, to: [p], hold: 2000, score: () => pts }); break; }
     out.add(p); p.stats.asked++; p.stats.streak = 0; if (a.has(p)) board.set(a.get(p).d, 'wrong'); if (ctx.players.includes(p)) { ctx.tv.mark(p, 'bad'); ctx.award(p, -200); ctx.fx(p, 'bad'); if (o.miss) o.miss(p); } ctx.sfx('wrong'); w.cue('wrong', { player: p, ms: 900 }); await ctx.wait(1000);
   }
   if (!won) { const board = questionBoard({ q: o.text(steps - 1), options, cat: q.cat, n: o.n, of: o.of }); ctx.screen(board.node); w.shot('question', 250); if (o.none) o.none(); board.reveal(right, { fact: q.fact }); ctx.sfx('reveal'); w.cue('gasp'); await ctx.wait(2200); }

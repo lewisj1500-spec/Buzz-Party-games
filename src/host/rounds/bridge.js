@@ -18,7 +18,7 @@ export default {
         let next; do next = shuffle([1, 2, 3, 4]); while (next.join() === worth.join()); worth = next; const st = STAGE[r];
         if (st) { x = st[0] === 3 ? 2 : 1; set.stage(st[0]); stageBanner(ctx, st[0], st[1], { ms: 1200 }).catch(() => {}); if (!r) await ctx.wait(900); }
         m.ui.clear(); caption(m, r < 2 ? 'The fullest one snaps!' : ''); set.ready(worth, x);
-        if (!h) { t0 = ctx.t(); h = ctx.open({ w: 'pad', p: pad,
+        if (!h) { t0 = ctx.t(); h = ctx.open({ w: 'pad', to: m.ps, p: pad,
           input: (p, k, d, at) => { if (k !== 'press' || !open || !(d >= 0 && d < 4) || at > until || on.get(p) === d) return; on.set(p, d); set.run(p, d); h.set(p, pad(p)); ctx.sfx('step', { player: p.look }); },
           bot: async (p, emit, wait) => { const s = p.skill; let done = -1; for (;;) { while (beat === done || !open) await wait(40); done = beat; const T = until + t0 - ctx.t(); await wait(rnd(0.12, 0.4) * T);
             const best = (sharp) => { const l = load(p); let v = -9, b = 0; for (let i = 0; i < 4; i++) { const q = l.slice(); q[i]++; const sc = worth[i] * (goes(q) === i ? 0.1 : 1) + rnd(0, sharp ? 0.6 : 3.5); if (sc > v) { v = sc; b = i; } } return b; };

@@ -28,7 +28,7 @@ export default {
       const c = cs.get(p), s = p.skill; let seen = null; while (T() < 0 || t0 === Infinity) await wait(60); await wait(rnd(200, 600));
       while (!c.bell) { if (gust && seen !== gust) { seen = gust; if (Math.random() < 0.6 + 0.35 * s) { await wait(rnd(200, 650)); emit('press', 'dome'); await wait(Math.max(0, seen.off - T()) + 60); emit('release', { b: 'dome', held: 1500 }); } } else emit('press', Math.random() > 0.07 ? c.seq[0] : Math.floor(Math.random() * 4)); await wait((1100 - 500 * s) * rnd(0.8, 1.2)); }
     };
-    const open0 = ctx.t(); h = ctx.open({ w: 'pad', p: { ...PAD, note: 'Your colours are on the TV' }, input, bot });
+    const open0 = ctx.t(); h = ctx.open({ w: 'pad', to: m.ps, p: { ...PAD, note: 'Your colours are on the TV' }, input, bot });
     try {
       for (const c of all) { set.climb(c.p, c.rung); m.ui.pips(c.p, c.rung); set.next(c.p, c.seq); } stageBanner(ctx, 1, 'Climb!', { ms: 1200 }).catch(() => {}); ctx.sfx('tick'); await ctx.wait(1200); ctx.sfx('whistle'); t0 = ctx.t(); m.ui.head('Press your colour!', '');
       const gusts = (async () => {

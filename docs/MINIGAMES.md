@@ -66,57 +66,47 @@ Background: `docs/research/07-junior-line.md`. Numbers are starting values: `swa
 - **Edges.** Holder drops out: the baby flies to somebody else. Nobody holds two. About 43 s.
 
 ## 5. `sandwich`: Feed the Flytrap
-**Colour memory, with cheating allowed.** *Watch the order. Build the same sandwich.*
+**Memory with your rivals in plain sight.** *Remember the order. Press the same colours in the same order.* Four bars, about 50 s, four orders.
 
-- **Place.** An old glasshouse in the swamp. The star is a sulky flytrap as tall as a tree, with a pot, a napkin and opinions. It holds up its order on its tongue, one fruit slice at a time, in the four colours. Everybody then stacks the same from memory, under a wrapped leaf so that nobody can copy.
-- **Every order.** 650 ms a slice, then `1500 + 800*length` ms to build. 1 pip for each right slice from the bottom until the first mistake, perfect +2, first perfect +1. Never the same colour three times running.
-- **Stage 1: "Copy the order."** Three slices, then four.
-- **Stage 2: "Dome: peek at a rival."** Four slices, then five. The dome lifts the leaf of whoever has stacked most (their name is on the dome) for 1.5 s. Everybody sees it. It costs up to 2 pips, and the rival you peeked at pockets them. They might be wrong, of course.
-- **Stage 3, double pips: "Build it backwards."** The flytrap swings upside down *after* showing six slices: last one first. Peeking still works.
-- **Bots.** Each slice right with chance `.74+.23*s`, 500–900 ms each. When unsure and somebody is ahead, half of them peek.
-- **Camera.** Close-ups on the worst sandwich as it comes flying back.
-- **Laugh.** The plant chews, considers, and spits lunch at its chef. Better still: when the chef had paid to copy it.
-- **Edges.** Nobody ahead of you: the dome is dark. No pips: no peeking. One player: no peeking.
+- **Place.** A glasshouse. A vast sulky flytrap with a knife-and-spoon grip shows its order one slice at a time over its tongue. Everybody stacks slices on their head.
+- **Rule.** Same colours, same order. A press cannot be undone.
+- **Rivals.** Every stack is in the open, colour and shape. Forgotten? Copy somebody, if you trust them. First with the whole order: +2.
+- **Stages** (always the same action). 1: 3 slices, 640 ms each, 4.2 s to build. 2: 4 and 5 slices, 540 and 480 ms. 3: 6 slices, 400 ms, 5.8 s.
+- **Score.** 1 per right slice up to the first mistake, whole order +1, first +2. From the first wrong slice on, everything slides off.
+- **Bots.** Remember a slice with chance `.8+.18*s`; otherwise they copy whoever is ahead, or guess. Skill 0.9 wins about 74 % in a mixed field.
+- **Laugh.** The worst sandwich is spat back at its cook, in close-up, and the neighbours get splashed.
 
 ## 6. `butler`: High Tea
-**Reaction with a wager.** *A corner dips. Press its colour, save your cups.*
+**Quick eyes, tall cups.** *A toucan lands on a corner of the tray. Press that corner, fast!* Four bars, about 42 s, 15 birds.
 
-- **Place.** Tea on the top deck of a treetop village, while the sun goes down. A huge tea tray hangs from the branches, its four corners marked like the four bars. The star is a very fat toucan. Every player balances a stack of cups: the stack *is* the score. Everybody starts with three.
-- **Every turn.** Creak, 300 ms, then the toucan drops on a corner. Right colour in the first half of the window +2, later +1. Wrong, too soon or too slow: −2. Sometimes it is only a butterfly: press nothing, +1 (only for people who have pressed something this game).
-- **Stage 1, five turns: "Press the corner that dips."** Window 1,500 to 1,250 ms, one butterfly.
-- **Stage 2, five turns: "Dome: stack extra cups."** Between turns every dome tap adds a cup, up to four a turn. They are loose: each one takes 90 ms off your own window, and a miss loses them all. A save makes them safe. Window 1,250 to 1,050 ms, one butterfly.
-- **Stage 3, five turns, saves +3 and +2, misses −3: "Quickest sends the chick visiting."** Whoever saved first picks a rival on the bars (1.7 s). The toucan's chick lands on that stack and eats a cup every 1.1 s until six dome taps shoo it off. Everybody else is stacking cups meanwhile.
-- **Bots.** Right with chance `.76+.21*s` after 330–600 ms plus `360*(1-s)`. Good ones stack one or two loose cups, poor ones nought to four.
-- **Camera.** Close-up on the biggest crash of a turn (four cups or more).
-- **Laugh.** A towering stack, undone by a butterfly.
-- **Edges.** Presses before the landing count as wrong. No corner three times running. Nobody pressed at all: nobody wins.
+- **Place.** A treetop village, from sunset into night. A great tray hangs from vines, one answer sign on each corner. Everybody balances a stack of cups. The stack is the score: 3 cups to start.
+- **Rule.** The bird lands, the tray tips, the sign grows. Right corner in time: +1 cup. Wrong corner: a third of your cups (at least 2) come down. Too soon or too slow: −2.
+- **Rivals.** The quickest right press takes one cup from the slowest player of that turn.
+- **Stages** (five birds each, always the same action). Time to press 1,450→1,200, 1,200→1,000, 1,000→820 ms; the bird is seen coming for 320, 220, 130 ms.
+- **Bots.** Right with chance `.85+.09*s` after `rnd(330,640)+170*(1-s)` ms. Skill 0.9 wins about 63 % in a mixed field.
+- **Laugh.** Lose four or more cups (once per stage) and there is a close-up of you with a cup over your ears.
 
 ## 7. `geese`: Mind the Goose
-**Curling with a goose.** *Slide close to the goose. Don't touch it!*
+**Curling with a goose.** *Hold, let go, and stop as close to the goose as you dare. Don't touch it!* Dome only, about 50 s, six slides.
 
-- **Place.** A jungle meadow at noon. A steep green hill runs down towards us, and one very, very long goose sleeps across the bottom, nearest the camera. Everybody slides on a tea tray, face first, growing as they come.
-- **Physics.** Trays are 11 % long. Everything is a position from 0 to 100 % down the hill, a speed and one friction (70 %/s²). Hold the dome 300–2,170 ms: the tray would stop at `(held-300)/17` %. A tray that meets another in its lane gives it nine tenths of its speed. Touch the goose: it honks and chases you off, 0 pips for that heat.
-- **Stage 1: "Hold, let go, slide."** Two heats, everybody in their own lane. Goose at 60–95 %. Look 1.6 s, then 5 s to slide.
-- **Stage 2: "Pick a lane. Bump rivals."** Two heats, four flower-bright lanes in the four colours. Bars hop to a lane before you slide. You slide the moment you let go, so early birds pick the spot and latecomers can knock them on, right into the goose (+2 pips).
-- **Stage 3, 20 s: "Closest scores every second."** Everybody is loose on the hill at once. Dome taps creep forward (pushing whoever is in front), a colour hops to that lane and 12 % back. Every second the closest scores 2, the next 1. The goose is dreaming: her feathers ruffle for 900 ms, then she lunges 8–30 % up the hill. Caught: chased to the top, back in 2 s.
-- **Score, stages 1 and 2.** `max(1, 6 - floor(gap/4))`, closest +2 (gaps within 1 % share).
-- **Bots.** Slides aim at `goose - 3 + err(13*(1-s)+2)`. In stage 3 they creep to a margin of `4+10*(1-s)` and hop away from a ruffle with chance `.3+.65*s`.
-- **Camera.** Close-up on the first one honked, and on the closest stop.
-- **Laugh.** The clever one who stopped a feather away, nudged into the beak by the last to slide.
-- **Edges.** A hold under 300 ms does not count: try again. Two players: the same four lanes. A tap of a colour while sliding does nothing.
+- **Place.** A jungle meadow on a grassy hill, with giant flowers and mushrooms. One very, very long goose sleeps across the bottom. Everybody slides towards us on a tea tray, growing as they come. The five runs are in the players' colours and squeeze together near the goose.
+- **Rule.** A position from 0 to 100 % down the hill, a speed and one friction (70 %/s²). Hold 300–2,170 ms: the tray would stop at `(held-300)/17` %. Touch the goose and you are honked off the hill: 0 for that slide.
+- **Rivals.** Past 40 % the runs are so tight that trays rub. A tray that passes a slower neighbour within 7 % gives it 42 % of its speed and keeps 85 %. Push somebody into the goose: +2. So: go early and lie in the way, or go late and shove?
+- **Stages** (two slides each, always the same action). 1: 5 s to slide, goose at 76–94 %. 2: 4 s, goose at 56–94 %, and she turns over in her sleep (8–18 %) while you aim. 3: 3.3 s, the same.
+- **Score.** `max(1, 8 - floor(gap/3))`, closest +2.
+- **Bots.** Aim at `goose - 2.5 - 4*(1-s) + err(16*(1-s)+.8)` and correct while they hold. Skill 0.9 wins about 70 % in a mixed field.
+- **Laugh.** The first one honked is thrown right over the goose, head first into the turf in front of the camera, both legs kicking.
 
 ## 8. `yak`: Yak Spa
-**Mash with a brake.** *Mash to scrub your patch. Stop dead when the yak looks.*
+**Musical statues in a hot spring.** *Mash to scrub your bit of yak. Stop dead when it looks.* Dome only, about 48 s without a break.
 
-- **Place.** A hot spring in the mist. One yak, as long as the pool, fast asleep with cucumber on its eyes. Each player owns the strip of yak behind them: it goes from mud to gleaming gold as they scrub.
-- **Every stage.** Dome = scrub, at most eight counted a second. Five scrubs = 1 pip. Caught moving: −7 pips, hurled off by the tail, back in 2 s.
-- **Stage 1, 20 s: "Scrub. Freeze when it looks."** Scrubbing wakes the yak: `1/(26*N)` each, plus `.04` a second. At 1 it stirs for `rnd(700,1600)` ms, then glares for 1.3 to 1.9 s (300 ms grace). **Scrubs while it stirs count double**, so stop early or milk it. One stir in four is a false alarm.
-- **Stage 2, 22 s: "Fling mud at your rivals."** The yak rolls over: tummy up, hooves in the air, face upside down. The four bars are the four rivals, in plate order. Twelve scrubs load one mud ball. A hit costs that rival six scrubs of washing, and the smack is loud: wake `+.12`. Throw it while they are greedy.
-- **Stage 3, 22 s, double pips: "Freeze only when it sees YOU."** The yak sits up, wide awake, and looks along the line one player at a time (turns for 450 ms, stares for `rnd(900,1500)`, 350 ms grace). Everybody else scrubs on. Mud makes it look at whoever was hit.
-- **Bots.** `4+2.6*s` scrubs a second. In a stir they stop after 450–650 ms (good) up to 1,500 ms (poor). Mud goes at the leader. Late to freeze with chance `.02+.4*(1-s)`.
-- **Camera.** Close-up on the first one caught, while everybody else is frozen.
-- **Laugh.** Four statues, and one still scrubbing.
-- **Edges.** Gone rivals leave their bar dark. One player: no mud, the yak also looks at the sky. Nobody presses: it still wakes.
+- **Place.** A steaming spring under blossom and bamboo. One yak, as long as the picture, asleep with cucumber on its eyes. Everybody owns the strip of hair behind them, and it turns from mud to gold as they scrub.
+- **Rule.** A scrub is a dome tap, 120 ms apart at least; five scrubs are 1 point. Everybody's noise wakes the yak together. It stirs (music stops, one cucumber slips), then stares for 1.2–1.7 s. Tap later than 300 ms into the stare: caught, −8 points, out for 1.8 s.
+- **Nerve.** Scrubs while it stirs count double. One time in four the stirring is a false alarm.
+- **Rivals.** Somebody is caught: 2 of their points fly to whoever scrubbed last and got away with it.
+- **Stages** (13.5 s each, the game never stops). 1: asleep, 900–1,700 ms of warning. 2: it rolls over with its hooves in the air, wakes 1.35× as easily, 650–1,200 ms. 3: it nods off sitting up, 1.7×, 420–850 ms.
+- **Bots.** `3.7+2.9*s` taps a second; they stop 400–600 ms after the stirring starts plus `240*(1-s)`, and dawdle with chance `.03+.4*(1-s)`.
+- **Laugh.** The tail slaps the caught player flat against the camera glass; they slide down it.
 
 ## 9. `bridge`: Wobbly Bridges
 **Musical chairs over a hippo.** *Run to a bridge. The fullest one snaps!*

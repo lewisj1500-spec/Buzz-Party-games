@@ -32,19 +32,19 @@ export class Heist extends Floor {
   scheme(thief, victims) { this.asking(600); this.w.cue('spot', { at: this.actor(thief) }); const a = this.actor(thief); if (!a) return; this.each((b, p) => { this.move(p, this.home(p, p === thief ? 0.35 : 0), 300, {}); if (p !== thief) b.lookAt(a).play(victims.includes(p) ? 'shiver' : 'idle').face(victims.includes(p) ? 'shock' : 'happy'); }); a.lookAt(null).play('scrub').face('smug'); }
   /** out, round the back, and up behind the victim's sack. ms in total */
   sneak(thief, victim, ms) {
-    const a = this.actor(thief); if (!a) return; this.blank(); this.playing(500); this.lens = { size: 284, z: 0, d: 540 / (284 * Math.tan(Math.PI / 12)) }; if (this.lensing) this.stop(this.lensing); this.each((b, p) => { if (p === thief) return; const h = this.home(p); if (this.ctx.players.indexOf(p) === this.ctx.players.indexOf(victim) + 1) h.x += 0.24; if (p === victim) h.x -= 0.1; this.move(p, h, 450, { e: ease.io }); });
-    const from = this.home(thief), to = this.base(victim), side = to.x > from.x ? 1 : -1, deep = -1.05, v = this.actor(victim); to.x -= 0.24; to.z = -0.55; if (v) v.play('idle').face('idle').lookAt(V(-9, 2.4, 6));
+    const a = this.actor(thief); if (!a) return; this.blank(); this.playing(500); this.lens = { size: 284, z: 0, d: 540 / (284 * Math.tan(Math.PI / 12)) }; if (this.lensing) this.stop(this.lensing); this.each((b, p) => { if (p === thief) return; const h = this.home(p); if (this.ctx.players.indexOf(p) === this.ctx.players.indexOf(victim) + 1) h.x += 0.3; if (p === victim) h.x -= 0.26; this.move(p, h, 450, { e: ease.io }); });
+    const from = this.home(thief), to = this.base(victim), side = to.x > from.x ? 1 : -1, deep = -1.05, v = this.actor(victim); to.x -= 0.06; to.z = -0.5; if (v) v.play('idle').face('idle').lookAt(V(-9, 2.4, 6));
     a.face('smug').play('walk', { speed: 1.6 }); this.move(thief, V(from.x, 0, -1.05), ms * 0.28, { ry: Math.PI, end: () => this.move(thief, V(to.x, 0, deep), ms * 0.5, { ry: side * Math.PI / 2, arc: 0.05, end: () => this.move(thief, to, ms * 0.2, { ry: 0 }) }) });
   }
   /** close on the hand in the sack */
-  peek(victim) { this.close(V(this.base(victim).x - 0.3, 0, -0.2), { d: 4.9, h: 1.4, y: 1.15, ms: 360 }); this.jolt.set(victim, 1); }
+  peek(victim) { this.close(V(this.base(victim).x - 0.3, 0, -0.2), { d: 4.9, h: 1.9, y: 1.1, ms: 360 }); this.jolt.set(victim, 1); }
   grab(thief, victim) {
-    const a = this.actor(thief), v = this.actor(victim), at = this.base(victim); this.w.cue('lights'); this.carrier = thief; if (a) a.react('catch').face('happy'); this.w.bump(0.12); this.confetti(V(at.x, 1.3, at.z + 0.3), 30, ['#ffc931', '#fff0b0']); this.stars(V(at.x, 1.35, 0.4), 1);
-    if (v) { this.jolt.set(victim, 1); v.lookAt(null).face('shock').play('panic'); this.move(victim, this.home(victim), 380, { arc: 0.5 }); }
+    const a = this.actor(thief), v = this.actor(victim), at = this.base(victim); this.w.cue('lights'); this.carrier = thief; if (a) a.react('catch').face('happy'); this.w.bump(0.12); this.confetti(V(at.x, 1.3, at.z + 0.3), 30, ['#ffc931', '#fff0b0']); this.stars(V(at.x, 1.2, 0.4), 0.5);
+    if (v) { this.jolt.set(victim, 1); v.lookAt(null).face('shock').play('panic'); const h = this.home(victim); h.x -= 0.26; this.move(victim, h, 380, { arc: 0.4 }); }
   }
   /** back home, loot over the shoulder */
   escape(thief, victim, ms) {
     this.playing(450); const a = this.actor(thief), h = this.home(thief, 0.35), v = this.actor(victim); if (!a) return; a.play('run', { speed: 1.7 }); this.move(thief, h, ms, { arc: 0.15, ry: h.x > a.root.position.x ? Math.PI / 2 : -Math.PI / 2, end: () => { const b = this.actor(thief); if (b) { b.root.rotation.y = 0; b.play('cheer').face('happy'); } } });
-    this.each((b, p) => { if (p !== thief && p !== victim) b.lookAt(a).play('laugh').face('happy'); }); if (v) v.lookAt(a).play('sad').face('angry');
+    this.each((b, p) => { if (p !== thief) this.move(p, this.home(p), 300, {}); if (p !== thief && p !== victim) b.lookAt(a).play('laugh').face('happy'); }); if (v) v.lookAt(a).play('sad').face('angry');
   }
 }

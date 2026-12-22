@@ -16,7 +16,7 @@ let k = 0; for (let i = 0; i < NC; i++) { const c = chs[i]; if (!c) continue; if
   const places = m.ps.map((p, i) => foot(w, w.slotX(i, n), 893)), mid = V(0, 2.4, PZ), who = (p) => m.ps.indexOf(p);
   const all = (f) => m.ps.forEach((p, i) => { const a = s.actor(p); if (a) f(a, p, i); });
   const line = () => { all((a, p, i) => { s.still(p); a.root.rotation.set(0, 0, 0); a.root.scale.setScalar(BIG); a.pressClip = 'throw'; a.put(places[i], 0).play('idle').face('idle').lookAt(mid); }); }; line();
-  const cook = gloria(w), wide = (ms = 700) => w.shot(CAM, ms);
+  const cook = gloria(w);
   /** flame on the seat of the trousers, and a dance to go with it */
   const burn = (p, q) => { const i = who(p), a = s.actor(p); if (!a) return; const from = V(0, RIM - 1, PZ + 2.2), to = V(places[i].x, 1.2, places[i].z - 0.3);
     for (let k = 0; k < 12; k++) s.later(150 + q * 60 + k * 38, () => { const e = k / 11, at = from.clone().lerp(to, e); at.y += Math.sin(e * Math.PI) * 1.2; s.sparks.burst({ at, n: 3, color: ['#ff2a00', '#ff9a00', '#ff5a00'], v: [0, 0.6, 0], s: 0.6, size: 0.12, g: -1, life: 0.45 }); });
@@ -26,7 +26,7 @@ let k = 0; for (let i = 0; i < NC; i++) { const c = chs[i]; if (!c) continue; if
     /** a clean pot, hungry again. x 2: golden chillies */
     fresh(r, x) {
       line(); want = 0; mood = 'hungry'; gaze = null; chs.length = 0; bag = bags[x - 1]; hot = false; cook.play('idle', 'happy'); s.sparks.burst({ at: V(0, RIM + 0.4, PZ), n: 14, color: '#ffb347', v: [0, 3, 0], s: 1.6, size: 0.1 });
-      if (w.set && w.set.hour && (r === 1 || r === 3)) w.set.hour(r === 1 ? 1 : 2, 1500); if (!r) { w.shot({ pos: [-2.6, 3.2, 6.0], look: [0, 2.9, PZ], fov: 40 }, 0); w.shot(CAM, 1400); } else w.shot(CAM, 500);
+      if (w.set && w.set.hour && x === 2) w.set.hour(2); if (!r) { w.shot({ pos: [-2.6, 3.2, 6.0], look: [0, 2.9, PZ], fov: 40 }, 0); w.shot(CAM, 1400); } else w.shot(CAM, 500);
     },
     /** one press, one chilli, from paw to pot */
     toss(p, ms) {

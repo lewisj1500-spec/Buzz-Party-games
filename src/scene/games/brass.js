@@ -33,7 +33,8 @@ export function table(ctx) {
   const gold = new T.MeshStandardMaterial({ color: 0xffc21f, emissive: 0x9a5a00, emissiveIntensity: 0.9, roughness: 0.28, metalness: 0.35 });
   const silver = new T.MeshStandardMaterial({ color: 0xe6edf7, emissive: 0x3a4660, emissiveIntensity: 0.5, roughness: 0.18, metalness: 0.45 });
   const pts = [[0.36, 0], [0.38, 0.02], [0.345, 0.05], [0.33, 0.16], [0.27, 0.28], [0.16, 0.36], [0.05, 0.39], [0.04, 0.42], [0.075, 0.45], [0.07, 0.5], [0, 0.52]].map(([x, y]) => new T.Vector2(x, y));
-  const coin = s.bunch(new T.CylinderGeometry(0.2, 0.2, TH * 0.8, 20), gold, 5 * 24), lid = s.bunch(new T.LatheGeometry(pts, 24), silver, 5);
+  const coin = s.bunch(new T.CylinderGeometry(0.2, 0.2, TH * 0.8, 16), gold, 5 * 24), lid = s.bunch(new T.LatheGeometry(pts, 24), silver, 5);
+  coin.m.castShadow = false;
   s.each((p, a, st, i, dt) => {
     // everything stands on the top of the podium: the coins in little piles round the front of the buzzer, well under the owner's face
     const b = a.root.position, k = 0.6, x = b.x * 0.945, z = b.z + 0.6, y = 0.71 + b.y;

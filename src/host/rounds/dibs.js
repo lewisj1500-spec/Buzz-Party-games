@@ -9,7 +9,7 @@ import { bonk } from '../../scene/games/dibs.js';
 const N = 6, PACE = 1000 / 3.2, LAST = 4000, PICK = 4000, GRACE = 150, CLOSE = 300, BASE = 500, EARLY = 500, FINE = 300;
 styleOnce('dibs', `.dibs .qboard .w{visibility:hidden}.dibs .qboard .w.on{visibility:visible}.dibs .held .opt[data-s=wrong]{transform:translateX(-60px)}.dibs .opt[data-s=wrong] span{text-decoration:line-through;text-decoration-thickness:6px}
 .dibs .prize{position:absolute;left:80px;top:250px;font-size:120px;font-weight:900;line-height:1;color:var(--hi);text-shadow:0 7px 0 var(--slab),0 0 26px var(--slab);transition:opacity .1s}.dibs.struck .prize{top:606px}.dibs.shut .prize{opacity:0}
-.dibs .who{top:800px}.dibs .who small{font-size:46px}.dibs .who.big small{font-size:92px;font-weight:900;padding:0 36px 8px}`);
+.dibs .who{top:826px}.dibs .who small{font-size:46px}.dibs .who.big small{font-size:80px;font-weight:900;padding:0 34px 7px}`);
 
 /** one contestant at the right, head and hands clear of the question even when they jump */
 function near(ctx, p) {

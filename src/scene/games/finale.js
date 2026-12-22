@@ -92,7 +92,7 @@ function weight() {
 
 export function lifts(ctx) {
   const w = ctx.world, set = w.set || {}, home = set.root, low = w.low, SEG = low ? 12 : 20, MAX = 5; w.busyLine = true; if (set.seat) set.seat([]);
-  const s = new Stations(ctx, () => ({ step: 0, y: 0, glow: 0, shake: 0, sq: 1, sv: 0, double: false, free: false, wt: -1, x: 0, at: 0 })), hotel = new T.Group(); w.add(hotel);
+  const s = new Stations(ctx, () => ({ step: 0, y: 0, glow: 0, shake: 0, sq: 1, sv: 0, free: false, wt: -1, x: 0, at: 0 })), hotel = new T.Group(); w.add(hotel);
   const front = []; /* the hotel steps back into the shade when people should stand out */ const still = (g, m, n) => { if (!front.includes(m)) front.push(m); const b = s.bunch(g, m, n); b.m.castShadow = false; b.m.receiveShadow = !low && !m.transparent && !m.isMeshBasicMaterial; return b; }, neon = (o) => new T.MeshBasicMaterial({ toneMapped: false, ...o });
   const gloss = paint({ roughness: 0.22, metalness: 0.08 }), gilt = paint({ roughness: 0.24, metalness: 0.62 }), far = paint({ roughness: 0.3, metalness: 0.08 }), farGilt = paint({ roughness: 0.28, metalness: 0.6 });
   // the front of the building
@@ -165,7 +165,7 @@ export function lifts(ctx) {
     if (g) { const k = stand.scale.x, r = g.root.position; stand.position.set((won ? 2.55 : basket.position.x) - r.x * k + (won ? 0 : 0.12), (won ? ROOF : basket.position.y + 0.17) - r.y * k, (won ? -2.7 : basket.position.z) - r.z * k); }
     plates.style.visibility = mode === 'close' || won ? '' : 'hidden';
     for (const [p, d] of tags) if (!ctx.players.includes(p)) { d.root.remove(); tags.delete(p); }
-    ctx.players.forEach((p) => { const d = tags.get(p) || tag(p), st = s.of(p), close = mode === 'close', x = bdX(st.x) - (close ? 118 : 0), y = close ? 900 : bdY(st.at - 0.2), show = !won && x > 40 && x < 1880 && y < 1090; d.root.style.visibility = show ? '' : 'hidden'; if (!show) return; d.name.style.display = close ? 'none' : 'inline-block'; d.num.style.marginLeft = close ? '0' : '14px'; d.root.style.transform = `translate(${Math.round(x)}px,${Math.round(Math.min(1010, y))}px)`; if (d.num.textContent !== String(st.step)) d.num.textContent = st.step; });
+    ctx.players.forEach((p) => { const d = tags.get(p) || tag(p), st = s.of(p), close = mode === 'close', x = bdX(st.x) - (close ? 118 : 0), y = close ? 884 : bdY(st.at - 0.2), show = !won && x > 40 && x < 1880 && y < 1090; d.root.style.visibility = show ? '' : 'hidden'; if (!show) return; d.name.style.display = close ? 'none' : 'inline-block'; d.num.style.marginLeft = close ? '0' : '14px'; d.root.style.transform = `translate(${Math.round(x)}px,${Math.round(Math.min(1010, y))}px)`; if (d.num.textContent !== String(st.step)) d.num.textContent = st.step; });
     if (rockets.m.visible) { rockets.u.uT.value += dt; rockets.u.uPx.value = UN.uPx.value; } paper.update(dt);
     for (let i = bits.length - 1; i >= 0; i--) { const o = bits[i]; o.t += dt; if (o.t > o.len) { bits.splice(i, 1); continue; } spark.put(o.x + o.vx * o.t, o.y + o.vy * o.t - 4 * o.t * o.t, o.z, { s: (1 - o.t / o.len) * 1.5, rx: o.t * 9, ry: o.t * 7, c: o.c }); }
   });
@@ -177,11 +177,11 @@ export function lifts(ctx) {
     st.shake *= Math.exp(-4 * dt); st.glow *= Math.exp(-2.5 * dt); st.sv += ((1 - st.sq) * 160 - st.sv * 9) * dt; st.sq = Math.max(0.45, Math.min(1.3, st.sq + st.sv * dt));
     const rising = st.step - st.y > 0.02, jx = Math.sin(t * 60) * st.shake * 0.07, x = X(i), y = BASE + (mode === 'close' ? level : st.y); st.x = x; st.at = y;
     if (!st.free && !won) { a.root.position.set(x + jx, y, 0); a.root.rotation.y = 0; a.root.scale.set(2 - st.sq, st.sq, 2 - st.sq); } if (won) return;
-    if (st.wt >= 0) { const was = st.wt; st.wt += dt; const e = st.wt; if (was < 0.3 && e >= 0.3) { st.sq = 0.6; st.shake = 1; pop(st, gold, 14, CAR); w.bump(0.3); } if (e > 2.1) st.wt = -1; else { const off = Math.max(0, e - 1.5); ton.put(x + off * off * 5, y + CAR + 0.2 + (e < 0.3 ? (1 - e / 0.3) * 4 : 0) - off * off * 12 + off * 2.4, 0.1, { rz: -off * 5 }); } }
-    const rc = st.double ? (Math.sin(t * 14) > 0 ? gold : white) : rising || st.glow > 0.15 ? white : st.lit, k = K;
-    body.put(x + jx, y, 0, { c: st.col, sx: k, sz: k, sy: 1 }); trim.put(x + jx, y, 0, { sx: k, sz: k, sy: 1 }); glass.put(x + jx, y + CAR / 2, 0, { sx: k, sz: k, sy: CAR }); ring.put(x + jx, y + CAR - 0.06, 0, { rx: PI / 2, sx: k * 0.94, sy: k * 0.94, c: rc }); ring.put(x + jx, y - 0.1, 0, { rx: PI / 2, sx: k * 1.08, sy: k * 1.08, c: rc }); if (st.double) ring.put(x + jx, y + 0.2 + (t * 1.4 % 1) * 1.8, 0, { rx: PI / 2, sx: k * 1.02, sy: k * 1.02, c: gold });
+    if (st.wt >= 0) { const was = st.wt; st.wt += dt; const e = st.wt; if (was < 0.3 && e >= 0.3) { st.sq = 0.6; st.shake = 1; pop(st, gold, 14, CAR); w.bump(0.3); } if (e > 2.1) st.wt = -1; else { const off = Math.max(0, e - 1.5); ton.put(x + off * 0.5, y + CAR + 0.2 + (e < 0.3 ? (1 - e / 0.3) * 4 : 0) - off * off * 12 + off * 2.4, 0.1 + off * 5, { rx: off * 6 }); } }
+    const rc = rising || st.glow > 0.15 ? white : st.lit, k = K;
+    body.put(x + jx, y, 0, { c: st.col, sx: k, sz: k, sy: 1 }); trim.put(x + jx, y, 0, { sx: k, sz: k, sy: 1 }); glass.put(x + jx, y + CAR / 2, 0, { sx: k, sz: k, sy: CAR }); ring.put(x + jx, y + CAR - 0.06, 0, { rx: PI / 2, sx: k * 0.94, sy: k * 0.94, c: rc }); ring.put(x + jx, y - 0.1, 0, { rx: PI / 2, sx: k * 1.08, sy: k * 1.08, c: rc });
     if (y - 0.3 > 0) tube.put(x, (y - 0.3) / 2, -0.6, { sx: rising ? 0.14 : 0.1, sy: y - 0.3, sz: 0.05, c: st.neon }); if (ROOF - y - CAR - 0.3 > 0) tube.put(x, (ROOF + y + CAR + 0.3) / 2, -0.3, { sx: 0.022, sy: ROOF - y - CAR - 0.3, sz: 0.02, c: gold });
-    if (rising && Math.random() < dt * 16) pop(st, st.double ? gold : st.lit, 1, -0.3);
+    if (rising && Math.random() < dt * 16) pop(st, st.lit, 1, -0.3);
   });
   return {
     dom,
@@ -190,7 +190,7 @@ export function lifts(ctx) {
     /** push in on one or a few people; board x where they should stand */
     focus(ps, x = 960) { mode = 'focus'; who = ps; ox = x; }, stage(k) { stage = k; flash = 1; },
     set(p, n) { const st = s.of(p); st.step = st.y = n; }, go(p, n, fast) { const st = s.of(p); st.fast = !!fast; if (n > st.step) { st.glow = 1; pop(st, st.lit || white, 8, 0.2); } st.step = n; },
-    press(p) { const st = s.of(p); st.glow = 1; st.sv = -1.6; pop(st, st.lit || white, 6, 1.1); }, double(p, on) { const st = s.of(p); st.double = on; if (on) pop(st, gold, 14, 1.1); }, jam(p) { const st = s.of(p); st.shake = 1; pop(st, hot, 6, 1.1); },
+    press(p) { const st = s.of(p); st.glow = 1; st.sv = -1.6; pop(st, st.lit || white, 6, 1.1); }, jam(p) { const st = s.of(p); st.shake = 1; pop(st, hot, 6, 1.1); },
     /** a one-ton weight lands on somebody's lift */
     squash(p, n) { const st = s.of(p); st.wt = 0; st.step = n; },
     /** the roof: winners hop out to the trophy, the others come up to clap, and the sky goes off */

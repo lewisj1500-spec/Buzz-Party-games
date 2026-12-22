@@ -54,7 +54,7 @@ export function headTop(a) {
 
 /** one flat speech slab pinned to a point of the scene. say(text) shows it, say('') hides it */
 export function speech(ctx, host, at) {
-  const b = el('b', { style: { position: 'relative' } }), bg = el('i', { style: { position: 'absolute', left: '0', right: '0', top: '0', bottom: '0', background: '#fff', transform: 'skewX(-9deg)', borderRadius: '6px' } }), n = el('div', { hidden: true, style: { position: 'absolute', left: '0', top: '0', zIndex: 3, padding: '4px 34px 8px', color: '#17142e', font: '800 50px/62px Sansita,"Trebuchet MS",sans-serif', whiteSpace: 'nowrap' } }, bg, b); host.append(n);
+  const b = el('b', { style: { position: 'relative' } }), bg = el('i', { style: { position: 'absolute', left: '0', right: '0', top: '0', bottom: '0', background: '#fff', transform: 'skewX(-9deg)', borderRadius: '6px' } }), n = el('div', { hidden: true, style: { position: 'absolute', left: '0', top: '0', zIndex: 3, padding: '4px 34px 8px', color: '#17142e', font: '800 46px/60px Gabarito,"Trebuchet MS",sans-serif', whiteSpace: 'nowrap' } }, bg, b); host.append(n);
   const place = () => { const q = ctx.world.project(at()); n.style.transform = `translate(${Math.round(q.x)}px,${Math.round(q.y)}px)`; }; ctx.world.tick(() => { if (!n.hidden) place(); });
   return (t) => { b.textContent = t || ''; n.hidden = !t; if (t) place(); };
 }

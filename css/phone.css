@@ -60,7 +60,7 @@ h1,h2,h3,p{margin:0;font-weight:inherit}svg{display:block}
 .dome-label.mid{font-size:min(12.5vw,56px);max-width:88%}.dome-label.long{font-size:min(10vw,46px);max-width:84%}
 .dome-label.face{position:absolute;left:12%;right:12%;bottom:0}.dome-label.face svg{width:100%;height:auto}
 .dome-label.photo{left:0;right:0;top:0;bottom:0}.dome-label.photo img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
-.dome[data-s=lit] .dome-ring::after{opacity:1;animation:pulse 1s ease-in-out infinite}@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.dome[data-s=lit] .dome-ring::after{opacity:1;animation:pulse 1s ease-in-out infinite}@keyframes pulse{0%,100%{transform:none}50%{transform:scale(1.03)}}
 .dome[data-s=picked] .dome-ring::after{opacity:1}
 .dome[data-s=toy] .dome-cap::after{opacity:.12}
 .dome[data-s=dark] .dome-cap::after{opacity:.62}.dome[data-s=dim] .dome-cap::after,.dome[data-s=off] .dome-cap::after{opacity:.5}
@@ -69,8 +69,8 @@ h1,h2,h3,p{margin:0;font-weight:inherit}svg{display:block}
 .dome.is-down .dome-ring::after{opacity:1;animation:none}.dome.is-down .dome-cap::after{opacity:0}
 
 /* four bars, colours and order as on the TV */
-.bars{flex:none;display:flex;flex-direction:column;gap:17px;padding:12px 0 9px}
-.bar{--c:var(--a0);--k:#fff;--lip:#96161a;position:relative;display:flex;align-items:center;gap:16px;width:100%;height:clamp(52px,9.2vh,82px);padding:0 14px 0 18px;text-align:left;color:var(--k);border-radius:14px;touch-action:none;background:var(--c);box-shadow:0 9px 0 var(--lip);transition:transform .1s cubic-bezier(.3,1.6,.5,1),box-shadow .1s}
+.bars{flex:none;display:flex;flex-direction:column;gap:15px;padding:8px 0 9px}
+.bar{--c:var(--a0);--k:#fff;--lip:#96161a;position:relative;display:flex;align-items:center;gap:16px;width:100%;height:clamp(50px,8.2vh,78px);padding:0 14px 0 18px;text-align:left;color:var(--k);border-radius:14px;touch-action:none;background:var(--c);box-shadow:0 9px 0 var(--lip);transition:transform .1s cubic-bezier(.3,1.6,.5,1),box-shadow .1s}
 .b1{--c:var(--a1);--lip:#045b61}.b2{--c:var(--a2);--k:var(--ink);--lip:#b98200}.b3{--c:var(--a3);--k:var(--ink);--lip:#c04a78}
 .bar::after{content:"";position:absolute;inset:0 0 -9px;border-radius:14px;background:var(--slab);opacity:0;pointer-events:none}
 .shape{flex:none;display:block;width:1em;height:1em;background:center/contain no-repeat;font-size:40px}

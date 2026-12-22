@@ -25,9 +25,6 @@ export function hoists(ctx, notches = 5) {
     lock(p) { const st = s.of(p); st.lock = true; st.flash = 0; pop(st.x || 0, gold, 8); act(p, 'think', 'smug'); },
     /** next clue: everybody still thinking drops a notch. Returns who dropped */
     drop() { const list = ctx.players.filter((p) => !s.of(p).lock); for (const p of list) { const st = s.of(p); st.n = Math.min(notches - 1, st.n + 1); st.flash = 1; const a = w.actor(p); if (a) a.face('shock').react('jump', { len: 0.45 }); } return list; },
-    /** a rival leans over and gives them a push */
-    shove(p, r) { const st = s.of(r); st.n = Math.min(notches - 1, st.n + 1); st.v = -3; st.flash = 1.6; pop(st.x || 0, hot, 14); w.bump(0.12); const a = w.actor(p), b = w.actor(r); if (a) { a.react('throw'); a.face('smug'); } if (b) b.face('shock').react('panic', { len: 1.1 }); },
-    front() { w.shot('question'); }, /** out of the hole for a close-up */ close(p) { const st = s.of(p); st.n = 0; st.v = 2; },
     /** wrong: down the hole and out of sight, then a sorry face comes back up */
     crash(p) { const st = s.of(p); st.lock = false; st.n = 8; st.flash = 1; act(p, 'panic', 'shock'); ctx.wait(1300).then(() => { st.n = 3; act(p, 'sad', 'sad'); }).catch(() => {}); },
     win(p) { const st = s.of(p); st.n = 0; st.v = 2.6; pop(st.x || 0, gold, 14); act(p, 'cheer', 'happy'); },

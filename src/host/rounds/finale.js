@@ -33,7 +33,7 @@ export default {
       for (const p of ctx.players) ctx.view('look', { text: `Floor ${of(p).step} of ${FLOORS}`, good: up.includes(p) || undefined }, p);
       if (bad.length) { for (const p of bad) act(p, 'panic', 'shock'); await ctx.wait(450); for (const p of here(bad)) { lift.squash(p, of(p).step); ctx.fx(p, 'bad'); } ctx.sfx('clang', { delay: 0.3 }); world.cue('laugh'); await ctx.wait(450); for (const p of here(bad)) act(p, 'dizzy', 'shock'); await ctx.wait(350); } else await ctx.wait(1100);
       // the best face of the moment: whoever fell furthest from the top, or whoever leads
-      const drop = here(bad).sort((x, y) => was.get(y) - was.get(x))[0], star = top === FLOORS ? here(lead) : drop && was.get(drop) ? [drop] : here(lead); if (star.length && star.length < 3) { lift.focus(star); await ctx.wait(1250); }
+      const drop = here(bad).sort((x, y) => was.get(y) - was.get(x))[0], star = top === FLOORS ? here(lead) : drop && was.get(drop) ? [drop] : here(lead); if (star.length && star.length < 3) { if (star[0] === drop && top < FLOORS) sign(ctx, 'Mind your head!').append(lift.dom); lift.focus(star); await ctx.wait(1250); }
     }
     // places: floor, then the quicker press
     const ps = ctx.players, high = best(), groups = order(ps, (p) => { const x = of(p); return [x.step, x.step === high ? -Math.round(x.last) : 0]; }), first = groups[0] || []; if (!first.length) return;

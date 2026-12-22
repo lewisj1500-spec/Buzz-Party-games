@@ -32,7 +32,7 @@ export class Parcels extends Floor {
   base(p) { const v = super.home(p, 0.1); v.x += 0.34; return v; }
   start(first) { this.follow = false; this.busy = new Set(); this.asking(first ? 0 : 600); for (const [, l] of this.piles) l.forEach((b) => b && this.toss(b)); this.piles = new Map(); this.each((a) => { a.pressClip = 'throw'; }); this.line(first ? 0 : 500, 'idle'); }
   /** the floor to themselves: closer, and everybody keeps to their column as the camera comes in */
-  tally() { this.blank(); this.view({ size: 258, y: 890, h: 2.1, ms: 500 }); this.follow = true; }
+  tally() { this.w.cue('lights'); this.blank(); this.view({ size: 258, y: 890, h: 2.1, ms: 500 }); this.follow = true; }
   pile(p) { let l = this.piles.get(p); if (!l) this.piles.set(p, (l = [])); return l; }
   toss(b, power = 1) { b.held = false; const r = b.r, a = r.position.clone(), dx = (Math.random() - 0.5) * 2.6 * power, dz = (0.5 + Math.random()) * power, up = 1.6 + Math.random(); this.tween(700, (k) => { r.position.set(a.x + dx * k, Math.max(0.12, a.y + up * k - 3.2 * k * k), a.z + dz * k); r.rotation.set(6 * k, 0, 4 * dx * k); r.scale.setScalar(k < 0.7 ? 1 : (1 - k) / 0.3); }, { e: ease.lin, end: () => { b.o.on = false; b.sign = -1; this.spare.push(b); } }); }
   drop(p) {
@@ -52,6 +52,6 @@ export class Parcels extends Floor {
   /** all four: stand on top of your own pile */
   climb(p) { const c = this.base(p), a = this.actor(p); if (!a) return; this.busy.add(p); this.move(p, V(c.x, DECK + H * 4, c.z), 520, { arc: 0.7, end: () => { const b = this.actor(p); if (b) b.play('cheer').face('happy'); this.confetti(V(c.x, 2.4, 0.4), 40, [p.color, '#ffd12e', '#ffffff']); } }); a.play('jump'); }
   /** a muddle: whatever is left comes down on its owner's head */
-  bury(p) { const l = this.pile(p).filter(Boolean), a = this.actor(p); if (!a) return; const h = this.home(p); this.busy.add(p); l.forEach((b) => { b.held = false; }); a.play('shiver').face('shock'); l.forEach((b, i) => { const r = b.r, s = r.position.clone(); this.tween(430, (k) => { r.position.set(s.x + (h.x + (i - 1) * 0.12 - s.x) * k, s.y + (0.2 + i * 0.16 - s.y) * k + Math.sin(k * Math.PI) * 1, s.z + 0.35 * k); r.rotation.set(k * 5, k * 2, (i - 1) * 0.4 * k); }, { delay: 150 + i * 110, e: ease.lin }); }); this.soon(520, () => { const b = this.actor(p); if (b) b.play('faint').face('dizzy'); this.w.bump(0.2); this.puff(V(h.x, 0.5, 0.4), 0xfff2e0, 0.9); this.stars(V(h.x, 1, 0.5), 0.8); }); }
+  bury(p) { const l = this.pile(p).filter(Boolean), a = this.actor(p); if (!a) return; const h = this.home(p); this.busy.add(p); l.forEach((b) => { b.held = false; }); a.play('shiver').face('shock'); l.forEach((b, i) => { const r = b.r, s = r.position.clone(); this.tween(430, (k) => { r.position.set(s.x + (h.x + (i - 1) * 0.12 - s.x) * k, s.y + (0.2 + i * 0.16 - s.y) * k + Math.sin(k * Math.PI) * 1, s.z + 0.35 * k); r.rotation.set(k * 5, k * 2, (i - 1) * 0.4 * k); }, { delay: 150 + i * 110, e: ease.lin }); }); this.soon(520, () => { const b = this.actor(p); if (b) b.play('faint').face('dizzy'); this.w.bump(0.2); this.puff(V(h.x, 0.5, 0.4), 0xfff2e0, 0.55); this.stars(V(h.x, 1, 0.5), 0.8); }); }
 }
 const TAG = new T.Matrix4().makeTranslation(0.13, 0, 0.243);

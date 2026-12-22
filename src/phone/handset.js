@@ -36,7 +36,7 @@ function build() {
  */
 export function handset(box) {
   if (!H) build();
-  box.append(H.node); H.on = null;
+  box.append(H.node); H.on = null; H.down.clear(); for (const b of H.all) b.classList.remove('is-down'); // a finger-up that got lost must never leave a button dead
   let state = null; drawn = () => state && draw(state);
   function draw(st) {
     state = st;

@@ -3,7 +3,6 @@ import { T, V, K, Clay, Show, clearing, colorOf, deep, ease, glow, lumpy, seeded
 
 /** how many values each detail has */
 export const OPTIONS = { hat: 5, prop: 5, pose: 3, count: 3, plant: 4, facing: 3, mood: 3, size: 2 };
-export const SAY = { hat: (n) => (n.hat ? 'A different hat!' : 'The hat has gone!'), prop: (n) => (n.prop ? 'New thing in hand!' : 'It dropped something!'), pose: (n) => (n.pose === 2 ? 'Upside down!' : 'It changed its pose!'), count: (n, o) => (n.count > o.count ? 'Little ones moved in!' : 'Somebody left!'), plant: () => 'The plant was swapped!', facing: () => 'It turned round!', mood: () => 'It pulled a face!', size: (n) => (n.size ? 'It shrank!' : 'It grew!') };
 const HX = [-4.62, -1.54, 1.54, 4.62], HY = 4.7, R = 1.38, BIG = 1.12, FRONT = 3, CAM = { pos: [0, 3.3, 13], look: [0, 2.75, 0], fov: 30 }, CLOSE = { pos: [0, 4.75, 12.7], look: [0, 4.15, 0], fov: 30 }, UP = V(0, HY - R + 0.2, -0.35);
 
 /** stage 3: the players' own animals sit in the hollows. One thing about them changes */
@@ -13,7 +12,6 @@ export const CAST = {
   /** changes one thing in c, returns which */
   change(c) { const k = ['pose', 'prop', 'hat', 'facing', 'small', 'flip'][die(6)], was = c[k]; do c[k] = die(CASTS[k]); while (c[k] === was); if (k === 'pose' && c.flip) c.flip = 0; return k; },
 };
-export const SAYCAST = (k, o) => ({ pose: `${o.p.name} moved!`, prop: `${o.p.name} swapped toys!`, hat: `${o.p.name} changed hats!`, facing: `${o.p.name} turned round!`, small: `${o.p.name} ${o.small ? 'grew' : 'shrank'}!`, flip: `${o.p.name} is ${o.flip ? 'the right way up' : 'upside down'}!` })[k];
 const toy = (k) => { const c = new Clay(); if (k === 1) c.rod('#ffdf3a', [[-0.14, -0.2, 0], [0.12, 0.05, 0.05], [0.1, 0.42, 0]], 0.1); if (k === 2) { c.rod('#7a4a26', [[0, -0.3, 0], [0, 1.0, 0]], 0.035); c.add(new T.ConeGeometry(0.62, 0.34, 10), ['#19b5a5', '#fff3b0'], [0, 1.0, 0]); } if (k === 3) { c.rod('#ffffff', [[0, 0, 0], [0.05, 0.5, 0], [0, 0.9, 0]], 0.014); c.ball(['#d81f3f', '#ff6a7a'], [0, 1.2, 0], [0.3, 0.37, 0.3], undefined, 18); } return k ? c.mesh({ rough: 0.4, shine: 0.2 }) : null; };
 const topper = (k) => { const c = new Clay(); if (k === 1) { c.add(new T.ConeGeometry(0.3, 0.72, 18), ['#ff4f8b', '#ffd23e'], [0, 1.0, 0]); c.ball('#fffaf0', [0, 1.38, 0], 0.11); } if (k === 2) { c.cyl('#ffcf2e', [0, 0.86, 0], 0.34, 0.38, 0.24, undefined, 18); for (let a = 0; a < 7; a++) { const t = (a / 7) * 6.283; c.add(new T.ConeGeometry(0.1, 0.3, 7), '#ffcf2e', [Math.cos(t) * 0.34, 1.1, Math.sin(t) * 0.34]); } } return k ? c.mesh({ rough: 0.35, shine: 0.2 }) : null; };
 
@@ -23,42 +21,37 @@ export function hollows(ctx, m) {
   const put = (h, st) => { if (h.mesh) { h.g.remove(h.mesh); h.mesh.geometry.dispose(); h.mesh = null; } h.st = st; if (st && !st.p) { h.mesh = scene(st); h.mesh.scale.setScalar(R / 1.24); h.g.add(h.mesh); } };
   const lids = (v, only) => holes.forEach((h, i) => { if (only !== undefined && !only(i)) return; h.lid.scale.y = Math.max(0.001, v); h.lid.visible = v > 0.02; h.h.material.opacity = 0.32 * (1 - v); if (h.mesh) h.mesh.visible = v < 0.97; if (h.st && h.st.p) { const a = s.actor(h.st.p); if (a) a.root.visible = v < 0.97; } });
   s.every((dt, t) => holes.forEach((h, i) => { if (h.mesh) { const st = h.st, b = st.mood === 1 ? 0.012 * Math.sin(t * 2 + i) : 0.02 * Math.abs(Math.sin(t * 4 + i)); h.mesh.position.y = b; h.mesh.rotation.z = 0.02 * Math.sin(t * 1.8 + i * 2); } }));
-  const places = m.ps.map((p, i) => w.point(w.slotX(i, n), 893, FRONT)), who = (p) => m.ps.indexOf(p), gazeAt = (i) => V(places[i].x * 0.6, 5.2, 5), left = new Map(); let up = false;
-  const stand = (p) => { const a = s.actor(p), i = who(p); if (!a) return; s.still(p); a.hold(null, 'R'); a.root.visible = true; a.root.rotation.set(0, 0, 0); a.root.scale.setScalar(BIG); a.put(places[i], 0).play('idle').face('idle'); a.lookAt(gazeAt(i)); helmets(p, left.get(p) || 0, true); };
+  const places = m.ps.map((p, i) => w.point(w.slotX(i, n), 893, FRONT)), who = (p) => m.ps.indexOf(p), gazeAt = (i) => V(places[i].x * 0.6, 5.2, 5); let up = false;
+  const stand = (p) => { const a = s.actor(p), i = who(p); if (!a) return; s.still(p); a.hold(null, 'R'); a.root.visible = true; a.root.rotation.set(0, 0, 0); a.root.scale.setScalar(BIG); a.put(places[i], 0).play('idle').face('idle'); a.lookAt(gazeAt(i)); };
   /** an animal takes its place in hollow i */
   const seat = (i, st) => { const a = s.actor(st.p); if (!a) return; const k = st.small ? 0.62 : 1.02; s.still(st.p); a.lookAt(null); a.root.scale.setScalar(k); a.root.rotation.set(0, [0, 1.15, Math.PI][st.facing], st.flip ? Math.PI : 0); a.put(V(HX[i], st.flip ? HY + R - 0.12 : UP.y, UP.z)); a.root.rotation.z = st.flip ? Math.PI : 0; a.play(st.flip ? 'balance' : POSES[st.pose], { fade: 0 }).face(st.flip ? 'dizzy' : 'happy'); a.hold(toy(st.prop), 'R'); a.hold(topper(st.hat), 'head'); };
   const cast = (st) => { up = true; m.ps.forEach((p) => { if (!st.some((x) => x.p === p)) stand(p); }); st.forEach((x, i) => { if (holes[i].st !== x) put(holes[i], x); if (x.p) seat(i, x); }); };
-  // a coconut half worn as a helmet; how many are left stands on the name tag
-  const nut = K.mesh([K.dome(0.38, { c: 0x4a2812, c2: 0x9a6330, scale: [1, 1.05, 1] }), K.cyl(0.36, 0.36, 0.02, { c: 0x2a1509, at: [0, 0.03, 0] }), [[-0.12, 0.2], [0.12, 0.2], [0, 0.1]].map(([x, y]) => K.ball(0.045, { c: 0x1f0f06, at: [x, y, Math.sqrt(0.1444 - x * x - y * y * 0.9) - 0.015] })), K.tube([[0, 0.38, 0], [0.03, 0.5, 0], [0.13, 0.55, 0]], 0.03, { c: 0xc79a5a }), K.torus(0.37, 0.03, { c: 0xf3e0b8, rot: [Math.PI / 2, 0, 0] })], {}).geometry; nut.userData.shared = true;
   const whole = K.mesh([K.blob(0.42, { c: 0x5a3216, c2: 0x9a6330, bump: 0.05, seg: 20, rows: 14 }), [[-0.13, 0.1], [0.13, 0.1], [0, -0.08]].map(([x, y]) => K.ball(0.06, { c: 0x1f0f06, at: [x, y, 0.38] })), K.tube([[0, 0.4, 0], [0.05, 0.55, 0], [0.18, 0.6, 0]], 0.04, { c: 0xc79a5a })], { matte: true }).geometry; whole.userData.shared = true;
-  const helmet = () => { const g = new T.Group(), c = new T.Mesh(nut, K.mat(0xffffff, { vc: true })); c.castShadow = true; g.add(c); g.position.set(0, 0.42, -0.03); g.rotation.x = -0.2; return g; };
-  const helmets = (p, k, quick) => { const a = s.actor(p); left.set(p, k); if (!a) return; if (!k) { a.hold(null, 'head'); return; } const h = helmet(); a.hold(h, 'head'); if (!quick) s.tween(260, (q) => h.scale.setScalar(Math.max(0.01, q)), { e: ease.back }); };
-  const fly = (p) => { const me = places[who(p)], c = new T.Mesh(nut, K.mat(0xffffff, { vc: true })); root.add(c); const d = Math.random() < 0.5 ? -1 : 1; s.tween(1100, (k, r) => { c.position.set(me.x + d * 1.5 * k, me.y + 1.9 + Math.sin(r * 2.6) * 1.8 - r * 1.2, me.z + 0.9 * k); c.rotation.set(r * 9, r * 4, r * 7 * d); }, { e: ease.lin, end: () => root.remove(c) }); };
-  const nuts = new Map(), shade = new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false });
+  const st0 = (p) => up && holes.some((h) => h.st && h.st.p === p);
   return {
     show(st) { up = false; w.shot(CAM, 700); m.ps.forEach(stand); st.forEach((x, i) => { if (holes[i].st !== x) put(holes[i], x); }); },
     cast(st) { w.shot(CLOSE, 900); cast(st); },
     /** eyelids down, swap in the dark, eyelids up */
     blink(ms, swap) { s.tween(130, (k) => lids(k)); s.later(150, () => lids(1)); s.later(ms / 2 + 60, () => { swap(); lids(1); }); s.later(ms - 40, () => s.tween(130, (k) => lids(1 - k))); if (!w.on) swap(); },
-    helmets,
-    reveal(where, old, neu, own) {
-      const mine = (i) => where.includes(i), set1 = (i, st) => { put(holes[i], st); if (st.p) { const a = s.actor(st.p); if (a) a.root.visible = true; seat(i, st); } }; s.tween(200, (k) => lids(k, (j) => !mine(j))); w.shot(own ? CLOSE : CAM, 300);
-      [240, 520, 800, 1080].forEach((t, q) => s.later(t, () => where.forEach((i) => set1(i, q % 2 ? neu[i] : old[i])))); where.forEach((i) => { const h = holes[i]; s.later(1100, () => s.sparks.burst({ at: V(HX[i], HY, 1), n: 18, color: [colorOf(i), '#fff3b0', '#ffffff'], v: [0, 2.5, 2], s: 2.8, size: 0.1 })); s.tween(1500, (k, r) => h.sg.scale.setScalar(1 + 0.7 * Math.sin(r * Math.PI)), { e: ease.lin }); });
-      s.later(1820, () => { s.tween(150, (k) => lids(1 - k, (j) => !mine(j))); if (own) { up = false; m.ps.forEach((p) => stand(p)); holes.forEach((h) => { if (h.st && h.st.p) h.st = null; }); w.shot(CAM, 500); } });
+    /** the changed hollow flips old, new, old, new, while its ring and sign jump */
+    reveal(i, old, neu, right) {
+      const h = holes[i], set1 = (st) => { put(h, st); if (st.p) { const a = s.actor(st.p); if (a) a.root.visible = true; seat(i, st); } }; [80, 300, 520, 740].forEach((t, q) => s.later(t, () => set1(q % 2 ? neu : old)));
+      s.sparks.burst({ at: V(HX[i], HY, 1), n: 20, color: [colorOf(i), '#fff3b0', '#ffffff'], v: [0, 2.5, 2], s: 2.8, size: 0.1 }); s.tween(1200, (k, r) => { h.sg.scale.setScalar(1 + 0.8 * Math.sin(r * Math.PI)); h.h.material.opacity = 0.32 + 0.5 * Math.sin(r * Math.PI); h.h.scale.setScalar(R * (4.6 + 1.6 * Math.sin(r * Math.PI))); }, { e: ease.lin });
+      right.forEach((p, k) => { const a = s.actor(p); if (a && !st0(p)) s.later(k * 90, () => a.play('jump', { restart: true }).face('happy')); });
     },
-    right(p) { if (up) return; const a = s.actor(p); if (a) { a.face('happy'); a.react('jump'); } },
-    boss(p) { const a = s.actor(p), x = places[who(p)]; w.shot({ pos: [x.x * 0.85, x.y + 1.75, 9.4], look: [x.x * 0.95, x.y + 1.25, FRONT], fov: 30 }, 450); if (a) { a.lookAt(null); a.play('point').face('smug'); } },
-    shadow(to) { w.shot(to.length === 1 ? { pos: [places[who(to[0])].x * 0.8, places[0].y + 1.9, 10.2], look: [places[who(to[0])].x * 0.9, places[0].y + 1.55, FRONT], fov: 32 } : { pos: [0, 2.6, 12.2], look: [0, 2.05, 0], fov: 30 }, 550); m.ps.forEach((p) => { const a = s.actor(p); if (!a) return; if (to.includes(p)) { a.play('shiver').face('shock'); a.lookAt(places[who(p)].clone().add(V(0, 7, 0.6))); const d = new T.Mesh(new T.CircleGeometry(0.62, 24), shade); d.rotation.x = -Math.PI / 2; d.position.copy(places[who(p)]).add(V(0, 0.03, 0.15)); d.scale.setScalar(0.01); root.add(d); nuts.set(p, { d, c: null }); } else { a.play('idle').face('smug'); a.lookAt(s.actor(to[0]) || null); } }); },
-    fall(to, ms) { to.forEach((p) => { const q = nuts.get(p), at = places[who(p)]; if (!q) return; const c = new T.Mesh(whole, K.mat(0xffffff, { vc: true, matte: true })); c.castShadow = true; root.add(c); q.c = c; s.tween(ms, (k, r) => { if (q.off) return; c.position.set(at.x, at.y + 2.5 + 5 * (1 - r * r), at.z + 0.05); c.rotation.set(r * 6, r * 2, 0); q.d.scale.setScalar(0.25 + 0.75 * r); }, { e: ease.lin }); }); },
-    /** down for a moment; too early and you are back up when it lands */
-    duck(p, early) { const a = s.actor(p); if (!a) return; a.play('hold').face(early ? 'happy' : 'shock'); s.tween(110, (k) => a.root.scale.set(BIG * (1 + 0.25 * k), BIG * (1 - 0.55 * k), BIG)); s.later(early ? 420 : 620, () => s.tween(200, (k) => a.root.scale.set(BIG * (1.25 - 0.25 * k), BIG * (0.45 + 0.55 * k), BIG), { e: ease.back })); },
-    missed(p) { const q = nuts.get(p), at = places[who(p)], a = s.actor(p); if (q && q.c) { q.off = true; const c = q.c, d = at.x < 0 ? 1 : -1; s.tween(850, (k, r) => { c.position.set(at.x + d * r * 1.6, at.y + 1.1 + Math.abs(Math.sin(r * 7)) * 1.2 * (1 - r) - r * 0.8, at.z + 0.6 + r); c.rotation.z = -d * r * 9; }, { e: ease.lin, end: () => root.remove(c) }); root.remove(q.d); } if (a) s.later(500, () => a.play('cheer').face('smug')); },
-    bonk(p, k, bare) {
-      const a = s.actor(p), at = places[who(p)], q = nuts.get(p); if (!a) return; if (q) { root.remove(q.d); if (q.c) { q.off = true; const c = q.c, d = at.x < 0 ? 1 : -1; s.tween(700, (z, r) => { c.position.set(at.x + d * r * 2, at.y + 2.4 + Math.sin(r * 3) * 0.9 - r * 2, at.z + 0.3 + r); c.rotation.z = -d * r * 8; }, { e: ease.lin, end: () => root.remove(c) }); } }
-      w.bump(0.15); if (!bare) { a.hold(null, 'head'); fly(p); if (k) s.later(750, () => helmets(p, k)); else left.set(p, 0); } s.sparks.burst({ at: at.clone().add(V(0, 2.2, 0.3)), n: 10, color: ['#ffe066', '#ffffff'], v: [0, 2, 1], s: 2.2, size: 0.09 }); a.lookAt(null); a.play(bare ? 'faint' : 'dizzy', { restart: true }).face('dizzy'); s.tween(300, (z) => a.root.scale.set(BIG * (1 + 0.35 * (1 - z)), BIG * (0.5 + 0.5 * z), BIG), { e: ease.back });
+    /** first right has a good arm: one coconut each for everybody who was slow or wrong */
+    nuts(to, by) {
+      const from = by ? s.actor(by) : null; if (from) { if (!st0(by)) from.play('throw', { restart: true }).face('smug'); }
+      to.forEach((p, k) => {
+        const a = s.actor(p); if (!a) return; const high = !!st0(p), A = from && from !== a ? from.root.position.clone().add(V(0, 1.6, 0.5)) : V(HX[k % 4] * 0.5, 9, 1.5), size = high ? 0.8 : 1.15, end = () => a.root.position.clone().add(V(0, high ? 1.0 : 1.95, 0.35)), c = new T.Mesh(whole, K.mat(0xffffff, { vc: true, matte: true })), B = end(); c.castShadow = true; c.scale.setScalar(size); root.add(c); a.face('shock');
+        s.tween(480, (q) => { c.position.lerpVectors(A, B, q); c.position.y += Math.sin(q * Math.PI) * 1.7; c.rotation.set(q * 9, q * 3, 0); }, { e: ease.lin, end: () => {
+          const d = B.x < 0 ? 1 : -1; s.tween(750, (q) => { c.position.set(B.x + d * q * 1.8, B.y + Math.sin(q * 3) * 1.1 - q * 2.4, B.z + 0.4 + q * 1.4); c.rotation.z = -d * q * 9; }, { e: ease.lin, end: () => root.remove(c) }); w.bump(0.1);
+          s.sparks.burst({ at: B, n: 9, color: ['#ffe066', '#ffffff'], v: [0, 2, 1], s: 2.2, size: 0.09 }); a.play('dizzy', { restart: true }).face('dizzy'); const k0 = a.root.scale.x, sc = high ? k0 : BIG; s.tween(320, (z) => a.root.scale.set(sc * (1 + 0.35 * (1 - z)), sc * (0.5 + 0.5 * z), sc), { e: ease.back });
+        } });
+      });
+      if (!up) s.later(1500, () => to.forEach((p) => { const a = s.actor(p); if (a && !st0(p)) a.play('idle').face('idle'); }));
     },
-    calm() { nuts.forEach((q) => { root.remove(q.d); if (q.c && !q.off) root.remove(q.c); }); nuts.clear(); w.shot(CAM, 500); m.ps.forEach(stand); },
-    rest() { up = false; m.ps.forEach((p) => { stand(p); const a = s.actor(p); if (a) a.lookAt(null); }); }, done() { undo(); m.ps.forEach((p) => { const a = s.actor(p); if (a) { a.hold(null, 'head'); a.hold(null, 'R'); a.root.rotation.set(0, 0, 0); a.root.visible = true; } }); nut.dispose(); whole.dispose(); shade.dispose(); },
+    rest() { up = false; w.shot(CAM, 600); holes.forEach((h) => { if (h.st && h.st.p) put(h, null); }); m.ps.forEach((p) => { stand(p); const a = s.actor(p); if (a) a.lookAt(null); }); }, done() { undo(); m.ps.forEach((p) => { const a = s.actor(p); if (a) { a.hold(null, 'head'); a.hold(null, 'R'); a.root.rotation.set(0, 0, 0); a.root.visible = true; } }); whole.dispose(); },
   };
 }
 
