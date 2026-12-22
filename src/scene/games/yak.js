@@ -9,6 +9,7 @@ function lockGeo(sides, rows) {
   for (let r = 0; r < rows; r++) for (let s = 0; s < sides; s++) { const a = r * sides + s, b = r * sides + ((s + 1) % sides), c = a + sides, d = b + sides; I.push(a, b, c, b, d, c); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(K2, 3)); g.setIndex(I); return g;
 }
+const ease01 = (e) => e * e * (3 - 2 * e);
 export function scene(ctx, ps) {
   const w = ctx.world, n = ps.length, low = w.low, crew = new Crew(ctx, ps, 0.5), puff = sparks(w, low ? 120 : 260), parts = (w.set && w.set.parts) || {}; if (w.set && w.set.dress) w.set.dress('spring');
   const PLAY = { pos: [0, 2.05, 9.3], look: [0, 1.72, 0], fov: 29 }, WIDE = { pos: [-1.6, 2.9, 12.2], look: [0, 1.7, -0.6], fov: 31 }; crew.play(PLAY); w.shot(WIDE, 0);
@@ -74,19 +75,31 @@ export function scene(ctx, ps) {
     slap += dt; tail.visible = slap < 0.75; if (tail.visible) { const k = slap; tail.position.set(slapX, 1.7, -1.15); tail.rotation.set(k < 0.16 ? mix(-1.5, -0.35, k / 0.16) : k < 0.27 ? mix(-0.35, 1.45, (k - 0.16) / 0.11) : mix(1.45, -1.6, cl((k - 0.36) / 0.36)), 0, 0); }
     for (const s of st.values()) {
       const a = crew.a(s.p); if (!a) { s.hat.concat(s.spot).forEach((q) => (q.hide = true)); continue; }
-      const q = home(s); if (s.fly) lens(s, a, q, dt); else { q.y += wave < 1.6 ? 0.5 * Math.abs(Math.sin(wave * 6 + s.i)) * (1.6 - wave) : 0; a.root.position.lerp(q, 1 - Math.exp(-10 * dt)); if (lit) a.root.position.x = q.x + 0.01 * Math.sin(t * 55 + s.i); }
+      const q = home(s); if (s.fly && s.fly.big) lens(s, a, q, dt); else if (s.fly) dunk(s, a, q, dt); else if (s.out) dive(s, a, q, dt); else { q.y += wave < 1.6 ? 0.5 * Math.abs(Math.sin(wave * 6 + s.i)) * (1.6 - wave) : 0; a.root.position.lerp(q, 1 - Math.exp(-10 * dt)); if (lit) a.root.position.x = q.x + 0.01 * Math.sin(t * 55 + s.i); }
       const h = crew.head(s.p, 0.62), seen = !s.fly; s.hat.forEach((f, i) => { if (f.f) return; f.hide = !seen && s.fly.hide; const lv = i < 5 ? 0 : i < 9 ? 1 : i < 12 ? 2 : 3, first = [0, 5, 9, 12][lv], an = (i - first) / ([5, 4, 3, 2][lv] || 2) * 6.28 + lv, rad = [0.21, 0.16, 0.1, 0.04][lv]; f.x = h.x + Math.cos(an) * rad; f.z = h.z + Math.sin(an) * rad; f.y = h.y + lv * 0.17 + (i > 13 ? (i - 13) * 0.13 : 0); });
     }
   });
   const pose = (s, name, face, o) => { const a = crew.a(s.p); if (!a) return; if (s.pose !== name) { s.pose = name; a.play(name, o); } if (face) a.face(face); };
   /** slapped straight at the camera: flat against the glass, a slow slide, then out of the bottom and up again out of the water */
   function lens(s, a, q, dt) {
-    const f = s.fly, c = w.camera.position; f.t += dt; const k = f.t, glass = () => { const px = cl(crew.px(s.p), 420, 1500), v = w.point(px, f.big ? 560 : 640, c.z - (f.big ? 2.7 : 4.2)); v.y -= (f.hh || 1.25) * 1.02 + 0.12; return v; };
+    const f = s.fly, c = w.camera.position; f.t += dt * 1.35; const k = f.t, glass = () => { const px = cl(crew.px(s.p), 420, 1500), v = w.point(px, f.big ? 560 : 640, c.z - (f.big ? 2.7 : 4.2)); v.y -= (f.hh || 1.25) * 1.02 + 0.12; return v; };
     if (k < 0.24) { a.root.position.copy(q); f.hh = Math.max(1, crew.head(s.p, 0).y - q.y); return; } if (!f.go) { f.go = true; pose(s, 'fall', 'shock'); f.a = q.clone(); f.b = glass(); }
     if (k < 0.6) { const e = (k - 0.24) / 0.36; a.root.position.lerpVectors(f.a, f.b, e); a.root.position.y += Math.sin(e * PI) * 0.7; a.root.rotation.y = e * 4 * PI; return; }
     if (k < 1.35) { if (!f.hit) { f.hit = true; w.bump(0.14); ctx.sfx('boing', { pitch: 0.7 }); pose(s, 'cheer', 'dizzy', { speed: 0.0001, from: 0.27 }); a.face('dizzy'); puff(f.b.x, f.b.y + 1, f.b.z, { n: 10, col: '#ffffff', v: 2, up: 1.5, r: 0.05 }); } const e = (k - 0.6) / 0.75; a.root.rotation.y = 0; a.root.position.copy(f.b); a.root.position.y -= 0.42 * e * e; const sq = Math.exp(-e * 5) * Math.cos(e * 20) * 0.18; a.root.scale.set(1.12 + sq, 0.96 - sq, 0.34); a.root.rotation.z = 0.12 * Math.sin(e * 3); return; }
     if (k < 1.65) { const e = (k - 1.35) / 0.3; a.root.position.set(f.b.x, f.b.y - 0.42 - 3 * e * e, f.b.z); f.hide = e > 0.7; return; }
-    a.root.scale.setScalar(1); a.root.rotation.z = 0; f.hide = false; if (!f.up) { f.up = true; K.splash(w, V(q.x, 0.25, q.z), { size: 1.4 }); ctx.sfx('splat', { vol: 0.3, pitch: 1.3 }); pose(s, 'dizzy', 'dizzy'); } const e = cl((k - 1.65) / 0.35); a.root.position.set(q.x, q.y - 1.3 * (1 - e) + Math.sin(e * PI) * 0.35, q.z);
+    a.root.scale.setScalar(1); a.root.rotation.z = 0; f.hide = false; if (!f.up) { f.up = true; K.splash(w, V(q.x, 0.25, q.z), { size: 1.4 }); ctx.sfx('splat', { vol: 0.3, pitch: 1.3 }); pose(s, 'dizzy', 'dizzy'); } const e = cl((k - 1.65) / 0.35); a.root.position.set(q.x, q.y - 1.3 * (1 - e) + Math.sin(e * PI) * 0.35, q.z); if (k > 2.2) { if (s.out) s.fly = null; else back(s.p); }
+  }
+  /** too lazy: the tail pushes you under, and up you come, coughing */
+  function dunk(s, a, q, dt) {
+    const f = s.fly; f.t += dt; const k = f.t; a.root.position.copy(q); if (k < 0.24) return; if (!f.in) { f.in = true; K.splash(w, V(q.x, 0.25, q.z), { size: 1.5 }); pose(s, 'dizzy', 'dizzy'); }
+    a.root.position.y = q.y - 1.35 * Math.sin(Math.min(1, (k - 0.24) / 0.75) * PI); if (k > 1) { if (s.out) s.fly = null; else back(s.p); }
+  }
+  /** out: head first in the spring for the rest of the game, legs in the air */
+  function dive(s, a, q, dt) {
+    const f = s.out; f.t += dt; f.kick = Math.max(0, f.kick - dt); if (!f.in) { f.in = true; s.pose = ''; pose(s, 'run', 'dizzy', { speed: 0.35 }); a.hold(null, 'R'); while (s.hat.length) bits.toss(s.hat.pop(), (Math.random() - 0.5) * 5, 3 + Math.random() * 2, 2, { life: 0.8, floor: 0.2 }); while (s.spot.length) bits.drop(s.spot.pop()); }
+    const e = cl(f.t / 0.55), h = f.h || (f.h = Math.max(1.1, crew.head(s.p, 0).y - a.root.position.y)); if (e >= 1 && !f.plop) { f.plop = true; w.bump(0.12); K.splash(w, V(q.x, 0.25, q.z), { size: 2 }); ctx.sfx('splat', { pitch: 1.4 }); }
+    const lift = f.kick > 0 ? 0.16 * Math.sin(f.kick / 0.45 * PI) : 0; a.root.scale.setScalar(1 + 0.3 * e); a.root.rotation.set(0, Math.sin(t * 0.9 + s.i) * 0.5, PI * ease01(e) + (e >= 1 ? 0.1 * Math.sin(t * 2.3 + s.i * 2) + lift : 0)); a.root.position.set(q.x, mix(q.y, 0.2 + h * 1.3 * 0.6, e) + Math.sin(e * PI) * 1.1 + (e >= 1 ? 0.04 * Math.sin(t * 1.9 + s.i) + lift : 0), q.z - 0.1);
+    if (f.kick > 0 !== f.fast) { f.fast = f.kick > 0; a.play('run', { speed: f.fast ? 1.7 : 0.35 }); }
   }
   function back(p) { const s = st.get(p), a = crew.a(p); s.fly = null; if (a) { a.root.scale.setScalar(1); a.root.rotation.set(0, 0, 0); pose(s, 'idle', 'sad'); } }
   return {
@@ -94,24 +107,29 @@ export function scene(ctx, ps) {
     /** roll over (2) or sit up (3) while everybody scrubs on: new hair, still muddy */
     stage(k) {
       stage = k; if (k === 3 && w.set && w.set.hour) w.set.hour(1, 2500); wave = 0; shudder = 1; w.bump(0.35); crew.wide(300);
-      for (const s of st.values()) { s.clean = 0; while (s.spot.length) bits.drop(s.spot.pop()); K.splash(w, V(home(s).x, 0.3, -0.1), { size: 1.7 }); if (!s.fly) { const a = crew.a(s.p); if (a) a.face('shock'); } }
+      for (const s of st.values()) { s.clean = 0; while (s.spot.length) bits.drop(s.spot.pop()); K.splash(w, V(home(s).x, 0.3, -0.1), { size: 1.7 }); if (!s.fly && !s.out) { const a = crew.a(s.p); if (a) a.face('shock'); } }
     },
-    go() { stage = 1; mode = 'doze'; mt = 0; for (const s of st.values()) if (!s.fly) pose(s, 'idle', 'happy'); },
+    go() { stage = 1; mode = 'doze'; mt = 0; for (const s of st.values()) if (!s.fly && !s.out) pose(s, 'idle', 'happy'); },
     wake(v) { wake = v; },
     clean(p, k) { st.get(p).clean = Math.min(1, k); },
     scrub(p, bonus) {
-      const s = st.get(p), a = crew.a(p); if (!a || s.fly) return; if (s.pose !== 'scrub') pose(s, 'scrub', bonus ? 'smug' : 'happy'); idleSoon(s); s.k = (s.k || 0) + 1; crew.tip(p, 0.12, s.k % 2 ? 0.12 : -0.12, 0.09); const g = a.root.position; puff(g.x + (Math.random() - 0.5) * 0.7, 0.85, g.z + 0.35, { n: bonus ? 5 : 3, col: bonus ? ['#fff3a8', '#ffffff', '#ffd23c'] : ['#ffffff', '#e8fbff', '#ffe3f3'], v: 1.5, up: 2.1, r: 0.075, g: 6 });
+      const s = st.get(p), a = crew.a(p); if (!a || s.fly || s.out) return; if (s.pose !== 'scrub') pose(s, 'scrub', bonus ? 'smug' : 'happy'); idleSoon(s); s.k = (s.k || 0) + 1; crew.tip(p, 0.12, s.k % 2 ? 0.12 : -0.12, 0.09); const g = a.root.position; puff(g.x + (Math.random() - 0.5) * 0.7, 0.85, g.z + 0.35, { n: bonus ? 5 : 3, col: bonus ? ['#fff3a8', '#ffffff', '#ffd23c'] : ['#ffffff', '#e8fbff', '#ffe3f3'], v: 1.5, up: 2.1, r: 0.075, g: 6 });
       s.f = (s.f || 0) + (bonus ? 2 : 1); if (s.k % 9 === 0 && s.spot.length < 8) { const q = bits.add('foam', g.x + (Math.random() - 0.5) * 1.1, 0.3, g.z + 0.1 + Math.random() * 0.5, 0.8 + Math.random() * 0.7); q.pop = 1; q.ry = Math.random() * 6; s.spot.push(q); }
       const want = Math.min(17, Math.floor(s.f / 16)); while (s.hat.length < want) { const h = crew.head(p, 0.64), q = bits.add('foam', h.x, h.y + 0.3, h.z, 1.05); q.pop = 1; q.ry = s.hat.length; s.hat.push(q); }
     },
-    stir(by) { mode = 'stir'; mt = 0; const a = by && crew.a(by); look = [a ? cl(a.root.position.x / 3, -1, 1) : 0, -0.3]; crew.each((q, p) => { if (!st.get(p).fly) q.face('shock'); }); shudder = 0.4; },
-    glare() { mode = 'glare'; mt = 0; w.bump(0.3); shudder = 1; for (const s of [-1, 1]) { const v = head.localToWorld(V(s * 0.3, -0.25, 1.15)); puff(v.x, v.y, v.z, { n: 9, col: '#ffffff', v: 1.6, up: 0.6, r: 0.12, g: 0, l: 0.7, puff: true }); } for (const s of st.values()) if (!s.fly) { pose(s, 'balance', 'shock', { speed: 0.35 }); const a = crew.a(s.p); if (a) a.lookAt(null); } },
-    caught(p, lost, to) { const s = st.get(p); s.fly = { t: 0, big: true }; slap = 0; slapX = home(s).x; shudder = 1; look = [cl(slapX / 3, -1, 1), -0.6]; const h = crew.head(p, 0.7); ctx.wait(240).then(() => { w.bump(0.25); puff(h.x, 0.9, 0.8, { n: 18, col: '#ffffff', v: 3.4, up: 3, r: 0.1 }); }, () => {}); s.f = Math.max(0, (s.f || 0) - 35); while (s.hat.length > Math.floor(s.f / 16)) bits.toss(s.hat.pop(), (Math.random() - 0.5) * 6, 3 + Math.random() * 3, 2, { life: 0.8, floor: 0.2 });
-      if (to) { const o = st.get(to), a = crew.a(to), g = crew.head(to, 0.6); o.f = (o.f || 0) + 35; for (let i = 0; i < 6; i++) bits.fly(bits.add('foam', h.x + (Math.random() - 0.5) * 0.6, h.y, h.z + 0.2, 1.1), g.x, g.y, g.z, 620, { arc: 0.7, gone: true, late: 200 + i * 60 }); ctx.wait(900).then(() => { if (a && !o.fly) { a.face('smug'); a.react('laugh', { speed: 1.2 }); } }, () => {}); } },
+    stir(by) { mode = 'stir'; mt = 0; const a = by && crew.a(by); look = [a ? cl(a.root.position.x / 3, -1, 1) : 0, -0.3]; crew.each((q, p) => { const s = st.get(p); if (!s.fly && !s.out) q.face('shock'); }); shudder = 0.4; },
+    glare() { mode = 'glare'; mt = 0; w.bump(0.3); shudder = 1; for (const s of [-1, 1]) { const v = head.localToWorld(V(s * 0.3, -0.25, 1.15)); puff(v.x, v.y, v.z, { n: 9, col: '#ffffff', v: 1.6, up: 0.6, r: 0.12, g: 0, l: 0.7, puff: true }); } for (const s of st.values()) if (!s.fly && !s.out) { pose(s, 'balance', 'shock', { speed: 0.35 }); const a = crew.a(s.p); if (a) a.lookAt(null); } },
+    caught(p) { const s = st.get(p); if (s.out) return; s.fly = { t: 0, big: true }; slap = 0; slapX = home(s).x; shudder = 1; look = [cl(slapX / 3, -1, 1), -0.6]; const h = crew.head(p, 0.7); ctx.wait(240).then(() => { w.bump(0.25); puff(h.x, 0.9, 0.8, { n: 18, col: '#ffffff', v: 3.4, up: 3, r: 0.1 }); }, () => {}); s.f = Math.max(0, (s.f || 0) - 35); while (s.hat.length > Math.floor(s.f / 16)) bits.toss(s.hat.pop(), (Math.random() - 0.5) * 6, 3 + Math.random() * 3, 2, { life: 0.8, floor: 0.2 }); },
+    /** scrubbed least: a quick shove under water */
+    lazy(p) { const s = st.get(p); if (s.out || s.fly) return; s.fly = { t: 0 }; slap = 0; slapX = home(s).x; shudder = 0.6; look = [cl(slapX / 3, -1, 1), -0.6]; },
+    /** out for good. The camera goes to see */
+    out(list) { for (const p of list) { const s = st.get(p), a = crew.a(p); s.fly = null; s.out = { t: 0, kick: 0, fast: false }; if (a) { a.root.scale.setScalar(1); a.root.rotation.set(0, 0, 0); } } if (list.length === 1 && crew.a(list[0])) crew.close(V(crew.x(list[0], 0.5), 0, 0.5), 1350, { d: 4.6, y: 1.0, in: 200 }); },
+    /** a player who is out kicks and splashes */
+    heckle(p) { const s = st.get(p); if (!s || !s.out) return; s.out.kick = 0.45; const x = crew.x(p, 0.5); puff(x, 0.5, 0.6, { n: 6, col: ['#ffffff', '#a8f4ff'], v: 1.6, up: 3.4, r: 0.07, g: 7 }); },
     back,
-    doze() { mode = 'doze'; mt = 0; wake = 0; for (const s of st.values()) if (!s.fly) pose(s, 'idle', 'happy'); },
-    end(win) { mode = 'end'; stage = 3; steam.rate = 0; look = [0, 0]; for (const s of st.values()) { if (s.fly) back(s.p); } crew.each((a, p) => { a.hold(null, 'R'); a.play(win.includes(p) ? 'dance' : 'sad').face(win.includes(p) ? 'happy' : 'sad'); }); if (win[0]) { crew.close(win[0], 2100, { d: 4.4, y: 1.2, in: 700 }); K.hearts(w, crew.head(win[0], 0.8), { n: 8 }); } },
+    doze() { mode = 'doze'; mt = 0; wake = 0; for (const s of st.values()) if (!s.fly && !s.out) pose(s, 'idle', 'happy'); },
+    end(win) { mode = 'end'; stage = 3; steam.rate = 0; look = [0, 0]; for (const s of st.values()) { if (s.fly) back(s.p); } crew.each((a, p) => { a.hold(null, 'R'); if (st.get(p).out) return; a.play(win.includes(p) ? 'dance' : 'sad').face(win.includes(p) ? 'happy' : 'sad'); }); if (win[0]) { crew.close(win[0], 2100, { d: 4.4, y: 1.2, in: 700 }); K.hearts(w, crew.head(win[0], 0.8), { n: 8 }); } },
     done() { steam.stop(); for (const a of w.actors.values()) a.root.scale.setScalar(1); crew.done(); },
   };
-  function idleSoon(s) { const id = (s.id = (s.id || 0) + 1); ctx.wait(420).then(() => { if (s.id === id && !s.fly && s.pose === 'scrub') pose(s, mode === 'glare' ? 'balance' : 'idle'); }, () => {}); }
+  function idleSoon(s) { const id = (s.id = (s.id || 0) + 1); ctx.wait(420).then(() => { if (s.id === id && !s.fly && !s.out && s.pose === 'scrub') pose(s, mode === 'glare' ? 'balance' : 'idle'); }, () => {}); }
 }

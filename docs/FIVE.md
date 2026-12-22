@@ -70,3 +70,33 @@ Recreate how it PLAYS: same idea, simple rule, pace. Everything you see, hear an
 | `quickdraw` | `nap` | Stand still... fake signals... the real signal: hit the buzzer. Fastest wins, slowest gets splatted, too early gets it at once. Five or six draws, show hundredths |
 | `zap` | `soup` | Signal: fastest on the buzzer picks a rival on the bars, who gets zapped and loses one of three lives. Last one standing wins. Knocked-out players keep a small job (e.g. a tiny shock to give away) |
 Old ones leave `IDS` and the arcs in `src/host/rounds/index.js` when the new one is in; the lead edits that file.
+
+## Knockout (Lewis, 22 Dec 18:34: "make the games harder and more like the originals. lots of them used to be elimination"). Overrides everything above it
+**Last one standing is the normal format**, harder is the normal setting. Points-for-doing-it games become survival games.
+- Use `Knockout` in `src/host/rounds/_mini.js` (lives as hearts on the panels, order of leaving, payout). 1 life = instant knockout, 3 = lives. Tell people in the rule line: "Last one standing wins!" or "Three slips and you are out!".
+- **Harder = tighter, faster, less forgiving, never more rules.** It must hurt from the first turn: a careful adult should survive two or three turns, a good one most of the game, and it keeps ramping with NO ceiling until somebody cracks. No free warm-up turn. No long pauses to read. Grace for network and TV lag only (the 60 to 170 ms already there).
+- **Short.** 5 good players: 40 to 60 s. 2 players: 20 to 45 s. If only the best two are left, ramp quicker. Hard stop at 75 s: sudden death, then whoever is ahead.
+- **Being out is brief and not dead time.** First one out waits 35 s at most. They stay in the picture, visibly out (soaked, stuffed, flattened, dangling), and every press makes them heckle or throw something harmless. No effect on the game, or a tiny one if the game had one.
+- **Everybody out in the same turn**: nobody goes, "Again!", straight on, faster.
+- **Out is a moment**: close-up, their own silly fate, name slab, 1.5 s, no more; and the game speeds up right after.
+- Alone: how long can you last. Pay by it.
+- Bots must fit: skill 0.9 wins clearly more than 0.3, and a 5-bot game really ends inside the times above.
+
+| game | now |
+|---|---|
+| `swan` | One life. Each voyage: first to jump is a chicken and is out, and so is everybody still aboard when she sinks. Shorter, less regular warning each time |
+| `quickdraw` | One life. Slowest each time is out, so is anybody too early. More fakes, shorter waits |
+| `photo` | One life. Blurred in the flash = out. If nobody is, whoever danced least is out. Warning shrinks towards a blink |
+| `baby` | One life. It pops on you = out. Next baby swells faster, twins when 4 or more are left |
+| `yak` | Two lives. Seen moving = a life. Each look also takes a life off whoever has scrubbed least, so nobody can hide |
+| `butler` | Three lives. Wrong, or slowest = a life. The window keeps shrinking |
+| `sandwich` | Two lives. Wrong or unfinished = a life; all right = the slowest loses one. Longer and faster orders |
+| `timber` | Stays a race (the original is one), but each tower knocks out whoever is last. Taller, and a wrong colour puts a block back |
+| `zap` | Three lives, already there. Faster, double shocks sooner |
+| `bridge` | One life. The fullest bridge snaps and everybody on it is out. One bridge fewer as people leave |
+| `windows` | Two lives. Wrong or slowest = a life. Smaller changes, shorter looks |
+| `summit` | The final of a jungle show. Stays a race to the top, but the storm rises from below: touched by it = out |
+| `stampede` | One life. Wrong or not answered = flattened and out, all right = the slowest is out |
+| `pudding` | The pudding blows after EVERY question or two; whoever holds it is out. Last one clean wins |
+| `pies` `heights` `finale` | already knockout. Check pace and difficulty against this page |
+

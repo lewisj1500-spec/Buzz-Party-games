@@ -14,7 +14,7 @@ function proportions(b) {
   return { hips: [0, 2 * L + 0.02 + foot, 0], spine: [0, 0.07 * t, 0], chest: [0, 0.165 * t, 0], neck: [0, 0.12 * t, 0], head: [0, 0.03, 0.02], armL: [x, 0.06 * t, 0], foreL: [0, -b.arm, 0], handL: [0, -b.arm, 0], armR: [-x, 0.06 * t, 0], foreR: [0, -b.arm, 0], handR: [0, -b.arm, 0],
     legL: [y, -0.02, 0], shinL: [0, -L, 0], footL: [0, -L, 0], legR: [-y, -0.02, 0], shinR: [0, -L, 0], footR: [0, -L, 0], tail: [0, 0.03, -0.12 * b.bel[2]], tail2: [0, 0, -0.26], tail3: [0, 0, -0.26], earL: [0.2, 0.4, -0.02], earR: [-0.2, 0.4, -0.02] };
 }
-const q0 = typeof location === 'undefined' ? '' : location.search, gfx = (/[?&]gfx=(\w+)/.exec(q0) || [])[1], tv = typeof navigator !== 'undefined' && /SMART-TV|SmartTV|Tizen|Web0S|webOS|BRAVIA|AFT[A-Z]|CrKey|HbbTV|VIDAA|NetCast/i.test(navigator.userAgent);
+const q0 = typeof location === 'undefined' ? '' : location.search, gfx = (/[?&]gfx=(\w+)/.exec(q0) || [])[1], tv = typeof navigator !== 'undefined' && /SMART-TV|SmartTV|Tizen|Web0S|webOS|BRAVIA|AFT[A-Z]|CrKey|HbbTV|VIDAA|NetCast|Android|iPhone|iPad/i.test(navigator.userAgent);
 /** weak TV, same test as World: bigger facets, no coat */
 const LOW = gfx === 'low' || (gfx !== 'high' && tv);
 const EYE = 0.142, EX = 0.137, EY = 0.27, EZ = 0.165;
@@ -64,8 +64,11 @@ const skull = () => [
 const QA = new T.Quaternion(), EA = new T.Euler(), IM = new T.Matrix4(), ZZ = new T.Vector3(0, 0, 1), YY = new T.Vector3(0, 1, 0), QB = new T.Quaternion();
 const BUDGET = 23000, cache = [];
 /** geometry of one look, kept for the whole evening */
-function build(look) {
-  if (cache[look]) return cache[look];
+const going = {}, start = (look) => going[look] || (going[look] = making(look)); // half-finished sculptures: whoever needs one first carries on where the other stopped
+function build(look) { if (!cache[look]) { const g = start(look); while (!g.next().done); } return cache[look]; }
+/** sculpt a look ahead of time, a little per frame (breathe = world.breathe); body() is quick afterwards */
+export async function prepare(look, breathe) { look = ((look % 12) + 12) % 12; while (!cache[look] && !start(look).next().done) await breathe(); }
+function* making(look) {
   const { rig, J, names } = skeleton(look), index = {}; names.forEach((n, i) => (index[n] = i)); stance(J, true); rig.root.updateMatrixWorld(true); const bind = {}; for (const n of names) bind[n] = J[n].matrixWorld.clone(); const inv = names.map((n) => bind[n].clone().invert());
   const bd = BUILD[look], paw = pawShapes(), st = STYLE[look];
   const C = palette(look), pal = [C.main, C.light, C.skin, C.dark, C.hair, C.pad], fur = new Part(index, bind), shine = new Part(index, bind), kit = { fur, shine, C, look, T };
@@ -77,15 +80,15 @@ function build(look) {
   const scruff = (g) => (x, y, z, n, m, w) => { const c = g(x, y, z, n, m, w), k = Math.sin(x * 91 + y * 57 + z * 73) * Math.sin(x * 37 - y * 83 + z * 29); if (c) c[0] *= c[0] > 0.02 ? 1 + 0.42 * k : 1; return c; };
   const paw2 = (back) => (x, y, z, n, m) => (m[5] > 0.35 || (back ? y < -0.075 : z > 0.13) ? null : [Math.max(0, 0.013 * (back ? Math.max(0, 0.45 + n[2]) : Math.max(0, 0.4 + n[1]))), 0, back ? -1 : -0.2, back ? 0 : 1]);
   fur.keep = []; const tk = trunk(bind, bd); tk.w.forEach((w, i) => { const top = w.reduce((a, b) => (b[1] > a[1] ? b : a))[0]; fur.keep[i] = /^(arm|fore)/.test(top) ? 5 : /^(leg|shin)/.test(top) ? 1.8 : 1; });
-  fur.sculpt(tk, pal, null, shade(0.05, 0.6), 1, scruff(bodyCoat)); for (const [q, k] of [[0, 'L'], [1, 'R']]) { fur.sculpt(paw.hands[q], pal, 'hand' + k, null, bd.hand, paw2(true)); fur.sculpt(paw.feet[q], pal, 'foot' + k, null, bd.foot, paw2(false)); }
+  yield; fur.sculpt(tk, pal, null, shade(0.05, 0.6), 1, scruff(bodyCoat)); for (const [q, k] of [[0, 'L'], [1, 'R']]) { yield; fur.sculpt(paw.hands[q], pal, 'hand' + k, null, bd.hand, paw2(true)); fur.sculpt(paw.feet[q], pal, 'foot' + k, null, bd.foot, paw2(false)); }
   const capped = st.hat || 9, headCoat = (x, y, z, n, m) => {
     const ax = Math.abs(x), eye = Math.hypot(ax - EX, y - EY, z - EZ) - EYE, nose = Math.hypot(x, y - 0.185, z - 0.3), snout = Math.max(0, Math.min(1, (nose - 0.07) / 0.17)); let l = 0.011 + 0.008 * snout; if (y < 0.22 && ax > 0.15) l += 0.03 * Math.min(1, (ax - 0.15) / 0.12); if (y > 0.36) l += 0.012; l *= Math.max(0.16, Math.min(1, (eye - 0.004) / 0.05)); if (y > capped - 0.12 * Math.max(0, -z)) l = 0.004; if (m[4] > 0.4) l = st.locks === undefined ? 0.034 : st.locks;
     return m[4] > 0.4 ? [l, x * 0.5, 1, z * 0.3] : [Math.min(0.038, l) * len, x * 1.3, (y - 0.19) * 0.9 - 0.12, z - 0.42]; };
   // cheeks and ruff carry the tail's hoops
   const band = (x, y, z, c, w, m) => { shade(-0.05, 0.25)(x, y, z, c); const ax = Math.abs(x); if (m[4] > 0.3 || y > 0.24) return; const k = Math.max(0, Math.min(1, (ax - 0.15) / 0.035)), b = ax > 0.235 && Math.sin(Math.atan2(y - 0.2, ax) * 11 + 0.6) > 0.25 ? C.stripe : C.main; c.lerp(b, k * 0.92); };
-  const headShapes = skull().concat(hair(look)), face = (x, y, z) => (z > 0.12 && y < 0.2 && Math.abs(x) < 0.17 ? 5 : 1), headRaw = sculpt(headShapes, LOW ? 0.05 : 0.0315, 0.03, 0.006); fur.sculpt(thin(headRaw, LOW ? 0.42 : 0.34, face), pal, 'head', band, 1, scruff(headCoat));
+  const headShapes = skull().concat(hair(look)), face = (x, y, z) => (z > 0.12 && y < 0.2 && Math.abs(x) < 0.17 ? 5 : 1), headRaw = (yield, sculpt(headShapes, LOW ? 0.05 : 0.0315, 0.03, 0.006)); yield; fur.sculpt(thin(headRaw, LOW ? 0.42 : 0.34, face), pal, 'head', band, 1, scruff(headCoat));
   const keep = (from, v) => { for (let i = from; i < fur.f.length; i++) fur.keep[i] = v; }, e0 = fur.f.length;
-  // ears: two joints each, fur outside, warm skin inside
+  yield; // ears: two joints each, fur outside, warm skin inside
   const E = EARS[look];
   fur.surf = [0.7, 0];
   for (const [k, d] of [['L', 1], ['R', -1]]) fur.petal(E.len, E.w, (u, x, front) => { if (E.tip && u > E.tip) return C[E.tipCol || 'dark']; return front && Math.abs(x) < 0.8 && u > 0.05 && u < 0.93 ? mix(C.inner, C.dark, Math.max(0, 0.45 - u * 1.1)) : C.main; }, 'ear' + k, null, { thick: 0.03, cup: E.cup || 0.55, rows: LOW ? 9 : 11, seg: LOW ? 8 : 14, fine: true, coat: (i, j) => { const u = 1 - Math.pow(1 - i / (LOW ? 8 : 10), 1.7), a = (j / (LOW ? 8 : 14)) * Math.PI * 2, x = Math.abs(Math.cos(a)), front = Math.sin(a) > 0.01; if (front && x < 0.72) return u < 0.34 ? [0.05 * (0.34 - u) * 3, 0, 1, 0.5] : null; return [0.014 + 0.026 * (x > 0.72 ? 1 : 0), Math.cos(a) * 0.7, 1, 0]; }, sway: E.sway ? (u) => d * E.sway(u) : null, bend: E.bend, weights: (u) => { const t = Math.max(0, Math.min(1, (u - 0.3) / 0.4)); return [['ear' + k, 1 - t], ['tip' + k, t]]; } });
@@ -94,8 +97,9 @@ function build(look) {
   const TL = 0.98, fat = 0.8 + 0.25 * bd.bel[0], tw = curve([0, 0.035], [0.35, 0.05], [0.8, 0.095], [0.93, 0.075], [1, 0.0001]), TR = LOW ? 13 : 21, t0 = fur.f.length, tz = (i) => i / (TR - 1);
   fur.sheet(TR, 9, (i, j) => { const a = (j / 9) * Math.PI * 2, r = tw(tz(i)) * fat; return [Math.cos(a) * r, Math.sin(a) * r, -tz(i) * TL + 0.05]; }, (i) => (i % (LOW ? 3 : 4) < (LOW ? 1 : 2) ? C.main : C.stripe), (i) => { const z = tz(i) * TL - 0.05, S = [['tail', 0], ['tail2', 0.26], ['tail3', 0.52], ['tail4', 0.76]]; return S.map(([n, s], q) => { const e = q < 3 ? S[q + 1][1] : 2, a = q ? Math.max(0, Math.min(1, (z - s) / 0.12 + 0.5)) : 1, b = q < 3 ? Math.max(0, Math.min(1, (z - e) / 0.12 + 0.5)) : 0; return [n, a * (1 - b) + 1e-5]; }); }, null, { home: 'tail', flip: true, coat: (i) => [0.024 + 0.03 * tz(i), 0, 0, -1] }); for (let i = t0 + (TR - 4) * 9; i < fur.f.length; i++) fur.keep[i] = 99;
   // eyes: ball, iris that slides and grows on its own joint, glints that stay put, two lids with a lash line
-  const lid = mix(C.main, C.dark, 0.3), lidLow = mix(C.light, C.main, 0.12), eyes = new Part(index, bind), eg = [], SEG = LOW ? 16 : 24, RING = LOW ? 7 : 10;
+  yield; const lid = mix(C.main, C.dark, 0.3), lidLow = mix(C.light, C.main, 0.12), eyes = new Part(index, bind), eg = [], SEG = LOW ? 16 : 24, RING = LOW ? 7 : 10;
   for (const k of ['L', 'R']) {
+    yield;
     const d = k === 'L' ? 1 : -1; eyes.sheet(RING, SEG, (i, j) => { const a = 1.9 * (1 - i / (RING - 1)), b = (j / SEG) * Math.PI * 2, x = Math.sin(a) * Math.sin(b), y = -Math.sin(a) * Math.cos(b), z = Math.cos(a), bulge = 1 + 0.035 * Math.max(0, 1 - Math.pow(a / 0.85, 2)); eg.push(x, y, z, d); return [x * EYE * bulge, y * EYE * bulge, z * EYE * bulge]; }, WHITE, 'eye' + k);
     // lids: thick, rounded at the edge, turning about the eye's own x axis
     const shell = (name, up, c) => { const rows = LOW ? 5 : 8, cols = LOW ? 11 : 17, out = up ? 0.021 : 0.014; fur.sheet(rows, cols, (i, j) => { const e = i === 0 ? 0.05 : i === 1 ? -0.035 : i === 2 ? 0.045 : 0.045 + ((i - 2) / (rows - 3)) * 1.55, R = EYE + (i === 0 ? 0.004 : i === 1 ? 0.0125 : out), a = (j / (cols - 1)) * Math.PI, x = -Math.cos(a), s = Math.sqrt(Math.max(0, 1 - x * x)); return [x * (R - 0.002), (up ? 1 : -1) * s * Math.sin(e) * R, s * Math.cos(e) * R]; }, (i) => (i < 2 ? mix(c, C.pad, up ? 0.45 : 0.25) : i === 2 ? mix(c, INK, up ? 0.18 : 0.04) : c), name, null, { ring: false, flip: !up, coat: up || LOW ? null : (i) => (i < 3 ? null : [i < 4 ? 0.008 : 0.014, 0, -0.6, 0.3]) }); };
@@ -107,14 +111,14 @@ function build(look) {
   }
   // a wet nose with nostrils, and the crease under it
   shine.surf = [0.13, 5]; const nz = LOW ? 0.02 : 0.0095, nose = [blob('head', [0, 0.196, 0.296], [0.05, 0.026, 0.034], { k: 0.012 }), blob('head', [0, 0.176, 0.302], [0.027, 0.028, 0.026], { k: 0.022 }), ...both([blob('head', [0.036, 0.187, 0.29], [0.024, 0.021, 0.027], { k: 0.012 })])]; if (!LOW) nose.push(...both([blob('head', [0.024, 0.182, 0.325], [0.0105, 0.0075, 0.018], { k: 0.006, cut: true, rot: [0, 0, 0.5] })]));
-  const nc = col(st.nose || '#41202c'); shine.sculpt(thin(sculpt(nose, nz), LOW ? 0.5 : 0.36), [nc], 'head', (x, y, z, c) => { if (y > 0.2) c.lerp(col('#a5667a'), Math.min(0.5, (y - 0.2) * 22)); }); shine.surf = [0.4, 0];
-  gear(look, kit); stance(J, false);
+  yield; const nc = col(st.nose || '#41202c'); shine.sculpt(thin(sculpt(nose, nz), LOW ? 0.5 : 0.36), [nc], 'head', (x, y, z, c) => { if (y > 0.2) c.lerp(col('#a5667a'), Math.min(0.5, (y - 0.2) * 22)); }); shine.surf = [0.4, 0];
+  yield; gear(look, kit); stance(J, false); yield;
   // where the face is, so that the mouth can lie on it
   const f = field(headShapes.filter((p) => p.col !== 4 && p.col !== 5)), GX = 17, GY = 15, x0 = -0.2, y0 = -0.02, gx = 0.4 / (GX - 1), gy = 0.2 / (GY - 1), H = new Float32Array(GX * GY); for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) { let z = 0.42; for (let q = 0; q < 24; q++) { const d = f(x0 + i * gx, y0 + j * gy, z); if (d < 0.001 || z < 0) break; z -= d * 0.8; } H[j * GX + i] = Math.max(0, z); }
   const surf = (x, y) => { const a = Math.max(0, Math.min(GX - 1.001, (x - x0) / gx)), b = Math.max(0, Math.min(GY - 1.001, (y - y0) / gy)), i = a | 0, j = b | 0, u = a - i, v = b - j, q = j * GX + i; return (H[q] * (1 - u) + H[q + 1] * u) * (1 - v) + (H[q + GX] * (1 - u) + H[q + GX + 1] * u) * v; };
   shine.surf = [0.6, 0]; const cr = []; for (let q = 0; q <= 4; q++) { const y = 0.16 - q * 0.013; cr.push([0, y, surf(0, y) + 0.0015]); } shine.tube(cr, 0.0045, 4, mix(C.dark, INK, 0.4), 'head', null, { n: 5 });
-  const fg = fur.geometry(LOW ? 0.25 : 0.2), sg = shine.geometry(), ey = eyes.geometry(); ey.setAttribute('aEye', new T.Float32BufferAttribute(eg, 4)); const hd = new T.Vector3().setFromMatrixPosition(bind.head);
-  const coat = LOW ? null : shells(fur, fg, BUDGET - shine.tris - eyes.tris, 0.31, (x, y, z, i) => (y > hd.y + 0.5 * bd.head ? 2.4 : y > hd.y ? 1.3 : 1) * (fur.keep[i] || 1));
+  yield; const fg = fur.geometry(LOW ? 0.25 : 0.2), sg = (yield, shine.geometry()), ey = eyes.geometry(); ey.setAttribute('aEye', new T.Float32BufferAttribute(eg, 4)); const hd = new T.Vector3().setFromMatrixPosition(bind.head);
+  yield; const coat = LOW ? null : shells(fur, fg, BUDGET - shine.tris - eyes.tris, 0.31, (x, y, z, i) => (y > hd.y + 0.5 * bd.head ? 2.4 : y > hd.y ? 1.3 : 1) * (fur.keep[i] || 1));
   const out = { fur: fg, shine: sg, eyes: ey, coat, inv, surf, head: new T.Vector4(hd.x, hd.y, hd.z, bd.head), tris: { skin: fg.userData.full / 3, shine: shine.tris, eyes: eyes.tris, coat: coat ? coat.userData.tris : 0, shadow: fg.userData.shadow / 3 } }; return (cache[look] = out);
 }
 

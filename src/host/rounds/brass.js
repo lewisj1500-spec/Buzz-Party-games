@@ -23,7 +23,7 @@ export default {
       for (const p of ctx.players) { gold.show(p, [1, 3, 6, 12][k(p)]); ctx.fx(p, 'tick'); act(p, k(p) === 3 ? 'cheer' : k(p) ? 'idle' : 'shiver', k(p) === 3 ? 'smug' : k(p) ? 'happy' : 'think'); } await ctx.wait(1700);
       // 3. the question
       const a = await ask(ctx, { q, n: i + 1, of: ROUNDS, ms: 7000 }), had = new Map(ctx.players.map((p) => [p, p.score])); let shown = false;
-      const good = await reveal(ctx, a, { q, streaks: false, hold: 1500, score: (p, x, ok) => { if (!shown) { shown = true; ctx.sfx('points', { n: 10, delay: 0.3 }); } gold.settle(p, ok); return ok ? of(p) : -of(p); } });
+      const good = await reveal(ctx, a, { q: { ...q, fact: '' }, streaks: false, hold: 1500, score: (p, x, ok) => { if (!shown) { shown = true; ctx.sfx('points', { n: 10, delay: 0.3 }); } gold.settle(p, ok); return ok ? of(p) : -of(p); } });
       if (top && ctx.players.includes(top)) { const ok = good.includes(top), v = ok ? of(top) : Math.min(of(top), had.get(top) || 0); act(top, ok ? 'cheer' : 'faint', ok ? 'happy' : 'shock'); await closeUp(ctx, top, ok ? 'right' : 'wrong', ok ? `${top.name} wins ${fmt(v)}!` : v ? `${top.name} loses ${fmt(v)}!` : `Nothing to lose, ${top.name}!`, 1500); }
     }
     ctx.tv.clearMarks();

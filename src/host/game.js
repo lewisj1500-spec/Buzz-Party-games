@@ -122,6 +122,7 @@ export class Game {
     this.tv.showtime(this.players);
     const only = this.params.get('round');
     const show = only ? only.split(',').map((id) => ROUNDS.find((r) => r.id === id)).filter(Boolean) : buildShow(this.settings, this.players.length);
+    this.tv.world.next(show[0]);
     if (!only) await this._segment({ id: 'open' }, (c) => this.host.opening(c));
     for (let i = 0; i < show.length && !this.quit; i++) {
       const r = show[i]; if (this.players.filter((p) => !p.gone).length < (r.min || 1)) continue;
@@ -132,6 +133,7 @@ export class Game {
         await r.play(c);
       });
       if (this.quit) break;
+      this.tv.world.next(show[i + 1]);
       if (i < show.length - 1) await this._segment({ id: 'scores' }, (c) => { this._gossip(c, show.length - i - 1); return this.tv.scoreboard(c, this.standings(), done && done.gains, show.length - i - 1); });
     }
     if (!this.quit) { this.phase = 'end'; await this._segment({ id: 'podium' }, (c) => { const s = this.standings(), tie = s[1] && s[1].score === s[0].score; c.line(tie ? 'tie' : 'winner', { name: s[0].name }, { wait: false }); return this.tv.podium(c, s); }); }

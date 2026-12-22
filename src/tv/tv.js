@@ -52,10 +52,11 @@ export class TV {
     }
     const nodes = live.map((p) => p.pod); if (lobby) { this._free = this._free || Array.from({ length: MAX_PLAYERS }, () => el('div.pod.empty', el('b', 'Free seat'))); nodes.push(...this._free.slice(nodes.length)); }
     const old = this.pods.children; if (nodes.length !== old.length || nodes.some((n, i) => n !== old[i])) this.pods.replaceChildren(...nodes);
+    for (const n of this.stage.querySelectorAll('.lane')) n.hidden = !!(n._p && n._p.gone); // their panel is gone too
     this.world.people(players); this._portraits(live);
   }
   /** pictures of everybody for this place now, and for the other one while there is time */
-  async _portraits(live) { const w = this.world; if (!w.on) return; await w.busy; const here = w.name || 'studio', there = here === 'jungle' ? 'studio' : 'jungle'; this._send(); this.faces.want(here, live, 300); if (w._built && w._built[there]) await w._built[there]; else await new Promise((r) => setTimeout(r, 4000)); if (w.sets[there]) this.faces.want(there, live, 700); }
+  async _portraits(live) { const w = this.world; if (!w.on) return; this._send(); await w.busy; await w.ahead.idle(); const here = w.name || 'studio', there = here === 'jungle' ? 'studio' : 'jungle'; this.faces.want(here, live, 300); if (w.sets[there]) this.faces.want(there, live, 700); }
   /** every phone gets the same portrait as the plate, on its buzzer. again: also to phones that already have it */
   _send(again) {
     if (!this.net2) return; const kind = this.root.dataset.skin; for (const p of this._list || []) { if (p.bot || p.gone || !p.cid || !p.up) continue; const f = this.faces.get(kind, p.look), k = kind + p.look + !!f; if (p._face === k && !again) continue; p._face = k; this.net2.fx(p.cid, { k: 'face', look: p.look, img: f ? f.small : '' }); }
@@ -102,7 +103,7 @@ export class TV {
     this.net2 = c.game.net; const live = c.game.players.filter((p) => !p.gone);
     if (this.world.name === set) { this.root.dataset.skin = set; this.where(this.root.dataset.at); await this.world.busy; this._send(true); return; } // busy: still being built or people still changing
     const d = this.doors; d.dataset.skin = set; d.className = 'doors'; d.hidden = false; void d.offsetWidth; d.classList.add('shut'); c.sfx('swoosh');
-    try { await c.wait(480); this.root.dataset.skin = set; this.where(this.root.dataset.at); this.seats(live); this.overlay.hidden = true; this.stage.replaceChildren(); await this.world.use(set); await this.faces.want(set, live); this._send(true); c.check(); this.world.shot('title', 0); await c.wait(500); } finally { d.classList.remove('shut'); d.classList.add('open'); setTimeout(() => { if (d.classList.contains('open')) d.hidden = true; }, 600); }
+    try { await c.wait(480); this.root.dataset.skin = set; this.where(this.root.dataset.at); this.seats(live); this.overlay.hidden = true; this.stage.replaceChildren(); await this.world.use(set); this._send(true); this.faces.want(set, live, 60); /* pictures that are still missing follow by themselves: the doors never wait for them */ c.check(); this.world.shot('title', 0); await c.wait(500); } finally { d.classList.remove('shut'); d.classList.add('open'); setTimeout(() => { if (d.classList.contains('open')) d.hidden = true; }, 600); }
   }
   /** Round name and rule. With r.practice (pad props) the phones light up so everyone can try the control; starts early once all have. */
   async titleCard(c, r, i, n) {

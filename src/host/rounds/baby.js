@@ -1,47 +1,53 @@
-// Hold the Baby: cuddle it for points, and hit the dome to throw it before it goes off. The baby looks at whoever would catch it.
-import { Mini, rnd } from './_mini.js';
+// Hold the Baby: hot potato with something that swells. Hit the dome to throw it to whoever it is looking at. Whoever it goes off on is out.
+import { Knockout, rnd, err } from './_mini.js';
 import { stageBanner } from '../../tv/kit.js';
 import { scene } from '../../scene/games/baby.js';
 import { shuffle } from '../../shared/util.js';
 
-const LENGTH = 11000, FLIGHT = [650, 520, 420], LOOK = [850, 650, 520], SWELL = [[6000, 10500], [4600, 8200], [3800, 7000]], CUDDLE = [450, 360, 300], READY = 350, LOSE = 6, TIME = ['Before breakfast', 'Sunrise', 'Twins!'];
+/** k = babies gone off so far, no ceiling. It looks at a rival, then away at nothing, then at the next: throw while it looks away and you fumble */
+const fuseOf = (k) => rnd(3600, 7000) * Math.pow(0.86, k), flight = (k) => 300 + 300 * Math.pow(0.8, k), look = (k) => 330 + 420 * Math.pow(0.84, k), away = (k) => 190 + 130 * Math.pow(0.84, k), spareMs = (k) => 480 + 500 * Math.pow(0.84, k), READY = 260, FUMBLE = 550, STOP = 65000;
 export default {
   id: 'baby', name: 'Hold the Baby', kind: 'mini', min: 2, secs: 52, tag: 'nerve',
-  how: ['Cuddle the baby for points, but throw it before it pops!'], practice: { dome: { label: 'Throw!' } },
+  how: ['Throw it when it looks at a rival. If it pops on you: out!', 'Last one standing wins!'], practice: { dome: { label: 'Throw!' } },
   async play(ctx) {
-    const m = new Mini(ctx), S = scene(ctx, m.ps), t0 = ctx.t(), now = () => ctx.t() - t0; let stage = 0, on = false, id = 0, babies = []; const view = new Map(), face = new Map(m.ps.map((p) => [p, 0]));
-    const holds = (p) => babies.find((b) => b.at === p), taken = (p) => babies.some((b) => b.at === p || b.to === p), can = (p) => m.ps.filter((q) => q !== p && m.here(q) && !taken(q));
-    const show = (p) => { const b = on && holds(p), v = b ? { dome: { label: 'Throw!' }, note: b.look ? `To ${b.look.name}` : '', big: true } : { dome: on ? { label: 'Funny face' } : false, note: '' }, k = JSON.stringify(v); if (view.get(p) !== k) { view.set(p, k); h.set(p, { ...v, multi: true }); } };
-    const aim = (b) => { const c = can(b.at); b.turn = now() + LOOK[stage]; if (!c.length) { b.look = null; S.aim(b.body, null); return; } const i = m.ps.indexOf(b.look || b.at); b.look = m.ps.map((_, j) => m.ps[(i + 1 + j) % m.ps.length]).find((q) => c.includes(q)); S.aim(b.body, b.look); show(b.at); };
-    const land = (b, p) => { b.at = p; b.to = null; b.got = b.paid = now(); b.fuse = Math.max(b.fuse, b.gas + 900); S.land(b.body, p); ctx.sfx(b.stage > 1 ? 'squeak' : 'aww', { vol: 0.5 }); ctx.fx(p, 'turn'); m.ui.state(p, 'hot'); b.look = null; aim(b); show(p); };
-    const fly = (b, from, to) => { b.at = null; b.to = to; b.due = now() + FLIGHT[stage]; m.ui.state(from, ''); S.aim(b.body, null); S.toss(b.body, from, to, FLIGHT[stage]); ctx.sfx('swoosh', { vol: 0.6 }); show(from); };
-    const hatch = (p) => { babies.push({ body: S.hatch(p, id++), at: null, to: p, due: now() + 600, stage: 0, gas: 0, fuse: rnd(...SWELL[stage]), look: null, turn: 0, got: 0, paid: 0 }); ctx.sfx('pop'); };
+    const m = new Knockout(ctx, ctx.players.length === 2 ? 2 : 1), S = scene(ctx, m.ps), t0 = ctx.t(), now = () => ctx.t() - t0; let k = 0, on = false, id = 0, babies = []; const view = new Map(), face = new Map(m.ps.map((p) => [p, 0]));
+    const ok = (p) => m.is(p) && m.here(p), holds = (p) => babies.find((b) => b.at === p), taken = (p) => babies.some((b) => b.at === p || b.to === p), can = (p) => m.ps.filter((q) => q !== p && ok(q) && !taken(q));
+    const show = (p) => { const v = !m.is(p) ? Knockout.toy : { dome: !on ? false : { label: holds(p) ? 'Throw!' : 'Funny face' }, bars: [], multi: true, note: on && holds(p) ? 'When it looks at a rival!' : '', big: !!holds(p) }, key = JSON.stringify(v); if (view.get(p) !== key) { view.set(p, key); h.set(p, v); } };
+    const aim = (b) => { const c = can(b.at); if (b.look || !c.length) { b.last = b.look || b.last; b.look = null; b.turn = now() + away(k); S.aim(b.body, null); return; } b.turn = now() + look(k); const i = m.ps.indexOf(b.last || b.at); b.look = m.ps.map((_, j) => m.ps[(i + 1 + j) % m.ps.length]).find((q) => c.includes(q)); S.aim(b.body, b.look); };
+    // the phone ticks in the holder's hand, faster and faster, and falls silent when the baby leaves
+    const fuse = (p, b) => { const u = b ? b.gas / b.fuse : 1; ctx.fx(p, 'fuse', b ? { ms: Math.max(200, b.fuse - b.gas), from: Math.round(620 - 480 * u), to: 110 } : { ms: 0 }); };
+    const land = (b, p) => { b.at = p; b.to = null; b.got = now(); b.fuse = Math.max(b.fuse, b.gas + spareMs(k)); S.land(b.body, p); ctx.sfx(b.stage > 1 ? 'squeak' : 'aww', { vol: 0.5 }); ctx.fx(p, 'turn'); fuse(p, b); m.ui.state(p, 'hot'); b.look = null; b.last = null; aim(b); show(p); };
+    const fly = (b, from, to) => { fuse(from); b.at = null; b.to = to; b.due = now() + flight(k); m.ui.state(from, m.is(from) ? '' : 'out'); S.aim(b.body, null); S.toss(b.body, from, to, flight(k)); ctx.sfx('swoosh', { vol: 0.6 }); show(from); };
+    const hatch = (p) => { babies.push({ body: S.hatch(p, id++), at: null, to: p, due: now() + 600, stage: 0, gas: 0, fuse: fuseOf(k + (m.alive.length === 2 ? 2 : 0)), look: null, last: null, turn: 0, got: 0, stuck: 0 }); ctx.sfx('pop'); };
     const h = ctx.open({
       w: 'pad', p: { dome: false, multi: true },
-      input: (p, k, d) => { if (!on || k !== 'press' || d !== 'dome') return; const b = holds(p); if (b) { if (now() >= b.got + READY && b.look && !taken(b.look) && m.here(b.look)) fly(b, p, b.look); return; } if (now() < face.get(p)) return; face.set(p, now() + 900); const c = babies.find((x) => x.at); S.funny(p, c && c.body); if (c) c.gas += 120; }, // giggling makes it swell
-      bot: async (p, emit, wait) => { for (;;) { await wait(rnd(60, 140)); if (!on) continue; const b = holds(p); if (!b) { if (Math.random() < 0.02) emit('press', 'dome'); continue; } const u = b.gas / b.fuse; if (u > 0.62 + 0.24 * p.skill + rnd(-0.16, 0.16) * (1.3 - p.skill) || (b.stage > 1 && Math.random() < 0.05 + 0.3 * p.skill)) { await wait(rnd(60, 200) + 1000 * (1 - p.skill)); if (on && holds(p) === b) emit('press', 'dome'); } } },
+      input: (p, x, d) => {
+        if (x !== 'press' || d !== 'dome') return; const b = holds(p), t = now();
+        if (on && b && m.is(p)) { if (t < b.got + READY || t < b.stuck) return; if (b.look && !taken(b.look) && ok(b.look)) fly(b, p, b.look); else { b.stuck = t + FUMBLE; S.fumble(b.body, p); ctx.sfx('boing', { pitch: 1.4, vol: 0.5 }); ctx.fx(p, 'tick'); fuse(p, b); } return; }
+        if (t < face.get(p)) return; face.set(p, t + 900); const c = babies.find((y) => y.at); if (!m.is(p)) { S.rattle(p); ctx.sfx('squeak', { vol: 0.3, pitch: 1.4 }); } else if (on) { S.funny(p, c && c.body); if (c) c.gas += 60; } // giggling makes it swell
+      },
+      bot: async (p, emit, wait) => { for (;;) { await wait(30); if (!m.is(p)) { await wait(rnd(1200, 3600)); emit('press', 'dome'); continue; } if (!on) continue; const b = holds(p); if (!b) { if (Math.random() < 0.004) emit('press', 'dome'); continue; } if (now() < b.got + READY || now() < b.stuck) continue; const seen = b.look; if (!seen) continue; await wait(Math.max(130, 400 - 130 * p.skill + err(120))); if (holds(p) !== b) continue; if (b.look || Math.random() > 0.35 + 0.45 * p.skill) emit('press', 'dome'); } },
     });
     try {
-      for (stage = 0; stage < 3 && m.live.length; stage++) {
-        babies = []; m.ui.clear(); m.ps.forEach((p) => S.free(p)); S.stage(stage + 1); m.ui.head(stage ? '' : 'Throw it before it pops!', ''); stageBanner(ctx, stage + 1, '', { ms: 1200, title: TIME[stage] }).catch(() => {}); ctx.wait(600).then(() => S.home(700), () => {}); await ctx.wait(500);
-        on = true; const want = stage === 2 && m.ps.length > 2 ? 2 : 1, next1 = () => shuffle(m.live.filter((p) => !taken(p))).sort((a, b) => m.get(a) - m.get(b))[0]; for (let i = 0; i < want && next1(); i++) hatch(next1()); m.ps.forEach(show); let end = now() + LENGTH, next = 0;
-        for (let was = now(); now() < end || babies.some((b) => b.to);) {
-          await ctx.wait(40); const t = now(), dt = Math.min(200, t - was); was = t; if (!m.live.length) break; if (babies.length < want && t < end - 2500 && t >= next && next1()) { hatch(next1()); next = t + 700; }
-          for (const b of babies.slice()) {
-            const lose1 = () => { const q = shuffle(m.live.filter((x) => !taken(x)))[0]; if (q) fly(b, b.at || b.to, q); else { S.home1(b.body); babies.splice(babies.indexOf(b), 1); } };
-            if (b.to) { if (t < b.due) continue; if (!m.here(b.to)) lose1(); else land(b, b.to); continue; }
-            const p = b.at; if (!m.here(p)) { lose1(); continue; } b.gas += dt; const u = b.gas / b.fuse, q = u > 0.76 ? 2 : u > 0.45 ? 1 : 0; S.swell(b.body, u, q); if (q > b.stage) { b.stage = q; ctx.sfx(q > 1 ? 'honk' : 'bubble', { pitch: 1.5, vol: 0.7 }); }
-            if (u >= 1) { // everything stops for the close-up
-              const lose = Math.min(m.get(p), LOSE * (stage + 1)), z = now(); babies.splice(babies.indexOf(b), 1); on = false; S.aim(b.body, null); S.blow(b.body, p); m.add(p, -lose); m.ui.head('', ''); m.ui.text(p, lose ? `−${lose}` : 'Splat!'); ctx.sfx('splat'); ctx.sfx('laugh', { delay: 0.3 }); ctx.fx(p, 'bad'); m.ui.state(p, 'out'); m.ps.forEach(show);
-              await ctx.wait(1000); S.drip(p); await ctx.wait(350); S.home(400); await ctx.wait(350); on = true; m.ui.state(p, ''); m.ui.text(p, ''); S.free(p); const gone = now() - z; end += gone * 0.3; for (const x of babies) { x.got += gone; x.paid += gone; x.turn += gone; if (x.to) x.due += gone; } was = now(); m.ps.forEach(show); break;
-            }
-            if (t >= b.turn || (b.look && taken(b.look))) aim(b); if (t - b.paid >= CUDDLE[stage]) { b.paid += CUDDLE[stage]; m.add(p, 1); S.tickle(b.body); ctx.sfx('squeak', { pitch: 1 + u * 0.8, vol: 0.25 }); }
-          }
-          for (const p of m.ps) if (m.here(p)) show(p);
+      S.stage(1); m.ui.head('Do not let it pop!', ''); stageBanner(ctx, 1, '', { ms: 1200, title: 'Before breakfast' }).catch(() => {}); ctx.wait(500).then(() => S.home(700), () => {}); await ctx.wait(400); on = true;
+      const next1 = () => shuffle(m.alive.filter((p) => m.here(p) && !taken(p)))[0]; let next = 0, pop = null;
+      for (let was = now(); !m.over() && m.alive.some((p) => m.here(p)) && (now() < STOP || babies.some((b) => b.to));) {
+        await ctx.wait(30); const t = now(), dt = Math.min(200, t - was), want = m.alive.length > 3 ? 2 : 1; was = t; if (babies.length < want && t >= next && next1()) { hatch(next1()); next = t + 900; }
+        for (const b of babies.slice()) {
+          const lose1 = () => { const q = next1(); if (q) fly(b, b.at || b.to, q); else { S.home1(b.body); babies.splice(babies.indexOf(b), 1); } };
+          if (b.to) { if (t < b.due) continue; if (!ok(b.to)) lose1(); else land(b, b.to); continue; }
+          const p = b.at; if (!ok(p)) { lose1(); continue; } b.gas += dt; const u = b.gas / b.fuse, q = u > 0.72 ? 2 : u > 0.4 ? 1 : 0; S.swell(b.body, u, q); if (q > b.stage) { b.stage = q; ctx.sfx(q > 1 ? 'honk' : 'bubble', { pitch: 1.5, vol: 0.7 }); }
+          if (u >= 1) { pop = b; break; } if (t >= b.turn || (b.look && (taken(b.look) || !ok(b.look)))) aim(b);
         }
-        on = false; babies.forEach((b) => { S.aim(b.body, null); S.home1(b.body); }); babies = []; m.ps.forEach((p) => { S.free(p); show(p); }); m.ui.clear(); ctx.sfx('aww', { vol: 0.5 }); await ctx.wait(650);
+        for (const p of m.ps) if (!p.gone) show(p);
+        if (pop) { // everything stops for the close-up
+          const b = pop, p = b.at, z = now(); pop = null; babies.splice(babies.indexOf(b), 1); on = false; S.aim(b.body, null); S.blow(b.body, p); m.ui.head('', ''); for (const x of babies) if (x.at) fuse(x.at); if (m.most > 1) m.lose(p); else m.out([p]); const dead = !m.is(p); m.ui.text(p, 'Splat!'); ctx.sfx('splat'); ctx.sfx('laugh', { delay: 0.3 }); m.ps.forEach(show);
+          await ctx.wait(1000); if (dead) S.nappy(p); else S.drip(p); await ctx.wait(700); k++; if (m.over()) break;
+          if (m.alive.length < 4) while (babies.length > 1) { const x = babies.pop(); if (x.at) m.ui.state(x.at, ''); S.aim(x.body, null); S.home1(x.body); } S.hour(k); S.home(250); await ctx.wait(250); if (!dead) { S.free(p); m.ui.state(p, ''); m.ui.text(p, ''); }
+          if (m.alive.length === 2 && m.ps.length > 2) stageBanner(ctx, 3, '', { ms: 1000, title: 'Last two!' }).catch(() => {}); on = true; const gone = now() - z; for (const x of babies) { if (x.at) fuse(x.at, x); x.got += gone; x.turn += gone; x.stuck += gone; if (x.to) x.due += gone; } was = now(); m.ps.forEach(show);
+        }
       }
-      h.close(); await m.finish('Bath time!');
+      on = false; babies.forEach((b) => { if (b.at) fuse(b.at); S.aim(b.body, null); S.home1(b.body); }); babies = []; m.alive.forEach((p) => S.free(p)); S.home(300); h.close(); await m.finish();
     } finally { h.close(); S.done(); }
   },
 };

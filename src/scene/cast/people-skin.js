@@ -2,7 +2,7 @@
 // (relief, shade and roughness) and laid on by position, so nothing needs unwrapping. Details are toy-sized: a stitch has to survive a sofa's distance.
 import * as T from '../vendor/three.js';
 // weak TVs (?gfx=low, or a smart TV's own browser) keep shape, face and colours and drop the fine detail; same test as tribe.js
-const q0 = typeof location === 'undefined' ? '' : location.search, gfx = (/[?&]gfx=(\w+)/.exec(q0) || [])[1], tv = typeof navigator !== 'undefined' && /SMART-TV|SmartTV|Tizen|Web0S|webOS|BRAVIA|AFT[A-Z]|CrKey|HbbTV|VIDAA|NetCast/i.test(navigator.userAgent);
+const q0 = typeof location === 'undefined' ? '' : location.search, gfx = (/[?&]gfx=(\w+)/.exec(q0) || [])[1], tv = typeof navigator !== 'undefined' && /SMART-TV|SmartTV|Tizen|Web0S|webOS|BRAVIA|AFT[A-Z]|CrKey|HbbTV|VIDAA|NetCast|Android|iPhone|iPad/i.test(navigator.userAgent);
 export const LOW = gfx === 'low' || (gfx !== 'high' && tv);
 
 const N = 256, fr = (x) => x - Math.floor(x), cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), sm = (a, b, x) => { const k = cl((x - a) / (b - a)); return k * k * (3 - 2 * k); };
@@ -33,16 +33,20 @@ function coil(u, v) { let h = 0; for (let s = 0; s < 2; s++) { const p = 9, x = 
 function disc(u, v) { const p = 9, x = u * p, y = v * p * 1.0, R = 0.68; let best = -1, id = 0; const j0 = Math.floor(y); for (let j = j0 + 1; j >= j0 - 1; j--) { const o = ((j % 2) + 2) % 2 ? 0.5 : 0, i0 = Math.round(x - o); for (let i = i0 - 1; i <= i0 + 1; i++) { const d = Math.hypot(x - o - i, y - j - 0.2); if (d < R) { best = 0.25 * (1 - Math.pow(d / R, 6)) + 0.1 * (1 - d); return [best, (((i % p) + p) % p) * 16 + (((j % p) + p) % p)]; } } } return [0, id]; }
 const NAMES = Object.keys(TILES); export const LAYER = {}; NAMES.forEach((n, i) => { LAYER[n] = i + 1; });
 let TEX = null;
-function tiles() {
-  if (TEX) return TEX; const D = new Uint8Array(N * N * 4 * NAMES.length), H = new Float32Array(N * N); let o = 0;
+function tiles() { if (!TEX) for (const step of paint()) void step; return TEX; }
+/** draws the tiles a little at a time, so that the picture never waits for them. Without it they are drawn at first use */
+export async function readyTiles(breathe) { if (LOW || TEX) return; for (const step of paint()) { void step; await breathe(); if (TEX) return; } }
+function* paint() {
+  const D = new Uint8Array(N * N * 4 * NAMES.length), H = new Float32Array(N * N); let o = 0;
   for (const n of NAMES) {
-    const t = TILES[n]; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = t.h(i / N, j / N);
+    const t = TILES[n]; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { H[j * N + i] = t.h(i / N, j / N); if (i === N - 1 && j % 32 === 31) yield; }
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      if (!i && j % 32 === 31) yield;
       const u = i / N, v = j / N, g = (a, b) => H[((j + b + N) % N) * N + ((i + a + N) % N)], c = t.t ? t.t(u, v) : [0, 0], x = (g(-1, 0) - g(1, 0)) * t.k + c[0], y = (g(0, -1) - g(0, 1)) * t.k + c[1], h = H[j * N + i];
       D[o++] = cl(128 + 64 * x, 0, 255); D[o++] = cl(128 + 64 * y, 0, 255); D[o++] = cl(128 * t.a(u, v, h), 0, 255); D[o++] = cl(128 + 255 * t.r(u, v, h), 0, 255);
     }
   }
-  TEX = new T.DataArrayTexture(D, N, N, NAMES.length); TEX.wrapS = TEX.wrapT = T.RepeatWrapping; TEX.magFilter = T.LinearFilter; TEX.minFilter = T.LinearMipmapLinearFilter; TEX.generateMipmaps = true; TEX.anisotropy = 4; TEX.needsUpdate = true; return TEX;
+  TEX = new T.DataArrayTexture(D, N, N, NAMES.length); TEX.wrapS = TEX.wrapT = T.RepeatWrapping; TEX.magFilter = T.LinearFilter; TEX.minFilter = T.LinearMipmapLinearFilter; TEX.generateMipmaps = true; TEX.anisotropy = 4; TEX.needsUpdate = true;
 }
 
 let MAT = null;

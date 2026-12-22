@@ -22,17 +22,18 @@ function weld(list) {
 function skin(low, o) {
   const p = { map: o.map, vertexColors: true, side: o.double ? T.DoubleSide : T.FrontSide, alphaTest: o.cut || 0, color: o.color === undefined ? 0xffffff : o.color }; if (o.cut && !low) p.alphaToCoverage = true;
   const m = low || o.cheap ? new T.MeshLambertMaterial(p) : new T.MeshStandardMaterial(Object.assign(p, { roughness: o.rough === undefined ? 0.85 : o.rough, envMapIntensity: o.env === undefined ? 0.4 : o.env, bumpMap: o.bump ? o.map : null, bumpScale: o.bump || 1 })), wind = o.wind || 0, thru = o.thru || 0;
+  const K3 = { value: new T.Vector3(wind, thru, o.rim || 0) }; // numbers handed to one shared shader, not baked into a shader each
   m.onBeforeCompile = (s) => {
-    s.uniforms.uTime = time; s.vertexShader = 'uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    s.uniforms.uTime = time; s.uniforms.uK = K3; s.vertexShader = 'uniform float uTime; uniform vec3 uK;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
     ${wind ? `{ vec3 q = position;
       #ifdef USE_INSTANCING
         q += instanceMatrix[3].xyz;
       #endif
-      float a = ${wind.toFixed(3)} * ${o.hang ? 'clamp(1.0 - uv.y, 0.0, 1.0)' : o.root ? 'max(0.0, position.y)' : '1.0'}; transformed.x += a * (sin(uTime * 1.1 + q.x * 0.8 + q.z * 0.5) + 0.5 * sin(uTime * 2.7 + q.x * 2.0 + q.y)); transformed.y += a * 0.4 * sin(uTime * 1.7 + q.x * 1.6 + q.z); }` : ''}`);
+      float a = uK.x * ${o.hang ? 'clamp(1.0 - uv.y, 0.0, 1.0)' : o.root ? 'max(0.0, position.y)' : '1.0'}; transformed.x += a * (sin(uTime * 1.1 + q.x * 0.8 + q.z * 0.5) + 0.5 * sin(uTime * 2.7 + q.x * 2.0 + q.y)); transformed.y += a * 0.4 * sin(uTime * 1.7 + q.x * 1.6 + q.z); }` : ''}`);
     if (o.double) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;', 'float faceDirection = 1.0;'));
-    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `float rk = 1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0); outgoingLight += diffuseColor.rgb * (${thru.toFixed(3)} + ${(o.rim || 0).toFixed(3)} * rk * rk * rk);\n#include <opaque_fragment>`);
+    s.fragmentShader = 'uniform vec3 uK;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `float rk = 1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0); outgoingLight += diffuseColor.rgb * (uK.y + uK.z * rk * rk * rk);\n#include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => ['jungle', wind, thru, o.hang, o.root, o.rim, o.double].join('|'); return m;
+  m.customProgramCacheKey = () => ['jungle', !!wind, !!wind && !!o.hang, !!wind && !!o.root, !!o.double].join('|'); return m;
 }
 const solid = (geo, mat, o = {}) => { const m = new T.Mesh(geo, mat); m.castShadow = o.cast !== false; m.receiveShadow = o.receive !== false; return m; };
 function copies(geo, mat, places, o = {}) { const m = new T.InstancedMesh(geo, mat, Math.max(1, places.length)); m.count = places.length; places.forEach((p, i) => { K.place(m, i, p); m.setColorAt(i, new T.Color(p.c === undefined ? 0xffffff : p.c)); }); m.castShadow = !!o.cast; m.receiveShadow = o.receive !== false; m.frustumCulled = false; return m; }
@@ -82,7 +83,7 @@ export async function build(world) {
   const placed = {}; set.place = null; set.stony = { value: 0 };
   // the hour: 0 day, 1 evening, 2 night, anything between; light and haze blend, the next sky fades in over the last (veil)
   const hr = { on: false, k: 0, to: 0, v: 0 }, ca = new T.Color(), cb = new T.Color(), lerp = (a, b, f) => a + (b - a) * f; let haze = MOODS.clearing.fog, veil = null;
-  const skyOf = (i) => { const h = PLACES[mood] && PLACES[mood].hours, q = (h || HOURS)[i].sky, key = q === 'day' || q === 'night' ? q : (h ? mood : 'any') + i; if (!skies[key]) skies[key] = q === 'night' ? Paint.sky(true) : Paint.sky(q); return skies[key]; };
+  const skyOf = (i, at = mood) => { const h = PLACES[at] && PLACES[at].hours, q = (h || HOURS)[i].sky, key = q === 'day' || q === 'night' ? q : (h ? at : 'any') + i; if (!skies[key]) skies[key] = q === 'night' ? Paint.sky(true) : Paint.sky(q); return skies[key]; };
   const show = (bg, exp) => { set.background = bg; set.exposure = exp; if (world.set === set) { world.scene.background = bg; world.scene.fog = fog; if (world.r) world.r.toneMappingExposure = exp; } };
   const applyHour = () => { const L = (PLACES[mood] && PLACES[mood].hours) || HOURS, i = Math.min(1, Math.floor(hr.k)), f = hr.k - i, a = L[i], b = L[i + 1], put = (c, x, y) => c.copy(ca.set(x)).lerp(cb.set(y), f);
     put(hemi.color, a.hemi[0], b.hemi[0]); put(hemi.groundColor, a.hemi[1], b.hemi[1]); hemi.intensity = lerp(a.hemi[2], b.hemi[2], f); put(sun.color, a.sun[0], b.sun[0]); sun.intensity = lerp(a.sun[1], b.sun[1], f); sun.position.set(lerp(a.sun[2], b.sun[2], f), lerp(a.sun[3], b.sun[3], f), lerp(a.sun[4], b.sun[4], f)); put(back.color, a.back[0], b.back[0]); back.intensity = lerp(a.back[1], b.back[1], f); put(fog.color, a.fog[0], b.fog[0]); haze = [0, lerp(a.fog[1], b.fog[1], f), lerp(a.fog[2], b.fog[2], f)]; fog.near = haze[1]; fog.far = haze[2]; background.copy(fog.color);
@@ -96,16 +97,24 @@ export async function build(world) {
     if (own && set.kit && !own.hours && !skies[mood]) skies[mood] = Paint.sky(own.sky); show(mood === 'cave' ? background : own ? skies[mood] || background : m.dark ? skies.night || background : skies.day || background, m.exp); if (set.onDress) set.onDress({ ...m, dark: !!(own || m).dark }); if (own && own.hours || o.hour !== undefined) set.hour(o.hour || 0); if (set.place && set.place.update) set.place.update(0, 0, hr.k); return set;
   };
   const settle = (name, own) => { const g = {}; for (const h of ['ground', 'near', 'far']) { g[h] = new T.Group(); g[h].name = name; g[h].userData.place = name; P[h].add(g[h]); } g.near.scale.x = 1 / P.near.scale.x; return own.build(set.kit, g); };
-  set.reset = () => { root.position.set(0, 0, 0); root.visible = true; if (set.calm) set.calm(); set.dress('clearing'); };
+  /** build a place and paint its sky before anyone sees it (world.next calls this) */
+  set.ahead = (name) => { const own = PLACES[name]; if (name === 'night') { if (set.kit && !skies.night) skies.night = Paint.sky(true); return; } if (!own || !set.kit) return; if (!placed[name]) { placed[name] = settle(name, own); for (const h of ['ground', 'near', 'far']) for (const o of P[h].children) if (o.userData.place === name) o.visible = mood === name; } if (own.hours) for (let i = 0; i < own.hours.length; i++) skyOf(i, name); else if (!skies[name]) skies[name] = Paint.sky(own.sky); };
+  set.skies = skies; set.reset = () => { root.position.set(0, 0, 0); root.visible = true; if (set.calm) set.calm(); set.dress('clearing'); };
   set.dress('clearing'); if (!world.on) return set;
 
   const R = K.rng(77), rr = (a, b) => a + (b - a) * R(), few = (n) => (low ? Math.ceil(n * 0.5) : n), tex = low ? 256 : 512;
-  skies.day = Paint.sky(false); const night = () => { if (!skies.night) skies.night = Paint.sky(true); };
+  if (world.breathe) await world.breathe();
+  skies.day = Paint.sky(false);if (world.breathe) await world.breathe(); const night = () => { if (!skies.night) skies.night = Paint.sky(true); };
   const dress = set.dress; set.dress = (n, o) => { if (n === 'night') night(); return dress(n, o); };
   if (!low) { const pm = new T.PMREMGenerator(world.r); const gl = Paint.gleam(skies.day); set.environment = pm.fromEquirectangular(gl).texture; gl.dispose(); pm.dispose(); }
-  const tLeaf = Paint.leafCluster(tex, 1), tDrape = Paint.drape(tex, 3), tSkin = Paint.leafSkin(low ? 128 : 256), tBark = Paint.bark(tex, tex), tEarth = Paint.earth(tex), tGrass = Paint.grass(tex), tStone = Paint.stone(tex), tSoft = Paint.soft(), tShaft = Paint.shaft();
+  if (world.breathe) await world.breathe();
+  const tLeaf = Paint.leafCluster(tex, 1);if (world.breathe) await world.breathe();
+  const tDrape = Paint.drape(tex, 3), tSkin = Paint.leafSkin(low ? 128 : 256), tBark = Paint.bark(tex, tex);if (world.breathe) await world.breathe();
+  const tEarth = Paint.earth(tex), tGrass = Paint.grass(tex), tStone = Paint.stone(tex);if (world.breathe) await world.breathe();
+  const tSoft = Paint.soft(), tShaft = Paint.shaft();
   const mLeaf = skin(low, { map: tLeaf, cut: 0.42, double: true, wind: 0.035, thru: 0.16, cheap: true }), mFar = skin(low, { map: tLeaf, cut: 0.42, double: true, thru: 0.12, cheap: true }), mDrape = skin(low, { map: tDrape, cut: 0.42, double: true, wind: 0.12, hang: true, thru: 0.14, cheap: true }), mBark = skin(low, { map: tBark, bump: 2.2, rim: 0.2, rough: 0.9 }), mStone = skin(low, { map: tStone, bump: 2, rim: 0.15, rough: 0.8 }), mBlade = skin(low, { env: 0.2, map: tSkin, double: true, wind: 0.045, root: true, thru: 0.12, rim: 0.1, rough: 0.6 });
 
+  if (world.breathe) await world.breathe();
   // ---- ground: earth and grass brushed into each other
   const SX = 0.82, hillAt = (x, z) => { const side = smooth(6.2, 13, Math.abs(x) / SX) * 1.5, rear = smooth(-4.5, -8.5, z), poolD = smooth(1.05, 0.72, Math.hypot((x + 0.6) / 11, (z + 17.2) / 9)); return side * (0.5 + 0.5 * smooth(4, -6, z)) + rear * 0.28 + 0.09 * S(x * 0.9 + z) * (rear + side * 0.4) - poolD * 1.25; }, hill = (x, z) => hillAt(x * SX, z); // near scenery is modelled for a wide stage and drawn in by SX, so five big players are framed
   { const g = new T.PlaneGeometry(64, 46, low ? 40 : 60, low ? 28 : 42); g.rotateX(-PI / 2); g.translate(0, 0, -11); const p = g.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, hillAt(x, z)); const d = Math.hypot(x / 5.6, (z - 0.4) / 3.9), w = 0.16 * S(x * 1.7 + z * 1.1) + 0.1 * S(x * 3.9 - z * 3.1); c[i * 3] = smooth(0.72, 1.12, d + w); c[i * 3 + 1] = 0.74 + 0.26 * smooth(1.5, 0.5, d); c[i * 3 + 2] = smooth(-0.35, 0.1, p.getY(i)); } g.setAttribute('mask', new T.BufferAttribute(c, 3)); g.computeVertexNormals();
@@ -116,6 +125,7 @@ export async function build(world) {
       float dap = sin(vP.x * 1.3 + sin(vP.z * 1.9)) * sin(vP.z * 1.7 + sin(vP.x * 1.1 + 2.0)); col *= vMask.y * (0.9 + 0.3 * smoothstep(0.15, 0.5, dap)); float edge = smoothstep(0.25, 1.1, 1.0 - (vMask.y - 0.74) / 0.26); vec2 q = vP.xz * vec2(0.9, 1.5); float b1 = sin(q.x * 1.9 + sin(q.y * 1.4) * 1.8) * sin(q.y * 1.6 + sin(q.x * 0.8 + 1.0) * 1.6), b2 = sin(q.x * 4.3 + q.y) * sin(q.y * 3.7 - q.x * 0.7); float lit = smoothstep(-0.25, 0.3, b1 + b2 * 0.35 + 0.35 - edge * 0.65); col *= mix(vec3(0.44, 0.52, 0.60), vec3(1.04, 0.94, 0.82), lit); diffuseColor.rgb *= col;`); };
     const f = solid(g, m, { cast: false }); P.ground.add(f); }
 
+  if (world.breathe) await world.breathe();
   // ---- the two great trees and their quieter cousins
   const big = [
     { seed: 3, at: [-6.7, 0, -5.6], h: 11, r: 0.98, lean: [0.9, 0.5], lobes: [[0.15, 0.9, 0.9], [1.35, 1, 2.6], [2.3, 0.7, 1.4], [3.6, 0.8, 1.6], [4.8, 0.95, 2.2], [5.6, 0.8, 1.2]], limbs: [[0.4, 1.35, 4.4, 1.9], [0.52, 0.5, 3.2, 1.5], [0.47, 4.6, 3.4, 1.7], [0.62, 2.2, 3.4, 1.7]] },
@@ -125,6 +135,7 @@ export async function build(world) {
   const thin = [[-10.6, -9.5, 0.7, 0.6], [11.4, -10, 0.75, -0.7], [-7.4, -13.5, 0.55, -0.4], [9.2, -15, 0.6, 0.4], [-13.5, -14, 0.8, 0.8], [14.5, -17, 0.8, -0.9], [-10, -20, 0.7, 0.3]].slice(0, low ? 5 : 7).map(([x, z, r, l], i) => tree({ seed: 20 + i, at: [x, hill(x, z) - 0.1, z], h: 9.4, r, lean: [l * 2, 0.4], x: 14, y: 9, lobes: [[0.4, 0.8, 1.1], [1.7, 0.7, 0.9], [2.9, 0.8, 1], [4.2, 0.8, 1.1], [5.3, 0.7, 0.9]] }));
   P.trees.add(solid(weld(thin), mBark, { cast: false }));
 
+  if (world.breathe) await world.breathe();
   // ---- canopy: clumps of painted leaves on every limb, framing the top of the picture
   const leafy = [], tint = (a, b) => new T.Color(a).lerp(new T.Color(b), R()).getHex(); const crown = (x, y, z, n, sx, sy, sz, s) => { for (let i = 0; i < few(n); i++) leafy.push({ at: [x + (R() + R() - 1) * sx, y + (R() - 0.5) * sy, z + (R() + R() - 1) * sz], rot: [0, rr(-0.6, 0.6), rr(-0.4, 0.4)], scale: rr(0.8, 1.25) * s, c: tint(0xc8f0a0, 0xffffff) }); };
   crown(-6.4, 6.6, -4.6, 34, 3.6, 1.7, 1.8, 1.7); crown(-8.4, 4.7, -4.8, 12, 1.4, 1.6, 1, 1.45); crown(6.8, 6.6, -4.9, 34, 3.6, 1.7, 1.8, 1.7); crown(8.7, 4.7, -5, 12, 1.4, 1.6, 1, 1.45); crown(0, 7.7, -5.4, 26, 5.6, 1.1, 1.4, 1.75); crown(-3.4, 7.0, -4.2, 9, 1.4, 0.7, 0.8, 1.35); crown(3.8, 7.0, -4.2, 9, 1.4, 0.7, 0.8, 1.35);
@@ -134,6 +145,7 @@ export async function build(world) {
   const gHang = K.geo(new T.PlaneGeometry(1, 1, 3, 4), { c: 0xffffff, at: [0, -0.5, 0] }); { const N = gHang.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, 0, 0.35, 0.93); } P.trees.add(copies(gHang, mDrape, hang));
   P.trees.add(K.mesh([[-5.9, 6.2, -4.3, -2.2, 6.9, -5, 1.6], [6.2, 6.4, -4.6, 2.6, 7, -5.2, 1.4], [-2.2, 7, -5, 2.6, 7.1, -5.2, 0.7]].map((q) => K.tube([[q[0], q[1], q[2]], [(q[0] * 3 + q[3]) / 4, (q[1] * 3 + q[4]) / 4 - q[6] * 0.75, (q[2] + q[5]) / 2], [(q[0] + q[3]) / 2, (q[1] + q[4]) / 2 - q[6], (q[2] + q[5]) / 2], [(q[0] + q[3] * 3) / 4, (q[1] + q[4] * 3) / 4 - q[6] * 0.75, (q[2] + q[5]) / 2], [q[3], q[4], q[5]]], 0.06, { c: 0x3f5a28, c2: 0x7a9a44, rows: 20, seg: 6 })), { matte: true }));
 
+  if (world.breathe) await world.breathe();
   // ---- plants: modelled leaves with painted veins
   const plant = {
     paddle: (s, c) => { const a = [], n = 7; for (let i = 0; i < n; i++) { const an = i * 2.4 + R(), k = 0.75 + R() * 0.45; a.push(blade(1.55 * k * s, 0.3 * k * s, { c: i % 3 ? c : K.mix(c, 0x0a4a3a, 0.35), lift: 2.3 - i * 0.2, bend: 1.0 + R() * 0.5, belly: 0.62, fold: 0.3, rows: 5, rot: [0, an, 0], at: [S(an) * 0.05 * s, 0, C(an) * 0.05 * s] })); } return weld(a); },
@@ -157,6 +169,7 @@ export async function build(world) {
   const stones = [[-3.7, -5.2, 0.8, 2], [-5.6, -3.4, 0.5, 5], [4.1, -5.6, 1.0, 7], [5.7, -3.6, 0.55, 9], [-2.0, -8.3, 1.3, 4], [4.6, -8.8, 1.6, 6], [1.3, -8.1, 0.7, 3], [-7.0, 1.9, 0.7, 11], [7.2, 1.4, 0.8, 13]].map(([x, z, s, n]) => { const g = K.blob(s * 0.55, { seed: n, bump: 0.36, flat: 0.5, seg: low ? 8 : 12, rows: low ? 5 : 8, scale: [1.25, 0.85, 1], c: 0x8f8a9a, c2: 0xf6ecd8, at: [x, hill(x, z) + s * 0.16, z] }); return [g, K.geo(K.blob(s * 0.47, { seed: n, bump: 0.36, seg: low ? 8 : 12, rows: low ? 4 : 7, scale: [1.1, 0.4, 0.85], c: 0x4a8a38, c2: 0xc6ee6a }), { at: [x - s * 0.03, hill(x, z) + s * 0.42, z] })]; }); P.foliage.add(solid(weld(stones), mStone));
   P.foliage.add(K.mesh([[-4.05, -4.6, 0.42, 0xff6b57], [-4.35, -4.35, 0.28, 0xff6b57], [-3.8, -4.35, 0.2, 0xff8a5a], [5.2, -4.2, 0.36, 0xffc42e], [5.5, -4.0, 0.24, 0xffc42e]].filter((_, i) => !low || i % 3 === 0).map(([x, z, h, c]) => K.geo(K.merge(K.parts.mushroom(h, { c })), { at: [x, hill(x, z), z] })), { glossy: true }));
   // corner plants close to the camera (only seen in the wider shots)
+  if (world.breathe) await world.breathe();
   // ---- far away: pool, waterfall, cliffs, hills
   const pool = K.water({ w: 34, d: 19, c: 0x4fe0d2, deep: 0x0f86a6, foam: 0.75, wave: 0.03, flow: [-0.05, 0.35] }); pool.position.set(-1, -0.28, -17.5); P.pool.add(pool);
   let fallMat = null; const fallAt = [4.6, -21.5], caps = []; {
@@ -183,6 +196,7 @@ void main(){ float y = vU.y + 0.02*sin(vU.x*20.0); float a = n(vec2(vU.x*26.0, y
   const creep = []; for (const [x, y, z, k] of caps) if (y > 2.4 && k > 1 && Math.abs(x - fallAt[0]) > 2.2) creep.push({ at: [x + rr(-0.5, 0.5), y - 0.1, z + 0.75 * k * 0.8], rot: [0, 0, 0], scale: [k * 0.95, k * rr(0.7, 1.3), 1], c: tint(0xc4e8a0, 0xffffff) }); P.pool.add(copies(gHang, mDrape, creep), copies(gClump2, mFar, creep.concat(creep).map((q, i) => ({ at: [q.at[0] + (i < creep.length ? -0.27 : 0.27) * q.scale[0], q.at[1] - 0.02, q.at[2] + 0.05], scale: [q.scale[0] * 0.48, 0.42, 0.5], rot: [0, 0, i], c: q.c }))));
   { const b = []; for (const [z, y, c] of [[-35.5, 2.6, 0x3f8f4a], [-53, 5.4, 0x4f9f7a], [-66, 13, 0x5f9fc0]]) { const s = [new T.Vector2(-90, -6)]; for (let i = 0; i <= 60; i++) { const x = -90 + i * 3; s.push(new T.Vector2(x, z < -60 ? 7 + 5.5 * Math.abs(S(x * 0.071 + 0.6)) + 2 * S(x * 0.19) : y + 1.6 * S(x * 0.16 + z + 2.5) + 0.8 * S(x * 0.4))); } s.push(new T.Vector2(90, -6)); b.push(K.geo(new T.ShapeGeometry(new T.Shape(s)), { c, at: [0, 0, z] })); } P.hills.add(K.mesh(b, { matte: true, shadow: false, double: true, rim: 0 })); }
 
+  if (world.breathe) await world.breathe();
   // ---- signs of the tribe: a village on stilts across the water, a front door in the great tree, gourd lanterns
   const hut = (x, z, s, c) => { const y = 1.35, a = []; for (const [i, j] of [[-0.7, -0.5], [0.7, -0.5], [-0.7, 0.5], [0.7, 0.5]]) a.push(K.cyl(0.07, 0.09, 2.4, { c: 0x6a4630, at: [i, 0.1, j], seg: 7 })); a.push(K.box(2.3, 0.14, 1.8, { c: 0xc08a50, at: [0, y - 0.1, 0] }), K.lathe([[0.72, 0], [0.86, 0.5], [0.74, 1.05]], { c: 0xa85f2a, c2: 0xe8a552, at: [0, y, 0], seg: 14 })); for (let i = 0; i < 3; i++) a.push(K.cone(1.28 - i * 0.3, 0.75, { c: i % 2 ? 0x9a5f1e : 0x7c4a18, c2: 0xe0a53c, at: [0, y + 1.25 + i * 0.36, 0], seg: 14 })); a.push(K.ball(0.13, { c, at: [0, y + 2.45, 0] }), K.ball(0.26, { c: 0x5a3020, at: [0, y + 0.42, 0.78], scale: [1, 1.5, 0.3] }), K.box(1.5, 0.09, 0.09, { c, at: [0, y + 1.0, 0.86] })); return K.geo(K.merge(a), { at: [x, -0.2, z], scale: s, rot: [0, 0.2, 0] }); };
   P.pool.add(K.mesh([hut(-5.4, -21.6, 1.05, 0xff6b57), hut(-8.6, -20.4, 1.2, 0x54c8f5), hut(-2.9, -20.6, 0.72, 0xffc42e), K.tube([[-7.3, 1.3, -20.6], [-6.7, 1.0, -20.9], [-6.2, 1.2, -21.2]], 0.07, { c: 0xe3bf7c }), K.tube([[-4.3, 1.1, -21.3], [-3.8, 0.7, -21], [-3.5, 0.75, -20.8]], 0.06, { c: 0xe3bf7c })], { matte: true, shadow: false }));
@@ -191,17 +205,21 @@ void main(){ float y = vU.y + 0.02*sin(vU.x*20.0); float a = n(vec2(vU.x*26.0, y
   P.trees.add(K.mesh([nook(6.62, 0.78, -4.72, -0.12, 1.12, true), nook(6.35, 2.75, -4.98, -0.2, 0.62, false), nook(-5.75, 2.5, -4.78, 0.42, 0.7, false), nook(-6.55, 3.5, -4.62, 0.05, 0.55, false)].slice(0, low ? 3 : 4), { paint: 0.2 }), K.mesh([[6.62, 0.86, -4.52, 0.1], [6.35, 2.75, -4.87, 0.2], [-5.7, 2.5, -4.66, 0.22], [-6.55, 3.5, -4.52, 0.18]].map(([x, y, z, r], i) => K.ball(r, { c: 0xff9a14, at: [x, y, z], scale: [1, 1, 0.3], rot: [0, i > 1 ? 0.42 : -0.15, 0] })), { glow: 0.75, rim: 0, shadow: false }));
   const lampG = K.merge([K.tube([[0, 0, 0], [0.02, -0.35, 0], [0, -0.7, 0]], 0.014, { c: 0x6a7a3a, seg: 5 }), K.lathe([[0.04, 0.02], [0.09, -0.04], [0.11, -0.12], [0.2, -0.24], [0.22, -0.36], [0.13, -0.48], [0, -0.51]].reverse(), { c: 0xf04a08, c2: 0xff9a1c, at: [0, -0.68, 0], seg: 10 }), [0, 1, 2, 3, 4].map((i) => K.ball(0.055, { c: 0xffe070, at: [S(i * 1.257) * 0.2, -0.99, C(i * 1.257) * 0.2], scale: [0.7, 1.3, 0.7], seg: 5 })), K.cone(0.13, 0.1, { c: 0x3f8f3a, at: [0, -0.7, 0], seg: 8 })]), lampL = [[-4.55, 5.0, -3.9, 1], [-3.55, 5.5, -4.1, 0.85], [4.75, 5.0, -4.1, 1], [3.75, 5.45, -4.3, 0.85], [-8.0, 4.3, -3.4, 1.1], [8.3, 4.3, -3.7, 1.1]], lamps = copies(lampG, K.mat(0xffffff, { vc: true, glow: 0.35, rim: 0.1 }), lampL.map((l) => ({ at: [l[0], l[1], l[2]], scale: l[3] })), { cast: false }); P.trees.add(lamps);
 
+  if (world.breathe) await world.breathe();
   // ---- floor: fallen leaves, pebbles and creeping roots, thickest round the rim; flat in the play area
   const litter = [], peb = []; for (let i = 0; i < few(190); i++) { const a = R() * 6.283, d = i % 5 ? 0.66 + R() * 0.5 : R() * 0.75, x = C(a) * 6.6 * d, z = 0.3 + S(a) * 3.7 * d; if (z > 3) continue; litter.push({ at: [x, hill(x, z) + 0.018, z], rot: [0, R() * 6.3, rr(-0.15, 0.15)], scale: rr(0.7, 1.5), c: [0xd98a2e, 0xa8562a, 0xe8b83c, 0x8a9a34, 0x6f3f24][i % 5] }); if (i % 3 === 0 && d > 0.8) peb.push({ at: [x * 1.04, hill(x, z) + 0.005, z * 1.02], rot: [0, R() * 6, 0], scale: [rr(0.05, 0.13), rr(0.03, 0.06), rr(0.05, 0.1)], c: tint(0x7a6658, 0xc4a988) }); }
   P.litter.add(copies(sliver(0.2, 0.05, { c: 0xffffff, lift: 0.12, bend: 0.14, oval: true }), mBlade, litter), copies(K.blob(1, { seg: low ? 5 : 8, rows: low ? 3 : 5, bump: 0.25, c: 0xb0a0a0, c2: 0xffffff }), K.mat(0xffffff, { vc: true, matte: true }), peb));
   P.litter.add(solid(weld([[-5.2, -3.9, 0.5, 2.6, 0.12], [5.3, -3.9, -0.5, 2.9, 0.13], [-5.6, -2.9, 1.2, 1.6, 0.09], [5.9, -2.7, -1.1, 1.7, 0.09]].map(([x, z, dz, len, r]) => { const sg = x < 0 ? 1 : -1, pts = [0, 1, 2, 3, 4].map((i) => [x + sg * len * i / 4, i === 4 ? -0.08 : r * (0.25 + 0.3 * (i % 2)), z + dz * i / 4 * 0.6 + 0.12 * S(i * 2.1 + x)]), g = K.tube(pts, [r * 1.2, r, r * 0.8, r * 0.55, 0.02], { c: 0x6d5244, c2: 0xe2cfa0, caps: false, seg: 8, rows: 18 }), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i) * len * 0.5); return g; })), mBark));
 
+  if (world.breathe) await world.breathe();
   // ---- out-of-focus leaves right in front of the lens. They follow the camera, and only show in the set's own shots.
   const lens = G('lens'), mLens = new T.MeshBasicMaterial({ map: Paint.nearLeaves(2), transparent: true, depthWrite: false, depthTest: false, fog: false, side: T.DoubleSide }), corner = (x, y, w, h, rz) => { const m = new T.Mesh(new T.PlaneGeometry(1, 1), mLens); m.scale.set(w, h, 1); m.position.set(x, y, 0); m.rotation.z = rz; m.renderOrder = 50; m.userData.r = rz; lens.add(m); }; corner(-0.83, 0.8, 0.5, 0.62, 0); corner(0.84, 0.82, -0.5, 0.6, 0); corner(-0.93, -0.93, 0.36, -0.36, 0); corner(0.94, -0.94, -0.34, -0.34, 0);
 
+  if (world.breathe) await world.breathe();
   // ---- shafts of light
   const beam = weld([[-3.6, 1.7, -3.2, 0.42], [-0.6, 1.2, -5, 0.46], [2.2, 2.2, -4.2, 0.4], [4.8, 1.3, -3.4, 0.38], [-5.8, 1.1, -5.4, 0.45]].map(([x, w, z, a]) => { const g = new T.PlaneGeometry(w, 11); g.translate(0, -5.5, 0); g.rotateZ(-a); g.translate(x - 1.6, 9.4, z); return K.geo(g, { c: 0xffffff }); })), mBeam = new T.MeshBasicMaterial({ map: tShaft, transparent: true, opacity: 0.45, depthWrite: false, blending: T.AdditiveBlending, fog: false, side: T.DoubleSide }); P.shafts.add(new T.Mesh(beam, mBeam));
 
+  if (world.breathe) await world.breathe();
   // ---- little lives: leaves, butterflies, fireflies, critters in the bushes
   const life = P.life, fallN = few(22), mv = { at: V(0, 0, 0), rot: [0, 0, 0], scale: 1 }, leavesL = Array.from({ length: fallN }, () => ({ x: rr(-8, 8), y: rr(0, 7), z: rr(-5, 1.5), v: rr(0.35, 0.7), p: R() * 6 })), leaves = copies(blade(0.2, 0.05, { c: 0xffffff, c2: 0xffffff, lift: 0.2, bend: 0.4, rows: 3 }), skin(low, { map: tSkin, double: true, cheap: true, thru: 0.2 }), leavesL.map((l, i) => ({ at: [l.x, l.y, l.z], c: [0xffc83a, 0x9fd83a, 0xff8a3a, 0x5cc04a][i % 4] }))); life.add(leaves);
   const wing = K.merge([K.slab([[0, 0], [0.06, 0.12], [0.17, 0.15], [0.2, 0.06], [0.13, -0.01], [0.15, -0.1], [0.07, -0.13]], 0.006, { c: 0xffffff, bevel: 0, rot: [-PI / 2, 0, 0] }), K.ball(0.03, { c: 0xfff6c0, at: [0.12, 0.008, -0.07], scale: [1, 0.2, 1] }), K.box(0.018, 0.02, 0.17, { c: 0x2a2036, round: 0.006 })]), flies = Array.from({ length: 6 }, (_, i) => ({ x: [-4.6, 4.4, -6.4, 6.6, 2.2, -2][i], y: rr(1.5, 3.4), z: rr(-5, -3.6), p: i * 1.9 })), wings = copies(wing, K.mat(0xffffff, { vc: true, double: true, glow: 0.35 }), Array.from({ length: 12 }, (_, i) => ({ c: [0xff8ad0, 0x5fd8ff, 0xffd23c, 0xff9a4a, 0xb48cff, 0xffffff][i >> 1] }))); life.add(wings);

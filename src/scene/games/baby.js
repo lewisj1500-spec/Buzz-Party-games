@@ -31,7 +31,7 @@ export function scene(ctx, players) {
   const nest = K.mesh(s, { double: true, matte: true }); nest.position.set(0, -0.05, -2.6); W.add(nest); const mum = mother(W), babies = [], goo = new Map(), Q = v3(0, 0, 0), mood = { t: 0, face: '' };
   players.forEach((p, i) => { const a = W.actor(p); if (!a) return; a.root.scale.setScalar(SC); a.put(at[i], 0); a.play('idle').face('happy'); });
   const chest = (p) => v3(X[idx.get(p)], 0.98, 0.72), nestAt = () => v3(0, 2.3, -1.3), BS = 1.02;
-  const sights = [0, 1].map(() => { const ring = K.mesh([K.torus(0.62, 0.05, { c: 0xffffff, rot: [Math.PI / 2, 0, 0], seg: 28, seg2: 6 })], { glow: 0.9, shadow: false }), dots = K.many([K.ball(0.075, { c: 0xffffff, seg: 8 })], Array.from({ length: 9 }, () => ({ at: [0, -9, 0] })), { glow: 0.9, cull: false }); ring.visible = dots.visible = false; W.add(ring); W.add(dots); return { ring, dots }; });
+  const sights = [0, 1].map(() => { const ring = K.mesh([K.torus(0.62, 0.05, { c: 0xffffff, rot: [Math.PI / 2, 0, 0], seg: 28, seg2: 6 })], { glow: 0.9, shadow: false }), dots = K.many([K.ball(0.055, { c: 0xffffff, seg: 8 })], Array.from({ length: 9 }, () => ({ at: [0, -9, 0] })), { glow: 0.9, cull: false }); ring.visible = dots.visible = false; W.add(ring); W.add(dots); return { ring, dots }; });
   W.tick((dt, t) => {
     const e = (r) => Math.min(1, dt * r); mood.t = Math.max(0, mood.t - dt); const live = babies.filter((b) => b.on), b0 = live.find((b) => b.stage > 1) || live[0], worry = b0 ? b0.stage : 0, face = mood.t > 0 || worry > 1 ? 'shock' : worry ? 'sad' : 'happy';
     if (face !== mood.face) { mood.face = face; mum.play(mood.t > 0 ? 'panic' : worry > 1 ? 'shiver' : 'idle').face(face); } mum.lookAt(b0 ? b0.root.position : null); mum.root.rotation.y += ((b0 ? b0.root.position.x * 0.09 : Math.sin(t * 0.5) * 0.12) - mum.root.rotation.y) * e(3);
@@ -43,11 +43,14 @@ export function scene(ctx, players) {
       if (b.show > 0.35 && !b.fly && Math.random() < dt * (q > 1 ? 18 : 5)) fx.one(b.root.position.clone().add(v3((Math.random() - 0.5) * 0.7, -0.35, 0.35)), v3((Math.random() - 0.5) * 0.7, q > 1 ? 1.4 : 0.2, 0.3), GOO[0], 0.04 + q * 0.012, { g: q > 1 ? 3 : 1, life: 0.8, floor: 0 });
     }
     sights.forEach((q, i) => { const b = live.filter((x) => x.at && x.aim)[i]; q.ring.visible = q.dots.visible = !!b; if (!b) return; const to = v3(X[idx.get(b.aim)], 0.07, 0.35), a = b.root.position; q.ring.position.copy(to); q.ring.scale.setScalar(1 + 0.12 * Math.sin(t * 12)); for (let k = 0; k < 9; k++) { const u = (k + 1 + (t * 3) % 1) / 10.5; K.place(q.dots, k, { at: [a.x + (to.x - a.x) * u, a.y + (1.5 - a.y) * u + Math.sin(u * Math.PI) * 0.9, 0.9], scale: 0.7 + u * 0.7 }); } });
-    for (const [p, g] of goo) { g.t += dt; const a = W.actor(p); g.m.scale.setScalar(Math.min(1, g.t * 9) * (g.t > 3.2 ? Math.max(0, 1 - (g.t - 3.2) * 3) : 1)); if (g.t > 3.6) { if (a) a.hold(null, 'head'); goo.delete(p); } }
+    for (const [p, g] of goo) { g.t += dt; const a = W.actor(p); g.m.scale.setScalar(Math.min(1, g.t * 9) * (g.t > 3.2 ? Math.max(0, 1 - (g.t - 3.2) * 3) : 1)); if (g.t > 3.6) { if (a && !out.has(p)) a.hold(null, 'head'); goo.delete(p); } }
   });
   const splat = () => { const a = [K.dome(0.45, { c: 0x6fae1c, c2: 0xc0f050, at: [0, 0.16, 0], scale: [1.1, 0.85, 1.1] })]; for (let i = 0; i < 11; i++) { const q = i * 0.571, L = 0.18 + (i % 3) * 0.13; a.push(K.tube([[Math.cos(q) * 0.42, 0.22, Math.sin(q) * 0.42], [Math.cos(q) * 0.49, 0.1 - L * 0.4, Math.sin(q) * 0.49], [Math.cos(q) * 0.47, 0.05 - L, Math.sin(q) * 0.47]], [0.09, 0.05, 0.085], { c: 0x8fd12e, c2: 0xb6ea4c, rows: 7, seg: 7 })); } const g = K.mesh(a, { glossy: true }); g.position.y = 0.3; return group(g); };
+  const out = new Set(), bonnet = (i) => { const c = [0xffb8d6, 0xb8ecff, 0xfff0a8, 0xc8f5b8, 0xe0ccff][i % 5], a = [K.dome(0.4, { c, c2: 0xffffff, at: [0, 0.3, -0.24], scale: [1.12, 1, 0.95] })]; for (let k = 0; k < 15; k++) { const q = (k / 14 - 0.5) * 3.5; a.push(K.ball(0.1, { c: 0xffffff, at: [Math.sin(q) * 0.46, 0.3 + Math.cos(q) * 0.42, 0.06], scale: [1, 1, 0.6], seg: 8 })); } a.push(K.torus(0.12, 0.03, { c, c2: 0xffffff, at: [0, 0.1, 0.6], seg: 14, seg2: 6 }), K.ball(0.13, { c: 0xffffff, at: [0, 0.15, 0.48], scale: [1.3, 0.85, 0.45], seg: 12 }), K.ball(0.09, { c: 0xe8344e, at: [-0.12, -0.08, 0.36], scale: [1.5, 0.8, 0.6], seg: 8 }), K.ball(0.09, { c: 0xe8344e, at: [0.12, -0.08, 0.36], scale: [1.5, 0.8, 0.6], seg: 8 })); return K.mesh(a, { double: true }); };
+  const shell = (i) => { const c = [0xffd9a0, 0xc8f0ff, 0xffd0e2, 0xe6ffd0, 0xe8dcff][i % 5], pts = [[0.05, 0], [0.4, 0.05], [0.62, 0.22], [0.7, 0.46]], a = [K.lathe(pts, { c: K.mix(c, 0x9a6a8a, 0.25), c2: c, seg: 24 })]; for (let k = 0; k < 12; k++) { const q = k * 0.5236; a.push(K.cone(0.19, 0.24, { c, c2: 0xffffff, at: [Math.sin(q) * 0.69, 0.54, Math.cos(q) * 0.69], rot: [Math.cos(q) * 0.1, q, -Math.sin(q) * 0.1], scale: [1, 1, 0.3], seg: 4 })); } for (let k = 0; k < 9; k++) { const q = k * 0.9; a.push(K.ball(0.07, { c: K.mix(c, 0x9a4a8a, 0.4), at: [Math.sin(q) * 0.64, 0.2 + (k % 3) * 0.09, Math.cos(q) * 0.64], scale: [1, 1, 0.6], seg: 6 })); } return K.mesh(a, { double: true }); };
   const pose = (p, q) => { const a = W.actor(p); if (a) a.play(q > 1 ? 'carry' : 'hold', { speed: q > 1 ? 1.9 : 1 }).face(['happy', 'think', 'shock'][q]); };
   return {
+    hour(k) { hour([1.7, 0.9, 0][Math.min(2, k)], 1500); },
     /** 1 before dawn, 2 sunrise, 3 bright morning */
     stage(q) { hour([1.7, 0.9, 0][q - 1], q === 1 ? 0 : 2200); W.shot([{ pos: [-3.4, 0.9, 9.4], look: [0, 1.9, -0.6], fov: 32 }, { pos: [0, 3.9, 9.6], look: [0, 1.9, -1], fov: 32 }, { pos: [3.4, 0.8, 9.4], look: [0, 1.9, -0.6], fov: 32 }][q - 1], 0); }, home(ms = 800) { W.shot(HOME, ms); },
     /** a new baby is lobbed out of the nest to p */
@@ -63,10 +66,15 @@ export function scene(ctx, players) {
     /** the inevitable, in close-up */
     blow(b, p) {
       const c = b.root.position.clone(), x = X[idx.get(p)]; fx.burst(c, GOO, low ? 60 : 130, { up: 6.5, wide: 4.4, size: 0.09, floor: 0.04, life: 2, stick: true }); W.bump(0.5); mood.t = 1.8; b.stage = 0; b.u = 0; b.eyes.face('happy'); b.at = null; b.fly = { a: c, b: nestAt(), t: 0, ms: 1100, arc: 1.4, spin: 2, away: true }; W.shot({ pos: [x * 0.8, 1.6, 6.6], look: [x * 0.96, 1.5, 0], fov: 27 }, 260);
-      const a = W.actor(p); if (a) { const m = splat(); if (goo.get(p)) a.hold(null, 'head'); a.hold(m, 'head'); goo.set(p, { m, t: 0 }); a.play('shiver').face('shock'); } for (const q of players) { const o = W.actor(q); if (q !== p && o && !babies.some((y) => y.at === q)) o.react('laugh'); }
+      const a = W.actor(p); if (a) { const m = splat(); if (goo.get(p)) a.hold(null, 'head'); a.hold(m, 'head'); goo.set(p, { m, t: 0 }); a.play('shiver').face('shock'); } for (const q of players) { const o = W.actor(q); if (q !== p && o && !out.has(q) && !babies.some((y) => y.at === q)) o.react('laugh'); }
     },
+    /** thrown at nobody: it bounces straight back */
+    fumble(b, p) { b.tk = 1; b.root.position.y += 0.5; const a = W.actor(p); if (a) a.react('catch').face('shock'); },
+    /** out: Mother has adopted them. Bonnet, dummy, half an eggshell */
+    nappy(p) { const a = W.actor(p), i = idx.get(p); if (!a) return; if (goo.get(p)) goo.delete(p); a.hold(bonnet(i), 'head'); out.add(p); a.play('sit').face('sad'); const g = shell(i); g.position.set(X[i], 0, 0.1); W.add(g); fx.burst(v3(X[i], 0.6, 0.6), ['#ffffff', '#ffd0e2', '#c8f0ff'], 30, { up: 4, floor: 0.04, size: 0.07 }); },
+    rattle(p) { const a = W.actor(p), i = idx.get(p); if (!a || !W.on) return; a.react('wave').face('laugh'); fx.burst(v3(X[i], 1.5, 0.6), ['#ff9fc4', '#8ef0e0', '#ffd23e'], 8, { up: 3.4, floor: 0.04, size: 0.05 }); },
     drip(p) { const a = W.actor(p); if (a) a.play('faint').face('dizzy'); },
     home1(b) { b.at = null; b.u = 0; b.stage = 0; b.eyes.face('sleep'); b.fly = { a: b.root.position.clone(), b: nestAt(), t: 0, ms: 700, arc: 1.3, spin: 1, away: true }; },
-    done() { mum.hold(null, 'head'); for (const p of players) { const a = W.actor(p); if (a) { a.root.rotation.y = 0; a.lookAt(null); a.hold(null, 'head'); } } },
+    done() { out.clear(); mum.hold(null, 'head'); for (const p of players) { const a = W.actor(p); if (a) { a.root.rotation.y = 0; a.lookAt(null); a.hold(null, 'head'); } } },
   };
 }

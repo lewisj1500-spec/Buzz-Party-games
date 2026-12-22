@@ -92,7 +92,7 @@ export class Show {
   /** a DOM label that follows a 3D point. at: Vector3 or function */
   pin(node, at) { const p = { n: node, where: typeof at === "function" ? at : () => at }; node.style.position = 'absolute'; node.style.left = '0'; node.style.top = '0'; this.layer.append(node); this.pins.add(p); p.off = () => { this.pins.delete(p); node.remove(); }; return p; }
   /** big number or word in the house lettering */
-  word(text, at, { size = 64, color = '#fffaf0', bg } = {}) { return this.pin(el('div', { style: { font: `800 ${size}px/1 Sansita,sans-serif`, color, whiteSpace: 'nowrap', textShadow: bg ? 'none' : '0 0 6px #1a0f05,0 4px 0 #1a0f05,3px 0 0 #1a0f05,-3px 0 0 #1a0f05,0 -3px 0 #1a0f05', background: bg || 'none', padding: bg ? '8px 22px' : '0', borderRadius: '40px' } }, text), at); }
+  word(text, at, { size = 64, color = '#fffaf0', bg } = {}) { return this.pin(el('div', { style: { font: `800 ${size}px/1 Gabarito,sans-serif`, color, whiteSpace: 'nowrap', textShadow: bg ? 'none' : '0 0 6px #1a0f05,0 4px 0 #1a0f05,3px 0 0 #1a0f05,-3px 0 0 #1a0f05,0 -3px 0 #1a0f05', background: bg || 'none', padding: bg ? '8px 22px' : '0', borderRadius: '40px' } }, text), at); }
 }
 /** one pool for splashes, steam, leaves and stars: `d` draws the round drops, `m` the leaf-shaped ones */
 class Sparks {

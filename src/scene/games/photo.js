@@ -31,7 +31,7 @@ export function scene(ctx, players, host) {
     const e = (r) => Math.min(1, dt * r); st.up += (st.want - st.up) * e(9); st.sneeze = Math.max(0, st.sneeze - dt); st.flash *= Math.exp(-dt * 9); pop.intensity = st.flash * 90; pop.position.copy(cam.root.position).add(v3(-0.2, 0.7, -0.4));
     const ach = st.sneeze > 0 && st.sneeze < 0.35 ? st.sneeze / 0.35 : 0, inh = st.sneeze > 0.35 ? 1 : 0; cam.root.position.set(GX - 0.42, 0.92 + st.up * 0.16, 2.75); cam.root.rotation.set(0, 0.12, Math.sin(t * 40) * ach * 0.12); T0.root.rotation.y += ((st.want ? Math.PI - 0.3 : 0.45) - T0.root.rotation.y) * e(7); T0.root.position.y = TY0 - st.duck * 0.16 + inh * 0.06; T0.root.scale.set(TS, TS * (1 - st.duck * 0.16 + inh * 0.08 - ach * 0.12), TS);
     cam.bulb.material.color.lerp(col.set(st.duck > 0.5 ? 0xffffff : st.want ? 0xffe27a : 0x8a7a50), e(14)); cam.bulb.scale.setScalar(1 + (st.duck > 0.5 ? 0.25 + 0.15 * Math.sin(t * 26) : 0));
-    for (const [p, s] of state) { const b = W.actor(p); if (!b) continue; if (!b.mv) b.root.position.set(at[s.i].x, at[s.i].y + (s.dance ? Math.abs(Math.sin(t * 9 * beat + s.i)) * 0.12 : 0), at[s.i].z); b.root.rotation.y = s.dance ? Math.sin(t * 5 * beat + s.i) * 0.55 : 0; if (s.dance && Math.random() < dt * 6) fx.one(b.root.position.clone().add(v3((Math.random() - 0.5) * 0.9, 1.9, 0.3)), v3((Math.random() - 0.5) * 1.2, 1.5, 0.2), p.color, 0.045, { g: 1.5, life: 0.7 }); }
+    for (const [p, s] of state) { const b = W.actor(p); if (!b) continue; if (s.flat) { s.wob *= Math.exp(-dt * 2.5); s.sq += (0.05 - s.sq) * e(9); b.root.scale.set(SC, SC, SC * s.sq); b.root.position.set(at[s.i].x, at[s.i].y, at[s.i].z); b.root.rotation.set(s.wob * Math.sin(t * 13) * 0.3, 0.1 * (s.i % 2 ? 1 : -1), s.wob * Math.sin(t * 9) * 0.16); s.card.position.copy(b.root.position); s.card.rotation.copy(b.root.rotation); s.card.visible = s.sq < 0.3; continue; } if (!b.mv) b.root.position.set(at[s.i].x, at[s.i].y + (s.dance ? Math.abs(Math.sin(t * 9 * beat + s.i)) * 0.12 : 0), at[s.i].z); b.root.rotation.y = s.dance ? Math.sin(t * 5 * beat + s.i) * 0.55 : 0; if (s.dance && Math.random() < dt * 6) fx.one(b.root.position.clone().add(v3((Math.random() - 0.5) * 0.9, 1.9, 0.3)), v3((Math.random() - 0.5) * 1.2, 1.5, 0.2), p.color, 0.045, { g: 1.5, life: 0.7 }); }
     if (snap) { const f = snap; snap = null; f(t); }
   });
   const shootFrame = (eye) => (W.__off ? W.__off(W.scene, eye) : W.r.render(W.scene, eye)); // __off: the picture tool in tools/ gates normal frames
@@ -51,15 +51,22 @@ export function scene(ctx, players, host) {
     /** 1 afternoon, 2 evening, 3 night */
     stage(s) { hour([0, 1, 2][s - 1], s === 1 ? 0 : 1800); warm.intensity = [0, 12, 22][s - 1]; W.shot([{ pos: [-3.0, 1.2, 8.4], look: [0.2, 1.7, 0], fov: 32 }, { pos: [2.8, 3.2, 8.6], look: [0, 1.5, 0], fov: 32 }, { pos: [0, 0.7, 7.4], look: [0, 2.0, 0], fov: 34 }][s - 1], 0); }, home(ms = 800) { W.shot(HOME, ms); },
     dance(p, on) { const s = state.get(p), b = W.actor(p); s.dance = on; if (b) { b.play(on ? 'dance' : 'idle', { fade: on ? 0.08 : 0.04, speed: on ? beat : 1 }).face(on ? 'laugh' : 'smug'); } },
-    ready() { st.want = st.duck = st.sneeze = 0; T0.play('idle').face('idle'); for (const [p, s] of state) { const b = W.actor(p); s.dance = false; if (b) b.play('idle').face('smug'); } },
+    ready() { st.want = st.duck = st.sneeze = 0; T0.play('idle').face('idle'); for (const [p, s] of state) { const b = W.actor(p); s.dance = false; if (b && !s.flat) b.play('idle').face('smug'); } },
     /** k = stage: the dance gets quicker */
-    raise(k) { beat = [1, 1.4, 1.9][k]; st.want = 1; T0.react('jump').face('happy'); }, duck(v) { st.duck = v ? 1 : 0; }, sneeze() { st.sneeze = 1; T0.react('shiver'); },
+    raise(k) { beat = Math.min(2.4, 1 + k * 0.25); st.want = 1; T0.react('jump').face('happy'); }, duck(v) { st.duck = v ? 1 : 0; }, sneeze() { st.sneeze = 1; T0.react('shiver'); },
     async shoot(blurred) {
       flash.style.opacity = 0.9; setTimeout(() => (flash.style.opacity = 0), 170); st.flash = 1; W.bump(0.08); const c = await expose(blurred), i = shown++;
       const card = el('div', { style: { position: 'absolute', left: '330px', top: '330px', width: `${PW + 60}px`, padding: '30px', background: '#fff', boxShadow: '0 14px 30px rgba(10,8,30,.35)', transform: 'scale(.2) rotate(9deg)', transition: 'transform .3s cubic-bezier(.2,1.5,.5,1)', zIndex: 2 } }, c); host.append(card); void card.offsetWidth; card.style.transform = `rotate(${i % 2 ? 2 : -2}deg)`;
       for (const p of blurred) { state.get(p).dance = false; const b = W.actor(p); if (b) b.play('dizzy').face('shock'); }
       return () => { card.style.transition = 'transform .45s ease-in'; card.style.transform = `translate(${i % 2 ? 1700 : -1700}px,-200px) rotate(${i % 2 ? 30 : -30}deg)`; setTimeout(() => card.remove(), 700); };
     },
-    done() { T0.hold(null, 'head'); for (const p of players) { const b = W.actor(p); if (b) { b.quiet = false; b.root.rotation.y = b.root.rotation.z = 0; } } }, still() { for (const s of state.values()) s.dance = false; },
+    /** out: pressed into a life-size cardboard cut-out of themselves. gone(p) false = only a fright, they have a life left */
+    flat(list, gone) {
+      for (const p of list) { const s = state.get(p), b = W.actor(p); s.dance = false; if (!b) continue; const f = at[s.i].clone().add(v3(0, 1.2, 0.5)); K.puff(W, f, 0xffffff, { size: 1.2 }); if (!gone(p)) { b.play('dizzy').face('dizzy'); continue; }
+        b.play('cheer', { speed: 0.001, fade: 0.05, from: 0.35 }).face('shock'); s.flat = true; s.sq = 1; s.wob = 1; const a = [K.box(1.25, 2.2, 0.05, { c: 0xe9dcc0, c2: 0xffffff, at: [0, 1.06, -0.12], round: 0.02 }), K.box(1.15, 0.12, 0.5, { c: 0xb98a4e, c2: 0xe0b878, at: [0, 0.05, -0.05], round: 0.03 }), K.cyl(0.035, 0.035, 0.02, { c: 0x8a5a2b, at: [0.5, 2.05, -0.08], rot: [Math.PI / 2, 0, 0], seg: 8 })]; s.card = K.mesh(a); s.card.visible = false; W.add(s.card); }
+      if (list.length === 1) { const x = at[state.get(list[0]).i].x; W.shot({ pos: [x * 0.7, 1.9, 7.0], look: [x * 0.84, 1.75, 0], fov: 28 }, 200); }
+    },
+    wobble(p) { const s = state.get(p); if (s.flat) s.wob = 1; },
+    done() { T0.hold(null, 'head'); for (const p of players) { const b = W.actor(p); if (b) { b.quiet = false; b.root.scale.setScalar(SC); b.root.rotation.set(0, 0, 0); } } }, still() { for (const s of state.values()) s.dance = false; },
   };
 }

@@ -30,27 +30,40 @@ function lane(color, w) {
 }
 export class Herd extends Floor {
   constructor(ctx) {
-    super(ctx); const w = ctx.world; this.speed = 5; this.herd = new Puppets(w, 5, sofa(this.low)); for (let i = 0; i < 5; i++) this.herd.tint(i, 'velvet', TEAL); this.st = this.herd.items.map((_, i) => ({ i, z: -9, ph: i * 1.7, x: 0, bite: 0, mad: 0, eat: null })); this.lanes = new Map();
+    super(ctx); const w = ctx.world; this.speed = 5; this.herd = new Puppets(w, 5, sofa(this.low)); for (let i = 0; i < 5; i++) this.herd.tint(i, 'velvet', TEAL); this.st = this.herd.items.map((_, i) => ({ i, z: -9, ph: i * 1.7, x: 0, bite: 0, mad: 0, eat: null, y: 0, boo: 0 })); this.lanes = new Map();
     const f = new Prop(this.low); for (let i = 0; i < 40; i++) for (let j = 0; j < 2; j++) f.put('paper', new T.BoxGeometry(0.2, 0.014, 0.2), (i + j) % 2 ? '#fffaf0' : '#15102e', [(i - 19.5) * 0.2, 0, j * 0.2]); this.finish = f.group({ cast: false }); this.finish.position.set(0, 0.035, 1.35); w.add(this.finish);
     let off = 0; this.every((dt, t) => {
       off = (off + dt * this.speed * 10 / 13) % 1; for (const [p, m] of this.lanes) if (!ctx.players.includes(p)) { w.remove(m); this.lanes.delete(p); }
       this.st.forEach((s, i) => {
         const o = this.herd.items[i], p = ctx.players[i]; o.on = !!p; if (!p) return; const x = this.home(p, s.z).x; if (!this.lanes.has(p)) { const m = lane(p.color, 1.24); this.lanes.set(p, m); w.add(m); } const m = this.lanes.get(p); m.position.x = this.home(p, 0).x; m.material.map.offset.y = off;
-        const run = s.eat === null ? 1 : 0.35, a = t * 10 + s.ph, k = K; o.root.position.set(x, Math.abs(Math.sin(a)) * 0.2 * run, s.z); o.root.rotation.set(Math.sin(a + 0.9) * 0.12 * run, 0, Math.sin(a / 2) * 0.05); o.root.scale.set(k, k * (1 + 0.05 * Math.sin(a * 2) * run), k);
-        const bite = Math.max(s.bite, 0.08 + 0.06 * Math.sin(a)); o.part.jaw.position.set(0, 0.455, -0.28); o.part.jaw.rotation.x = -bite; const l = this.actor(p); o.part.eyes.position.set(l ? Math.max(-0.03, Math.min(0.03, (l.root.position.x - x) * 0.1)) + Math.sin(t * 1.3 + i) * 0.012 : 0, s.eat !== null ? 0.03 : -0.02, 0); o.part.lids.position.y = 0.035 - 0.05 * s.mad;
-        if (l && s.eat !== null) { const kick = Math.sin(t * 17) * 0.05; if (s.eat === 'ride') l.put(V(x, o.root.position.y + SEAT * k - 0.5, s.z + 0.12), 0); else { l.root.position.set(x + kick * 0.6, o.root.position.y + SEAT * k + 0.5 + Math.abs(kick), s.z + 0.16); l.root.rotation.set(Math.PI, 0, kick * 1.6); s.bite = 0.42 + 0.16 * Math.sin(t * 13); } }
+        const run = s.eat === null ? 1 : 0.35, a = t * 10 + s.ph, k = K; o.root.position.set(x, Math.abs(Math.sin(a)) * 0.2 * run + s.y, s.z); s.boo = Math.max(0, s.boo - dt * 1.7); o.root.rotation.set(Math.sin(a + 0.9) * 0.12 * run, 0, Math.sin(a / 2) * 0.05); o.root.scale.set(k, k * (1 + 0.05 * Math.sin(a * 2) * run), k);
+        const bite = Math.max(s.bite, s.boo * (0.35 + 0.3 * Math.sin(t * 34)), 0.08 + 0.06 * Math.sin(a)); o.part.jaw.position.set(0, 0.455, -0.28); o.part.jaw.rotation.x = -bite; const l = this.actor(p); o.part.eyes.position.set(l ? Math.max(-0.03, Math.min(0.03, (l.root.position.x - x) * 0.1)) + Math.sin(t * 1.3 + i) * 0.012 : 0, s.eat !== null ? 0.03 : -0.02, 0); o.part.lids.position.y = 0.035 - 0.05 * s.mad;
+        if (l && s.eat !== null) { const kick = Math.sin(t * 17) * 0.05; if (s.eat === 'under') { /* the tween has them */ } else if (s.eat === 'flat') { l.root.position.set(x, o.root.position.y + SEAT * k - 0.1, s.z + 0.26 + s.boo * 0.25); l.root.scale.set(1.3 - s.boo * 0.2, 0.92 + s.boo * 0.25 * Math.sin(t * 30), 0.09); l.root.rotation.set(-0.08, 0.75 * Math.sin(t * 2.3 + i) + s.boo * s.boo * 9, 0.1 * Math.sin(t * 5 + i)); } else if (s.eat === 'ride') l.put(V(x, o.root.position.y + SEAT * k - 0.5, s.z + 0.12), 0); else { l.root.position.set(x + kick * 0.6, o.root.position.y + SEAT * k + 0.5 + Math.abs(kick), s.z + 0.16); l.root.rotation.set(Math.PI, 0, kick * 1.6); s.bite = 0.42 + 0.16 * Math.sin(t * 13); } }
       }); this.herd.sync();
     });
   }
   idx(p) { return this.st[this.ctx.players.indexOf(p)]; }
   back(s, z, ms, e) { const z0 = s.z; return this.tween(ms, (k) => { s.z = z0 + (z - z0) * k; }, { e }); }
-  /** everyone running, the herd at their heels. level 0-3: later herds are faster, closer and crosser; the last one is red. creep(ms): they gain on you while you think */
-  start(level) { this.level = level; this.speed = 5 + level; this.finish.visible = false; this.asking(level ? 600 : 0); this.st.forEach((s, i) => { this.stop(s.job); s.eat = null; s.bite = 0; s.mad = level / 3; this.herd.tint(i, 'velvet', level === 3 ? RED : TEAL); s.job = this.back(s, -2.3, 700); }); this.each((a) => { a.pressClip = 'jump'; }); this.line(level ? 600 : 0, 'run'); }
-  creep(ms) { this.st.forEach((s) => { this.stop(s.job); s.job = this.back(s, -1.2, ms, ease.lin); }); this.speed += 2; }
+  /** everyone still in is running, the herd at their heels. level 0, 1, 2…: later herds are faster, closer and crosser, and turn red. creep(ms): they gain on you while you think */
+  start(level) { const red = level > 2; this.speed = 5 + Math.min(5, level); this.finish.visible = false; this.asking(level ? 450 : 0); this.st.forEach((s, i) => { this.stop(s.job); const p = this.ctx.players[i], flat = p && this.off.has(p); s.eat = flat ? 'flat' : null; s.bite = 0; s.y = 0; s.mad = Math.min(1, level / 3); this.herd.tint(i, 'velvet', red ? RED : TEAL); s.job = this.back(s, flat ? -1.7 : -2.3 + Math.min(0.5, level * 0.12), 450); }); this.each((a) => { a.pressClip = 'jump'; }); this.line(level ? 400 : 0, 'run'); }
+  creep(ms) { this.st.forEach((s, i) => { if (this.off.has(this.ctx.players[i])) return; this.stop(s.job); s.job = this.back(s, -1.1, ms, ease.lin); }); this.speed += 2; }
   leap(p) { this.move(p, this.home(p, 0.3), 420, { arc: 0.45, e: ease.out }); }
   /** clear picture, low camera, everything faster */
-  chase() { this.w.cue('lights'); this.blank(); this.speed = 11; this.finish.visible = true; this.view({ size: 278, y: 890, h: 1.45, z: 1.3, ms: 500 }); this.each((a, p) => { this.move(p, this.home(p, -0.1), 450, {}); a.play('run', { speed: 1.6 }).face('shock'); }); this.st.forEach((s) => { this.stop(s.job); this.back(s, -1.3, 450); s.mad = 1; }); }
-  cross(p) { const a = this.actor(p); if (!a) return; this.move(p, this.home(p, 1.1), 360, { e: ease.in, end: () => { const b = this.actor(p); if (b) b.play('cheer').face('happy'); this.confetti(V(this.home(p, 1.1).x, 1, 1.2), 26, [p.color, '#ffd12e', '#ffffff']); } }); }
+  chase(...kids) { this.w.cue('lights'); this.blank(...kids); this.speed = 11; this.finish.visible = true; this.view({ size: 278, y: 890, h: 1.45, z: 1.3, ms: 320 }); this.each((a, p) => { if (this.off.has(p)) return; this.move(p, this.home(p, -0.1), 300, {}); a.play('run', { speed: 1.6 }).face('shock'); }); this.st.forEach((s, i) => { if (this.off.has(this.ctx.players[i])) return; this.stop(s.job); s.job = this.back(s, -1.3, 300); s.mad = 1; }); }
+  /** run over: the sofa lands on them, bounces, and what is left is as thin as a postcard. They ride along on the seat like that */
+  flatten(p, delay = 0) {
+    const s = this.idx(p), a = this.actor(p); if (!s || !a) return; this.off.add(p); this.still(p); a.face('shock'); this.stop(s.job); const z0 = s.z, at = a.root.position.z, x = a.root.position.x;
+    const thud = (n) => { this.w.bump(n); this.puff(V(x, 0.15, at + 0.4), 0xfff2e0, 0.45); };
+    s.job = this.tween(340, (k, raw) => { s.z = z0 + (at - 0.05 - z0) * raw; s.y = Math.sin(raw * Math.PI * 0.86) * 1.75; const b = this.actor(p); if (b && raw > 0.72) { const q = (raw - 0.72) / 0.28; b.root.scale.set(1 + q * 0.5, Math.max(0.05, 1 - q * 0.95), 1 + q * 0.4); } }, { delay, e: ease.lin, end: () => {
+      s.eat = 'under'; thud(0.3); const b = this.actor(p); if (b) b.play('sit').face('dizzy'); this.ctx.sfx('splat'); this.ctx.sfx('boing', { delay: 0.12 });
+      s.job = this.tween(380, (k, raw) => { s.y = Math.abs(Math.sin(raw * Math.PI * 2)) * 0.5 * (1 - raw * 0.5); }, { e: ease.lin, end: () => {
+        this.w.bump(0.16); s.y = 0; s.job = this.tween(820, (k, raw) => { s.z = at - 0.05 - 1.2 * Math.min(1, raw * 2.6); const c = this.actor(p); if (!c) return; const u = Math.max(0, (raw - 0.42) / 0.58), w = Math.sin(u * 15) * (1 - u); c.root.scale.set(1.75 - 0.45 * u + w * 0.15, 0.05 + 0.87 * Math.min(1, u * 2), 1.5 - 1.41 * Math.min(1, u * 2)); c.root.position.set(x, Math.sin(u * Math.PI) * 0.9, at + 0.25); c.root.rotation.set(0, u * Math.PI * 2, 0); if (u > 0.55) c.root.position.lerp(V(x, 0.72, s.z + 0.26), (u - 0.55) / 0.45); }, { e: ease.lin, end: () => { s.eat = 'flat'; s.mad = 0.1; this.stars(V(x, 1.7, s.z + 0.4), 0.8); } }); } }); } });
+  }
+  /** they are flat, but not quiet */
+  heckle(p) { const s = this.idx(p); if (s && s.eat === 'flat') s.boo = 1; }
+  /** the last one standing, carried round by their own tamed sofa */
+  glory(p) { const s = this.idx(p), a = this.actor(p); if (!s || !a) return; this.still(p); this.stop(s.job); s.mad = 0; a.face('happy'); s.job = this.back(s, 0.1, 380); this.later(260, () => { const b = this.actor(p); if (!b) return; s.eat = 'ride'; b.play('sit').face('happy'); this.confetti(V(b.root.position.x, 1.8, 0.8), 70, [p.color, '#ffd12e', '#ffffff']); }); this.close(p, { d: 5, h: 1.6, y: 1.25, ms: 380 }); }
+  cross(p, z = 1.1) { const a = this.actor(p); if (!a) return; this.move(p, this.home(p, z), 360, { e: ease.in, end: () => { const b = this.actor(p); if (b) b.play('cheer').face('happy'); this.confetti(V(this.home(p, z).x, 1, z), 26, [p.color, '#ffd12e', '#ffffff']); } }); }
   /** caught. ride: carried off sitting down. Otherwise swallowed head first */
   caught(p, how, delay = 0) {
     const s = this.idx(p), a = this.actor(p); if (!s || !a) return; this.still(p); a.face('shock'); const z0 = s.z;

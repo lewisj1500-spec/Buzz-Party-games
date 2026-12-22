@@ -1,8 +1,8 @@
 // Every round in the game, and how a show is put together. A round that fails to load is simply left out.
 import { shuffle, store } from '../../shared/util.js';
 
-const IDS = ['warmup', 'dibs', 'stampede', 'inline', 'nearenough', 'fingers', 'pudding', 'brass', 'reveal', 'tune', 'flags', 'finale',
-  'swan', 'nap', 'photo', 'baby', 'sandwich', 'butler', 'geese', 'yak', 'bridge', 'soup', 'windows', 'summit'];
+const IDS = ['warmup', 'dibs', 'stampede', 'inline', 'nearenough', 'fingers', 'pudding', 'brass', 'heights', 'tune', 'pies', 'finale',
+  'swan', 'quickdraw', 'photo', 'baby', 'sandwich', 'butler', 'timber', 'yak', 'bridge', 'zap', 'windows', 'summit'];
 export const ROUNDS = [];
 export async function loadRounds() {
   const mods = await Promise.all(IDS.map((id) => import(`./${id}.js`).then((m) => m.default, (e) => { console.warn(`round ${id} not available:`, e.message); return null; })));
@@ -11,17 +11,18 @@ export async function loadRounds() {
 const byId = (id) => ROUNDS.find((r) => r.id === id);
 
 // Arc: everyone scores, speed, silliness, sabotage, brains, nerve, finale. '*' = a mini-game.
-const KNOW = ['stampede', 'inline', 'nearenough', 'reveal', 'tune', 'flags'], NASTY = ['fingers', 'pudding'];
+const KNOW = ['stampede', 'inline', 'nearenough', 'heights', 'tune'], NASTY = ['fingers', 'pudding', 'pies'];
+const NERVE = ['swan', 'yak', 'photo'], SPEED = ['quickdraw', 'zap', 'baby']; // for the short show: the quickest to understand
 const ARCS = {
   mix: {
-    quick: ['warmup', 'yak', 'dibs', 'stampede', 'swan', 'finale'], // the trial show: the six that are ready
+    quick: ['warmup', NERVE, 'dibs', SPEED, ['stampede', 'pies', 'heights'], NERVE, 'finale'],
     standard: ['warmup', '*', 'dibs', NASTY, '*', KNOW, 'brass', '*', 'finale'],
-    long: ['warmup', '*', 'dibs', 'fingers', '*', KNOW, KNOW, '*', 'pudding', KNOW, '*', 'brass', '*', 'finale'],
+    long: ['warmup', '*', 'dibs', 'fingers', '*', KNOW, 'pies', '*', 'pudding', KNOW, '*', 'brass', '*', 'finale'],
   },
   quiz: {
     quick: ['warmup', 'dibs', NASTY, KNOW, 'finale'],
     standard: ['warmup', 'dibs', KNOW, NASTY, KNOW, 'brass', KNOW, 'finale'],
-    long: ['warmup', 'dibs', KNOW, 'fingers', KNOW, KNOW, 'pudding', KNOW, 'brass', KNOW, 'finale'],
+    long: ['warmup', 'dibs', KNOW, 'fingers', KNOW, 'pies', 'pudding', KNOW, 'brass', KNOW, 'finale'],
   },
   jungle: { quick: ['*', '*', '*', '*', 'summit'], standard: ['*', '*', '*', '*', '*', '*', '*', 'summit'], long: ['*', '*', '*', '*', '*', '*', '*', '*', '*', '*', '*', 'summit'] },
 };

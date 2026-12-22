@@ -5,7 +5,7 @@ export const rnd = (a, b) => a + Math.random() * (b - a);
 export const err = (s) => s * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.2832 * Math.random());
 export class Mini {
   /** overlay: arena() from tv/kit.js, one lane tag per player plus a headline. this.ps = players fixed at the start */
-  constructor(ctx) { this.ctx = ctx; this.ps = ctx.players.slice(); this.pips = new Map(this.ps.map((p) => [p, 0])); this.ui = arena(this.ps); const { head } = this.ui, sign = this.ui.node.querySelector('.sign'); this.ui.head = (t, s2) => { sign.style.visibility = t || s2 ? '' : 'hidden'; return head(t, s2); }; /* no empty caption slab */ ctx.screen(this.ui.node); ctx.world.busyLine = true; ctx.world.shot('front', 0); ctx.music('mini'); }
+  constructor(ctx) { this.ctx = ctx; this.ps = ctx.players.slice(); this.pips = new Map(this.ps.map((p) => [p, 0])); this.ui = arena(this.ps); const { head } = this.ui, sign = this.ui.node.querySelector('.sign'); sign.style.visibility = 'hidden'; this.ui.head = (t, s2) => { sign.style.visibility = t || s2 ? '' : 'hidden'; return head(t, s2); }; /* no empty caption slab */ ctx.screen(this.ui.node); ctx.world.busyLine = true; ctx.world.shot('front', 0); ctx.music('mini'); }
   here(p) { return !p.gone && (p.up || p.bot); }
   get live() { return this.ps.filter((p) => this.here(p)); }
   add(p, n) { const was = this.pips.get(p), v = Math.max(0, was + n); this.pips.set(p, v); this.ui.pips(p, v); return v - was; }
@@ -19,5 +19,39 @@ export class Mini {
     this.ui.head(win.length ? (win.length > 3 ? `${win.length} winners!` : win.map((p) => p.name).join(' & ') + (win.length > 1 ? ' win!' : ' wins!')) : 'Nobody wins!', '');
     for (const p of this.ps) { const w = win.includes(p), a = ctx.world.actor(p); if (a) a.play(w ? 'cheer' : 'sad'); ctx.fx(p, w ? 'win' : 'tick'); ctx.view('look', { good: w || undefined, text: w ? 'You won that one!' : 'Nice try!', pts: ctx.gains.get(p) }, p); }
     ctx.sfx(win.length ? 'cheer' : 'aww'); ctx.world.cue(win.length ? 'cheer' : 'gasp'); ctx.line(win.length === 1 ? 'minigood' : 'minibad', { name: win[0] ? win[0].name : '' }, { wait: false }); await ctx.wait(3200);
+  }
+}
+/**
+ * Last one standing. Every knockout game uses this: lives on the panels, who left when, and the payout.
+ *   const m = new Knockout(ctx, 3)   3 lives each (1 = instant knockout)
+ *   m.lose(p) takes a life, true if that was the last one · m.out([p, q]) knocks out at once, together · m.alive · m.is(p) still in · m.over() one left (or nobody, when playing alone)
+ *   m.spare(list) call before a knockout that could empty the game: false = everybody left would go, so nobody does and it is played again
+ * People who are out get their handset back as a toy: every press makes their own animal heckle from where it is.
+ */
+export class Knockout extends Mini {
+  constructor(ctx, lives = 1) {
+    super(ctx); this.most = lives; this.left = new Map(this.ps.map((p) => [p, lives])); this.gone = []; this.solo = this.ps.length === 1; this.began = ctx.t(); this.turns = 0;
+    for (const p of this.ps) this.ui.lives(p, lives, lives);
+  }
+  is(p) { return this.left.get(p) > 0 && !p.gone; }
+  get alive() { return this.ps.filter((p) => this.is(p)); }
+  over() { return this.alive.length <= (this.solo ? 0 : 1); }
+  spare(list) { return this.solo || this.alive.some((p) => !list.includes(p)); }
+  /** take lives; returns true when that puts them out */
+  lose(p, n = 1) { if (!this.is(p)) return false; const v = Math.max(0, this.left.get(p) - n); this.left.set(p, v); this.ui.lives(p, v, this.most); if (!v) { this.left.set(p, 1); this.out([p]); return true; } this.ctx.fx(p, 'hit'); return false; }
+  /** out together = they share the place */
+  out(list) {
+    const l = list.filter((p) => this.is(p)); if (!l.length) return; this.gone.push(l); this.ctx.sfx('gong', { vol: 0.5, pitch: 0.7 });
+    for (const p of l) { this.left.set(p, 0); this.ui.lives(p, 0, this.most); this.ui.state(p, 'out'); this.ui.text(p, 'Out!'); this.ctx.fx(p, 'boom'); }
+  }
+  /** what to put on the phone of somebody who is out */
+  static get toy() { return { dome: { label: 'Boo!' }, bars: [], note: 'You are out. Heckle!', multi: true }; }
+  /** freeze, name the survivor, pay by how long everybody lasted. Alone: `good` 0 to 1 says how well it went */
+  async finish(text, sub = '', good = 0) {
+    const ps = this.ps.filter((p) => !p.gone), a = this.alive, groups = [a, ...this.gone.slice().reverse()].map((g) => g.filter((p) => !p.gone)).filter((g) => g.length);
+    // the shared ending ranks by pips, so hand it the order they fell in; the panels keep showing lives
+    const pips = this.ui.pips; this.ui.pips = () => {}; groups.forEach((g, i) => g.forEach((p) => this.pips.set(p, groups.length - i))); if (this.solo && ps[0]) this.pips.set(ps[0], good > 0.5 || a.length ? 1 : 0);
+    for (const p of a) if (!this.solo) this.ui.state(p, 'good');
+    await super.finish(text || (a.length === 1 && !this.solo ? 'Last one standing!' : 'Time!'), sub); this.ui.pips = pips;
   }
 }

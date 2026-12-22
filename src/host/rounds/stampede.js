@@ -1,23 +1,28 @@
-// Answer right before your sofa catches you: right answers are paid by finishing order, everybody else gets sat on. Four questions, each herd faster than the last.
+// Everybody runs, a sofa with teeth behind each of them. Wrong or no answer: flattened, and out. All right: the slowest is. As many questions as it takes, every herd faster than the last.
+// Two players have a life to spare (the first time they are only chewed), and so has somebody alone, who is paid by how long they last.
 import { reveal } from './_quiz.js';
-import { quiz } from './_floor.js';
+import { Last, climb, names, quiz, slab } from './_floor.js';
 import { Herd } from '../../scene/games/stampede.js';
-import { ordinal, shuffle } from '../../shared/util.js';
-const PAY = [1000, 800, 650, 500, 400], TIME = [7500, 6800, 6100, 5400];
+const FIRST = 4600, FASTER = 0.87, LEAST = 2100, LATE = 60000, ALONE = 8;
 export default {
-  id: 'stampede', name: 'Stampede', kind: 'quiz', min: 1, secs: 60, how: ['Answer right before your sofa catches you.'],
+  id: 'stampede', name: 'Stampede', kind: 'quiz', min: 1, secs: 50, how: ['Wrong or slowest gets flattened. Last one standing wins!'],
   async play(ctx) {
-    const level = ctx.game.settings.level, take = (type, n) => ctx.questions.take({ type, n, level, filter: (q) => q.q.length <= 72 }), qs = shuffle([...take('tf', 2), ...take('mc', 2)]), herd = new Herd(ctx);
+    const herd = new Herd(ctx), m = new Last(ctx, ctx.players.length < 3 ? 2 : 1); let quiet = 0, home = 0;
     try {
-      for (let i = 0; i < qs.length; i++) {
-        const a = await quiz(ctx, { q: qs[i], n: i + 1, of: qs.length, ms: TIME[i], floor: herd, start: () => herd.start(i), open: (ms) => herd.creep(ms + 300), onAnswer: (p) => herd.leap(p) });
-        const good = await reveal(ctx, a, { q: { ...qs[i], fact: '' }, streaks: false, hold: 800 }), lost = ctx.players.filter((p) => !good.includes(p)); herd.chase(); ctx.sfx('swoosh'); await ctx.wait(480);
-        // presses closer than anyone could see share a place
-        let place = 0, last = -999; for (let k = 0; k < good.length; k++) { const p = good[k], ms = a.got.get(p).ms; if (ms - last > 40) place = k; last = ms; if (p.gone) continue; herd.cross(p); const pts = ctx.award(p, PAY[place]); ctx.sfx('points', { pitch: 1 + (good.length - k) * 0.05 }); ctx.view('look', { good: true, pts, text: `${ordinal(place + 1)} home!` }, p); await ctx.wait(140); }
-        const star = lost[Math.floor(Math.random() * lost.length)]; await ctx.wait(good.length ? 450 : 0); if (star) { herd.close(star, { d: 5.2, h: 1.6, y: 1.2, ms: 220 }); await ctx.wait(120); }
-        lost.forEach((p, k) => { herd.caught(p, p === star ? 'eat' : 'ride', p === star ? 0 : 120 + k * 60); ctx.view('look', { good: false, text: 'Caught by your sofa!' }, p); });
-        if (star) { ctx.sfx('boing', { delay: 0.2 }); ctx.sfx('splat', { delay: 0.55, vol: 0.5 }); ctx.world.cue('laugh'); await ctx.wait(1700); } else { herd.close(good[0], { d: 5, h: 1.6 }); ctx.world.cue('cheer'); await ctx.wait(1100); }
+      for (let i = 0; !m.over() && i < (m.solo ? ALONE : 14); i++) {
+        const q = climb(ctx, i, { max: 72, tf: 0.25 }), to = m.alive, ms = Math.max(LEAST, FIRST * FASTER ** i * (to.length === 2 ? 0.92 : 1)); m.toys((p) => { herd.heckle(p); ctx.sfx('honk', { player: p.look, vol: 0.25, pitch: 1.4 }); });
+        const a = await quiz(ctx, { q, ms, to, pace: Math.max(0.6, 1 - i * 0.08), floor: herd, start: () => { herd.start(i); for (const p of herd.off) if (!p.gone) ctx.tv.mark(p, 'out'); }, open: (t) => herd.creep(t + 300), onAnswer: (p) => herd.leap(p) });
+        const good = await reveal(ctx, a, { q: { ...q, fact: '' }, to, streaks: false, hold: 450 }), live = to.filter((p) => m.is(p)), safe = live.filter((p) => good.includes(p)), time = (p) => (a.got.has(p) ? a.got.get(p).ms : 1e6 + Math.random()), slow = (l) => l.reduce((x, y) => (time(y) > time(x) ? y : x), l[0]); if (!live.length) break;
+        quiet = a.got.size ? 0 : quiet + 1; let hit = live.filter((p) => !good.includes(p)); if (!hit.length && !m.solo && live.length > 1) hit = [slow(live)];
+        // nobody would be left: nobody goes, once more and faster. When that has gone on too long, the slowest goes
+        const again = !m.spare(hit); if (again) { hit = quiet > 1 || m.age > LATE ? [slow(live)] : []; if (!hit.length) { herd.chase(slab('All wrong! Again!')); ctx.sfx('honk'); ctx.world.cue('laugh'); ctx.look('Everybody was wrong. Again!', live); await ctx.wait(1000); continue; } }
+        herd.chase(); ctx.sfx('swoosh'); await ctx.wait(300); for (const p of safe) if (!hit.includes(p)) { herd.cross(p, 0.35); home++; ctx.view('look', { good: true, text: 'Still running!' }, p); } await ctx.wait(safe.length ? 260 : 60); if (!hit.length) { ctx.sfx('points'); ctx.world.cue('cheer'); await ctx.wait(600); continue; }
+        const out = m.lose(hit), star = hit[Math.floor(Math.random() * hit.length)]; if (hit.length < 3) herd.close(star, { d: 5.4, h: 1.6, y: 1.15, off: hit.length > 1 ? (herd.home(star).x - herd.home(hit.find((p) => p !== star)).x) / 2 : 0, ms: 240 });
+        hit.forEach((p, k) => { const gone = out.includes(p); if (gone) herd.flatten(p, 60 + k * 90); else herd.caught(p, 'eat', 60 + k * 90); ctx.tv.mark(p, gone ? 'out' : 'hot'); ctx.view('look', { good: false, text: gone ? (good.includes(p) ? 'Right, but slowest. Flattened!' : 'Flattened! You are out.') : 'Chewed! Once more and you are out.' }, p); });
+        await ctx.wait(380); for (const p of hit) ctx.fx(p, out.includes(p) ? 'boom' : 'hit'); if (!out.length) ctx.sfx('boing'); ctx.world.cue(out.length ? 'gasp' : 'laugh'); if (out.length) herd.blank(slab(`${names(out)} ${out.length > 1 ? 'are' : 'is'} out!`)); await ctx.wait(1450);
       }
+      ctx.music(null); if (m.solo) { const p = m.crew[0]; if (p.gone) return; const pts = ctx.award(p, Math.min(1000, home * 150)), won = m.is(p); if (won) herd.glory(p); herd.blank(slab(`${home} ${home === 1 ? 'herd' : 'herds'} outrun!`)); ctx.sfx(won ? 'winner' : 'aww'); ctx.fx(p, won ? 'win' : 'tick'); ctx.view('look', { good: won || undefined, pts: pts || undefined, text: won ? 'They gave up!' : 'You nearly had them' }, p); await ctx.wait(2000); return; }
+      const best = m.finish(); if (!best.length) return; herd.chase(slab(`${names(best)} ${best.length > 1 ? 'win' : 'wins'}!`)); if (best.length === 1) herd.glory(best[0]); else best.forEach((p) => herd.cross(p)); ctx.sfx('winner'); ctx.world.cue('cheer'); await ctx.wait(2100);
     } finally { herd.end(); }
   },
 };

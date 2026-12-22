@@ -24,7 +24,7 @@ export default {
         for (const e of ev) { const px = 122 + (e.at - x) * 0.24, pw = Math.max(18, e.len * 0.24 - 8); if (px > W - 30 || px + pw < 0) continue; const on = x >= e.at && x < e.at + e.len, h = on ? 34 : 22; g.fillStyle = on ? '#ffd23e' : px < 122 ? '#6b4f94' : '#fff'; g.fillRect(px, H - 30 - e.v * (H - 60) - h / 2, Math.min(pw, W - 30 - px), h); }
       };
       try {
-        await buzzIn(ctx, { q, n: i + 1, of: list.length, every: 3000 - i * 300, text: () => 'Name that tune!', node: cv, tick, run: (on) => { stage.place(); stage.spin(on); if (on) { n = loop = 0; for (const p of ctx.players) dance(p); start(); } else stop(); },
+        await buzzIn(ctx, { q, n: i + 1, of: list.length, every: 2700 - i * 300, text: () => 'Name that tune!', node: cv, tick, run: (on) => { stage.place(); stage.spin(on); if (on) { n = loop = 0; for (const p of ctx.players) dance(p); start(); } else stop(); },
           buzz: (p) => { for (const x of ctx.players) { const a = world.actor(x); if (a) a.play('idle').face(x === p ? 'smug' : 'shock'); } }, miss: (p) => { const a = world.actor(p); if (a) a.play('faint').face('shock'); }, win: (p) => { const a = world.actor(p); if (a) a.play('cheer').face('happy'); } });
       } finally { stop(); stage.spin(false); }
     }

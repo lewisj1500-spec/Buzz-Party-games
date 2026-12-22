@@ -40,12 +40,14 @@ export function questionBoard({ q, options = [], cat, n, of, art, hold }) {
  */
 export function arena(players) {
   const head = el('h2'), sub = el('p'), extra = el('div.extra'), w = laneW(players.length), map = new Map();
-  const lanes = players.map((p) => { const t = el('div.t'), n = el('b', '0'), node = el('div.lane', { style: { '--w': w + 'px', '--c': p.color, '--k': p.ink } }, t, el('div.n', el('i'), n)); map.set(p, { node, t, n }); return node; });
+  const lanes = players.map((p) => { const t = el('div.t'), n = el('b', '0'), node = el('div.lane', { style: { '--w': w + 'px', '--c': p.color, '--k': p.ink } }, t, el('div.n', el('i'), n)); node._p = p; map.set(p, { node, t, n }); return node; });
   const on = (p, f) => { const l = map.get(p); if (l) f(l); }, text = (l, t) => { t = t === undefined || t === null ? '' : String(t); if (l.t.textContent === t) return; l.t.textContent = t; l.node.classList.toggle('talks', !!t);  };
   const api = {
     node: el('div.fill', el('div.mid.sign', head, sub), extra, el('div.lanes', lanes)), extra,
     head(t, s) { head.textContent = t; head.className = String(t).length > 34 ? 'long' : ''; if (s !== undefined) sub.textContent = s; return api; }, sub(t) { sub.textContent = t; return api; },
     text(p, t) { on(p, (l) => text(l, t)); }, pips(p, n) { on(p, (l) => { if (l.n.textContent === String(n)) return; l.n.textContent = n; pop(l.n.parentNode); }); },
+    /** hearts instead of a number: n left of `of`. One life only: nothing to count, the panel just goes dark when they are out */
+    lives(p, n, of) { on(p, (l) => { const box = l.n.parentNode; box.classList.add('lives'); box.replaceChildren(l.n, ...(of > 1 ? Array.from({ length: of }, (_, i) => el('u', { className: i < n ? '' : 'lost' })) : [])); l.n.hidden = true; if (n < of) pop(box); }); },
     /** nothing to do: the 3D characters show who is where */
     up() {},
     /** '' | on | good | hot | out */
@@ -73,5 +75,5 @@ export async function banner(ctx, text, ms = 1300) { const n = el('div.banner', 
 export async function stageBanner(ctx, n, rule, { of = 3, ms = 2000, title } = {}) {
   ctx.check(); const t = title || (n === of ? 'Last stage' : `Stage ${n}`), dots = () => el('div.dots', Array.from({ length: of }, (_, i) => el('i', { className: i < n - 1 ? 'done' : i === n - 1 ? 'now' : '' })));
   const sign = ctx.stage.querySelector('.mid.sign'); if (sign) { const old = sign.querySelector('.dots'); if (old) old.remove(); sign.append(dots()); }
-  const node = el('div.stagecard', el('div.lettering', { 'data-text': t }, t), el('p', rule), dots()); ctx.stage.append(node); ctx.sfx('swoosh'); try { await ctx.wait(ms); } finally { node.remove(); }
+  const node = el('div.stagecard', el('div.lettering', { 'data-text': t }, t), rule ? el('p', rule) : null, dots()); ctx.stage.append(node); ctx.sfx('swoosh'); try { await ctx.wait(ms); } finally { node.remove(); }
 }

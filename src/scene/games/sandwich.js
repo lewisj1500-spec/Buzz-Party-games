@@ -29,10 +29,10 @@ export function scene(ctx, ps) {
   const PLAY = { pos: [0, 2.2, 9.6], look: [0, 1.98, 0], fov: 30.5 }; crew.play(PLAY); w.shot({ pos: [1.9, 1.5, 4.6], look: [0, 2.9, -2.6], fov: 34 }, 0); const P = plant(w), puff = sparks(w, w.low ? 110 : 240), S = 1, HY = 2.2; const lamp = new T.HemisphereLight(0xf4ffd8, 0x6a8a5a, 0); let dark = 0; w.add(lamp);
   const kinds = { board: [merge([[cyl(0.42, 0.42, 0.07, 20), '#e0a457'], [cyl(0.36, 0.36, 0.03, 20), '#f7cf8d', { p: [0, 0.04, 0] }]])], bun: [merge([[new T.SphereGeometry(1, 18, 8, 0, 6.2832, 0, Math.PI / 2), '#d98a3d', { s: [0.38, 0.2, 0.34] }], ...[0, 1, 2, 3, 4].map((i) => [ball(0.025, 6, 5), CREAM, { p: [Math.cos(i * 1.9) * 0.2, 0.16, Math.sin(i * 1.9) * 0.16] }])])] };
   COL.forEach((c, i) => { kinds['f' + i] = [merge([[cyl(0.37, 0.37, 0.18, 22), c], [ring(0.355, 0.05, 18, undefined, 5), c, { r: [1.57, 0, 0] }], ...plaqueParts(i, 0.27, { p: [0, 0.01, 0.35] })]), paint(0.35), false]; kinds['big' + i] = [merge(signParts(i, 1.75)), K.mat(0xffffff, { vc: true, glossy: true, glow: 0.4 })]; });
-  const bits = new Bits(w, kinds, 90), st = new Map();
+  const bits = new Bits(w, kinds, 90), st = new Map(), lunch = new Map(), on = (f) => crew.each((a, p) => { if (!lunch.has(p)) f(a, p); });
   let jawT = 0.12, jaw = 0.12, tT = 0, tk = 0, rollT = 0, chew = 0, sulk = 0, lick = 0, t = 0, look = [0, -0.2], hit = 0, squash = 0, goalMood = 'sulk';
   crew.each((a, p) => { a.put(V(crew.x(p), 0, 0), 0).play('balance'); a.lookAt(V(0, 3, -2)); });
-  const reset = () => { for (const s of st.values()) { s.items.forEach((i) => bits.drop(i)); bits.drop(s.board); } st.clear(); ps.forEach((p) => { if (crew.a(p)) st.set(p, { p, items: [], board: bits.add('board', 0, 0, 0, S), sway: 0, vsway: 0, bun: null, free: false }); }); };
+  const reset = () => { for (const s of st.values()) { s.items.forEach((i) => bits.drop(i)); bits.drop(s.board); } st.clear(); ps.forEach((p) => { if (crew.a(p) && !lunch.has(p)) st.set(p, { p, items: [], board: bits.add('board', 0, 0, 0, S), sway: 0, vsway: 0, bun: null, free: false }); }); };
   reset();
   w.tick((dt) => {
     t += dt; lamp.intensity = ease(lamp.intensity, dark, 1.6, dt); tk = ease(tk, tT, 11, dt); squash *= Math.exp(-7 * dt); hit *= Math.exp(-5 * dt); let j = jawT; if (chew > 0) { chew -= dt; j = 0.05 + 0.24 * Math.abs(Math.sin(t * 13)); } jaw = ease(jaw, j, 16, dt);
@@ -40,6 +40,11 @@ export function scene(ctx, ps) {
     P.roll.rotation.z = ease(P.roll.rotation.z, rollT, 7, dt); P.roll.position.y = Math.sin(P.roll.rotation.z / 2) * 0.95; P.head.rotation.set(0.1 + 0.05 * Math.sin(t * 1.3) + hit * 0.3, 0.1 * Math.sin(t * 0.8), 0.04 * Math.sin(t * 1.1)); P.head.position.y = HY + 0.07 * Math.sin(t * 1.9) - squash * 0.18; P.head.scale.set(1.04 + squash * 0.06, 1.04 - squash * 0.08, 1.04);
     P.arms.forEach((a, i) => { a.rotation.z = (i ? -1 : 1) * (0.1 * Math.sin(t * 2.1 + i) + (tk > 0.5 || chew > 0 ? 0.12 * Math.abs(Math.sin(t * 7)) : 0)); });
     const blink = (t % 3.7) < 0.12 ? 0 : 1; P.eyes.forEach((e) => e.open(blink * (goalMood === 'sulk' ? 0.62 : 1)).look(look[0] + 0.25 * Math.sin(t * 0.9), look[1])); P.brows.forEach((b, i) => { b.rotation.z = ease(b.rotation.z, (i ? 1 : -1) * (goalMood === 'sulk' ? 0.42 : goalMood === 'glad' ? -0.3 : 0.1), 8, dt); b.position.y = 1.68 + (goalMood === 'glad' ? 0.16 : 0); });
+    // the ones who are out: a sandwich with a head in it
+    for (const [p, l] of lunch) {
+      const a = crew.a(p); l.list.forEach((it) => (it.hide = !a)); if (!a) continue; a.root.position.x = ease(a.root.position.x, crew.x(p), 6, dt); l.boo = Math.max(0, l.boo - dt * 2.2); l.in = Math.min(1, l.in + dt * 3.2); const h = crew.head(p, 0), x = h.x, z = a.root.position.z, q = 1 + 0.35 * l.boo * Math.sin(t * 30);
+      l.list.forEach((it, i) => { const up = i === l.list.length - 1, y = up ? h.y + 0.6 : 0.1 + i * 0.235 * q, k = cl(l.in * 2.2 - i * 0.22, 0, 1); it.x = x + (up ? 0 : 0.04 * Math.sin(t * 2.1 + i * 1.7)); it.y = y + (1 - k) * (1 - k) * 5; it.z = z + (up ? 0 : 0.05); it.rz = (i ? 0 : Math.PI) + 0.05 * Math.sin(t * 2.6 + i) + l.boo * 0.2 * Math.sin(t * 24 + i); });
+    }
     // stacks ride on heads and wobble
     for (const s of st.values()) {
       if (s.free) continue; const a = crew.a(s.p); if (!a) { s.items.forEach((i) => (i.hide = true)); s.board.hide = true; continue; } a.root.position.x = ease(a.root.position.x, crew.x(s.p), 6, dt);
@@ -49,9 +54,9 @@ export function scene(ctx, ps) {
   });
   const slot = (s, i) => [s.x || 0, (s.y || 1.9) + (i + 1) * 0.205 * S - 0.04 * S, s.z || 0], mouth = () => V(0, HY, -2.2);
   return {
-    intro() { goalMood = 'sulk'; crew.wide(700); jawT = 0.8; ctx.wait(700).then(() => { jawT = 0.1; }, () => {}); },
+    intro() { goalMood = 'sulk'; crew.wide(500); jawT = 0.8; ctx.wait(500).then(() => { jawT = 0.1; }, () => {}); },
     stage(k) { dark = k === 3 ? 1.7 : 0; if (w.set && w.set.hour && k > 1) w.set.hour(k - 1, 2500); goalMood = 'odd'; hit = 0.8; },
-    fresh() { reset(); goalMood = 'sulk'; look = [0, -0.2]; crew.each((a) => { a.play('balance').face('idle').lookAt(V(0, 3, -2)); }); },
+    fresh() { reset(); goalMood = 'sulk'; look = [0, -0.2]; on((a) => { a.play('balance').face('idle').lookAt(V(0, 3, -2)); }); },
     tongue(on) { tT = on ? 1 : 0; jawT = on ? 0.62 : 0.1; if (on) look = [0, -0.8]; },
     show(c, i, ms = 640) {
       const it = bits.add('big' + c, 0, 6.4, -1.15, 1); it.rz = (i % 2 ? -1 : 1) * 0.25; puff(0, 5.6, -1.2, { n: 5, col: ['#7ac74a', '#3f8f2e'], v: 1.5, up: 0.5, r: 0.09 });
@@ -66,10 +71,17 @@ export function scene(ctx, ps) {
     eat() { jawT = 1; tT = 0.6; look = [0, -0.9]; goalMood = 'glad'; let k = 0; const m = mouth(); for (const s of st.values()) { if (!s.items.length) continue; s.free = true; const a = crew.a(s.p); if (a) a.react('throw'); [...s.items].forEach((it, i) => bits.fly(it, m.x + (Math.random() - 0.5) * 1.4, m.y + Math.random() * 0.3, m.z, 560 + i * 25, { late: k * 18, arc: 1.5, spin: 1, gone: true })); s.items = []; k++; bits.drop(s.board); } ctx.wait(880).then(() => { jawT = 0.05; chew = 0.85; w.bump(0.12); puff(0, 3, -1.3, { n: 30, col: COL.concat(CREAM), v: 3.4, up: 3, r: 0.07, wide: 2 }); }, () => {}); },
     spit(p) {
       const h = crew.head(p, 0.15), a = crew.a(p); goalMood = 'sulk'; jawT = 0.9; hit = -1; crew.close(p, 1250, { d: 4.6, y: 1.15, in: 340 }); look = [cl(h.x / 4, -1, 1), -0.9]; const m = mouth(); for (let i = 0; i < 7; i++) { const it = bits.add('f' + (i % 4), m.x, m.y, m.z, S * 0.8); bits.fly(it, h.x + (Math.random() - 0.5) * 0.5, h.y + Math.random() * 0.4, h.z + 0.3, 360 + i * 25, { arc: 0.4, spin: 2, spinX: 1, then: (q) => bits.toss(q, (Math.random() - 0.5) * 4, 3 + Math.random() * 2, 1.5, { life: 1.3 }) }); }
-      ctx.wait(390).then(() => { w.bump(0.2); jawT = 0.1; puff(h.x, h.y, h.z + 0.4, { n: 34, col: ['#c4e83e', '#7fc12b', '#f1ff9a'], v: 3.2, up: 3, r: 0.12, l: 1 }); if (a) { a.play('dizzy').face('dizzy'); crew.tip(p, -0.5, 0.2, 0.3); } word(ctx, V(h.x, h.y + 0.75, h.z), 'PTOO!', { col: '#d6ff4a', size: 92, ms: 800 }); crew.each((b, q) => { if (q !== p) { b.play('laugh').face('happy'); if (Math.abs(b.root.position.x - h.x) < 2.2) crew.tip(q, 0, b.root.position.x > h.x ? -0.35 : 0.35, 0.25); } b.lookAt(q === p ? null : h); }); }, () => {});
+      ctx.wait(390).then(() => { w.bump(0.2); jawT = 0.1; puff(h.x, h.y, h.z + 0.4, { n: 34, col: ['#c4e83e', '#7fc12b', '#f1ff9a'], v: 3.2, up: 3, r: 0.12, l: 1 }); if (a) { a.play('dizzy').face('dizzy'); crew.tip(p, -0.5, 0.2, 0.3); } word(ctx, V(h.x, h.y + 0.75, h.z), 'PTOO!', { col: '#d6ff4a', size: 92, ms: 800 }); on((b, q) => { if (q !== p) { b.play('laugh').face('happy'); if (Math.abs(b.root.position.x - h.x) < 2.2) crew.tip(q, 0, b.root.position.x > h.x ? -0.35 : 0.35, 0.25); } b.lookAt(q === p ? null : h); }); }, () => {});
     },
-    love() { goalMood = 'glad'; hit = -0.6; puff(0, 4.6, -1.6, { n: 26, col: [PINK, '#ffd1dd'], v: 3, up: 3.4, r: 0.12, l: 1.2, g: 3 }); crew.each((a) => a.play('dance').face('happy')); },
-    end() { reset(); for (const s of st.values()) bits.drop(s.board); st.clear(); tT = 0; jawT = 0.3; goalMood = 'glad'; crew.wide(500); crew.each((a) => a.lookAt(null)); },
+    /** out: the flytrap makes lunch of them. Buns, fruit, head in the middle */
+    serve(p, star) {
+      const a = crew.a(p), s = st.get(p); if (!a) return; if (s) { s.items.forEach((i) => bits.drop(i)); bits.drop(s.board); st.delete(p); } a.lookAt(null).play('panic').face('shock'); const x = crew.x(p), list = ['bun', 'f' + (p.look % 4), 'f' + ((p.look + 1) % 4), 'f' + ((p.look + 2) % 4), 'bun'].map((k) => bits.add(k, x, 7, 0, 1.75)); lunch.set(p, { list, boo: 0, in: 0 }); goalMood = 'glad'; jawT = 0.4; lick = 1;
+      if (star) crew.close(p, 1350, { d: 4.6, y: 1.1, in: 260 }); ctx.wait(420).then(() => { w.bump(0.25); puff(x, 1.2, 0.5, { n: 26, col: ['#ffe9b0', '#d98a3d', CREAM], v: 2.6, up: 2.6, r: 0.08 }); a.play('dizzy').face('dizzy'); if (star) on((b, q) => { if (q !== p) b.play('laugh').face('happy').lookAt(crew.head(p, 0)); }); }, () => {}); ctx.wait(1500).then(() => { a.play('shiver').face('sad'); jawT = 0.12; }, () => {});
+    },
+    heckle(p) { const l = lunch.get(p), a = crew.a(p); if (!l || !a) return; l.boo = 1; a.face('smug'); puff(a.root.position.x, 1.5, 0.5, { n: 9, col: ['#ffe9b0', '#d98a3d'], v: 1.8, up: 2.2, r: 0.05 }); },
+    win(p) { const a = crew.a(p); if (!a) return; lunch.forEach((l) => (l.boo = 0.5)); a.lookAt(null).play('dance').face('happy'); crew.close(p, 0, { d: 6.4, y: 1.55, in: 400 }); puff(a.root.position.x, 2.4, 0.3, { n: 40, col: COL.concat(CREAM), v: 3, up: 3.4, r: 0.08, l: 1.3, g: 4 }); },
+    love() { goalMood = 'glad'; hit = -0.6; puff(0, 4.6, -1.6, { n: 26, col: [PINK, '#ffd1dd'], v: 3, up: 3.4, r: 0.12, l: 1.2, g: 3 }); on((a) => a.play('dance').face('happy')); },
+    end() { reset(); for (const s of st.values()) bits.drop(s.board); st.clear(); tT = 0; jawT = 0.3; goalMood = 'glad'; crew.wide(500); on((a) => a.lookAt(null)); },
     done() { for (const a of w.actors.values()) a.hold(null, 'head'); crew.done(); },
   };
 }

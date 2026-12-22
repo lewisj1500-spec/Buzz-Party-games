@@ -32,7 +32,7 @@ export class Actor {
   /** travel to a point in ms of show time. o: {arc: height of a hop, ry, ease: 'linear'|'in'|'out'|'inout', spin: turns} → promise */
   go(v, ms = 600, o = {}) { if (this.mv) this.mv.done(); return new Promise((done) => { this.mv = { a: this.root.position.clone(), b: v.clone(), r0: this.root.rotation.y, r1: o.ry === undefined ? this.root.rotation.y : o.ry, t: 0, ms, o, done }; if (!this.world.on) { this.put(v, o.ry); done(); } }); }
   /** hold a prop: hold(object3D, 'R'|'L'|'head'), hold(null, 'R') lets go. Returns the old one */
-  hold(obj, k = 'R') { const j = this.body.joints[k === 'head' ? 'head' : 'hand' + k]; const old = j.userData.held; if (old) j.remove(old); j.userData.held = obj || null; if (obj) j.add(obj); return old; }
+  hold(obj, k = 'R') { const j = this.body.joints[k === 'head' ? 'head' : 'hand' + k]; const old = j.userData.held; if (old) { j.remove(old); if (this.world && this.world._gone) this.world._gone.add(old); } j.userData.held = obj || null; if (obj) j.add(obj); return old; }
   /** screen position above the head on the 1920x1080 board */
   top(dy = 0.35) { const v = new T.Vector3(); this.body.joints.head.getWorldPosition(v); v.y += dy; return this.world.project(v); }
   update(dt, t) {

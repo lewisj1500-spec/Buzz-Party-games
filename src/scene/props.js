@@ -51,25 +51,26 @@ export function mat(color = 0xffffff, o = {}) {
   const p = { color, vertexColors: !!o.vc, side: o.double ? T.DoubleSide : T.FrontSide, flatShading: !!o.flat }; if (o.alpha !== undefined) { p.transparent = true; p.opacity = o.alpha; p.depthWrite = false; }
   const m = low ? new T.MeshLambertMaterial(p) : new T.MeshStandardMaterial(Object.assign(p, { roughness: o.glossy ? 0.22 : o.matte ? 0.9 : 0.52, metalness: o.metal || 0, envMapIntensity: o.glossy ? 0.9 : 0.4 }));
   const rim = o.rim === undefined ? (o.matte ? 0.18 : 0.4) : o.rim, wind = o.wind || 0, glow = o.glow || 0, drop = !!o.drop, paint = low ? 0 : o.paint === undefined ? (o.matte ? 0.3 : o.glossy ? 0 : 0.1) : o.paint;
+  const K4 = { value: new T.Vector4(rim, wind, glow, paint) }; // amounts are numbers handed to one shared shader: a shader per amount meant dozens to compile in the middle of the show
   if (drop) m.alphaToCoverage = !low && o.alpha === undefined;
   m.onBeforeCompile = (s) => {
-    s.uniforms.uTime = clock; s.vertexShader = 'uniform float uTime; varying vec3 vObj;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    s.uniforms.uTime = clock; s.uniforms.uK = K4; s.vertexShader = 'uniform float uTime; uniform vec4 uK; varying vec3 vObj;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vObj = position; ${wind ? `{ float ph = position.x * 0.6 + position.z * 0.4;
       #ifdef USE_INSTANCING
         ph += instanceMatrix[3].x * 1.7 + instanceMatrix[3].z * 1.1;
       #endif
-      float w = ${wind.toFixed(3)} * max(0.0, position.y); transformed.x += w * (sin(uTime * 1.3 + ph) + 0.4 * sin(uTime * 2.9 + ph * 2.0)); transformed.z += w * 0.5 * cos(uTime * 1.1 + ph); }` : ''}`);
-    s.fragmentShader = `varying vec3 vObj; float pH(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      float w = uK.y * max(0.0, position.y); transformed.x += w * (sin(uTime * 1.3 + ph) + 0.4 * sin(uTime * 2.9 + ph * 2.0)); transformed.z += w * 0.5 * cos(uTime * 1.1 + ph); }` : ''}`);
+    s.fragmentShader = `uniform vec4 uK; varying vec3 vObj; float pH(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float pN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(mix(pH(i),pH(i+vec3(1,0,0)),f.x),mix(pH(i+vec3(0,1,0)),pH(i+vec3(1,1,0)),f.x),f.y),mix(mix(pH(i+vec3(0,0,1)),pH(i+vec3(1,0,1)),f.x),mix(pH(i+vec3(0,1,1)),pH(i+vec3(1,1,1)),f.x),f.y),f.z); }\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      ${paint ? `{ float a = pN(vObj * vec3(5.0, 3.0, 5.0)), b = pN(vObj * vec3(22.0, 9.0, 22.0) + a * 2.0); diffuseColor.rgb *= 1.0 + ${paint.toFixed(3)} * ((a - 0.5) * 1.1 + (b - 0.5) * 0.9); }` : ''}`)
-      .replace('#include <opaque_fragment>', `float rimK = 1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0); outgoingLight += ${rim.toFixed(3)} * rimK * rimK * rimK * (diffuseColor.rgb * 0.9 + 0.12) + diffuseColor.rgb * ${glow.toFixed(3)};\n#include <opaque_fragment>`);
+      ${low ? '' : `if (uK.w > 0.0) { float a = pN(vObj * vec3(5.0, 3.0, 5.0)), b = pN(vObj * vec3(22.0, 9.0, 22.0) + a * 2.0); diffuseColor.rgb *= 1.0 + uK.w * ((a - 0.5) * 1.1 + (b - 0.5) * 0.9); }`}`)
+      .replace('#include <opaque_fragment>', `float rimK = 1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0); outgoingLight += uK.x * rimK * rimK * rimK * (diffuseColor.rgb * 0.9 + 0.12) + diffuseColor.rgb * uK.z;\n#include <opaque_fragment>`);
     // drops: a flat card turned to the camera, shaded per pixel as a ball. The instance's x axis is the long one.
     if (drop) {
       s.vertexShader = 'varying vec2 vDrop; varying vec2 vLong;\n' + s.vertexShader.replace('#include <project_vertex>', `vec4 mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.0); { vec3 ax = (modelViewMatrix * vec4(instanceMatrix[0].xyz, 0.0)).xyz; float wide = length(instanceMatrix[1].xyz), side = length(ax.xy), L = max(wide, side); vLong = side > 1e-5 ? ax.xy / side : vec2(1.0, 0.0); vDrop = position.xy; mvPosition.xy += vLong * position.x * L + vec2(-vLong.y, vLong.x) * position.y * wide; } gl_Position = projectionMatrix * mvPosition;`);
       s.fragmentShader = 'varying vec2 vDrop; varying vec2 vLong;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n float dr = length(vDrop); ${low ? 'if (dr > 0.97) discard;' : 'float da = 1.0 - smoothstep(0.97 - fwidth(dr) * 1.5, 0.97, dr); if (da < 0.02) discard; diffuseColor.a *= da;'}`).replace('#include <normal_fragment_maps>', `normal = normalize(vec3(vLong * vDrop.x + vec2(-vLong.y, vLong.x) * vDrop.y, sqrt(max(0.0, 1.0 - dr * dr))));`);
     }
   };
-  m.customProgramCacheKey = () => `prop${rim}|${wind}|${glow}|${paint}|${drop}|${low}`; mats.set(k, m); return m;
+  m.customProgramCacheKey = () => `prop${!!wind}|${drop}|${low}`; mats.set(k, m); return m;
 }
 
 // ---------------------------------------------------------------- geometry

@@ -28,6 +28,12 @@ export class Heist extends Floor {
   home(p, z = 0) { const v = super.home(p, z); v.x -= 0.32; return v; }
   base(p) { const v = super.home(p, 0.05); v.x += 0.38; return v; }
   start(first) { this.carrier = null; this.w.cue('lights'); this.asking(first ? 0 : 600); this.each((a) => { a.pressClip = null; }); this.line(first ? 0 : 500, 'idle'); }
+  /** buzzed on the wrong one: jumps out of their skin, then sulks */
+  oops(p) { const a = this.actor(p); if (!a) return; this.jolt.set(p, 0.8); a.react('splash').face('shock'); this.soon(650, () => { const b = this.actor(p); if (b) b.play('sad').face('sad'); }); }
+  win(p) { const a = this.actor(p); if (a) a.play('cheer').face('smug'); this.each((b, q) => { if (q !== p) b.lookAt(a || null).face('shock'); }); }
+  shrug() { this.each((a) => a.play('sad').face('sad')); }
+  /** nobody to rob: a shower of coins from above */
+  bank(p) { const a = this.actor(p), b = this.base(p); if (a) a.play('cheer').face('happy'); this.jolt.set(p, 1); this.confetti(V(b.x, 1.6, 0.3), 50, ['#ffc931', '#fff0b0', '#ffb400']); this.stars(V(b.x, 1.2, 0.4), 0.5); this.close(p, { d: 5, h: 1.6, y: 1.15, off: -0.3 }); }
   /** the thief rubs their hands, everyone they might visit gets the shivers */
   scheme(thief, victims) { this.asking(600); this.w.cue('spot', { at: this.actor(thief) }); const a = this.actor(thief); if (!a) return; this.each((b, p) => { this.move(p, this.home(p, p === thief ? 0.35 : 0), 300, {}); if (p !== thief) b.lookAt(a).play(victims.includes(p) ? 'shiver' : 'idle').face(victims.includes(p) ? 'shock' : 'happy'); }); a.lookAt(null).play('scrub').face('smug'); }
   /** out, round the back, and up behind the victim's sack. ms in total */
