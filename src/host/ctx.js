@@ -38,7 +38,7 @@ export class RoundCtx {
   view(w, p, to) { if (this.side && w === 'look') { const q = p; w = 'stick'; p = (pl) => ({ ...(typeof q === 'function' ? q(pl) : q), off: true }); }
     for (const pl of this._to(to)) this.game.setView(pl, { w, p: typeof p === 'function' ? p(pl) : p || {}, vid: 0 }); }
   /** "Look at the TV" screen */
-  look(text, to) { if (/^Read/.test(text || '')) this.host.hold('read'); this.view('look', { text }, to); }
+  look(text, to) { if (/^Read/.test(text || '')) { this.host.hold('read'); this.game.host.hush(true); } this.view('look', { text }, to); }
   fx(pl, k, o) { this.game.fx(pl, k, o); }
 
   _to(to) { return to === undefined ? this.players : Array.isArray(to) ? to : [to]; }
@@ -49,7 +49,7 @@ export class RoundCtx {
    * `ms` is when the press happened on the phone, in show time since open (already latency-compensated).
    */
   open(o) {
-    this.check(); this.host.free('read'); if (this.tv._address) this.address(null); // whatever is asked now comes first
+    this.check(); this.host.free('read'); if (o.w === 'type') this.game.host.hush(true); if (this.tv._address) this.address(null); // whatever is asked now comes first
     const vid = VID++, who = new Set(this._to(o.to)), t0 = this.clock.t(), k0 = this.k;
     const ac = new AbortController();
     const h = {
@@ -151,8 +151,8 @@ export class RoundCtx {
   quiet(ms = 4000) { this.host.hold('beat', ms); }
   /** call just before a knockout: by = the rival who did it, or null for nobody but p. The host's next line about p being out fits */
   blame(by, p) { this.host.blame(by, p); }
-  /** resolves when he has finished his sentence, after ms at the latest. Before leaving a screen he is talking about */
-  landed(ms = 2500) { return this.game.host.finished(ms); }
+  /** resolves when he has finished his sentence, after ms at the latest: before leaving a screen he is talking about. Not in the middle of a jungle game */
+  async landed(ms = 4200) { await this.game.host.finished(ms); this.check(); }
 
   end() { if (this.round.kind && !this.told) { this.told = true; this.host.round(this.players); } this.host.free(); this.address(null); this.ac.abort(); for (const h of [...this.handles]) h.close(); }
 }

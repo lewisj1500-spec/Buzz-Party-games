@@ -137,15 +137,15 @@ export class Game {
       if (plan) plan.take(x); if (live().length < (x.round.min || 1)) continue; const jungle = x.round.kind === 'mini', r = x.final ? { ...x.round, final: true, play: x.round.play } : x.round, last = i === total - 1;
       this.tv.world.next(r); this.host.ahead([`intro_${r.id}`, 'leader', 'last', last ? 'winner' : 'halfway']);
       await this._segment({ id: 'intro', soft: true }, (c) => (jungle ? away(this.tv, c, { ...x, round: r }, i, total) : intro(this.tv, c, x, i, total))); if (this.quit) break; if (this.tv.world.name !== (jungle ? 'jungle' : 'studio')) { this.tv.root.dataset.skin = jungle ? 'jungle' : 'studio'; await this.tv.world.use(jungle ? 'jungle' : 'studio'); }
-      const done = await this._segment(r, async (c) => { if (jungle) c.line(`intro_${r.id}`, {}, { wait: false, bare: true }); if (jungle) carry(this.tv.world); await r.play(c); }); if (this.quit) break;
+      const done = await this._segment(r, async (c) => { if (jungle) c.line(`intro_${r.id}`, {}, { wait: false, bare: true }); if (jungle) carry(this.tv.world); await r.play(c); await c.landed(2600); }); if (this.quit) break;
       const top = Math.max(0, ...done.gains.values()), won = live().filter((p) => top > 0 && done.gains.get(p) === top); for (const p of won) { const l = this._of(p); if (jungle) l.jungle = (l.jungle || 0) + 1; } for (const [p, pts] of done.gains) { const l = this._of(p); if (pts > 0 && (!l.best || pts > l.best.pts)) l.best = { name: x.name, pts }; }
       if (last) { if (jungle) await this._segment({ id: 'back', soft: true }, (c) => home(this.tv, c, won, r)); break; }
       if (!jungle) this._levy(done, x); if (jungle) await this._segment({ id: 'back', soft: true }, (c) => home(this.tv, c, won, r));
       let prize = null; if (!asked && !this.quit) { const p = winner(done.gains, live()); if (p) { const d = due({ jungle, more: plan.junglesToCome, last: i === total - 2, solo: live().length < 2, only: plan.mode === 'mix' ? '' : plan.mode }); let id = Array.isArray(d) ? null : d; if (!id) await this._segment({ id: 'prize', soft: true }, async (c) => { id = await offer(this.tv, c, p, d); }); id = id || d[0]; p.prize = id; prize = { p, id }; } }
       if (this.quit) break; this.tv.seats(this.players); if (i === total - 2 && !asked) for (const p of live()) if (p.prize) p.prize = 'head'; // whatever nobody used is worth a step in the finale
-      await this._segment({ id: 'scores', soft: true }, (c) => { this._gossip(c, total - i - 1); return this.tv.scoreboard(c, this.standings(), { gains: done.gains, notes: done.notes, name: x.name, i, n: total, prize }); }); this.tv.seats(this.players);
+      await this._segment({ id: 'scores', soft: true }, async (c) => { this._gossip(c, total - i - 1, done.taken); await this.tv.scoreboard(c, this.standings(), { gains: done.gains, notes: done.notes, name: x.name, i, n: total, prize }); await c.landed(); }); this.tv.seats(this.players);
     }
-    if (!this.quit) { this.phase = 'end'; await this._segment({ id: 'podium' }, (c) => { const s = this.standings(), tie = s[1] && s[1].score === s[0].score; c.line(tie ? 'tie' : 'winner', { p: s[0] }, { wait: false }); return this.tv.podium(c, s, this.log); }); }
+    if (!this.quit) { this.phase = 'end'; await this._segment({ id: 'podium' }, (c) => { const s = this.standings(), tie = s[1] && s[1].score === s[0].score; const end = this.tv.podium(c, s, this.log); /* first the picture, then the word */ c.line(tie ? 'tie' : 'winner', { p: s[0] }, { wait: false }); return end; }); }
     if (!this.quit) { this.audio.music('credits'); this.host.line('goodbye', {}, { wait: false, polite: true }); }
     if (!this.quit) await new Promise((r) => { this._again = r; this.players.forEach((p) => { p.view = { w: 'end', vid: 0, p: { rank: 1 + this.standings().findIndex((x) => x === p), name: p.name } }; this._send(p); }); });
     this._again = null; this.phase = 'lobby'; this.players = this.players.filter((p) => !p.gone); this.handles.clear();
@@ -159,10 +159,14 @@ export class Game {
   _levy(done, x) {
     for (const p of this.players) if (!p.gone && p.prize === 'levy' && x.round.id !== 'finale') {
       const v = this.players.filter((q) => q !== p && !q.gone && q.score > 0).sort((a, b) => (done.gains.get(b) || 0) - (done.gains.get(a) || 0) || b.score - a.score)[0]; if (!v) continue; const n = Math.min(LEVY, v.score);
-      v.score -= n; p.score += n; done.gains.set(v, (done.gains.get(v) || 0) - n); done.gains.set(p, (done.gains.get(p) || 0) + n); done.spend(p, `Levy: ${n} from ${v.name}`); done.note(v, `Levy: ${n} to ${p.name}`); this.fx(v, 'robbed'); this.fx(p, 'good'); this.tv.scored(p, n); this.tv.scored(v, -n);
+      v.score -= n; p.score += n; done.gains.set(v, (done.gains.get(v) || 0) - n); done.gains.set(p, (done.gains.get(p) || 0) + n); done.spend(p, `Levy: ${n} from ${v.name}`); done.note(v, `Levy: ${n} to ${p.name}`); this.fx(v, 'robbed'); this.fx(p, 'good'); done.taken = v; this.tv.scored(p, n); this.tv.scored(v, -n);
     }
   }
-  _gossip(c, left) { const s = this.standings(), last = s[s.length - 1], r = Math.random(); if (left === 1) c.line('beforefinale', {}, { wait: false }); else if (s.length > 2 && r < 0.3 && last.score < s[0].score) c.line('last', { p: last }, { wait: false }); else if (r < 0.75 && s[0].score) c.line('leader', { p: s[0] }, { wait: false }); else if (this.index === Math.floor(this.total / 2)) c.line('halfway', {}, { wait: false }); }
+  /** what he has to say about the scores: a robbery first, otherwise the director looks for news. taken: whoever has just been robbed (Levy) */
+  async _gossip(c, left, taken) {
+    const s = this.standings(), last = s[s.length - 1], o = { wait: false, room: 7400 }; if (left === 1) return c.line('beforefinale', {}, o); if (taken && await c.line(Math.random() < 0.65 ? 'robbed' : 'levy', { p: taken }, { ...o, sure: true })) return;
+    if (this.index + 1 === Math.round(this.total / 2) && Math.random() < 0.5) c.line('halfway', {}, o); else if (s.length > 2 && Math.random() < 0.35 && last.score < s[0].score) c.line('last', { p: last }, o); else if (s[0].score) c.line('leader', { p: s[0] }, o);
+  }
   /** Run one part of the show. A crash or a skip in one part never ends the evening. */
   async _segment(r, fn) {
     const c = (this.ctx = new RoundCtx(this, r));

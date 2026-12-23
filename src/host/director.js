@@ -33,7 +33,7 @@ export class Director {
   /** a new evening */
   begin(count = true) {
     if (count) { this.mem.show++; const s = this.mem.said; for (const k of Object.keys(s)) if (s[k] < this.mem.show - 6) delete s[k]; this._save(); }
-    this.past = []; this.plans = {}; this.holds.clear(); this.theme = ''; this.now = null; this.until = -1e9; this.since = 9; this.told = 0; this.lastP = null; this.kind = ''; this.hit = null; this.stats = { asked: 0, said: 0 };
+    this.past = []; this.plans = {}; this.used = new Set(); this.holds.clear(); this.theme = ''; this.now = null; this.until = -1e9; this.since = 9; this.told = 0; this.lastP = null; this.kind = ''; this.hit = null; this.stats = { asked: 0, said: 0 };
   }
   _save() { this.keep.set('host', this.mem); }
 
@@ -53,7 +53,7 @@ export class Director {
     const n = this.past.length, b = this.past[n - 1], a = this.past[n - 2]; if (!b || b.length < 2 || !b[0].score) return []; const l = [], top = b[0], last = b[b.length - 1], at = (h, p) => h.findIndex((x) => x.p === p), low = (h) => h[h.length - 1];
     if (a && a.length > 1 && a[0].score > 0) {
       const rise = b.find((x, i) => i <= Math.max(0, Math.floor(b.length / 2) - 1) && b.length > 2 && low(a).p === x.p && low(a).score < a[0].score); if (rise) l.push({ key: 'comeback', p: rise.p });
-      if (a[0].p !== top.p && a[0].score > a[1].score && at(b, a[0].p) > 0 && top.score > b[at(b, a[0].p)].score) l.push({ key: 'leadlost', p: a[0].p });
+      if (a[0].p !== top.p && a[0].score > a[1].score && at(b, a[0].p) > 0 && top.score > b[at(b, a[0].p)].score) l.push({ key: 'leadlost', p: a[0].p }); if (a[0].p !== top.p && top.score > b[1].score) l.push({ key: 'newleader', p: top.p });
       if (b.length > 2 && low(a).p === last.p && last.score < b[b.length - 2].score && low(a).score < a[a.length - 2].score) l.push({ key: 'lastagain', p: last.p });
       if (top.score - b[1].score <= top.score * 0.04) l.push({ key: 'photofinish' }); if (n > 2 && top.score > b[1].score * 1.6) l.push({ key: 'runaway', p: top.p });
     }
@@ -61,7 +61,7 @@ export class Director {
   }
   /** the scoreboard: news if there is any, otherwise a piece of his life, a player to grill, or a drink */
   _scores(key, vars, o) {
-    const b = this.past[this.past.length - 1], l = this.news().filter((x) => x.key !== this.kind); if (key !== 'halfway' && b) {
+    const b = this.past[this.past.length - 1], l = this.news().filter((x) => x.key !== this.kind), i = l.findIndex((x) => x.key === 'newleader'); if (i > 0 && this.rnd() < 0.5) l.unshift(l.splice(i, 1)[0]); if (key !== 'halfway' && b) {
       const small = this.rnd() < 0.5 ? ['saga', 'grill'] : ['grill', 'saga']; if (this.rnd() < 0.3) small.unshift('drink');
       for (const k of small) if (k !== 'grill') l.push({ key: k }); else { const who = b.filter((x) => x.p !== this.lastP), x = who[Math.floor(this.rnd() * who.length)]; if (x) l.push({ key: x === b[0] && x.score > (b[1] ? b[1].score : 0) ? 'grill_lead' : x === b[b.length - 1] && b.length > 2 ? 'grill_last' : 'grill', p: x.p }, { key: 'grill', p: x.p }); }
     }
@@ -77,20 +77,20 @@ export class Director {
     this.stats.asked++; const h = this.hit; if ((key === 'out' || key === 'outwho') && h && h.victim === vars.p && this.t() - h.t < 1600) { key = h.by ? 'byfriend' : 'selfout'; this.hit = null; }
     const c = cueOf(key), rank = o.must ? MUST : c[0], t = this.t(); if (rank < MUST && this.held) return null;
     if (this.now && t < this.until && (rank <= this.now.rank && rank < MUST || o.polite)) return null; // one sentence at a time
-    if (rank < MUST && t - this.until < REST[rank]) return null; if (rank < MUST && !o.sure && this.rnd() > c[1]) return null;
+    if (rank < MUST && t - this.until < REST[SCORES.includes(key) ? NEWS : rank]) return null; /* the scoreboard is his spot */ if (rank < MUST && !o.sure && this.rnd() > c[1]) return null;
     return SCORES.includes(key) ? this._scores(key, vars, o) : this._make(key, vars.p, { ...o, rank });
   }
   _make(key, p, o = {}) {
     if (key === 'saga') return this.saga(o); const line = this.pick(key, p, o); if (!line) return null; const c = cueOf(key); return { key, line, text: this.fill(line, p), to: this.to(line), p: this.to(line) === 'one' ? p : null, rank: o.rank || c[0], beat: o.beat === undefined ? c[2] : o.beat };
   }
   /** can this line be said now? */
-  _fits(t, key, p, o) { return !(this.to(t) === 'one' && !p) && !(o.room && this.secs(this.fill(t, p)) > o.room) && !(this.theme && themeOf(t) === this.theme); }
+  _fits(t, key, p, o) { return !(this.to(t) === 'one' && !p) && !(/^out/.test(key) && t.length < 21 && !this.spoken(this.fill(t, p))) /* the panel shows who is out: written down, the bare word is no news */ && !(o.room && this.secs(this.fill(t, p)) > o.room) && !(this.theme && themeOf(t) === this.theme); }
   _age(t, p) { const s = this.mem.said[key32(this.fill(t, p))]; return s === undefined ? 1e9 : this.mem.show - s; }
   pick(key, p, o = {}) {
     let all = this.lines[key] || []; const must = (o.rank || cueOf(key)[0]) === MUST; if (this._heard(key)) all = all.filter((t) => this.spoken(t)); // while some takes of a bank can be heard, the others wait for their recording
     let l = all.filter((t) => this._fits(t, key, p, o)); if (must && !l.length) l = all.filter((t) => p || this.to(t) !== 'one'); if (!l.length) return null;
     if (key === 'join' || /^intro_/.test(key)) { const m = Math.max(...l.map((t) => this._age(t, p))); l = l.filter((t) => this._age(t, p) === m); } // a rule has to be said every time
-    else { const fresh = l.filter((t) => this._age(t, p) > KEEP); if (fresh.length) l = fresh; else if (must) { const m = Math.max(...l.map((t) => this._age(t, p))); l = l.filter((t) => this._age(t, p) === m); } else return null; }
+    else { const fresh = l.filter((t) => !this.used.has(t) && this._age(t, p) > KEEP); /* one joke once a show, whoever it is told to */ if (fresh.length) l = fresh; else if (must) { const m = Math.max(...l.map((t) => this._age(t, p))); l = l.filter((t) => this._age(t, p) === m); } else return null; }
     if (!must && p && p === this.lastP) { const x = l.filter((t) => this.to(t) !== 'one'); if (x.length) l = x; else if (!/^(out|byfriend|selfout|minigood)/.test(key)) return null; } // nobody is picked on twice in a row
     const q = this.plans[key]; return l.includes(q) ? q : l[Math.floor(this.rnd() * l.length)];
   }
@@ -100,7 +100,7 @@ export class Director {
   saga(o = {}) { const l = this.lines.saga || []; if (!l.length || this.since < 3 || this.told >= 4) return null; const line = l[this.mem.saga % l.length]; return this._fits(line, 'saga', null, o) ? { key: 'saga', line, text: line, to: this.to(line), p: null, rank: TALK, beat: CUES.saga[2] } : null; }
   /** it is being said: now it counts. ms: how long it takes */
   began(c, ms) {
-    this.stats.said++; this.now = c; this.until = this.t() + ms; this.theme = themeOf(c.line); this.lastP = c.p || null; delete this.plans[c.key]; this.mem.said[key32(c.text)] = this.mem.show; if (c.key === 'saga') { this.mem.saga++; this.told++; this.since = 0; } else this.since++; this._save();
+    this.stats.said++; this.used.add(c.line); this.now = c; this.until = this.t() + ms; this.theme = themeOf(c.line); this.lastP = c.p || null; delete this.plans[c.key]; this.mem.said[key32(c.text)] = this.mem.show; if (c.key === 'saga') { this.mem.saga++; this.told++; this.since = 0; } else this.since++; this._save();
   }
   ended() { if (this.now) { this.until = Math.min(this.until, this.t()); this.now = null; } }
 }

@@ -28,7 +28,7 @@ export default {
         const a = await run; if (over()) break; const live = up(), good = (await answer(ctx, a, live, 0)).filter((p) => live.includes(p) && !gone.includes(p)), bad = live.filter((p) => a.got.has(p) && !good.includes(p));
         good.forEach((p, k) => { h.set(p, Math.min(1, h.get(p) + (k ? RULES.right : RULES.first))); lift.up(p); act(p, 'cheer', 'happy'); }); if (good.length) ctx.sfx('slide', { pitch: 1.1 });
         for (const p of bad) { lift.squash(p); act(p, 'dizzy', 'shock'); h.set(p, Math.max(0.004, h.get(p) - RULES.wrong)); } if (bad.length) ctx.sfx('clang', { delay: 0.3 }); await ctx.wait(1250);
-        if (fell.length && !over()) { const list = fell.splice(0).filter((p) => ctx.players.includes(p)); if (list.length) { moving = false; sign(ctx, `${names(list)} ${list.length > 1 ? 'are' : 'is'} out`).append(lift.dom); lift.focus(list, true); gloat(ctx, list, up().length, ctx.players.length); for (const p of list) act(p, 'dizzy', 'sad'); await ctx.wait(1300); moving = true; } }
+        if (fell.length && !over()) { const list = fell.splice(0).filter((p) => ctx.players.includes(p)); if (list.length) { moving = false; sign(ctx, `${names(list)} ${list.length > 1 ? 'are' : 'is'} out`).append(lift.dom); lift.focus(list, true); gloat(ctx, list, up().length, ctx.players.length); for (const p of list) act(p, 'dizzy', 'sad'); await ctx.wait(1300); await ctx.landed(); moving = true; } }
       }
       moving = false; toy.close();
       // the last to go in is the next best; whoever is still up is ordered by height

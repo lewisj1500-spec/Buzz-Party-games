@@ -3,12 +3,15 @@ import { arena } from '../../tv/kit.js';
 export const rnd = (a, b) => a + Math.random() * (b - a);
 /** normal noise */
 export const err = (s) => s * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.2832 * Math.random());
-/** the host relishes a knockout: the last two first, then who went. A beat after the bang, without a caption: the panels say it already */
-export function gloat(ctx, out, left, all) {
-  if (left < 2 || !out.length) return; const key = left === 2 && all > 2 ? 'lasttwo' : out.length === 1 && Math.random() < 0.4 ? 'outwho' : 'out';
-  ctx.clock.after(450, () => { if (!ctx.signal.aborted) ctx.line(key, { p: out[0] }, { wait: false, bare: true }).catch(() => {}); });
+/**
+ * The host relishes a knockout, a beat after the bang: who did it (see ctx.blame), the game's own joke, the last two, or simply who went. In the jungle the game goes on under him, so there it is a short one.
+ * own: a bank, or { key, p } when the joke is about somebody other than the one who went
+ */
+export function gloat(ctx, out, left, all, own) {
+  if (left < 2 || !out.length) return; const p = out.length === 1 ? out[0] : null, hit = ctx.host.hit, room = ctx.round.kind === 'mini' ? 4300 : undefined, blamed = p && hit && hit.victim === p, two = left === 2 && all > 2 && Math.random() < (own ? 0.35 : 0.7), key = blamed ? 'out' : two ? 'lasttwo' : own ? own.key || own : p && Math.random() < 0.2 ? 'outwho' : 'out';
+  ctx.clock.after(450, () => { if (!ctx.signal.aborted) ctx.line(key, { p: (!blamed && !two && own && own.p) || p }, { wait: false, room }).catch(() => {}); });
 }
-export const mercy = (ctx, ok) => { if (!ok && (ctx.spared = (ctx.spared || 0) + 1) < 3) ctx.line('spare', {}, { wait: false, bare: true, polite: true }).catch(() => {}); return ok; };
+export const mercy = (ctx, ok) => { if (!ok && (ctx.spared = (ctx.spared || 0) + 1) < 3) ctx.line('spare', {}, { wait: false, polite: true }).catch(() => {}); return ok; };
 export class Mini {
   /** overlay: arena() from tv/kit.js, one lane tag per player plus a headline. this.ps = players fixed at the start */
   constructor(ctx, bed = 'mini') { this.ctx = ctx; this.ps = ctx.players.slice(); this.pips = new Map(this.ps.map((p) => [p, 0])); this.ui = arena(this.ps); const { head } = this.ui, sign = this.ui.node.querySelector('.sign'); sign.style.visibility = 'hidden'; this.ui.head = (t, s2) => { sign.style.visibility = t || s2 ? '' : 'hidden'; return head(t, s2); }; /* no empty caption slab */ ctx.screen(this.ui.node); ctx.world.busyLine = true; if (!(ctx.world.hall && ctx.world.hall.keep)) ctx.world.shot('front', 0); /* its arena is already in the picture */; ctx.music(bed, bed === 'mini' ? undefined : { level: 0, restart: true }); }
@@ -16,7 +19,7 @@ export class Mini {
   get live() { return this.ps.filter((p) => this.here(p)); }
   add(p, n) { const was = this.pips.get(p), v = Math.max(0, was + n); this.pips.set(p, v); this.ui.pips(p, v); return v - was; }
   get(p) { return this.pips.get(p); }
-  /** freeze on the joke, then pay by rank. Nobody goes home empty-handed */
+  /** freeze on the joke, then pay by rank. Nobody goes home empty-handed. The host's word for the winner: this.joke = the game's own bank, this.tie = the one for a shared win */
   async finish(text = 'Time!', sub = '') {
     const { ctx } = this, by = new Map(); ctx.audio.end(this.ps.some((p) => !p.gone && this.pips.get(p) > 0) ? 'win' : 'lose'); ctx.music(null); this.ui.head(text, sub); ctx.look('Eyes on the TV'); await ctx.wait(2200);
     for (const p of this.ps) if (!p.gone) { const n = this.pips.get(p); if (!by.has(n)) by.set(n, []); by.get(n).push(p); }
@@ -24,7 +27,7 @@ export class Mini {
     ctx.payout(win.length ? groups : [[]]); if (!win.length) for (const p of this.ps) if (!p.gone) ctx.award(p, 500);
     this.ui.head(win.length ? (win.length > 3 ? `${win.length} winners` : win.map((p) => p.name).join(' & ') + (win.length > 1 ? ' win' : ' wins')) : 'Nobody wins', '');
     for (const p of this.ps) { const w = win.includes(p), a = ctx.world.actor(p); if (a) a.play(w ? 'cheer' : 'sad'); ctx.fx(p, w ? 'win' : 'tick'); ctx.view('look', { good: w || undefined, text: w ? 'You won that one!' : 'Nice try!', pts: ctx.gains.get(p) }, p); }
-    ctx.sfx(win.length ? 'cheer' : 'aww'); ctx.world.cue(win.length ? 'cheer' : 'gasp'); ctx.line(win.length === 1 ? 'minigood' : 'minibad', {}, { wait: false }); await ctx.wait(3200);
+    ctx.sfx(win.length ? 'cheer' : 'aww'); ctx.world.cue(win.length ? 'cheer' : 'gasp'); const o = { wait: false }; if (win.length === 1) { if (!(this.joke && await ctx.line(this.joke, { p: win[0] }, o))) await ctx.line('minigood', { p: win[0] }, o); } else if (win.length ? this.tie : this.ps.length > 1) await ctx.line(win.length ? this.tie : 'minibad', {}, o); await ctx.wait(3200); await ctx.landed(2600);
   }
 }
 /**
@@ -43,13 +46,13 @@ export class Knockout extends Mini {
   get alive() { return this.ps.filter((p) => this.is(p)); }
   over() { return this.alive.length <= (this.solo ? 0 : 1); }
   spare(list) { return mercy(this.ctx, this.solo || this.alive.some((p) => !list.includes(p))); }
-  /** take lives; returns true when that puts them out */
-  lose(p, n = 1) { if (!this.is(p)) return false; const v = Math.max(0, this.left.get(p) - n); this.left.set(p, v); this.ui.lives(p, v, this.cap.get(p)); if (!v) { this.left.set(p, 1); this.out([p]); return true; } this.ctx.fx(p, 'hit'); return false; }
+  /** take lives; returns true when that puts them out. own: the host's joke about it, see gloat() */
+  lose(p, n = 1, own) { if (!this.is(p)) return false; const v = Math.max(0, this.left.get(p) - n); this.left.set(p, v); this.ui.lives(p, v, this.cap.get(p)); if (!v) { this.left.set(p, 1); this.out([p], own); return true; } this.ctx.fx(p, 'hit'); return false; }
   /** out together = they share the place */
-  out(list) {
+  out(list, own) {
     const l = list.filter((p) => this.is(p)); if (!l.length) return; this.gone.push(l); this.ctx.sfx('gong', { vol: 0.5, pitch: 0.7 });
     for (const p of l) { this.left.set(p, 0); this.ui.lives(p, 0, this.cap.get(p)); this.ui.state(p, 'out'); this.ui.text(p, 'Out!'); this.ctx.fx(p, 'boom'); }
-    gloat(this.ctx, l, this.alive.length, this.ps.length);
+    gloat(this.ctx, l, this.alive.length, this.ps.length, own);
   }
   /** what to put on the phone of somebody who is out */
   static get toy() { return { dome: { label: 'Boo!' }, bars: [], note: 'You are out. Heckle!', multi: true }; }

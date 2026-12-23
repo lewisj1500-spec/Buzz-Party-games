@@ -10,7 +10,7 @@ const LONG = 60, MAX = 3, PACE = [1, 0.9, 0.8, 0.7], TAKE = 620, LUNGE = 8.5;
 export default {
   id: 'heist', name: 'Banana Bandits', kind: 'mini', tag: 'heist', min: 2, secs: 60, shown: true, side: true, how: [],
   async play(ctx) {
-    const m = new Mini(ctx, 'heist'), S = await bandits(ctx, m), T = () => ctx.t(), items = []; let only = null;
+    const m = new Mini(ctx, 'heist'), S = await bandits(ctx, m), T = () => ctx.t(), items = []; m.joke = 'hs_win'; m.tie = 'hs_tie'; let only = null;
     const w = new Walk(ctx, { players: m.ps, verb: 'Tackle', cool: 1300, speed: 5.4, radius: 0.48, bounds: { w: 2 * W, d: 2 * D }, solids: S.rocks, press(p, b) { S.troop.shout(p); b.kx = Math.sin(b.a) * LUNGE; b.kz = Math.cos(b.a) * LUNGE; b.dash = w.now + 260; S.troop.react(p, 'push'); ctx.sfx('swoosh', { player: p.look, vol: 0.45, pitch: 1.2 }); return true; } });
     const B = m.ps.map((p, i) => Object.assign(w.body(p), { i, home: S.homes[i], load: [], n: 0, dash: 0, take: 0 })), place = (b) => { const h = b.home, l = Math.hypot(h.x, h.z) || 1; b.put(h.x - h.x / l * 1.1, h.z - h.z / l * 1.1, Math.atan2(-h.x, -h.z)); b.dash = 0; }; B.forEach(place); w.live = false; const on = (b) => !b.p.gone && (!only || only.includes(b));
     const free = (x, z) => Math.abs(x) < W - 0.6 && Math.abs(z) < D - 0.6 && S.rocks.every((r) => Math.hypot(r.x - x, r.z - z) > r.r + 0.5), add = (x, z, gold = false) => { const q = { x, z, gold, from: T() + 250 }; items.push(q); S.item(q); return q; };

@@ -22,7 +22,7 @@ export class Last {
     for (const p of this.ctx.players) if (!this.is(p) && !this.toy.has(p)) { let was = -999; this.toy.set(p, this.ctx.open({ w: 'pad', to: p, p: TOY, input: (x, k, id, at) => { if (k === 'press' && at - was > 220) { was = at; fn(p); } }, async bot(x, emit, wait) { for (;;) { await wait(1500 + Math.random() * 5000); emit('press', 'dome'); } } })); }
   }
   finish(pay = PAY) {
-    for (const h of this.toy.values()) h.close(); const { ctx } = this; if (!this.solo && this.alive.length === 1) ctx.line('minigood', {}, { wait: false }).catch(() => {}); const groups = [this.alive, ...this.gone.slice().reverse()].map((g) => g.filter((p) => !p.gone)).filter((g) => g.length); let n = 0;
+    for (const h of this.toy.values()) h.close(); const { ctx } = this; if (!this.solo && this.alive.length === 1) ctx.line('minigood', { p: this.alive[0] }, { wait: false }).catch(() => {}); const groups = [this.alive, ...this.gone.slice().reverse()].map((g) => g.filter((p) => !p.gone)).filter((g) => g.length); let n = 0;
     for (const g of groups) { const each = Math.round(g.reduce((x, _, i) => x + (pay[n + i] || 0), 0) / g.length / 50) * 50; for (const p of g) { const pts = ctx.award(p, each), top = g === groups[0]; if (top) { ctx.fx(p, 'win'); ctx.tv.mark(p, 'good'); } ctx.view('look', { good: top || undefined, pts: pts || undefined, text: top ? 'Last one standing!' : 'Out you went' }, p); } n += g.length; } return groups[0] || [];
   }
 }
@@ -51,7 +51,7 @@ export async function gather(ctx, { ms, p, press, bot, to, timer = true }) {
  */
 export async function quiz(ctx, o) {
   const q = o.q, tf = q.type === 'tf', dealt = tf ? { options: ['True', 'False'], right: q.a ? 0 : 1 } : deal(q), { options, right } = dealt, text = tf ? 'True or false? ' + q.q : q.q, ms = o.ms || 7000, got = new Map();
-  ctx.tv.clearMarks(); const board = questionBoard({ q: text, options, cat: q.cat, n: o.n, of: o.of, hold: true }); o.floor.screen(board.node); if (o.start) o.start(); ctx.look('Read the question', o.to); await ctx.wait(reading(text) * (o.pace || 1)); board.open(); ctx.music('think'); if (o.open) o.open(ms);
+  await ctx.landed(); ctx.tv.clearMarks(); const board = questionBoard({ q: text, options, cat: q.cat, n: o.n, of: o.of, hold: true }); o.floor.screen(board.node); if (o.start) o.start(); ctx.look('Read the question', o.to); await ctx.wait(reading(text) * (o.pace || 1)); board.open(); ctx.music('think'); if (o.open) o.open(ms);
   const props = (p) => { const a = got.get(p); return { multi: true, dome: false, bars: [0, 1, 2, 3].map((i) => (options[i] === undefined ? null : { text: options[i], tag: a && a.d === i ? '✓' : undefined })), picked: a ? [a.d] : [], locked: !!a }; };
   await gather(ctx, { ms, to: o.to, p: props,
     press(p, id, at, h) { if (!(id >= 0 && id < options.length)) return false; got.set(p, { d: id, ms: at }); ctx.tv.mark(p, 'in'); ctx.sfx('lock', { player: p.look }); if (o.onAnswer) o.onAnswer(p); h.set(p, props(p)); return true; },

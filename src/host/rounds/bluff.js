@@ -41,5 +41,7 @@ async function tale(ctx, b, nth) {
   }
   const real = deck.find((c) => c.real); real.node.dataset.s = 'look'; for (const p of real.pick) { real.who.append(face(p, 62)); ctx.sfx('step'); await ctx.wait(240); } ctx.sfx('drumroll', { dur: 0.7 }); await ctx.wait(800); real.node.dataset.s = 'true'; real.by2.textContent = 'True'; ctx.music(null); ctx.sfx('reveal'); ctx.sfx(real.pick.length ? 'right' : 'wrong', { delay: 0.2 }); world.cue(real.pick.length ? 'applause' : 'gasp');
   for (const p of ps) { if (p.gone) continue; const ok = real.pick.includes(p), s = p.stats; s.asked++; if (ok) { s.right++; s.streak++; add(p, ctx.award(p, RULES.truth)); act(ctx, p, 'cheer', 'happy'); ctx.fx(p, 'good'); } else s.streak = 0; const pts = sum.get(p) || 0; ctx.view('look', { good: pts > 0, pts: pts || undefined, text: ok ? 'You found the truth' : pts ? 'They believed you' : 'Fooled' }, p); }
-  if (b.more) head.firstChild.textContent = b.more; await ctx.wait(b.more ? 3200 : 2300);
+  const liar = lies.filter((c) => c.pick.length && c.by.length === 1 && !c.by[0].gone).pop(), fool = lies.map((c) => c.pick).filter((l) => l.length === 1 && !l[0].gone).map((l) => l[0]).pop(), all = got.size === ps.length && ps.length > 2 && real.pick.length === ps.length;
+  if (got.size) { const key = all ? 'bl_all' : !real.pick.length && Math.random() < 0.6 ? 'bl_nobody' : liar && Math.random() < 0.65 ? 'bl_liar' : fool ? 'bl_fooled' : ''; if (key && await ctx.line(key, { p: key === 'bl_liar' ? liar.by[0] : fool }, { wait: false })) { await ctx.wait(900); await ctx.landed(); } } // the joke has the place of the prompt, so the footnote comes after it
+  if (b.more) head.firstChild.textContent = b.more; await ctx.wait(b.more ? 3000 : 1500);
 }

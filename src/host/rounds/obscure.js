@@ -64,9 +64,11 @@ async function dive(ctx, q, nth) {
   for (const x of list) if (x.state === 'vote') { const twin = list.find((y) => y !== x && y.key === x.key && y.judged !== undefined), ok = twin ? twin.judged : await vetoed(x); x.judged = ok; x.state = ok ? 'in' : 'out'; if (ok) x.score = RULES.voted; set(x.p, 'shown'); }
   note();
   const bad = list.filter((x) => x.state === 'out' && !x.p.gone); for (const x of bad) { set(x.p, 'wrong'); if (x.text) cols.get(x.p).num.textContent = 'Not one'; tv.mark(x.p, 'out'); ctx.sfx('wrong'); ctx.fx(x.p, 'bad'); act(ctx, x.p, null, 'sad'); ctx.view('look', { good: false, text: x.text ? 'That is not one of them' : 'No answer, no points' }, x.p); x.p.stats.asked++; x.p.stats.streak = 0; await ctx.wait(600); }
+  const odd = bad.filter((x) => x.text), daft = odd.length && odd.length < n ? odd[Math.floor(Math.random() * odd.length)].p : null; if (daft && await ctx.line('silly', { p: daft }, { wait: false })) { await ctx.wait(700); await ctx.landed(); }
 
   // ---- down it goes: quick through open water, slow whenever somebody might stop
-  let live = list.filter((x) => x.state === 'in' && !x.p.gone); if (!live.length) { ctx.music(null); note('Nobody survives that one'); world.cue('aww'); await ctx.wait(2000); return; }
+  let live = list.filter((x) => x.state === 'in' && !x.p.gone); if (!live.length) { ctx.music(null); note('Nobody survives that one'); world.cue('aww'); if (n > 1) ctx.line('de_none', {}, { wait: false }); await ctx.wait(2000); await ctx.landed(); return; }
+  const good = live.slice(), twins = good.some((x) => good.some((y) => y !== x && y.key === x.key)), best = good.filter((x) => x.score === Math.min(...good.map((y) => y.score)));
   live.forEach((x) => { set(x.p, 'dive'); x.p.stats.asked++; x.p.stats.right++; }); ctx.look('Sink. Keep sinking…', live.map((x) => x.p)); await ctx.wait(500); const deep = Math.min(...live.map((x) => x.score)), feints = [rnd(20, 90), rnd(20, 90)]; let v = 100, last = ctx.t(), tick = 100;
   while (live.length) {
     await ctx.wait(16); const t = ctx.t(), dt = Math.min(0.1, (t - last) / 1000); last = t; const next = Math.max(...live.map((x) => x.score)), gap = v - next, near = gap < 5 || feints.some((f) => v < f && v > f - 5 && f > deep + 3); v = Math.max(next, v - (near ? 6 : live.length === 1 ? 15 : 21) * dt); level(v); for (const x of live) put(x.p, v);
@@ -78,7 +80,8 @@ async function dive(ctx, q, nth) {
   }
   // ---- what would have gone deeper: one to remember for next time
   const mine = new Set(list.map((x) => x.key)), rare = shuffle(q.a.map((a, i) => ({ ...a, i })).filter((a) => a.score <= Math.max(12, deep - 1) && !mine.has('list' + a.i)).sort((a, b) => a.score - b.score).slice(0, 8)).slice(0, 2);
-  await ctx.wait(900); if (rare.length) note('Also right, and hardly anybody’s first thought: ' + rare.map((a) => a.name).join(', ')); if (nth < RULES.prompts - 1) ctx.line(deep <= 15 ? 'deepgood' : 'deepbad', {}, { wait: false, polite: true, bare: true }); await ctx.wait(2300);
+  await ctx.wait(900); const joke = twins && good.length > 2 && Math.random() < 0.6 ? 'de_same' : deep <= 20 && best.length === 1 ? 'deepgood' : deep >= 40 && good.length === n && n > 1 ? 'deepbad' : twins && good.length > 2 ? 'de_same' : ''; if (joke && await ctx.line(joke, { p: best[0].p }, { wait: false })) await ctx.landed();
+  if (rare.length) note('Also right, and hardly anybody’s first thought: ' + rare.map((a) => a.name).join(', ')); await ctx.wait(2300);
 }
 /** the better the robot, the rarer its answer; the worse, the likelier it is wrong or stuck */
 function robot(q, p) {

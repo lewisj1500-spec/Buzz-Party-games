@@ -12,7 +12,7 @@ const CUTS = { 2: [40], 3: [24, 46], 4: [20, 36, 52], 5: [18, 31, 44, 57] };
 export default {
   id: 'paint', name: 'Paint Job', kind: 'mini', tag: 'paint', min: 2, secs: 60, shown: true, side: true, how: [],
   async play(ctx) {
-    const m = new Knockout(ctx, 1, 'painter'), S = await yard(ctx, m), n = m.ps.length, T = () => ctx.t(); let safe = true, pots = [], potAt = 0, only = null; const bombs = [];
+    const m = new Knockout(ctx, 1, 'painter'), S = await yard(ctx, m), n = m.ps.length, T = () => ctx.t(); m.joke = 'pt_win'; let safe = true, pots = [], potAt = 0, only = null; const bombs = [];
     // ---- who owns what: a grid of small squares, the picture on the floor is only for the eyes
     const grid = new Int8Array(NX * NZ).fill(-1), sum = m.ps.map(() => 0);
     const paint = (i, x, z, r) => { const x0 = Math.max(0, Math.floor((x - r + W) / C)), x1 = Math.min(NX - 1, Math.floor((x + r + W) / C)), z0 = Math.max(0, Math.floor((z - r + D) / C)), z1 = Math.min(NZ - 1, Math.floor((z + r + D) / C)); for (let b = z0; b <= z1; b++) for (let a = x0; a <= x1; a++) { const dx = (a + 0.5) * C - W - x, dz = (b + 0.5) * C - D - z, k = b * NX + a, was = grid[k]; if (was === i || dx * dx + dz * dz > r * r) continue; if (was >= 0) sum[was]--; grid[k] = i; sum[i]++; } };
@@ -41,7 +41,7 @@ export default {
     ctx.raf((dt) => {
       w.step(Math.min(dt, 0.25));
       for (const c of [...bombs]) { c.t += dt / c.k; S.bombs.fly(c); if (c.t < 1) continue; bombs.splice(bombs.indexOf(c), 1); S.bombs.end(c); const big = m.is(c.b.p) || safe; splat(c.b, c.x1, c.z1, big ? SPLAT : 1.05); ctx.sfx('splat', { vol: big ? 0.6 : 0.4, pitch: 1.1 });
-        for (const o of B) if (o !== c.b && on(o) && !o.stunned && Math.hypot(o.x - c.x1, o.z - c.z1) < (big ? 1.3 : 0.95)) { o.knock(o.x - c.x1 || 0.1, o.z - c.z1, 4, 750); S.troop.hit(o.p, c.b.p); ctx.sfx('hit', { vol: 0.5 }); ctx.fx(o.p, 'hit'); ctx.fx(c.b.p, 'good'); } }
+        for (const o of B) if (o !== c.b && on(o) && !o.stunned && Math.hypot(o.x - c.x1, o.z - c.z1) < (big ? 1.3 : 0.95)) { o.knock(o.x - c.x1 || 0.1, o.z - c.z1, 4, 750); if (!big) o.haunted = T(); S.troop.hit(o.p, c.b.p); ctx.sfx('hit', { vol: 0.5 }); ctx.fx(o.p, 'hit'); ctx.fx(c.b.p, 'good'); } }
       for (const b of B) S.troop.put(b, m.is(b.p) || safe);
     });
     const say = () => { for (const b of B) if (m.is(b.p)) { const v = Math.round(pct(b.i)); if (v !== b.shown) { b.shown = v; m.ui.text(b.p, v + '%'); } } S.share(B.map((b) => pct(b.i))); }, rank = () => B.filter((b) => m.is(b.p)).sort((a, b) => sum[b.i] - sum[a.i]);
@@ -56,7 +56,7 @@ export default {
         const sec = Math.ceil(left); if (left <= 5 && sec !== tick && sec > 0) { tick = sec; caption(m, m.alive.length === 2 ? `Winner in ${sec}` : `Least paint goes in ${sec}`); ctx.sfx(sec % 2 ? 'tick' : 'tock', { vol: 0.8 }); const l = rank().pop(); for (const p of m.alive) m.ui.state(p, p === l.p ? 'hot' : ''); if (sec === 5) ctx.music('painter', { level: 3 }); }
         if (left > 0) continue;
         const t0 = T(); w.live = false; caption(m, ''); say(); const l = rank().pop(), last = m.alive.length === 2; ctx.sfx('drumroll', { dur: 0.8, vol: 0.5 }); m.alive.forEach((p) => S.troop.face(p, 'shock', 1000)); await ctx.wait(900); for (const p of m.alive) m.ui.state(p, '');
-        caption(m, `${l.p.name} is out`); ctx.sfx('whistle', { vol: 0.4, player: l.p.look }); m.out([l.p]); S.troop.fling(l.p, l); l.on = false; w.phone(l.p, { verb: 'Splat', hint: 'You are out. Ruin their paint' }); c++; if (last) { await ctx.wait(1100); break; }
+        caption(m, `${l.p.name} is out`); ctx.sfx('whistle', { vol: 0.4, player: l.p.look }); m.out([l.p], T() - l.haunted < 7000 ? 'pt_bombed' : 'pt_out'); S.troop.fling(l.p, l); l.on = false; w.phone(l.p, { verb: 'Splat', hint: 'You are out. Ruin their paint' }); c++; if (last) { await ctx.wait(1100); break; }
         await ctx.wait(1300); caption(m, ''); if (m.alive.length === 2) stageBanner(ctx, 3, '', { ms: 900, title: 'Last two' }).catch(() => {}); ctx.music('painter', { level: Math.min(2, c) }); B.pause = (B.pause || 0) + (T() - t0) / 1000; w.live = true;
       }
       w.live = false; const win = m.alive[0]; if (win) S.troop.win(win, w.body(win)); await m.finish(win ? `${win.name} owns the floor` : 'Time');

@@ -36,7 +36,7 @@ export class Host {
   /** a show has its own log (see Game.run): a new one means a new evening */
   _evening() { const l = this.game && this.game.log; if (l && l !== this.run) { this.run = l; this.director.begin(); } }
   /** stop at once: somebody pressed to go on, or the moment is over */
-  hush() { this.n++; if (this.stop) this.stop(); this.stop = null; this.director.ended(); this.tv.say(''); this._mouth(false); this.audio.duck(false); this._address(null); if (this._done) this._done(); }
+  hush(ifTalking) { if (ifTalking && !this.told) return; this.n++; if (this.stop) this.stop(); this.stop = null; this.director.ended(); this.tv.say(''); this._mouth(false); this.audio.duck(false); this._address(null); if (this._done) this._done(); }
   /** the picture follows the voice: see director.js. Through the round that is on, or straight to the TV between rounds */
   _address(a) { if (!a && !this.told) return; this.told = a; const c = this.game && this.game.ctx, tv = this.tv; if (c && c.address) c.address(a); else if (tv.address) tv.address(a); }
   /** Say it and resolve when finished. o: { signal, wait: false = resolve at once, bare: no caption (the screen already says it), polite: skip it when he is still talking, to, p } */
@@ -54,15 +54,15 @@ export class Host {
     if (o.wait === false) { end.catch(() => {}); return; }
     return end;
   }
-  /** Suggest a line from a bank: the director decides whether, when and which. vars: { p: the player it is about }. o: as say(), and { room: ms there are for it, sure: do not leave it to chance, must: it has to be said, beat: ms to wait first } */
+  /** Suggest a line from a bank: the director decides whether, when and which → true if he takes it up (with wait: false at once, otherwise after the last word). vars: { p: the player it is about }. o: as say(), and { room: ms there are for it, sure: do not leave it to chance, must: it has to be said, beat: ms to wait first } */
   line(key, vars = {}, o = {}) {
-    this._evening(); const d = this.director, c = d.cue(key, vars, o); if (!c) return Promise.resolve(); if (o.bare && !(this.voiced && CLIPS[clipId(c.text)])) return Promise.resolve();
+    this._evening(); const d = this.director, c = d.cue(key, vars, o); if (!c) return Promise.resolve(false); if (o.bare && !(this.voiced && CLIPS[clipId(c.text)])) return Promise.resolve(false);
     const s = o.signal, turn = (this.turn = (this.turn || 0) + 1), go = async () => {
       const k = this.game.speed || 1, sleep = (ms) => (s ? this.game.clock.wait(ms / k, s) : new Promise((r) => this.game.clock.after(ms / k, r)));
       if (c.beat) await sleep(c.beat); for (let w = 0; d.held && c.rank > 2 && w < PATIENCE; w += 100) await sleep(100); if (turn !== this.turn || (d.held && c.rank < 3) || (s && s.aborted)) return; // somebody else was quicker, or the moment has gone
       await this.say(c.text, { ...o, to: c.to, p: c.p, mood: moodOf(c.line), began: (ms) => d.began(c, ms) }); if (c.key !== 'saga') this.ahead([key]);
     };
-    if (o.wait === false) { go().catch(() => {}); return Promise.resolve(); } return go();
+    const end = go().finally(() => { if (this.near === end) this.near = null; }); this.near = end; if (o.wait === false) { end.catch(() => {}); return Promise.resolve(true); } return end.then(() => true);
   }
   /**
    * The start of the show: the host's opening jokes, one after the other, to the room and to three players by colour (each with its own address(), so the picture can follow). Resolves after the last word.
@@ -72,8 +72,8 @@ export class Host {
     this._evening(); const d = this.director, beats = compose(c.players, d.mem, o); d._save(); if (this.voiced) beats.forEach((b) => { const id = clipId(fill(b.line, b.p)); if (CLIPS[id]) this._clip(id); });
     for (let i = 0; i < beats.length; i++) { const b = beats[i], text = fill(b.line, b.p); if (i) await c.wait(o.gap === undefined ? 450 : o.gap); await this.say(text, { signal: c.signal, to: b.to, p: b.p, mood: b.mood, began: (ms) => d.began({ key: 'open', line: b.line, text, to: b.to, p: b.p, rank: 3 }, ms) }); if (o.laugh && i < beats.length - 1) o.laugh(b, i); }
   }
-  /** resolves when he has finished what he is saying, or after ms: a part of the show may give him that long to land the joke */
-  finished(ms = 2500) { return this.told ? Promise.race([this._over, new Promise((r) => this.game.clock.after(ms / (this.game.speed || 1), r))]) : Promise.resolve(); }
+  /** resolves when he has finished what he is saying (or is about to say), or after ms: a part of the show may give him that long to land the joke. If he is still at it then, he stops: the next thing has the screen */
+  async finished(ms = 2500, keep = false) { const now = this.told ? this._over : this.near; if (!now) return; await Promise.race([now.catch(() => {}), new Promise((r) => this.game.clock.after(ms / (this.game.speed || 1), r))]); if (!keep && this.told) this.hush(); }
   /** the 3D host moves his mouth while he talks */
   _mouth(on) { if (this.tv.world) this.tv.world.cue('talk', { on, ms: 9000 }); }
   joined(p) { if (this.game.phase === 'lobby' && !p.bot) { this.line('join', { p }, { wait: false, sure: true }); this.ahead(['open']); } }

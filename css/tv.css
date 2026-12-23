@@ -251,7 +251,7 @@ h1,h2,h3,p,ol{margin:0;padding:0;font-weight:inherit;list-style:none}b{font-weig
 [data-at=quiz] .bubble,[data-at=free] .bubble{left:1088px;top:240px;width:600px;margin:0;font-size:34px}
 [data-at=free] .bubble{top:96px}/* over the name tag of whoever he talks to */
 [data-at=quiz] .bubble.beside{left:1200px;top:440px;width:488px;font-size:31px}
-[data-at=mini] .bubble{left:64px;top:190px;width:auto;max-width:1000px;margin:0;font-size:30px}
+/* the corner beside the panels: nobody plays up there */[data-at=mini] .bubble,[data-at=mini] .bubble.long{left:1626px;top:24px;width:272px;margin:0;padding:12px 16px 16px 22px;font-size:27px;line-height:1.2}[data-at=mini] .bubble b{font-size:25px}
 [data-at=lobby] .bubble{left:704px;top:64px;width:900px;margin:0}
 [data-at=title] .bubble{left:96px;top:64px;margin:0;width:760px}[data-skin=jungle][data-at=title] .bubble{top:960px}[data-at=way] .bubble,[data-at=open] .bubble{left:96px;top:64px;margin:0;width:900px}[data-at=open] .bubble{top:310px;width:760px}
 [data-at=wheel] .bubble{left:64px;top:322px;width:760px;margin:0}

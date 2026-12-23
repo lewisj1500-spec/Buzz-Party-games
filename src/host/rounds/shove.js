@@ -11,7 +11,7 @@ const DROPS = [17, 31, 45], LUNGE = 9, REACH = 1.5, REST = 800, wrap = (a) => Ma
 export default {
   id: 'shove', name: 'Off You Go', kind: 'mini', tag: 'shove', min: 2, secs: 55, shown: true, side: true, how: [],
   async play(ctx) {
-    const m = new Knockout(ctx, 3, 'brawl'), S = await lagoon(ctx, m), n = m.ps.length, T = () => ctx.t(), nuts = []; let safe = true, size = SIZE[0], began = 0, loose = 0; const up = (b) => b.on && (safe || m.is(b.p));
+    const m = new Knockout(ctx, 3, 'brawl'), S = await lagoon(ctx, m), n = m.ps.length, T = () => ctx.t(), nuts = []; m.joke = 'sh_win'; let safe = true, size = SIZE[0], began = 0, loose = 0; const up = (b) => b.on && (safe || m.is(b.p));
     const w = new Walk(ctx, { players: m.ps, verb: 'Shove', cool: REST, speed: 5.2, radius: 0.5,
       press(p, b) {
         S.troop.shout(p); if (m.is(p) || safe) { if (!b.on) return false; let best = 0.55, a = b.a; for (const o of B) if (o !== b && up(o)) { const d = Math.hypot(o.x - b.x, o.z - b.z), t = Math.abs(wrap(Math.atan2(o.x - b.x, o.z - b.z) - b.a)); if (d < 2.7 && t < best) { best = t; a = Math.atan2(o.x - b.x, o.z - b.z); } } // whoever is roughly ahead is who you meant
@@ -24,7 +24,7 @@ export default {
     const back = (b) => { let q = null; for (let i = 0; i < 10; i++) { const a = Math.random() * 6.283, r = Math.random() * Math.max(1, size - 1.8), x = Math.cos(a) * r, z = Math.sin(a) * r, d = Math.min(...B.filter((o) => o !== b && up(o)).map((o) => Math.hypot(o.x - x, o.z - z)), 9); if (!q || d > q.d) q = { x, z, d }; } S.drop(b.p, q.x, q.z, () => { b.put(q.x, q.z, 0); b.on = true; b.by = null; b.dash = 0; ctx.sfx('step', { player: b.p.look, vol: 0.9, pitch: 0.7 }); w.cool(b.p, 0); }); };
     const sink = (b) => {
       const p = b.p, by = b.by && b.by !== p && T() - b.when < 2500 ? b.by : null; b.on = false; ctx.sfx('whistle', { vol: 0.35, down: true, player: p.look }); ctx.wait(560).then(() => { ctx.sfx('splat', { vol: 0.8, pitch: 0.7 }); ctx.sfx('bubble', { vol: 0.7 }); }, () => {}); if (by) { ctx.fx(by, 'good'); S.troop.face(by, 'smug', 1300); }
-      const out = !safe && m.lose(p), k = n - m.alive.length; S.sink(p, b, out ? k : 0); if (out) { caption(m, `${p.name} is out`); ctx.wait(1300).then(() => caption(m, ''), () => {}); w.phone(p, { verb: 'Throw', hint: 'Point at somebody and throw' }); w.cool(p, 1500); return; }
+      if (!safe) { if (by) ctx.blame(by, p); else if (Math.random() < 0.5) ctx.blame(null, p); } const out = !safe && m.lose(p, 1, size < SIZE[0] && Math.random() < 0.5 ? 'sh_crumble' : 'sh_sink'), k = n - m.alive.length; S.sink(p, b, out ? k : 0); if (out) { caption(m, `${p.name} is out`); ctx.wait(1300).then(() => caption(m, ''), () => {}); w.phone(p, { verb: 'Throw', hint: 'Point at somebody and throw' }); w.cool(p, 1500); return; }
       ctx.wait(1250).then(() => { if (!safe && (!m.is(p) || m.over())) return; if (!b.on) back(b); }, () => {});
     };
     for (const b of B) { const k = b.p.skill === undefined ? 0.5 : b.p.skill, side = b.i % 2 ? 1 : -1; w.bot(b.p, () => {

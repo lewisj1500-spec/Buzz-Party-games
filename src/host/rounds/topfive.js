@@ -35,7 +35,7 @@ async function board(ctx, b, nth, times, start) {
     await ctx.wait(500); for (const i of left.slice(1).reverse()) { rows[i].classList.add('told', 'open'); ctx.sfx('clang', { vol: 0.35, pitch: 1.3 }); await ctx.wait(450); }
     const n = rows[left[0]]; light('off'); n.classList.add('next'); ctx.sfx('drumroll', { dur: 1 }); await ctx.wait(1050); n.classList.remove('next'); n.classList.add('told', 'last', 'open'); light('chase'); ctx.sfx('reveal'); ctx.sfx('clang', { vol: 0.5, delay: 0.3 }); world.cue('aww'); await ctx.wait(700);
   } else { light('chase'); ctx.sfx('cheer'); world.cue('applause'); }
-  if (nth < RULES.boards - 1) ctx.line(left.length ? 'boardmissed' : 'boardclear', {}, { wait: false, polite: true }); await ctx.wait(1900); tv.clearMarks(); } finally { for (const d of mult.values()) d.remove(); }
+  ctx.line(left.length ? 'boardmissed' : 'boardclear', {}, { wait: false, polite: true }); await ctx.wait(1900); await ctx.landed(); tv.clearMarks(); } finally { for (const d of mult.values()) d.remove(); }
 
   async function go(p) {
     const k = ctx.k, calls = new Map(); let n = 0, misses = 0, hit = -1, note = null, sealed = false, heard = [], deadline = 0, limit = 0;
@@ -62,16 +62,16 @@ async function board(ctx, b, nth, times, start) {
           if (hit >= 0) break; tried.add(norm(text));
         }
         misses++; note = text ? { how: 'wrong', was: text } : {}; says(p, text ? 'Not up there' : 'Out of time', text || '…', misses, 'bad'); light('red'); ctx.sfx('wrong'); ctx.fx(p, 'bad'); act(ctx, p, null, 'sad');
-        if (!here(p) || limit === 3000) misses = 2; if (misses >= 2) break; await ctx.wait(650); light(''); says(p, 'One more try', '', misses); act(ctx, p, 'think', 'think'); ctx.music('think');
+        if (!here(p) || limit === 3000) misses = 2; if (misses >= 2) break; if (text && Math.random() < 0.4) await ctx.line('h5_miss', { p }, { wait: false }); await ctx.wait(650); await ctx.landed(); light(''); says(p, 'One more try', '', misses); act(ctx, p, 'think', 'think'); ctx.music('think');
       }
     } finally { type.close(); if (side) side.close(); }
     ctx.music(null); if (p.gone) return; const s = p.stats; s.asked++;
     if (hit >= 0) {
       const pts = RULES.value[hit] * x(p); found[hit] = p; rows[hit]._by.replaceChildren(p.name, face(p, 66)); rows[hit].classList.add('open'); light('chase'); rows[hit].style.setProperty('--c', p.color); rows[hit].style.setProperty('--k', p.ink); says(p, x(p) > 1 ? `${fmt(RULES.value[hit])} × ${x(p)}` : 'Up it goes', '+' + fmt(pts), misses, 'good');
-      ctx.sfx('swoosh', { vol: 0.5 }); ctx.sfx('clang', { vol: 0.5, pitch: 1.1, delay: 0.36 }); ctx.sfx('right', { delay: 0.4 }); ctx.award(p, pts); ctx.fx(p, 'good'); act(ctx, p, 'cheer', 'happy'); world.cue('right', { player: p }); s.right++; s.streak++; s.best = Math.max(s.best, s.streak); times.set(p, Math.min(RULES.most, x(p) + 1)); ctx.view('look', { good: true, pts, text: `Next one counts ×${x(p)}` }, p);
-    } else { out.add(p); s.streak = 0; times.delete(p); tv.mark(p, 'out'); says(p, 'Out for this board', '', 2, 'bad'); act(ctx, p, null, 'sad'); ctx.view('look', { good: false, text: 'Two misses. Out for this board' }, p); world.cue('aww'); }
+      ctx.sfx('swoosh', { vol: 0.5 }); ctx.sfx('clang', { vol: 0.5, pitch: 1.1, delay: 0.36 }); ctx.sfx('right', { delay: 0.4 }); ctx.award(p, pts); ctx.fx(p, 'good'); act(ctx, p, 'cheer', 'happy'); world.cue('right', { player: p }); s.right++; s.streak++; s.best = Math.max(s.best, s.streak); times.set(p, Math.min(RULES.most, x(p) + 1)); if (hit === 0) ctx.line('h5_top', { p }, { wait: false }); ctx.view('look', { good: true, pts, text: `Next one counts ×${x(p)}` }, p);
+    } else { out.add(p); s.streak = 0; times.delete(p); tv.mark(p, 'out'); says(p, 'Out for this board', '', 2, 'bad'); act(ctx, p, null, 'sad'); ctx.view('look', { good: false, text: 'Two misses. Out for this board' }, p); world.cue('aww'); if (inn().length) ctx.line(heard[0] && Math.random() < 0.4 ? 'silly' : 'h5_out', { p }, { wait: false }); }
     const won = hit >= 0 ? 0 : 1; for (const q of rest) { const c = calls.get(q); if (q.gone) continue; const ok = c === won, pts = ok ? ctx.award(q, RULES.call) : 0; ctx.view('look', c === undefined ? { text: hit >= 0 ? `${p.name} found one` : `${p.name} is out` } : { good: ok, pts: pts || undefined, text: ok ? 'You called it' : 'You called it wrong' }, q); }
-    discs(); await ctx.wait(hit >= 0 ? 1250 : 900); light(''); act(ctx, p, 'idle', 'idle');
+    discs(); await ctx.wait(hit >= 0 ? 1250 : 900); await ctx.landed(); light(''); act(ctx, p, 'idle', 'idle');
   }
   /** how a robot of this skill does with so many answers still hidden */
   function chance(p, free) { return clamp(0.12 + p.skill * 0.5 + free * 0.07, 0.1, 0.92); }

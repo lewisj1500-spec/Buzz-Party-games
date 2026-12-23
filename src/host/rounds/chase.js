@@ -20,8 +20,8 @@ export default {
         for (;;) { await wait(22); if (!m.is(p)) { await wait(600 + Math.random() * 2500); emit('press', 'dome'); continue; } if (!live) continue;
           for (const o of obs) { const eta = (o.x - S.x(p)) / Math.max(1, speed) * 1000; if (eta < 0 || eta > 900) continue; let q = plan.get(o.id); if (!q) plan.set(o.id, (q = { go: o.hive ? Math.random() < 0.3 - 0.27 * s : Math.random() > 0.09 - 0.08 * s, at: AIR * 0.5 + err(30 + 125 * (1 - s)) })); if (q.go && eta < q.at) { q.go = false; emit('press', 'dome'); break; } } }
       } });
-    t0 = ctx.t();
-    const trip = (p, o) => { S.trip(p, o); ctx.sfx(o.hive ? 'buzz' : 'crash', { player: p.look, vol: 0.6 }); if (safe) return;  const out = m.lose(p); S.lead(p, m.left.get(p)); if (out) { S.caught(p); h.set(p, pad(p)); } else { m.ui.state(p, 'hot'); m.ui.text(p, m.left.get(p) === 1 ? 'Last chance!' : 'Ouch!'); ctx.wait(900).then(() => m.is(p) && (m.ui.state(p, ''), m.ui.text(p, '')), () => {}); } };
+    t0 = ctx.t(); m.joke = 'ch_win';
+    const trip = (p, o) => { S.trip(p, o); ctx.sfx(o.hive ? 'buzz' : 'crash', { player: p.look, vol: 0.6 }); if (safe) return;  const out = m.lose(p, 1, o.hive ? 'ch_bees' : Math.random() < 0.6 ? 'ch_trip' : 'ch_out'); S.lead(p, m.left.get(p)); if (out) { S.caught(p); h.set(p, pad(p)); } else { m.ui.state(p, 'hot'); m.ui.text(p, m.left.get(p) === 1 ? 'Last chance!' : 'Ouch!'); ctx.wait(900).then(() => m.is(p) && (m.ui.state(p, ''), m.ui.text(p, '')), () => {}); } };
     ctx.raf((dt) => {
       speed += (want - speed) * Math.min(1, dt * 1.6); const now = T(); S.run(speed, dt);
       for (const o of [...obs]) {

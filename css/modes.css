@@ -19,9 +19,9 @@
 .bulbs{position:absolute;left:15px;top:15px}.bulbs i{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:radial-gradient(circle at 45% 40%,#fff 18%,#ffe9b6 48%,#d99b45);box-shadow:0 0 14px 2px rgba(255,196,102,.55);transition:opacity .25s}
 [data-b=chase] .bulbs i{animation:bulb .48s steps(1) infinite;animation-delay:calc(var(--n)*-.12s)}@keyframes bulb{0%{opacity:1}50%{opacity:.22}100%{opacity:1}}
 [data-b=off] .bulbs i{opacity:.2}[data-b=red] .bulbs i{background:radial-gradient(circle,#ffd9d2 12%,#ff4a36 46%,#a3180e);box-shadow:0 0 18px 4px rgba(255,60,40,.6)}
-/* the host's caption never covers the prop */
+/* the host's caption never covers the prop or a face: where the prop is as wide as the stage, it takes the place of the prompt, which everybody has read by then */
 #tv[data-mode] .bubble{left:1346px;top:588px;width:510px;margin:0;font-size:30px}
-#tv[data-mode=obscure] .bubble,#tv[data-mode=hunted] .bubble,#tv[data-mode=bluff] .bubble,#tv[data-mode=dare] .bubble{left:64px;top:auto;bottom:110px;width:560px}
+#tv[data-mode=obscure] .bubble,#tv[data-mode=hunted] .bubble,#tv[data-mode=bluff] .bubble,#tv[data-mode=dare] .bubble{left:64px;top:36px;width:1624px;min-height:130px;display:flex;flex-direction:column;justify-content:center;font-size:38px;background:#0b1a3c}
 
 /* ---- High Five: a real board. Five slats on spindles in a frame of bulbs; a find turns its slat over with a clack and lights it ---- */
 .h5-board{position:absolute;left:64px;top:196px;width:1256px;height:530px;padding:38px;border:6px solid transparent;border-radius:26px;background:var(--walnut) padding-box,var(--brass) border-box;box-shadow:0 26px 50px rgba(0,0,0,.6);perspective:1500px;animation:m-rise .5s .1s var(--in)}

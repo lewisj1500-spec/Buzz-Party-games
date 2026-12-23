@@ -66,12 +66,12 @@ async function question(ctx, q, i, of) {
     if (good) {
       s.right++; s.streak++; s.best = Math.max(s.best, s.streak); root.classList.add('told'); opts.forEach((o, k) => (o.dataset.s = k === right ? 'right' : 'wrong')); spans.forEach((n) => n.classList.add('on'));
       const pts = ctx.award(p, sum); card(p, `+${fmt(pts)}`, true); ctx.sfx('right'); ctx.fx(p, 'win'); w.cue('right', { player: p }); const a = w.actor(p); if (a) a.play('cheer').face('happy');
-      ctx.view('look', { good: true, pts, text: 'Correct', right, bars: options }, p); ctx.view('look', { text: `${p.name} got it`, right, bars: options }, ctx.players.filter((y) => y !== p)); await ctx.wait(2000); tv.pods.hidden = false; return;
+      ctx.view('look', { good: true, pts, text: 'Correct', right, bars: options }, p); ctx.view('look', { text: `${p.name} got it`, right, bars: options }, ctx.players.filter((y) => y !== p)); if (Math.random() < 0.5) ctx.line(locked.size && ctx.players.length > 2 && locked.size === ctx.players.length - 1 ? 'lone' : 'right', { p }, { wait: false }); await ctx.wait(2000); await ctx.landed(); tv.pods.hidden = false; return;
     }
     s.streak = 0; locked.add(p); if (x) { struck.add(x.d); opts[x.d].dataset.s = 'wrong'; root.classList.add('struck'); } post.classList.add('held');
     if (ctx.players.includes(p)) {
       const pts = p.up || p.bot ? ctx.award(p, -FINE * double) : 0; card(p, pts ? `−${-pts}` : x ? 'Wrong' : 'Too slow', true); ctx.sfx('wrong'); ctx.sfx('squeak', { delay: 0.24 }); ctx.sfx('boing', { delay: 0.3 }); ctx.fx(p, 'bad'); w.cue('wrong', { player: p, ms: 1500 });
-      ctx.view('look', { good: false, pts: pts || undefined, text: x ? 'Wrong! You’re out of this one' : 'Too slow! You’re out of this one' }, p); const b = bonk(ctx, p); try { await ctx.wait(1250); } finally { b.end(); }
+      ctx.view('look', { good: false, pts: pts || undefined, text: x ? 'Wrong! You’re out of this one' : 'Too slow! You’re out of this one' }, p); if (x && Math.random() < 0.6) ctx.line('early', { p }, { wait: false }); const b = bonk(ctx, p); try { await ctx.wait(1250); await ctx.landed(); } finally { b.end(); }
     }
     for (const [y, b] of plans) if (!locked.has(y) && b.at < 9) b.at = Math.max(b.at, shown / words.length + 0.1 + Math.random() * 0.4); // nobody pounces the instant it starts again
     tag.hidden = true; tv.pods.hidden = false; locked.forEach((y) => tv.mark(y, 'out')); root.classList.remove('shut'); w.shot('question', 220); value(); await ctx.wait(300);

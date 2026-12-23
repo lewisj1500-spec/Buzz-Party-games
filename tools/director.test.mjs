@@ -62,7 +62,7 @@ test('the performance: address() as the voice starts and ends, caption for as lo
 });
 test('the rounds: quiet from "Read the question" until the answers are in, and the standings are kept', async () => {
   const { RoundCtx } = await import('../src/host/ctx.js').catch((e) => ({ why: e })); if (!RoundCtx) return; // needs a browser for the drawing half
-  const d = make(), ps = P(3), nil = () => {}, g = { clock: { t: () => 0 }, audio: { sfx: nil, music: nil }, host: { director: d, finished: async () => {} }, players: ps, tv: { world: {}, spokenTo: nil }, setView: nil, handles: new Map() }, c = new RoundCtx(g, { id: 'x', kind: 'studio' });
+  const d = make(), ps = P(3), nil = () => {}, g = { clock: { t: () => 0 }, audio: { sfx: nil, music: nil }, host: { director: d, finished: async () => {}, hush: nil }, players: ps, tv: { world: {}, spokenTo: nil }, setView: nil, handles: new Map() }, c = new RoundCtx(g, { id: 'x', kind: 'studio' });
   c.look('Read the question'); assert.ok(d.held); d.free('read'); c.music('buzzwait'); assert.ok(d.held); c.sfx('reveal'); assert.ok(!d.held); c.quiet(100); c.blame(ps[1], ps[0]); c.end(); assert.ok(!d.held); assert.equal(d.past.length, 1); assert.equal(d.hit.by, ps[1]);
 });
 test('the opening performed: every joke in order, addressed, laughed at, and over at once when somebody skips', async () => {
