@@ -107,9 +107,11 @@ let trip = Math.floor(Math.random() * 3);
 export const onScreen = (w, c, o) => { const s = bigScreen(w); if (!s) return null; s.show(o); const off = c.raf((dt) => { s.update(dt); if (!s.root.visible) off(); }); return s; };
 /** Words laid exactly over the big screen: a long lens from the back of the hall holds the whole screen, and everybody stands below it, uncovered. → a .board for the words; without a screen it simply sits on the left */
 const HALL = { pos: [0, 3.05, 12], look: [0, 2.72, 0], fov: 16.6 };
-export function onBoard(tv, c, node) {
-  const w = tv.world, s = w.name === 'studio' ? bigScreen(w) : null; if (!s) return node; const b = s.b, d = HALL.pos[2] - b.center[2], f = 540 / Math.tan(HALL.fov * Math.PI / 360), tilt = Math.atan2(HALL.pos[1] - HALL.look[1], HALL.pos[2] - HALL.look[2]), y = (h) => 540 - f * Math.tan(Math.atan2(h - HALL.pos[1], d) + tilt), wide = b.width / d * f, top = y(b.center[1] + b.height / 2), end = y(b.center[1] - b.height / 2);
-  w.shot(HALL, 0); s.blank(); const off = c.raf((dt) => { s.update(dt); if (!s.root.visible) off(); }); node.classList.add('screen'); Object.assign(node.style, { left: Math.round(960 - wide / 2 + 44) + 'px', width: Math.round(wide - 88) + 'px', top: Math.round(top) + 'px', height: Math.round(end - top) + 'px' }); return node;
+/** the same from a little higher and further back: the winner on the stage stays under the words */
+export const ABOVE = { pos: [0, 5, 13.4], look: [0, 2.42, 0], fov: 23.2 };
+export function onBoard(tv, c, node, view = HALL) {
+  const w = tv.world, s = w.name === 'studio' ? bigScreen(w) : null; if (!s) return node; const b = s.b, d = view.pos[2] - b.center[2], f = 540 / Math.tan(view.fov * Math.PI / 360), tilt = Math.atan2(view.pos[1] - view.look[1], view.pos[2] - view.look[2]), y = (h) => 540 - f * Math.tan(Math.atan2(h - view.pos[1], d) + tilt), wide = b.width / d * f, top = y(b.center[1] + b.height / 2), end = y(b.center[1] - b.height / 2);
+  w.shot(view, 0); s.blank(); const off = c.raf((dt) => { s.update(dt); if (!s.root.visible) off(); }); node.classList.add('screen'); Object.assign(node.style, { left: Math.round(960 - wide / 2 + 44) + 'px', width: Math.round(wide - 88) + 'px', top: Math.round(top) + 'px', height: Math.round(end - top) + 'px' }); return node;
 }
 const announce = (w, c, r, small) => onScreen(w, c, { name: r.name, emblem: emblemOf(r), small });
 /** the host at the lens, the big screen beside them: the set knows where */

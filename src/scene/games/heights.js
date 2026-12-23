@@ -32,8 +32,8 @@ export function springs(ctx) {
 
   // ---- layout and camera ----
   let mode = 'race', who = [], snap = true; const cam = { x: 0, y: 2, px: 186 };
-  const U = () => [0, 1.7, 1.6, 1.5, 1.3, 1.2][Math.min(5, ctx.players.length)], PX = 155, MID = 412 / PX, X = (i) => MID + (i - (ctx.players.length - 1) / 2) * U();
-  const aim = () => { const live = mode === 'race' ? [] : who.filter((p) => ctx.players.includes(p)); if (!live.length) return { x: 0, y: (446 - (w._fr ? w._fr[1] : 0)) / PX, px: PX }; const xs = live.map((p) => s.of(p).x), a = Math.min(...xs), b = Math.max(...xs), px = Math.min(330, 1500 / (b - a + 1.5)), y = live.reduce((q, p) => q + s.of(p).y, 0) / live.length; return { x: (a + b) / 2, y: y + (live.some((p) => s.of(p).out) ? 1.02 : 0.95) - 70 / px, px }; };
+  const U = () => [0, 1.7, 1.6, 1.42, 1.2, 0.99][Math.min(5, ctx.players.length)], PX = 155, MID = 412 / PX, /* five need the room up to the answers, or the last one stands beside the stage */ mid = () => Math.min(MID, -72 / PX + ctx.players.length * U() / 2), X = (i) => mid() + (i - (ctx.players.length - 1) / 2) * U();
+  const aim = () => { const live = mode === 'race' ? [] : who.filter((p) => ctx.players.includes(p)); if (!live.length) return { x: 0, y: (446 - (w._fr ? w._fr[1] : 0)) / PX, px: PX }; const xs = live.map((p) => s.of(p).x), a = Math.min(...xs), b = Math.max(...xs), px = Math.min(330, 1500 / (b - a + 1.5)), y = live.reduce((q, p) => q + s.of(p).y, 0) / live.length; return { x: (a + b) / 2, y: y + (live.some((p) => s.of(p).out) ? 1.02 : 0.95) + 60 / px, px: Math.min(px, 285) }; };
   const bdX = (x) => 960 + (x - cam.x) * cam.px, bdY = (y) => 540 + (w._fr ? w._fr[1] : 0) - (y - cam.y) * cam.px;
   w.tick((dt, t) => {
     const to = aim(), k = snap ? 1 : Math.min(1, dt * 7), n = ctx.players.length, u = U(); snap = false; for (const q in cam) cam[q] += (to[q] - cam[q]) * k;

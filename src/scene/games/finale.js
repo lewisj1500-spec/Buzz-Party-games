@@ -18,6 +18,12 @@ function paint(o) {
   return m;
 }
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
+/** the crown comes down on somebody's hair, however high that is. wait: seconds before it shows */
+export function crownOn(w, a, wait = 0) {
+  const c = crownMesh(), head = a.body.joints.head; let q = -wait * 1.1, sit = 0.5; a.hold(c, 'head'); c.visible = false;
+  const feel = () => { try { a.root.updateMatrixWorld(true); const o = head.getWorldPosition(new T.Vector3()), k = head.getWorldScale(new T.Vector3()).y || 1; c.visible = false; const l = [0, 0.09, -0.09].map((x) => new T.Raycaster(new T.Vector3(o.x + x, o.y + 1.2, o.z), new T.Vector3(0, -1, 0), 0, 1.2).intersectObject(a.root, true).filter((h) => h.object.visible && !c.getObjectById(h.object.id))[0]).filter(Boolean); if (l.length) sit = Math.max(0.2, Math.min(0.62, (Math.max(...l.map((h) => h.point.y)) - o.y) / k + 0.015)); } catch (e) { /* stays where most heads end */ } };
+  let felt = false; w.tick((dt) => { q = Math.min(1, q + dt * 1.1); const k = Math.max(0, q); if (q > 0 && !felt) { felt = true; feel(); } c.visible = q > 0; c.position.y = sit + (1 - k) * (1 - k) * 2.6; c.rotation.y = (1 - k) * 9; }); return c;
+}
 export function crownMesh() {
   const m = new T.MeshStandardMaterial({ vertexColors: true, emissive: 0xa86400, emissiveIntensity: 0.4, roughness: 0.25, metalness: 0.3, side: T.DoubleSide }), L = [part(new T.CylinderGeometry(0.25, 0.23, 0.12, 16, 1, true), '#d7a030')];
   for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; L.push(part(new T.ConeGeometry(0.075, 0.2, 5), '#d7a030', { p: [Math.cos(a) * 0.23, 0.14, Math.sin(a) * 0.23] }), part(new T.OctahedronGeometry(0.045), '#ce303b', { p: [Math.cos(a) * 0.23, 0.26, Math.sin(a) * 0.23] })); } return new T.Mesh(mesh(L), m);
@@ -135,7 +141,7 @@ export function lifts(ctx) {
       won = ps; ctx.tv.pods.hidden = true; names.show(false); stage = 4; const one = s.of(ps[0]), b = bigScreen(w), x = one.x || MID, y = one.at || 3; if (set.cue) set.cue('win', { player: ps[0], players: ps });
       if (b) b.show({ name: ps.map((p) => p.name).join(' & '), small: 'The last one up', high: false });
       free = true; const near = { pos: [x - 1.7, y + 0.5, 5.4], look: [x - 0.55, y + 1.05, 0], fov: 34 }; w.shot(near, 0); w.fly(lineTo(near, WIDE), 3600, (k) => { const q = Math.max(0, (k - 0.3) / 0.7); return q * q * (3 - 2 * q); });
-      for (const p of ps) { const a = w.actor(p); if (!a) continue; a.root.scale.setScalar(1); const c = crownMesh(); a.hold(c, 'head'); let q = 0; w.tick((dt) => { q = Math.min(1, q + dt * 1.1); c.position.y = 0.62 + (1 - q) * (1 - q) * 2.6; c.rotation.y = (1 - q) * 9; }); }
+      for (const p of ps) { const a = w.actor(p); if (!a) continue; a.root.scale.setScalar(1); crownOn(w, a); }
       let q = 0; w.tick((dt) => { const was = q; q += dt; if (was < 0.7 && q >= 0.7) { burst = 2.6; paper.fire(); } });
     },
   };

@@ -14,7 +14,7 @@ export class Troop {
     this.s = s; this.m = m; this.w = s.w; this.o = o; this.big = o.size || 1.55; this.root = this.w.add(new T.Group()); this.solo = null; this.over = false; const G = shapes();
     this.P = new Map(m.ps.map((p, i) => { const g = new T.Group(), a = new T.Mesh(G.disc, flat(0x14110d, 0.42)), b = new T.Mesh(G.ring, flat(0xfaf6ee, 0.95)), c = new T.Mesh(G.aim, flat(0xfaf6ee, 0.95)); a.renderOrder = 2; b.renderOrder = c.renderOrder = 3; a.position.y = 0.02; b.position.y = c.position.y = 0.025; c.position.z = 0.82; c.visible = o.arrow !== false; g.add(a, b, c); this.root.add(g); return [p, { i, g, ring: b, mode: 'on', sq: 0, sv: 0, hop: 9, t: 0, clip: '', y: 0 }]; }));
     for (const p of m.ps) { const a = s.actor(p); if (a) { a.quiet = true; a.lookAt(null).play('idle').face('idle'); a.root.scale.setScalar(this.big); } }
-    this.tags = new Tags(s, m.ps, (p, v) => { const a = s.actor(p), q = this.P.get(p); if (!a || q.mode === 'leap' || q.mode === 'gone' || !a.root.visible) return false; const r = a.root.position; v.set(r.x, r.y + 1.56 * this.big + (q.load ? 0.5 : 0), r.z); return true; });
+    this.tags = new Tags(s, m.ps, (p, v) => { const a = s.actor(p), q = this.P.get(p); if (!a || q.mode === 'leap' || q.mode === 'gone' || !a.root.visible) return false; const r = a.root.position; v.set(r.x, r.y + 1.56 * this.big + (q.load ? 1.05 : 0), r.z); /* whoever is out and sits outside the picture has no name floating at its edge */ if (q.mode === 'sit') { const at = s.w.project(v); if (at.y > 985 || at.y < 235) return false; } return true; });
     s.every((dt, t) => this.frame(dt, t));
   }
   act(p, q, name, o) { if (q.clip === name && !(o && o.speed)) return; q.clip = name; const a = this.s.actor(p); if (a) a.play(name, o); }
@@ -22,7 +22,7 @@ export class Troop {
    *  shot: the whole arena; list(): [{x, z}] everything that has to be seen; near: how close at most (1 = never closer) */
   follow(shot, list, near = 0.68) { const L = shot.look, d = [shot.pos[0] - L[0], shot.pos[1] - L[1], shot.pos[2] - L[2]], far = Math.hypot(...d), up = d[1] / far, H = far * Math.tan(shot.fov * PI / 360), W = H * 16 / 9, c = { k: 1, x: 0, z: 0 }; this.eye = c;
     this.s.every((dt) => {
-      if (this.over || !this.eye) return; const l = this.solo ? [] : list(); let k = 1, x = 0, z = 0; if (l.length) { let x0 = 99, x1 = -99, z0 = 99, z1 = -99; for (const b of l) { x0 = Math.min(x0, b.x); x1 = Math.max(x1, b.x); z0 = Math.min(z0, b.z); z1 = Math.max(z1, b.z); } k = Math.min(1, Math.max(near, ((x1 - x0) / 2 + 2.4) / W, ((z1 - z0) / 2 * up + 2.3) / H)); x = (x0 + x1) / 2; z = (z0 + z1) / 2; }
+      if (this.over || !this.eye) return; const l = this.solo ? [] : list(); let k = 1, x = 0, z = 0; if (l.length) { let x0 = 99, x1 = -99, z0 = 99, z1 = -99; for (const b of l) { x0 = Math.min(x0, b.x); x1 = Math.max(x1, b.x); z0 = Math.min(z0, b.z); z1 = Math.max(z1, b.z); } k = Math.min(1, Math.max(near, ((x1 - x0) / 2 + 2.4) / W, ((z1 - z0) / 2 * up + 2.9) / H)); x = (x0 + x1) / 2; z = (z0 + z1) / 2; }
       const f = 1 - Math.exp(-dt / (k > c.k ? 0.3 : 1.3)), g = 1 - Math.exp(-dt / 0.7), mx = W * (1 - k), mz = H * (1 - k) / up; c.k += (k - c.k) * f; c.x += (Math.max(-mx, Math.min(mx, x - L[0])) - c.x) * g; c.z += (Math.max(-mz, Math.min(mz, z - L[2])) - c.z) * g;
       const lx = L[0] + c.x, lz = L[2] + c.z; this.w.shot({ pos: [lx + d[0] * c.k, L[1] + d[1] * c.k, lz + d[2] * c.k], look: [lx, L[1], lz], fov: shot.fov }, 0);
     }); return this; }

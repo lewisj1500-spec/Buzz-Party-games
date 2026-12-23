@@ -274,8 +274,8 @@ export const SCRIPT = {
   ],
   out: [
     ["Out.", 'all', 'plain'],
-    ["And that's one more gone.", 'all', 'plain'],
-    ["One fewer in the game.", 'all', 'plain'],
+    ["And the numbers are coming down.", 'all', 'plain'],
+    ["Fewer of you now.", 'all', 'plain'],
     ["{colour}, you're out.", 'one', 'plain'],
     ["{colour}, you're out. We hardly noticed you were in.", 'one', 'dry'],
   ],

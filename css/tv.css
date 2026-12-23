@@ -104,6 +104,8 @@ h1,h2,h3,p,ol{margin:0;padding:0;font-weight:inherit;list-style:none}b{font-weig
 /* no light on every second */.timer>span.pop::after{display:none}.timer.late>span{color:var(--ink);background:var(--cream) padding-box,linear-gradient(170deg,#fbe6b8,#b98239 52%,#7a4f1f) border-box}
 [data-skin=jungle] .timer{left:1780px;top:146px;width:112px;height:112px;border-radius:50%;background:conic-gradient(#ffe2a4 var(--left,100%),#2a2115 0);box-shadow:0 0 0 5px #6b4a26,var(--drop)}[data-skin=jungle] .timer>i{display:none}[data-skin=jungle] .timer>span{left:8px;top:8px;width:96px;height:96px;border:0;font-size:50px;line-height:96px;background:radial-gradient(circle at 50% 20%,#5a3a20,#21130a 76%)}
 
+/* on the big screen (prizes) there is no rail for the bulbs: the seconds alone, beside the words */[data-skin=studio][data-at=scores] .timer{left:1560px;top:120px;width:120px;height:120px}[data-skin=studio][data-at=scores] .timer>i{display:none}[data-skin=studio][data-at=scores] .timer>span{left:0;top:0;width:120px;height:120px;font-size:62px;line-height:102px}
+
 /* ---- players ---- */
 .pods,.lanes{position:absolute;left:0;width:1920px;display:flex}
 /* studio, when nobody stands behind a podium (weak televisions, the lobby): mark, name and score */
@@ -127,7 +129,7 @@ h1,h2,h3,p,ol{margin:0;padding:0;font-weight:inherit;list-style:none}b{font-weig
 /* people behind their podiums carry name and score there: only the news about each hangs over it */
 [data-desks="1"][data-skin=studio] .pod{border-image:none;background:none!important;box-shadow:none!important;transform:none!important}[data-desks="1"][data-skin=studio] .pod>.tok,[data-desks="1"][data-skin=studio] .pod>b,[data-desks="1"][data-skin=studio] .pod>span,[data-desks="1"][data-skin=studio] .pod[data-state=in]>em{visibility:hidden}
 [data-desks="1"][data-skin=studio] .pod.pop::after{display:none}[data-desks="1"][data-skin=studio] .pod em{left:0;right:0;top:-104px;width:-moz-fit-content;width:fit-content;margin:0 auto;min-width:48px;text-align:center}[data-desks="1"][data-skin=studio] .fly{left:0;right:0;width:-moz-fit-content;width:fit-content;margin:0 auto;top:-108px}
-/* right and wrong show on the podium itself; a waiting prize is a brass token on its corner */[data-desks="1"][data-skin=studio] .pod[data-state=good]>em,[data-desks="1"][data-skin=studio] .pod[data-state=bad]>em{display:none}[data-desks="1"][data-skin=studio] .prize-tab:not(.used){left:50%;top:-52px;width:50px;height:50px;margin-left:56px;padding:0;justify-content:center;font-size:0;border-image:none;border-radius:50%;background:var(--brass)}[data-desks="1"][data-skin=studio] .prize-tab:not(.used) svg{margin:0}[data-desks="1"][data-skin=studio] .prize-tab.used{left:0;right:0;width:-moz-fit-content;width:fit-content;margin:0 auto;top:-104px}
+/* right and wrong show on the podium itself; a waiting prize is a brass token on its corner */[data-desks="1"][data-skin=studio] .pod[data-state=good]>em,[data-desks="1"][data-skin=studio] .pod[data-state=bad]>em{display:none}[data-desks="1"][data-skin=studio] .prize-tab:not(.used){left:50%;top:-74px;width:50px;height:50px;margin-left:92px;padding:0;justify-content:center;font-size:0;border-image:none;border-radius:50%;background:var(--brass)}[data-desks="1"][data-skin=studio] .prize-tab:not(.used) svg{margin:0}[data-desks="1"][data-skin=studio] .prize-tab.used{left:0;right:0;width:-moz-fit-content;width:fit-content;margin:0 auto;top:-104px}
 /* jungle: a rope across the top, a stone tag for everybody, evenly over the whole width */
 [data-skin=jungle] .pods,.lanes{top:16px;bottom:auto;left:0;height:112px;padding:0 6px;justify-content:space-around;z-index:3}
 [data-skin=jungle] .pods::before{content:"";position:absolute;left:-10px;top:-12px;width:1940px;height:26px;background:url(../assets/tv/rope.webp) 0 0/96px 26px repeat-x;box-shadow:0 10px 14px -6px rgba(3,6,2,.5)}
@@ -145,8 +147,8 @@ h1,h2,h3,p,ol{margin:0;padding:0;font-weight:inherit;list-style:none}b{font-weig
 /* it is about this one: light round the edge of the enamel */
 [data-skin=jungle] .pod[data-state=good]::after,.lane::after{content:"";position:absolute;left:16px;top:15px;right:16px;bottom:14px;border-radius:11px;box-shadow:inset 0 0 0 5px #fff1cc,0 0 20px 7px rgba(255,206,120,.85);opacity:0;transition:opacity .2s}[data-skin=jungle] .pod[data-state=good]::after,.lane[data-s=on]::after,.lane[data-s=good]::after,.lane[data-s=hot]::after{opacity:1;animation:none;background:none}
 [data-skin=jungle] .pod[data-state=good],[data-skin=jungle] .pod[data-state=bad],[data-skin=jungle] .pod[data-state=out],[data-skin=jungle] .pod[data-state]>span:not(.tok){color:var(--k)}
-[data-at=mini] .pod>span:not(.tok){display:none}
-[data-skin=jungle] .pod em{left:110px;right:auto;top:112px}[data-skin=jungle] .fly{left:110px;right:auto;top:112px}[data-skin=jungle] .prize-tab{left:auto;right:10px;top:112px}
+[data-at=mini] .pod>span:not(.tok),[data-skin=jungle] .pod>span:not(.tok){display:none}
+[data-skin=jungle] .pod em{left:110px;right:auto;top:112px}[data-skin=jungle] .fly{left:110px;right:auto;top:112px}[data-skin=jungle] .prize-tab{left:auto;right:10px;top:112px}/* what they have just won stands there alone */.pod.paid>em,[data-skin=jungle] .pod.paid>.prize-tab{visibility:hidden!important}
 /* on the way from one place to the other the panels travel along */
 .pods.moving{animation:fade .5s .1s both}
 .lanes{pointer-events:none;z-index:4!important}.lane{color:var(--k);border-radius:26px}.lane .n i{display:none}.lane .n b{font-weight:inherit}
@@ -159,8 +161,8 @@ h1,h2,h3,p,ol{margin:0;padding:0;font-weight:inherit;list-style:none}b{font-weig
 .mid{position:absolute;left:60px;top:40px;width:1800px;text-align:center}
 .mid.sign{left:0;right:0;width:-moz-fit-content;width:fit-content;margin:0 auto;display:flex;align-items:center;justify-content:center}
 /* jungle: an old plank on two ropes, behind the tags */
-[data-skin=jungle] .mid.sign{top:142px;min-width:360px;max-width:1500px;height:92px;padding:4px 92px 0;color:#fbeed0;transform-origin:50% -120px;animation:sway .8s var(--in) both}
-[data-skin=jungle] .mid.sign::before,[data-skin=jungle] .mid.sign::after{content:"";position:absolute;left:43px;top:-134px;width:20px;height:140px;background:url(../assets/tv/drop.webp) 0 100%/20px 96px repeat-y}[data-skin=jungle] .mid.sign::after{left:auto;right:43px}
+[data-skin=jungle] .mid.sign{top:184px;z-index:5;min-width:360px;max-width:1500px;height:92px;padding:4px 92px 0;color:#fbeed0;transform-origin:50% -120px;animation:sway .8s var(--in) both}
+[data-skin=jungle] .mid.sign::before,[data-skin=jungle] .mid.sign::after{content:"";position:absolute;left:43px;top:-176px;width:20px;height:182px;background:url(../assets/tv/drop.webp) 0 100%/20px 96px repeat-y}[data-skin=jungle] .mid.sign::after{left:auto;right:43px}
 .sign h2{font-size:46px;font-weight:800;line-height:1.05;white-space:nowrap}.sign h2.long{font-size:38px}.sign p{font-size:34px;line-height:1.1;margin-left:24px;color:var(--soft);white-space:nowrap}.sign p:empty,.sign h2:empty{display:none}
 /* who has won, or how it ended: the same plank, large */
 [data-skin=jungle] .mid.sign.won{height:156px;padding:8px 120px 0;border-image-width:60px 120px}[data-skin=jungle] .sign.won h2{font-size:104px;letter-spacing:-.025em}[data-skin=jungle] .sign.won h2.long{font-size:64px}
@@ -223,7 +225,7 @@ h1,h2,h3,p,ol{margin:0;padding:0;font-weight:inherit;list-style:none}b{font-weig
 .marquee::before{content:"";position:absolute;left:50px;bottom:12px;width:1200px;height:42px;background:url(../assets/tv/bulb-on.webp) 0 0/50px 42px repeat-x;border-radius:21px;box-shadow:0 0 34px rgba(255,186,92,.5);animation:fade .5s 1s both}
 .marquee .word{font-size:174px;letter-spacing:.012em;color:#fff3d6;text-shadow:0 5px 0 rgba(4,6,24,.6),0 0 40px rgba(255,190,100,.35)}.marquee p{margin-top:2px;font-size:36px;font-weight:600;color:var(--hi)}
 /* one person, introduced: an engraved nameplate */
-.who{position:absolute;left:0;right:0;bottom:64px;width:-moz-fit-content;width:fit-content;margin:0 auto;min-width:300px;height:104px;display:flex;align-items:center;padding:0 56px 0 44px;animation:key .5s var(--in)}.who .tok{--s:76px;margin-right:22px;box-shadow:0 0 0 3px #7a4f1f}.who small{display:block;font-size:28px;font-weight:700;line-height:1.05;color:#5a3a10}.who b{display:block;font-size:50px;font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.04;white-space:nowrap}
+.who{position:absolute;left:0;right:0;bottom:64px;width:-moz-fit-content;width:fit-content;margin:0 auto;min-width:300px;height:104px;display:flex;align-items:center;padding:0 56px 0 44px;animation:key .5s var(--in)}.who .tok{--s:76px;margin-right:22px;box-shadow:0 0 0 3px #7a4f1f}.who small{display:block;white-space:nowrap;font-size:28px;font-weight:700;line-height:1.05;color:#5a3a10}.who b{display:block;font-size:50px;font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.04;white-space:nowrap}
 .above .who{height:92px;min-width:0;padding:0 48px 0 40px;animation-name:popin}.above .who .tok{--s:64px;margin-right:16px}.above .who b{font-size:42px}.who.pop::after{display:none}
 /* the stem down to whoever it is */.above .who::after{content:"";position:absolute;left:50%;bottom:-14px;width:0;margin-left:-14px;border:14px solid transparent;border-bottom-width:0;border-top-color:#a87434;animation:none;opacity:1;background:none}
 
@@ -279,6 +281,7 @@ h1,h2,h3,p,ol{margin:0;padding:0;font-weight:inherit;list-style:none}b{font-weig
 .bubble .to{display:inline-flex;align-items:center;margin-left:10px}.bubble .to .tok{--s:44px;margin:0 10px 0 12px;border-radius:9px;box-shadow:0 0 0 2px #7a4f1f}
 [data-skin=studio][data-at=mini] .bubble,[data-skin=studio][data-at=free] .bubble{bottom:156px}[data-desks="1"][data-at=mini] .bubble,[data-desks="1"][data-at=free] .bubble{bottom:40px}[data-at=quiz] .bubble{bottom:auto;top:490px}[data-at=quiz] .bubble.left{top:auto;bottom:30px;left:100px;right:auto;margin:0;max-width:820px;font-size:34px}
 /* the player the host is talking to: soft light, name, and their plate a little higher */
+/* over the scores he speaks above the screen: below it stand the names */[data-skin=studio][data-at=scores] .bubble{bottom:auto;top:22px}/* one by one: the name under the row of podiums, not on somebody else's */[data-at=open] .who{bottom:26px}
 .callout{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:3;pointer-events:none;overflow:hidden}.callout .nametag{transition:opacity .2s}/* the podium says who it is, and the caption says it again */[data-desks="1"] .callout .nametag,[data-skin=studio][data-at=quiz] .callout .nametag{display:none}
 .lit{position:absolute;left:0;top:0;width:600px;height:600px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,232,196,.15),rgba(255,232,196,.07) 50%,rgba(255,232,196,0));animation:fade .3s both}
 .pod,.lane{transition:transform .25s var(--in),opacity .3s,background .2s,color .2s}.pod.spoken{transform:translateY(-10px)}[data-skin=jungle] .pod.spoken,.lane.spoken{transform:translateY(8px)}
@@ -302,3 +305,5 @@ h1,h2,h3,p,ol{margin:0;padding:0;font-weight:inherit;list-style:none}b{font-weig
 /* no comic words */
 .bang{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+/* the final scores while everybody stands on the stage below: a smaller screen, so smaller lines and only what matters */
+.board.rest.screen.small h1{font-size:44px;margin-bottom:8px}.board.rest.screen.small h1 small{font-size:27px}.board.rest.screen.small{padding-bottom:16px}.board.rest.screen.small li{font-size:32px;border-radius:14px;padding-right:22px}.board.rest.screen.small li .tok{--s:44px;margin-right:16px}.board.rest.screen.small li i{width:58px;font-size:30px}.board.rest.screen.small li>span:last-of-type{font-size:34px;min-width:96px;margin-left:10px}.board.rest.screen.small .stat{min-width:0;margin-right:16px;font-size:28px;white-space:nowrap}.board.rest.screen.small .stat small{display:inline;margin-left:8px;font-size:26px}.board.rest.screen.small .stat+.stat{display:none}

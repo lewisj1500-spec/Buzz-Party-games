@@ -68,7 +68,7 @@ const probe = document.createElement('canvas').getContext('2d');
 /** how much of size a line has to give up to fit into w pixels: 1 = nothing */
 export const squeeze = (text, w, size, weight = 800) => { probe.font = `${weight} ${size}px Archivo, Arial, sans-serif`; return Math.min(1, w / Math.max(1, probe.measureText(String(text)).width)); };
 /** squeeze one line of text into w pixels: a narrower cut of the letters first, then smaller */
-export function fit(n, w, size) { const k = squeeze(n.textContent, w, size) * 0.99, cut = 0.8; n.style.fontStretch = k < 1 ? Math.max(62, Math.round(100 - (1 - k) * 190)) + '%' : ''; n.style.fontSize = Math.max(18, Math.floor(size * Math.min(1, k / cut))) + 'px'; }
+export function fit(n, w, size) { const k = squeeze(n.textContent, w, size) * 0.99, cut = 0.87; n.style.fontStretch = k < 1 ? Math.max(76, Math.round(100 - (1 - k) * 185)) + '%' : ''; n.style.fontSize = Math.max(18, Math.floor(size * Math.min(1, k / cut))) + 'px'; }
 export function meter() { const i = el('i'); i.style.transform = 'scaleX(0)'; const node = el('div.meter', i); return { node, set: (v) => (i.style.transform = `scaleX(${Math.max(0, Math.min(1, v))})`) }; }
 /** four panels in the answer colours, first to fourth */
 export function tiles(content) {

@@ -56,6 +56,8 @@ const POINT = [m(0, two(0.45, -0.6, 0.25), two(0.4, -0.2, 0.35), { bow: -0.04, t
 const DIZZY = [m(0, two(0.7, -0.2, 0.4), two(0.7, -0.2, 0.4), { bow: 0.05, c: O }), m(0.3, two(0.85, 0.05, 0.3), two(0.85, 0.05, 0.3), { up: -0.03, bow: -0.25, nod: -0.2, c: O }), m(0.95, two(0.86, -0.3, 0.3), two(0.8, 0.0, 0.36), { hx: 0.05, up: -0.04, roll: -0.08, bow: 0.02, tilt: -0.1, cock: -0.25, c: O }), m(1.6, two(0.76, -0.2, 0.42), two(0.76, -0.2, 0.42), { up: -0.05, bow: 0.22, nod: 0.12, c: O }), m(2.25, two(0.8, 0.0, 0.36), two(0.86, -0.3, 0.3), { hx: -0.05, up: -0.04, roll: 0.08, bow: 0.02, tilt: 0.1, cock: 0.25, c: O }), m(2.9, two(0.82, -0.05, 0.32), two(0.82, -0.05, 0.32), { up: -0.03, bow: -0.16, nod: -0.12, c: O }), m(3.55, two(0.86, -0.3, 0.3), two(0.8, 0.0, 0.36), { hx: 0.05, up: -0.04, roll: -0.08, bow: 0.02, tilt: -0.1, cock: -0.25, c: O })];
 const TADA = [m(0, two(0.2, -0.3, 0.45), two(0.2, -0.3, 0.45), { up: -0.05, bow: 0.25, nod: 0.12, c: F }), m(0.4, two(0.95, 0.35, 0.28), two(0.95, 0.35, 0.28), { bow: -0.24, nod: -0.15, c: O, w: [0.6, 0.6] }), m(1.5, two(0.97, 0.33, 0.28), two(0.97, 0.33, 0.28), { hx: 0.03, bow: -0.24, nod: -0.12, look: 0.15, c: O, w: [0.6, 0.6] })];
 const WAVE = [m(0, DOWN, two(0.5, 0, 0.35), { c: [0.3, 0.05] }), m(0.28, DOWN, two(0.55, 0.62, 0.16), { hx: 0.03, tilt: 0.1, cock: 0.12, c: [0.3, 0.05] }), m(1.4, DOWN, two(0.55, 0.62, 0.16), { hx: 0.03, tilt: 0.1, cock: 0.14, c: [0.3, 0.05] })];
+/** steady applause for somebody else */
+const H0 = two(0.17, -0.2, 0.46), H1 = two(0.17, -0.14, 0.46), CLAP = [m(0, two(0.3, -0.3, 0.4), two(0.3, -0.3, 0.4), { bow: 0.04 }), m(0.3, H0, H0, { hx: -0.015, bow: 0.02, nod: 0.02, c: F }), m(1.5, H1, H1, { hx: 0.015, bow: -0.03, nod: -0.07, c: F }), m(2.7, H0, H0, { hx: -0.015, bow: 0.02, nod: 0.02, c: F })];
 /** the body's part of a slap on the button. The hand itself is taken there by podiumHands (clips.js), on the button at 0.12 s */
 const PRESS = [m(0, two(0.5, -0.6, 0.2), two(0.3, -0.1, 0.55), { bow: 0, c: [0.4, 0.05] }), m(0.05, two(0.5, -0.6, 0.18), two(0.26, 0.12, 0.6), { up: 0.005, bow: 0.02, nod: -0.05, c: [0.4, 0.05] }), m(0.16, two(0.52, -0.58, 0.06), two(0.16, -0.42, 0.74), { up: -0.035, bow: 0.34, turn: 0.2, nod: -0.22, c: [0.5, 0.05] }), m(0.55, two(0.52, -0.6, 0.06), two(0.16, -0.42, 0.74), { up: -0.03, bow: 0.3, turn: 0.18, nod: -0.24, c: [0.5, 0.05] }), m(1, two(0.5, -0.68, 0.12), two(0.36, -0.55, 0.45), { bow: 0.06, turn: 0.04, nod: -0.04 })];
 
@@ -69,6 +71,7 @@ export function moves(k = 0) {
   const C = CHEER[k], S = SAD[k], H = THINK[k], jit = (t) => 0.006 * s(t * 21);
   return {
     cheer: { loop: true, f: (t, P) => { play(P, C.tab, t, C.from, { add: C.add }); P.face('happy'); } },
+    clap: { loop: true, f: (t, P) => { play(P, CLAP, t, 0.3, { add: clap(2.6 + k * 0.12, 0.3, 1e9, 1e9) }); P.face('happy'); } },
     sad: { loop: true, f: (t, P) => { play(P, S.tab, t, S.from); P.face('sad'); } },
     think: { loop: true, f: (t, P) => { play(P, H, t, 0); P.face('think'); } },
     panic: { loop: true, f: (t, P) => { play(P, PANIC, t, 0); P.move('hips', 0, jit(t), 0); P.face('shock'); } },

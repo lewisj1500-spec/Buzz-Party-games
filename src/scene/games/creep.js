@@ -3,7 +3,7 @@ import { T, K, V, Show } from './_craft.js';
 import { Troop, Throws } from './_troop.js';
 import { arena } from '../sets/arena.js';
 import { props, foot } from './camp.js';
-export const START = -8.8, BOWL = 8.3, LANE = 2.9, CREEP_SHOT = { pos: [0, 8.5, 17], look: [0, 1.2, -1.5], fov: 34 };
+export const START = -8.8, BOWL = 8.3, LANE = 2.9, CREEP_SHOT = { pos: [-0.5, 11.6, 16.2], look: [-0.5, 0.7, -0.9], fov: 35 };
 const PI = Math.PI, AT = [8.2, 0.55, -3.7], BUSH = [{ x: -3.6, z: 1.5, r: 0.8 }, { x: 0.4, z: -1.6, r: 0.8 }, { x: 4.2, z: 1.4, r: 0.8 }];
 /** a plain cat until the real one is there: a body, a head and two lamps for eyes */
 function plain() {

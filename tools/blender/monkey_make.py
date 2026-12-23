@@ -3,7 +3,7 @@
 Everything is made in the modelling stance (arms out, legs apart) in the space of the joints that src/scene/cast/monkey.js moves.
 Three grey pictures go into the file as WebP: height (strands of fur, creases of skin), shade (how buried a place is) and coat (where fur ends and skin begins, in locks). The colours are mixed in monkey-skin.js."""
 import sys, io, json, math, struct, time, multiprocessing as mp, numpy as np
-OUT = sys.argv[1]; WHO = int(sys.argv[2]) if len(sys.argv) > 2 else 0; CELL = float(sys.argv[3]) / 1000 if len(sys.argv) > 3 else 0.0045; TRIS = int(sys.argv[4]) if len(sys.argv) > 4 else 19500; PIX = int(sys.argv[5]) if len(sys.argv) > 5 else 1024
+OUT = sys.argv[1]; WHO = int(sys.argv[2]) if len(sys.argv) > 2 else 0; CELL = float(sys.argv[3]) / 1000 if len(sys.argv) > 3 else 0.0045; TRIS = int(sys.argv[4]) if len(sys.argv) > 4 else 26000; PIX = int(sys.argv[5]) if len(sys.argv) > 5 else 1024
 F = np.float32; t0 = time.time()
 def say(*a): print(*a, round(time.time() - t0, 1), 's', flush=True)
 # who is who. girth: belly and body, limb: thickness, head: extra on the skull (wide, high), chin: depth of the jaw, ear: (size, height), nose: size, cheek: how full, peak: how deep the hairline dips, ridge: the bone over the eyes
@@ -323,7 +323,7 @@ def one(n, k): o = np.zeros((k, 4), int); o[:, 0] = IDX[n] if isinstance(n, str)
 if __name__ == '__main__':
     pf = lambda q: par('field', q)
     V, Q = mesh(pf, (-.78, -.06, -.32), (.78, 1.62, .42), CELL); say('net', len(V)); V = snap(pf, V, 3); say('snapped')
-    h = tohead(V); care = np.full(len(V), .4); care[mind([q for q in LV if q.tag == 'ear'], V.astype(F)) < .006] = .72; sk = np.minimum.reduce([np.linalg.norm(V - W('hand' + s, (0, -.09, 0)), axis=1) / .13 for s in 'LR'] + [np.linalg.norm(V - W('foot' + s, (0, -.02, .06)), axis=1) / .15 for s in 'LR']); care = np.maximum(care, .88 * smoothstep(1.0, .8, sk)); care = np.maximum(care, .6 * smoothstep(.0, .05, h[:, 2]) * (h[:, 1] > -.2) * (h[:, 1] < .43)); care = np.where((np.abs(h[:, 0]) < .1) & (h[:, 2] < .04) & (h[:, 1] < .1) & (h[:, 1] > -.12), .1, care)
+    h = tohead(V); care = np.full(len(V), .4); care[mind([q for q in LV if q.tag == 'ear'], V.astype(F)) < .006] = .9; sk = np.minimum.reduce([np.linalg.norm(V - W('hand' + s, (0, -.09, 0)), axis=1) / .13 for s in 'LR'] + [np.linalg.norm(V - W('foot' + s, (0, -.02, .06)), axis=1) / .15 for s in 'LR']); care = np.maximum(care, .94 * smoothstep(1.0, .8, sk)); care = np.maximum(care, .6 * smoothstep(.0, .05, h[:, 2]) * (h[:, 1] > -.2) * (h[:, 1] < .43)); care = np.where((np.abs(h[:, 0]) < .1) & (h[:, 2] < .04) & (h[:, 1] < .1) & (h[:, 1] > -.12), .1, care)
     V, T = thin(V, Q, TRIS, care); V = snap(pf, V, 2); N, _, _ = grad(pf, V, .002); N2, _, _ = grad(pf, V, .007); q = smoothstep(1.0, .85, np.minimum.reduce([np.linalg.norm(V - W('hand' + s, (0, -.09, 0)), axis=1) / .13 for s in 'LR'] + [np.linalg.norm(V - W('foot' + s, (0, -.02, .06)), axis=1) / .15 for s in 'LR']))[:, None]; N = unit(N * q + N2 * (1 - q)); T = outward(V, T, N)
     bi, bw = weights(V); hh = tohead(V); ins = np.clip(np.minimum(-field(V, True) - (.005 + .006 * smoothstep(.03, .09, hh[:, 2])), .03 - np.abs(hole(hh))), -.05, .05); put(V, N, T, bi, bw, 0, np.stack([ins, hh[:, 1], hh[:, 2]], -1)); say('body', len(V), len(T))
     hs = np.linalg.norm(V - W('handL', (0, -.09, 0)), axis=1) < .13; print('hand tris', hs[T].all(1).sum(), 'face', (hh[T.ravel()].reshape(-1, 3, 3)[:, :, 1:].min(1) > [-.2, .03]).all(1).sum())

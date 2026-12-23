@@ -5,7 +5,7 @@ import { installPrint, favicon } from '../shared/print.js';
 import { PRIZES } from '../host/prizes.js';
 import { token, laneW, fit, squeeze, pop } from './kit.js';
 import { icon } from './icons.js';
-import { word, wheelIn, onScreen, onBoard } from './show.js';
+import { word, wheelIn, onScreen, onBoard, ABOVE } from './show.js';
 import { bigScreen } from '../scene/bigscreen.js';
 import { passage } from '../scene/passage.js';
 import { Faces } from './faces.js';
@@ -89,7 +89,7 @@ export class TV {
     if (!p.pod) return; const out = p.pod.children[3], to = p.score, from = to - (d || 0); for (const x of this._list) if (x.pod) this._strip(x);
     if (!d) { out.textContent = fmt(to); return; }
     pop(out); p._count = (p._count || 0) + 1; const id = p._count, t0 = performance.now(), run = (t) => { if (id !== p._count) return; const k = Math.min(1, Math.max(0, (t - t0) / 700)); out.textContent = fmt(from + (to - from) * k); if (k < 1) requestAnimationFrame(run); }; requestAnimationFrame(run);
-    const n = el('div.fly', { className: 'fly' + (d < 0 ? ' minus' : '') }, (d > 0 ? '+' : '−') + fmt(Math.abs(d))); this._above(); p.pod.append(n); setTimeout(() => n.remove(), 1800);
+    const n = el('div.fly', { className: 'fly' + (d < 0 ? ' minus' : '') }, (d > 0 ? '+' : '−') + fmt(Math.abs(d))); this._above(); p.pod.append(n); p.pod.classList.add('paid'); setTimeout(() => { n.remove(); if (id === p._count) p.pod.classList.remove('paid'); }, 1800);
   }
   /** small state on a podium: 'in' (locked), 'good', 'bad', 'out', 'hot', '' */
   mark(p, state) { if (p.pod) { this._mark(p, state); this.world.mark(p, state); } }
@@ -147,10 +147,11 @@ export class TV {
   /** the winner's moment, then how everybody did. log: Map(player → { jungle: games won, best: { name, pts } }) */
   async podium(c, list, log) {
     this.clearMarks(); const top = list.filter((p) => p.score === list[0].score); this.stage.replaceChildren(); if (this.world.name !== 'studio') { this.root.dataset.skin = 'studio'; await this.world.use('studio'); } c.music('winner'); c.sfx('winner'); for (const p of list) { const a = this.world.actor(p), w = top.includes(p); if (a) a.play(w ? 'cheer' : 'idle').face('happy'); if (w) c.fx(p, 'win'); }
-    this.world.cue('win', { player: top[0], players: top }); this.world.shot('winner', 0); this.pods.hidden = true; const of = (p) => (log && log.get(p)) || {}, stat = (v, t) => el('div.stat', String(v), el('small', t));
+    let stageOf = null; if (this.world.on && this.world.name === 'studio') try { stageOf = (await import('../scene/games/glory.js')).glory(c, top.slice(0, 5), list.filter((p) => !top.includes(p))); } catch (e) { console.warn('glory', e); }
+    this.world.cue('win', { player: top[0], players: top }); if (stageOf) stageOf.shoot(); else this.world.shot('winner', 0); this.pods.hidden = true; const of = (p) => (log && log.get(p)) || {}, stat = (v, t) => el('div.stat', String(v), el('small', t));
     const name = top.length > 3 ? `${top.length} winners` : top.map((p) => p.name).join(' & '), rest = el('div.board.rest', el('ol', list.map((p, k) => { const e = this.row(p, 1 + list.filter((x) => x.score > p.score).length, p.score, null, of(p).best ? `${of(p).best.name} +${fmt(of(p).best.pts)}` : null); e.insertBefore(stat(p.stats.right, 'right'), e.lastChild); e.insertBefore(stat(of(p).jungle || 0, 'jungle wins'), e.lastChild); e.style.animationDelay = k * 90 + 'ms'; return e; })));
     const s = bigScreen(this.world); if (s && this.world.name === 'studio') { // the name in lights over the winner's head, then the results on the same screen with everybody below
-      c.screen(el('div.fill')); this.where('win'); onScreen(this.world, c, { name, small: `${top.length > 1 ? 'A shared win' : 'Winner of the show'}, ${fmt(top[0].score)} points`, high: true }); c.sfx('reveal'); await c.wait(4200); const board = el('div.board.race', el('h1', 'Final scores', el('small', name + (top.length > 1 ? ' win the show' : ' wins the show')))), ol = rest.firstChild; board.append(ol); rest.className = ''; board.classList.add('rest'); c.stage.replaceChildren(el('div.fill', board)); onBoard(this, c, board); ol.style.height = list.length * 109 - 11 + 'px'; [...ol.children].forEach((e, k) => { e.style.transform = `translateY(${k * 109}px)`; }); c.sfx('swoosh', { vol: 0.5 }); await c.wait(5200); return;
+      c.screen(el('div.fill')); this.where('win'); onScreen(this.world, c, { name, small: `${top.length > 1 ? 'A shared win' : 'Winner of the show'}, ${fmt(top[0].score)} points`, high: true }); c.sfx('reveal'); await c.wait(4200); const board = el('div.board.race', el('h1', 'Final scores', el('small', name + (top.length > 1 ? ' win the show' : ' wins the show')))), ol = rest.firstChild; board.append(ol); rest.className = ''; board.classList.add('rest'); c.stage.replaceChildren(el('div.fill', board)); onBoard(this, c, board, stageOf ? ABOVE : undefined); const step = stageOf ? 67 : 109; ol.style.height = list.length * step - 11 + 'px'; [...ol.children].forEach((e, k) => { e.style.transform = `translateY(${k * step}px)`; if (stageOf) e.style.height = step - 7 + 'px'; }); if (stageOf) board.classList.add('small'); c.sfx('swoosh', { vol: 0.5 }); await c.wait(5200); return;
     }
     const crown = el('div.crown', el('small', top.length > 1 ? 'A shared win' : 'Winner of the show'), el('h1', { className: name.length > 7 ? 'long' : '' }, name), el('div.sum', fmt(top[0].score) + ' points')); c.screen(crown); this.where('win'); await c.wait(3200); crown.append(rest); c.sfx('swoosh', { vol: 0.5 }); await c.wait(4200);
   }

@@ -8,7 +8,7 @@ export class Tags {
     show.every((dt) => this.frame(dt));
   }
   frame(dt) {
-    const l = []; for (const t of this.list) { const on = this.where(t.p, t.v) !== false; if (on !== t.on) { t.on = on; t.n.style.visibility = on ? '' : 'hidden'; } if (!on) continue; const q = this.s.w.project(t.v); t.x = Math.max(t.w / 2 + 12, Math.min(1908 - t.w / 2, q.x)); t.y = Math.max(178, q.y); t.want = 0; l.push(t); }
+    const l = []; for (const t of this.list) { const on = this.where(t.p, t.v) !== false; if (on !== t.on) { t.on = on; t.n.style.visibility = on ? '' : 'hidden'; } if (!on) continue; const q = this.s.w.project(t.v); t.x = Math.max(t.w / 2 + 12, Math.min(1908 - t.w / 2, q.x)); t.y = Math.max(230, q.y); t.want = 0; l.push(t); }
     l.sort((a, b) => b.y - a.y); for (let i = 0; i < l.length; i++) for (let k = 0; k < i; k++) { const a = l[i], b = l[k]; if (Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 6 && Math.abs(a.y + a.want - b.y - b.want) < 50) a.want = b.y + b.want - 50 - a.y; }
     for (const t of l) { t.dy += (t.want - t.dy) * Math.min(1, dt * 14); t.n.style.transform = `translate(${t.x.toFixed(1)}px,${(t.y + t.dy).toFixed(1)}px) translate(-50%,-100%)`; }
   }

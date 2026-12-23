@@ -14,14 +14,18 @@ class Big {
   show({ small, name, emblem, high }) {
     this.bare = false;
     const g = this.c.getContext('2d'), sky = g.createRadialGradient(W / 2, H * 0.36, 40, W / 2, H * 0.4, W * 0.62); sky.addColorStop(0, '#24456f'); sky.addColorStop(0.55, '#11233f'); sky.addColorStop(1, '#070d1a'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
-    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; if (emblem) drawEmblem(g, emblem, W / 2, H * 0.31, 330); if (!name) { this._up(); return; } g.fillStyle = '#f4f0e8'; let px = 176; const face = (p) => { g.font = `800 ${p}px Archivo`; if ('fontStretch' in g) g.fontStretch = 'expanded'; }; face(px); while (g.measureText(name).width > (emblem ? W * 0.7 : W - 150) && px > 80) face((px -= 6)); g.fillText(name, W / 2, H * (high ? 0.42 : emblem ? 0.75 : 0.62));
-    if (small) { g.fillStyle = '#dcb978'; g.font = '600 52px Archivo'; g.fillText(small, W / 2, H * (high ? 0.16 : 0.87)); } this.name = name; this._up();
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; if (emblem) drawEmblem(g, emblem, W / 2, H * 0.31, 330); if (!name) { this._up(); return; } g.fillStyle = '#f4f0e8'; let px = 176; const face = (p) => { g.font = `800 ${p}px Archivo`; if ('fontStretch' in g) g.fontStretch = 'expanded'; }; face(px); while (g.measureText(name).width > (emblem ? W * 0.7 : W - 150) && px > 80) face((px -= 6)); g.fillText(name, W / 2, H * (high ? 0.33 : emblem ? 0.75 : 0.62));
+    if (small) { g.fillStyle = '#dcb978'; g.font = '600 52px Archivo'; g.fillText(small, W / 2, H * (high ? 0.12 : 0.87)); } this.name = name; this._up();
   }
   _up() { const was = this.root.visible; this.tx.needsUpdate = true; this.part(0); this.root.visible = true; if (!was) this.mat.opacity = 0; this.to = 1; }
   /** a question is in front of it: the name stays, the emblem would only peep out behind the answers */
   plain() { if (this.root.visible && this.name && !this.bare) { this.bare = true; this.show({ name: this.name }); this.mat.opacity = 1; this.bare = true; } }
-  /** empty, for words laid over it */
-  blank() { this.name = ''; this.show({}); this.mat.opacity = this.to = 1; }
+  /** the show's own picture, for behind questions and lists: rays and rings of small lights out of the middle, never in the way of words */
+  blank() {
+    this.name = ''; this.show({}); const g = this.c.getContext('2d'), x = W / 2, y = H * 0.98; g.save(); g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 18; i++) { const a = Math.PI + (i + 0.25) / 18 * Math.PI, b = a + Math.PI / 36, f = g.createRadialGradient(x, y, 60, x, y, W * 0.7); f.addColorStop(0, 'rgba(86,140,214,.20)'); f.addColorStop(1, 'rgba(60,110,190,.04)'); g.fillStyle = f; g.beginPath(); g.moveTo(x, y); g.arc(x, y, W, a, b); g.fill(); }
+    for (let r = 0; r < 5; r++) { const R = 190 + r * 128, n = 15 + r * 8; for (let i = 0; i <= n; i++) { const a = Math.PI + i / n * Math.PI, px = x + Math.cos(a) * R, py = y + Math.sin(a) * R, s = 5 + r * 0.8, k = 0.62 - r * 0.09, f = g.createRadialGradient(px, py, 0, px, py, s * 3.4); f.addColorStop(0, `rgba(255,214,140,${k})`); f.addColorStop(0.28, `rgba(255,196,110,${k * 0.7})`); f.addColorStop(1, 'rgba(255,180,90,0)'); g.fillStyle = f; g.fillRect(px - s * 4, py - s * 4, s * 8, s * 8); } }
+    g.restore(); this.mat.opacity = this.to = 1; }
   /** fades in or out; call every frame while it is up */
   update(dt) { if (this.root.visible) { this.mat.opacity += (this.to - this.mat.opacity) * Math.min(1, dt / 0.13); if (!this.to && this.mat.opacity < 0.02) this.root.visible = false; } }
   /** e: how far the screen has parted, 0..1, the same as set.gate */

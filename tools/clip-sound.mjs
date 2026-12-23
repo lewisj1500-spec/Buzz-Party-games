@@ -1,6 +1,7 @@
 // A clip of the game with its sound. The show clock is frozen between pictures and every call to the audio is written down with its show time;
 // the sound is then made offline from that list, so it is exact however slow this machine is.
 //   node tools/clip-sound.mjs round out.mp4 [--bots 4] [--skip 0] [--secs 20] [--fps 15] [--size 1280x720] [--gfx high] [--cond "js that becomes true"] [--from "js"] [--keep dir]
+//   --names a,b,c: what the players are called · --play "js": start this instead of the round
 //   --cond: when the clip begins (default: the count-in of the round is over) · --skip: ms after that · --log file.json: keep the list of sounds
 //   --wav file.json out.wav: only turn a list of sounds into a recording
 import { createRequire } from 'node:module'; import { spawn, execSync, execFileSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
@@ -15,14 +16,14 @@ const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swift
 try {
   await new Promise((r) => setTimeout(r, 600)); const p = await b.newPage({ viewport: { width: W, height: H } }); p.setDefaultTimeout(240000); p.on('pageerror', (e) => console.log('ERR', e.message));
   await p.goto(`http://localhost:${port}/?net=bc&code=CLIPS&round=${round}&gfx=${opt('gfx', 'high')}&res=1`); await p.waitForFunction(() => window.game && game.tv.join);
-  await p.evaluate((k) => {
+  await p.evaluate(({ k, names, play }) => {
     const a = game.audio, log = (window.__log = []), t = () => game.clock.t() / 1000, wrap = (m, f) => { const w = a[m].bind(a); a[m] = (...x) => { f(x); return w(...x); }; }, flat = (o) => (o && o.player && typeof o.player === 'object' ? { ...o, player: o.player.look } : o); let n = 0, inside = 0;
     for (const m of ['music', 'sfx', 'end', 'hush', 'place', 'speech', 'setVolume', 'tune']) if (a[m]) { const w = a[m].bind(a); a[m] = (...x) => { if (!inside) log.push([t(), m, ...x.map(flat)]); inside++; try { return w(...x); } finally { inside--; } }; }
     a.duck = (on) => a.speech(on); const loop = a.loop.bind(a); a.loop = (name, o) => { const id = 'l' + n++, h = loop(name, o); log.push([t(), 'loop', id, name, o]); return { set: (q) => { log.push([t(), 'loopset', id, q]); h.set(q); }, stop: () => { log.push([t(), 'loopstop', id]); h.stop(); } }; };
     const load = a.load.bind(a), speak = a.speak.bind(a); a.load = (u) => load(u).then((x) => { if (x) x.__url = u; return x; }); a.speak = (x) => { log.push([t(), 'speak', x.__url]); const s = speak(x); return s ? () => { log.push([t(), 'hushhost']); s(); } : s; };
     a.unlock(); a.music(a.want || 'lobby');
-    for (let i = 0; i < k; i++) game.addBot(); game.players.forEach((q) => (q.skill = 0.6 + Math.random() * 0.3)); const w = game.tv.world, r = w.r.render.bind(w.r); window.__raw = () => r(w.scene, w.camera); w.r.render = (s, c) => { if (s !== w.scene) r(s, c); }; game.run();
-  }, bots);
+    for (let i = 0; i < k; i++) game.addBot(); game.players.forEach((q, i) => { q.skill = 0.6 + Math.random() * 0.3; if (names[i]) q.name = names[i]; }); game.tv.seats(game.players); const w = game.tv.world, r = w.r.render.bind(w.r); window.__raw = () => r(w.scene, w.camera); w.r.render = (s, c) => { if (s !== w.scene) r(s, c); }; if (play) (0, eval)(play); else game.run();
+  }, { k: bots, names: opt('names', 'Lewis,Sam,Priya,Tom,Chloe').split(','), play: opt('play', '') });
   await p.waitForFunction(cond || (() => game.ctx && game.ctx.round.id !== 'open' && document.querySelector('.countin .go')), null, { polling: 30 }); const wait = (ms) => p.evaluate((ms) => new Promise((r) => { const t = game.clock.t() + ms, f = () => (game.clock.t() >= t ? r() : setTimeout(f, 3)); f(); }), ms); await wait(skip);
   // Every picture is taken when it is due on the show clock and says when it was really taken, so sound and picture cannot drift apart.
   await p.evaluate(() => { game.clock.pause(); }); const t0 = await p.evaluate(() => game.clock.t() / 1000), n = Math.round(secs * fps), list = []; let last = t0;
