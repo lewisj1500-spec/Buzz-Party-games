@@ -1,57 +1,73 @@
-// What the monkeys are made of: one mesh (tools/blender/monkey_make.py), one material. Where bare skin ends and fur begins is a distance on every corner of the mesh,
-// so the line between them stays sharp at any size and any player colour, without a single picture.
+// What the monkeys are made of: one mesh (tools/blender/monkey_make.py), one material, three small grey pictures in the same file:
+//   height: strands of fur, creases of skin · shade: how buried a place is · coat: where fur ends and skin begins, in pointed locks.
+// The colours are mixed here, so one picture serves any player colour: every tone has a deep, a plain and a bright one of its own hue, never just black.
 import * as T from '../vendor/three.js';
-const DATA = {}, wait = {};
+const DATA = {}, wait = {}, LOW = /[?&]gfx=low/.test(location.search) || (!/[?&]gfx=high/.test(location.search) && /SMART-TV|SmartTV|Tizen|Web0S|webOS|BRAVIA|AFT[A-Z]|CrKey|HbbTV|VIDAA|NetCast|Android|iPhone|iPad/i.test(navigator.userAgent));
 /** the file of one of the five */
 export function fetchMonkey(k = 0) {
-  return wait[k] || (wait[k] = fetch('assets/models/monkey-' + k + '.bin').then((r) => { if (!r.ok) throw new Error('monkey.bin ' + r.status); return r.arrayBuffer(); }).then((b) => (DATA[k] = unpack(b)), (e) => { wait[k] = null; throw e; }));
+  return wait[k] || (wait[k] = fetch('assets/models/monkey-' + k + '.bin').then((r) => { if (!r.ok) throw new Error('monkey.bin ' + r.status); return r.arrayBuffer(); }).then(unpack).then((d) => (DATA[k] = d), (e) => { wait[k] = null; throw e; }));
 }
 export const monkeyData = (k) => DATA[k];
-function unpack(buf) {
-  const hl = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), n = h.n, g = new T.BufferGeometry(); let o = 4 + hl;
-  const take = (C, k) => { const a = new C(buf, o, k); o += Math.ceil(a.byteLength / 4) * 4; return a; };
-  const p = take(Int16Array, n * 3), l = take(Int16Array, n * 3), ix = take(Uint16Array, h.t * 3), nn = take(Int8Array, n * 3), a = take(Uint8Array, n * 3), j = take(Uint8Array, n * 4), w = take(Uint8Array, n * 4), P = new Float32Array(n * 3), Lo = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) { P[i] = p[i] / 20000; Lo[i] = l[i] / 20000; }
-  g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('aLocal', new T.BufferAttribute(Lo, 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(nn).map((x) => x / 127), 3)); g.setAttribute('aKind', new T.BufferAttribute(new Float32Array(a), 3)); g.setAttribute('skinIndex', new T.BufferAttribute(new Uint16Array(j), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(new Float32Array(w).map((x) => x / 255), 4)); g.setIndex(new T.BufferAttribute(ix, 1));
-  return { h, g };
+async function unpack(buf) {
+  const hl = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), n = h.n, g = new T.BufferGeometry(), pic = {}; let o = 4 + hl;
+  const take = (C, k) => { const a = new C(buf, o, k); o += Math.ceil(a.byteLength / 4) * 4; return a; }, put = (name, a, k, norm) => g.setAttribute(name, new T.BufferAttribute(a, k, norm));
+  const p = take(Int16Array, n * 3), uv = take(Uint16Array, n * 2), ix = take(Uint16Array, h.t * 3), nn = take(Int8Array, n * 3), a = take(Uint8Array, n * 4), j = take(Uint8Array, n * 4), w = take(Uint8Array, n * 4), P = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) P[i] = p[i] / 20000;
+  put('position', P, 3); put('uv', uv, 2, true); put('normal', new Float32Array(nn).map((x) => x / 127), 3); put('aKind', a, 4); put('skinIndex', new Uint16Array(j), 4); put('skinWeight', new Float32Array(w).map((x) => x / 255), 4); g.setIndex(new T.BufferAttribute(ix, 1));
+  for (const [name, size] of h.pics) {
+    const img = await createImageBitmap(new Blob([take(Uint8Array, size)], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = new T.Texture(img); t.format = T.RedFormat; t.flipY = false; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = LOW ? 1 : 4; t.needsUpdate = true; t.userData.shared = true; pic[name] = { value: t };
+  }
+  return { h, g, pic };
 }
-/** u: { uFur, uIris (Color), uPupil } shared by the caller, so moods can change them */
+/** u: { uFur, uFurDeep, uFurHigh, uSkin, uSkinDeep, uIris (Color), uPupil, uLift, uMouth, uCheek, uBrow, uHead … } shared by the caller, so moods can change them */
 export function monkeyMat(u) {
   const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = 'attribute vec3 aKind; attribute vec3 aLocal; varying vec3 vK; varying vec3 vL; varying vec3 vO; uniform vec4 uMouth;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
- vK = vec3(aKind.x / 2550.0 - 0.05, aKind.y / 255.0, aKind.z); vL = aLocal; vO = position;
-      { int kd = int(aKind.z + 0.5); if (kd == 0 || kd == 2) { vec2 h = kd == 0 ? aLocal.yz : aLocal.yz; float x = position.x, l = 0.07 + 3.0 * min(x * x, 0.02), q = (h.x - l) / (h.x > l ? 0.055 : 0.075), f = exp(-q * q) * smoothstep(-0.03, 0.06, h.y); if (kd == 0 && (h.x < -0.13 || abs(x) > 0.21)) f = 0.0;
-        transformed.y += (uMouth.x * 3.0 * min(x * x, 0.02) + uMouth.z * x) * f; transformed.x *= 1.0 - uMouth.y * f; transformed.z += uMouth.y * 0.05 * f * smoothstep(0.12, 0.0, abs(x)); } }`);
-    let f = `uniform vec3 uFur, uIris, uSkin; uniform float uPupil, uLift; varying vec3 vK; varying vec3 vL; varying vec3 vO; float gloss, bare, hush = 0.0;
-float h31(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
-float vn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
-float strokes(vec3 p) { float s = sign(p.x), a = smoothstep(0.1, 0.2, abs(p.x)) * step(0.45, p.y) * step(p.y, 0.86) * 1.12; vec2 q = mat2(cos(a), s * sin(a), -s * sin(a), cos(a)) * p.xy; return vn(vec3(q.x * 95.0, q.y * 15.0, p.z * 95.0)) * 0.6 + vn(vec3(q.x * 38.0, q.y * 7.0, p.z * 38.0)) * 0.4; }
+    s.vertexShader = 'attribute vec4 aKind; varying vec4 vK; varying vec3 vL; varying vec3 vO; varying vec2 vT; uniform vec4 uMouth, uBrow; uniform vec2 uCheek; uniform vec3 uHead;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vK = vec4(aKind.x / 255.0, aKind.y, aKind.z / 255.0, aKind.w / 127.5 - 1.0); vO = position; vT = uv; int kd = int(aKind.y + 0.5); vL = kd == 1 || kd == 5 ? position : position - uHead;
+      if (kd == 0 || kd == 2) { // the whole face moves: corners and width of the mouth, cheeks that push up under the eyes, the skin over the brow bones
+        vec3 h = vL; float x = position.x, ax = abs(x), sd = x < 0.0 ? -1.0 : 1.0, up2 = 4.2 * min(x * x, 0.011), l = 0.07 + up2, q = (h.y - l) / (h.y > l ? 0.055 : 0.075), f = exp(-q * q) * smoothstep(-0.03, 0.06, h.z); if (kd == 0 && (h.y < -0.13 || ax > 0.21)) f = 0.0;
+        transformed.y += (uMouth.x * up2 * 1.15 + uMouth.z * x) * f; transformed.x *= 1.0 - uMouth.y * f; transformed.z += uMouth.y * 0.05 * f * smoothstep(0.12, 0.0, ax);
+        if (kd == 0 && h.z > 0.0) {
+          vec3 c = (vec3(ax, h.yz) - vec3(0.095, 0.18, 0.14)) / vec3(0.07, 0.056, 0.1); float ck = exp(-dot(c, c)) * (x > 0.0 ? uCheek.x : uCheek.y); transformed += vec3(sd * 0.002, 0.015, 0.01) * ck; vec3 e = (vec3(ax, h.yz) - vec3(0.125, 0.085, 0.09)) / vec3(0.05, 0.062, 0.085); float ek = exp(-dot(e, e)); transformed += vec3(sd * 0.02, 0.0, 0.008) * ek;
+          vec3 b = (vec3(ax, h.yz) - vec3(0.08, 0.41, 0.13)) / vec3(0.075, 0.034, 0.09); float br = exp(-dot(b, b)); transformed.y += br * ((x > 0.0 ? uBrow.x : uBrow.y) + uBrow.z * (ax - 0.075) * 5.0); transformed.z += br * uBrow.w; } }`);
+    let f = `uniform vec3 uFur, uFurDeep, uFurHigh, uIris, uSkin, uSkinDeep; uniform float uPupil, uLift, uTilt; uniform vec3 uEyeC, uEyeR; uniform sampler2D height, shade, coat; varying vec4 vK; varying vec3 vL; varying vec3 vO; varying vec2 vT; float gloss, bare, open_, hush = 0.0, sheen = 0.0;
 ` + s.fragmentShader;
     f = f.replace('#include <map_fragment>', `
-      int kind = int(vK.z + 0.5); float ao = vK.y, w = max(fwidth(vK.x), 0.0012), k = smoothstep(-w, w, vK.x); vec3 skin = uSkin, c; gloss = 0.62; bare = k;
-      if (kind == 0) {
-        float rim = length((vec3(abs(vO.x), vL.y, vL.z) - vec3(0.0835, 0.302, 0.118)) / vec3(0.077, 0.096, 0.07)); if (rim < 1.05) discard; // a clean edge round the eyes
-        vec3 fur = uFur; float dn = clamp(ao, 0.0, 1.0); fur = mix(fur * fur * 0.55 + fur * 0.12, fur, smoothstep(0.15, 0.95, dn)); fur *= mix(0.62, 1.0, smoothstep(0.0, 0.016, -vK.x));
-        vec3 sk = skin * mix(vec3(0.7, 0.52, 0.47), vec3(1.0), smoothstep(0.0, 0.75, dn)); sk *= mix(vec3(0.84, 0.7, 0.66), vec3(1.0), smoothstep(0.0, 0.018, vK.x));
-        { vec3 q = vO - vec3(sign(vO.x) * 0.118, 0.0, 0.0); float head = step(-0.13, vL.y) * step(0.03, vL.z), rosy = head * exp(-(q.x * q.x + (vL.y - 0.165) * (vL.y - 0.165)) / 0.0016); sk = mix(sk, sk * vec3(1.02, 0.6, 0.58), rosy * 0.7); sk *= 1.0 + 0.1 * head * smoothstep(0.1, 0.2, vL.z); }
-        sk *= mix(vec3(0.42, 0.24, 0.2), vec3(1.0), smoothstep(1.05, 1.13, rim)); { vec2 nv = vO.xy - vec2(0.0, 0.53); sk *= mix(vec3(0.45, 0.32, 0.28), vec3(1.0), max(step(vO.z, 0.05), smoothstep(0.005, 0.011, length(nv * vec2(1.25, 1.0))))); }
-        fur *= 0.86 + 0.3 * strokes(vO) ; c = mix(fur, sk, k); gloss = mix(0.74, 0.58, k); float in_ = smoothstep(-0.002, 0.005, vL.x); c = mix(c, vec3(0.62, 0.16, 0.13), smoothstep(-0.008, 0.0, vL.x) * 0.35 * smoothstep(0.02, 0.06, vL.z)); c = mix(c, vec3(0.16, 0.012, 0.02), in_); hush = in_;
+      int kind = int(vK.y + 0.5); vec3 c, tN = normalize(vNormal), tV = normalize(vViewPosition); float face_ = clamp(dot(tN, tV), 0.0, 1.0), edge = smoothstep(0.68, 0.06, face_), sky = dot(tN, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), under = smoothstep(0.25, -0.85, sky); gloss = 0.62; bare = 1.0; open_ = 1.0;
+      if (kind != 1 && kind != 5) open_ = texture2D(shade, vT, -0.6).r * 1.25;
+      if (kind == 0) { vec2 q = (vec2(abs(vO.x), vL.y) - vec2(0.12, 0.13)) / vec2(0.065, 0.12); open_ = mix(open_, max(open_, 0.96), 0.75 * exp(-dot(q, q)) * smoothstep(0.0, 0.05, vL.z)); } // round cheeks: no hollows painted under them
+      vec3 hi = min(vec3(1.0), uSkin * 1.12 + vec3(0.05, 0.035, 0.03)), flesh = mix(uSkinDeep, uSkin, smoothstep(0.1, 0.97, open_)); flesh = mix(flesh, hi, smoothstep(1.0, 1.25, open_) * 0.6);
+      flesh = mix(flesh, flesh * vec3(1.08, 0.6, 0.55), vK.x * 0.95); flesh = mix(flesh, uSkinDeep, 0.72 * edge + 0.42 * under * (1.0 - edge));
+      if (kind == 0 || kind == 6) {
+        if (kind == 0) { vec3 eq = vec3(abs(vO.x), vL.yz) - uEyeC; float ec = cos(uTilt), es = sin(uTilt), rim = length(vec3(eq.x * ec + eq.y * es, eq.y * ec - eq.x * es, eq.z) / uEyeR); if (rim < 1.05) discard; // a clean edge round the eyes
+          flesh *= mix(vec3(0.5, 0.3, 0.25), vec3(1.0), smoothstep(1.06, 1.2, rim)); flesh = mix(flesh, uSkinDeep, 0.35 * smoothstep(1.5, 1.1, rim) * smoothstep(0.3, 0.38, vL.y)); }
+        float ct = kind == 6 ? 0.0 : texture2D(coat, vT).r, w = max(fwidth(ct) * 0.8, 0.05); bare = smoothstep(0.5 - w, 0.5 + w, ct);
+        vec3 fur = mix(uFurDeep, uFur, smoothstep(0.1, 0.92, open_)); fur = mix(fur, uFurHigh, smoothstep(0.98, 1.3, open_) * 0.55); fur = mix(fur, uFurDeep, 0.62 * edge + 0.42 * under * (1.0 - edge)); if (kind == 6) fur = mix(fur, uFurDeep, 0.45);
+        c = mix(fur, flesh, bare); gloss = mix(0.66, 0.52 - 0.14 * vK.x, bare); sheen = 1.0;
+        if (kind == 0) { float ins = vK.z * 0.1 - 0.05, in_ = smoothstep(-0.002, 0.005, ins); c = mix(c, vec3(0.5, 0.13, 0.11), smoothstep(-0.008, 0.0, ins) * 0.4 * smoothstep(0.02, 0.06, vL.z)); c = mix(c, vec3(0.15, 0.012, 0.02), in_); hush = in_; }
       } else if (kind == 1) {
-        vec3 d = normalize(vL); float a = acos(clamp(d.z, -1.0, 1.0)), e = max(fwidth(a), 0.01), ir = 0.62, pu = 0.37 * uPupil; c = vec3(0.93, 0.93, 0.9) * mix(0.55, 1.0, smoothstep(1.7, 0.9, a));
-        vec3 iris = mix(uIris * 1.5, uIris * 0.32, smoothstep(pu, ir, a)); iris *= 0.75 + 0.75 * smoothstep(0.1, -0.7, d.y); c = mix(c, iris, smoothstep(e, -e, a - ir)); c = mix(c, uIris * 0.08, smoothstep(e, -e, abs(a - ir) - 0.035)); c = mix(c, vec3(0.006), smoothstep(e, -e, a - pu)); gloss = 0.09;
-      } else if (kind == 2) { c = vec3(0.92, 0.89, 0.8); gloss = 0.22; float t = abs(fract(vL.x / 0.034) - 0.5) ; c *= mix(0.8, 1.0, smoothstep(0.5, 0.44, t)); c *= mix(0.65, 1.0, smoothstep(0.1, 0.17, vL.z)); }
-      else if (kind == 3) { c = vec3(0.8, 0.19, 0.2) * mix(0.35, 1.0, smoothstep(0.0, 0.12, vL.z)) * mix(0.7, 1.0, smoothstep(0.0, 0.012, abs(vL.x))); gloss = 0.28; }
-      else if (kind == 4) { c = vec3(0.3, 0.115, 0.075); gloss = 0.3; }
-      else if (kind == 5) { c = skin * mix(0.86, 1.02, smoothstep(0.55, 0.0, vL.x)); c *= mix(1.0, 0.45, smoothstep(0.93, 0.995, vL.x)); gloss = 0.46; }
-      else { c = uFur * uFur * 0.5 + uFur * 0.16; gloss = 0.6; }
+        vec3 d = normalize(vL); float a = acos(clamp(d.z, -1.0, 1.0)), e = max(fwidth(a) * 0.6, 0.01), ir = 0.74, pu = 0.47 * uPupil; c = mix(vec3(0.62, 0.7, 0.68), vec3(0.95, 0.955, 0.93), smoothstep(1.25, 0.7, a)); c *= mix(vec3(0.5, 0.52, 0.56), vec3(1.0), smoothstep(0.98, 0.3, d.y)) * mix(0.75, 1.0, smoothstep(-1.0, -0.6, d.y));
+        vec3 iris = mix(uIris * 1.5, uIris * 0.32, smoothstep(pu, ir, a)); float ray = atan(d.y, d.x); iris *= 0.88 + 0.12 * sin(ray * 23.0) * sin(ray * 9.0 + 1.0); iris *= 0.7 + 1.1 * smoothstep(0.1, -0.7, d.y); c = mix(c, iris, smoothstep(e, -e, a - ir)); c = mix(c, uIris * 0.08, smoothstep(e, -e, abs(a - ir) - 0.035) * smoothstep(0.12, 0.03, e)); c = mix(c, vec3(0.006), smoothstep(e, -e, a - pu)); gloss = 0.07 + min(e * 2.5, 0.35);
+      } else if (kind == 2) { c = mix(vec3(0.5, 0.3, 0.2), vec3(0.96, 0.93, 0.85), smoothstep(0.1, 0.62, open_)); gloss = 0.2; }
+      else if (kind == 3) { c = mix(vec3(0.3, 0.03, 0.05), vec3(0.86, 0.25, 0.27), smoothstep(0.1, 0.9, open_)) * mix(0.35, 1.0, smoothstep(0.0, 0.12, vL.z)) * mix(0.72, 1.0, smoothstep(0.0, 0.012, abs(vL.x))); gloss = 0.24; }
+      else if (kind == 4) { vec3 n1 = uSkinDeep * 0.62 + vec3(0.02, 0.0, 0.0); c = mix(n1 * 0.22, n1, smoothstep(0.15, 0.85, open_)); c = mix(c, c * 0.6, edge); gloss = 0.27; }
+      else if (kind == 5) { float r = vK.z * 1.2; c = mix(uSkin, uSkinDeep, 0.1 + 0.25 * smoothstep(0.5, 0.0, r)); c = mix(c, hi, smoothstep(0.72, 0.93, r) * 0.55); c = mix(c, uSkinDeep * 0.5, smoothstep(1.0, 1.03, r)); c = mix(c, uSkinDeep, 0.3 * edge) * mix(1.3, 0.97, step(0.0, vL.y)); gloss = 0.42; }
+      else { float r = vK.z; c = mix(uSkin * vec3(1.0, 0.88, 0.86), vec3(1.0, 0.9, 0.82), 0.24 + 0.45 * smoothstep(0.5, 0.85, vK.w)); c = mix(c, c * vec3(1.0, 0.82, 0.78), smoothstep(-0.2, -0.75, vK.w) * 0.6); c = mix(c, uSkinDeep * 0.55, smoothstep(0.8, 0.98, r)); c = mix(c, uSkinDeep, 0.4 * edge); gloss = 0.2; }
       diffuseColor.rgb = c;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gloss;');
+    if (!LOW) f = f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      if (kind != 1 && kind != 5) { vec2 dx = dFdx(vT), dy = dFdy(vT); float h0 = texture2D(height, vT).r, k = kind == 0 ? mix(0.0062, 0.0075, bare) : 0.006; vec2 dh = vec2(texture2D(height, vT + dx).r - h0, texture2D(height, vT + dy).r - h0) * k;
+        vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float de = dot(px, r1) * faceDirection; normal = normalize(abs(de) * normal - sign(de) * (dh.x * r1 + dh.y * r2)); }`);
     f = f.replace('#include <opaque_fragment>', `
-      { float fr = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.6), up = 0.5 + 0.5 * (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).y * normal.y; if (kind == 0 || kind == 5 || kind == 6) outgoingLight += mix(uFur * 0.75 + 0.05, vec3(0.75, 0.42, 0.28), kind == 0 ? bare : kind == 5 ? 1.0 : 0.0) * (1.0 - hush) * fr * up * (0.25 + 0.75 * ao) * 0.55 * min(1.0, length(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) * 2.0);
-        if (kind == 1) { vec3 d = normalize(vL); float e = 0.03, h1 = length((d.xy - vec2(-0.2, 0.27)) * vec2(1.0, 0.9)), h2 = length(d.xy - vec2(0.2, -0.26)); outgoingLight = mix(outgoingLight, vec3(1.0), smoothstep(0.135 + e, 0.135 - e, h1)); outgoingLight += vec3(0.32) * smoothstep(0.07 + e, 0.07 - e, h2); } }
-      outgoingLight += diffuseColor.rgb * (kind == 0 || kind > 4 ? (0.1 + uLift * pow(clamp(dot(normal, vec3(-0.25, 0.45, 0.857)), 0.0, 1.0), 1.5)) * (0.4 + 0.6 * ao) * (1.0 - hush) : 0.12 + 0.3 * uLift); // a soft lamp that travels with the camera: the arenas are lit from behind
+      float lit = min(1.0, length(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) * 2.0);
+      { float fr = pow(1.0 - clamp(dot(normal, tV), 0.0, 1.0), 3.2), up = smoothstep(0.0, 0.9, sky); // light that catches the upper rim only
+        if (kind == 0 || kind == 5 || kind == 6) outgoingLight += mix(uFurHigh, uSkin, bare) * (1.0 - hush) * fr * up * min(1.0, open_) * 0.42 * lit;
+        float sp = clamp(dot(normal, normalize(tV + vec3(-0.3, 0.62, 0.72))), 0.0, 1.0), sh_ = min(1.0, open_ * open_); // a satin shine from above the camera
+        if (sheen > 0.0) outgoingLight += (mix(uFurHigh * 0.34 * pow(sp, 9.0), (uSkin * 0.6 + 0.4) * 0.2 * pow(sp, 16.0), bare) + 0.09 * vK.x * bare * pow(sp, 60.0)) * sh_ * (1.0 - hush) * lit * (0.5 + uLift); else if (kind == 4 || kind == 3) outgoingLight += 0.3 * pow(sp, 40.0) * sh_; else if (kind == 2 || kind == 7) outgoingLight += 0.13 * pow(sp, 30.0) * sh_;
+        if (kind == 1) { vec3 d = normalize(vL); float h1 = length((d.xy - vec2(-0.21, 0.27)) * vec2(1.0, 0.86)), h2 = length(d.xy - vec2(0.2, -0.27)), e = max(fwidth(h1) * 0.6, 0.012), far = smoothstep(0.02, 0.1, e); outgoingLight = mix(outgoingLight, vec3(1.15), smoothstep(0.145 + e, 0.145 - e, h1) * (1.0 - 0.3 * far)); outgoingLight += vec3(0.4) * (1.0 - far) * smoothstep(0.06 + e, 0.06 - e, h2) + uIris * 0.25 * smoothstep(0.32, 0.0, length((d.xy - vec2(0.02, -0.4)) * vec2(0.7, 1.4))); } }
+      outgoingLight += diffuseColor.rgb * (kind == 0 || kind > 4 ? (0.1 + uLift * pow(clamp(dot(normal, vec3(-0.25, 0.45, 0.857)), 0.0, 1.0), 1.5)) * (0.4 + 0.6 * min(1.0, open_)) * (1.0 - hush) : 0.12 + 0.3 * uLift) + (kind == 5 ? diffuseColor.rgb * (vL.y < 0.0 ? 0.2 : 0.04) * lit : vec3(0.0)); // a soft lamp that travels with the camera: the arenas are lit from behind
       #include <opaque_fragment>`);
     s.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => 'monkey'; return m;
+  m.customProgramCacheKey = () => 'monkey' + (LOW ? 'low' : ''); return m;
 }

@@ -11,7 +11,7 @@ export const SCRIPT = {
     ["{colour}, spin the wheel, please.", 'one', 'plain'],
   ],
   wheel_held: [["And there it stops.", 'all', 'plain']],
-  wheel_nudge: [["{colour} moves it on by one.", 'one', 'plain']],
+  wheel_nudge: [["{colour}, you've moved it on by one.", 'one', 'plain']],
   tojungle: [
     ["We're off to the jungle.", 'all', 'plain'],
     ["Next, a jungle game.", 'all', 'plain'],
@@ -31,7 +31,7 @@ export const SCRIPT = {
     ["{colour}, you've won a prize. Take your pick.", 'one', 'plain'],
   ],
   newleader: [
-    ["{colour} takes the lead.", 'one', 'plain'],
+    ["{colour}, you take the lead.", 'one', 'plain'],
     ["{colour}, you're in front.", 'one', 'plain'],
   ],
   robbed: [
@@ -42,12 +42,12 @@ export const SCRIPT = {
   // ---- the scoreboard: what the evening has been like
   comeback: [
     ["{colour}, that's quite a comeback.", 'one', 'plain'],
-    ["{colour} is back in this.", 'one', 'plain'],
+    ["{colour}, you're back in this.", 'one', 'plain'],
   ],
   leadlost: [
     ["{colour}, you had the lead a minute ago. Did you put it down somewhere?", 'one', 'dry'],
     ["{colour}, you've lost the lead. It was nice while it lasted. It lasted one round.", 'one', 'dry'],
-    ["{colour} drops off the top.", 'one', 'plain'],
+    ["{colour}, you've lost the lead.", 'one', 'plain'],
   ],
   lastagain: [
     ["{colour}, last again. At least you're consistent.", 'one', 'dry'],
@@ -59,7 +59,7 @@ export const SCRIPT = {
     ["It's very close at the top.", 'all', 'plain'],
     ["There's almost nothing in it.", 'all', 'plain'],
   ],
-  runaway: [["{colour} is well clear at the top.", 'one', 'plain']],
+  runaway: [["{colour}, you're well clear at the top.", 'one', 'plain']],
   // ---- at the scoreboard, after a bad round
   grill: [],
   grill_lead: [],
@@ -90,7 +90,7 @@ export const SCRIPT = {
   ],
   // ---- knockouts
   byfriend: [
-    ["{colour} is knocked out.", 'one', 'plain'],
+    ["{colour}, you're knocked out.", 'one', 'plain'],
     ["{colour}, you're out, and it was one of your friends.", 'one', 'dry'],
   ],
   selfout: [
@@ -131,7 +131,7 @@ export const SCRIPT = {
   // ---- Outfoxed
   intro_hunted: [["One runs, the rest chase. Right answers are steps.", 'all', 'rule']],
   fox_volunteer: [
-    ["{colour} volunteers to run.", 'one', 'plain'],
+    ["{colour}, you've volunteered to run.", 'one', 'plain'],
     ["{colour}, you're the fox.", 'one', 'plain'],
   ],
   fox_chosen: [["{colour}, the others have chosen you.", 'one', 'plain']],
@@ -140,7 +140,7 @@ export const SCRIPT = {
   foxaway: [["The fox gets away.", 'all', 'plain']],
   foxcaught: [
     ["{colour}, caught. You ran like somebody carrying shopping.", 'one', 'dry'],
-    ["{colour} is caught.", 'one', 'plain'],
+    ["{colour}, you're caught.", 'one', 'plain'],
   ],
   // ---- Tall Tales
   intro_bluff: [["Make up a lie. Then find the truth.", 'all', 'rule']],
@@ -155,7 +155,7 @@ export const SCRIPT = {
   bt_kept: [["{colour}, promise kept. Well done.", 'one', 'plain']],
   bt_short: [
     ["{colour}, not quite. You were nearly half right about yourself.", 'one', 'dry'],
-    ["{colour} falls short.", 'one', 'plain'],
+    ["{colour}, you fall short.", 'one', 'plain'],
   ],
   // ---- Paint Job
   intro_paint: [["Walk to paint. Smallest patch gets thrown out.", 'all', 'rule']],
@@ -164,50 +164,50 @@ export const SCRIPT = {
     ["{colour}, out. You missed a bit. You missed most of it.", 'one', 'dry'],
   ],
   pt_bombed: [["That's cleared a patch.", 'all', 'plain']],
-  pt_win: [["{colour} covers the most and wins.", 'one', 'plain']],
+  pt_win: [["{colour}, you covered the most, so you win.", 'one', 'plain']],
   // ---- Off You Go
   intro_shove: [["Shove them off. Last one on wins.", 'all', 'rule']],
   sh_sink: [["Into the water.", 'all', 'plain']],
   sh_crumble: [["The floor is getting smaller.", 'all', 'plain']],
-  sh_win: [["{colour} is the last one standing.", 'one', 'plain']],
+  sh_win: [["{colour}, you're the last one standing. You win.", 'one', 'plain']],
   // ---- Pass It On
   intro_hornets: [["Got the nest? Touch somebody. Quickly.", 'all', 'rule']],
   hn_start: [["{colour}, you have the nest.", 'one', 'plain']],
   hn_burst: [
     ["{colour}, stung. You could have given that to anybody.", 'one', 'dry'],
-    ["{colour} holds on too long.", 'one', 'plain'],
+    ["{colour}, you held on too long.", 'one', 'plain'],
   ],
-  hn_win: [["{colour} wins without a sting.", 'one', 'plain']],
+  hn_win: [["{colour}, you win, without a single sting.", 'one', 'plain']],
   // ---- Banana Bandits
   intro_heist: [["Carry bananas home. Fullest nest wins. Stealing's fine.", 'all', 'rule']],
   hs_gold: [["There's a golden one.", 'all', 'plain']],
   hs_steal: [["{colour}, somebody's in your store.", 'one', 'plain']],
   hs_tackle: [["Down they go.", 'all', 'plain']],
-  hs_win: [["{colour} has the most bananas.", 'one', 'plain']],
+  hs_win: [["{colour}, you have the most bananas. You win.", 'one', 'plain']],
   hs_tie: [["It's a tie.", 'all', 'plain']],
   // ---- Let It Lie
   intro_creep: [["Fetch the fruit. Cat wakes up, nobody moves.", 'all', 'rule']],
   cr_caught: [
     ["{colour}, caught moving. All you had to do was nothing.", 'one', 'dry'],
-    ["{colour} is spotted.", 'one', 'plain'],
+    ["{colour}, you've been spotted.", 'one', 'plain'],
   ],
   cr_pebble: [["Somebody woke the cat.", 'all', 'plain']],
   cr_short: [["There isn't enough for everyone.", 'all', 'plain']],
-  cr_win: [["{colour} gets away with it.", 'one', 'plain']],
+  cr_win: [["{colour}, you got away with it. You win.", 'one', 'plain']],
   // ---- Look Out Below
   intro_vines: [["Everybody swings. One runs. Hit them, take the log.", 'all', 'rule']],
   // ---- Run For It
   intro_chase: [["Everybody run. Boulder behind. Hit the buzzer to jump.", 'all', 'rule']],
   ch_trip: [
     ["{colour}, that was a log. It wasn't moving.", 'one', 'dry'],
-    ["{colour} is down.", 'one', 'plain'],
+    ["{colour}, you're down.", 'one', 'plain'],
   ],
   ch_bees: [["{colour}, mind the bees.", 'one', 'plain']],
   ch_out: [
-    ["{colour} is out of the race.", 'one', 'plain'],
+    ["{colour}, you're out of the race.", 'one', 'plain'],
     ["{colour}, flattened. You did see it coming.", 'one', 'dry'],
   ],
-  ch_win: [["{colour} outruns them all.", 'one', 'plain']],
+  ch_win: [["{colour}, you outran them all.", 'one', 'plain']],
   // ---- a straight presenter leaves these empty
   drink: [],
   aside: [],
@@ -217,14 +217,14 @@ export const SCRIPT = {
   // ---- for the everyday moments
   join: [
     ["{colour}, welcome.", 'one', 'plain'],
-    ["{colour} is in.", 'one', 'plain'],
+    ["{colour}, you're in.", 'one', 'plain'],
     ["{colour}, good to have you here.", 'one', 'plain'],
   ],
   right: [
     ["Correct.", 'all', 'plain'],
     ["That's right.", 'all', 'plain'],
     ["{colour}, correct.", 'one', 'plain'],
-    ["{colour} has it.", 'one', 'plain'],
+    ["{colour}, you have it.", 'one', 'plain'],
   ],
   wrong: [
     ["Not this time.", 'all', 'plain'],
@@ -242,9 +242,9 @@ export const SCRIPT = {
   ],
   streak: [["{colour}, that's four in a row.", 'one', 'plain']],
   leader: [
-    ["{colour} leads.", 'one', 'plain'],
-    ["{colour} is in first place.", 'one', 'plain'],
-    ["{colour} is out in front.", 'one', 'plain'],
+    ["{colour}, you're leading.", 'one', 'plain'],
+    ["{colour}, you're in first place.", 'one', 'plain'],
+    ["{colour}, you're out in front.", 'one', 'plain'],
   ],
   last: [["{colour}, you're in last place, with time to catch up.", 'one', 'plain']],
   halfway: [
@@ -258,14 +258,14 @@ export const SCRIPT = {
   tie: [["It's a draw.", 'all', 'plain']],
   winner: [
     ["{colour}, you've won. Congratulations.", 'one', 'plain'],
-    ["{colour} is tonight's winner. Congratulations.", 'one', 'plain'],
+    ["{colour}, you're tonight's winner. Congratulations.", 'one', 'plain'],
   ],
   goodbye: [
     ["Thank you for playing. Goodnight, everyone.", 'all', 'plain'],
     ["That's all for tonight. Goodnight, everyone.", 'all', 'plain'],
   ],
   minigood: [
-    ["{colour} wins the round.", 'one', 'plain'],
+    ["{colour}, you win the round.", 'one', 'plain'],
     ["{colour}, well played.", 'one', 'plain'],
   ],
   minibad: [
@@ -279,7 +279,7 @@ export const SCRIPT = {
     ["{colour}, you're out.", 'one', 'plain'],
     ["{colour}, you're out. We hardly noticed you were in.", 'one', 'dry'],
   ],
-  outwho: [["{colour} is out.", 'one', 'plain']],
+  outwho: [["{colour}, that's you out.", 'one', 'plain']],
   lasttwo: [
     ["Two players left.", 'all', 'plain'],
     ["We're down to two.", 'all', 'plain'],

@@ -18,7 +18,7 @@ const loose = (body) => { for (const n of ['armL', 'armR', 'foreL', 'foreR', 'ha
 function clasp(body, at, k) {
   const J = body.joints, one = SIZE * ARM; loose(body); body.root.updateWorldMatrix(true, true);
   for (const [i, s, d] of [[0, 'R', -1], [1, 'L', 1]]) {
-    const arm = J['arm' + s], fore = J['fore' + s], hand = J['hand' + s]; arm.getWorldPosition(S1); at(i, G); D3.set(-d * 0.62, 0.78, 0); G.addScaledVector(D3, -0.075 * SIZE);
+    const arm = J['arm' + s], fore = J['fore' + s], hand = J['hand' + s]; if (body.plain) body.plain(s, k); /* the monkey's own long arm steps aside */ arm.getWorldPosition(S1); at(i, G); D3.set(-d * 0.62, 0.78, 0); G.addScaledVector(D3, -0.075 * SIZE);
     const far = S1.distanceTo(G), l = Math.max(one, far * 0.585), c = Math.min(1, far / 2 / l), q = Math.sqrt(1 - c * c); D1.subVectors(G, S1).normalize(); D2.set(d, 0, 0.15); D2.addScaledVector(D1, -D2.dot(D1)).normalize().multiplyScalar(q).addScaledVector(D1, c); E1.copy(S1).addScaledVector(D2, l); S2.set(SIZE * 1.15, SIZE * l / one, SIZE * 1.15);
     lay(arm, S1, D2, S2, k); D1.subVectors(G, E1); lay(fore, E1, D1, S2, k); lay(hand, G, D3, S0.setScalar(SIZE * 1.22).clone(), k);
     const curl = hand.children.find((o) => o.children.length); if (curl) { curl.rotation.x = 1.25 * k; curl.children[0].rotation.x = 1.3 * k; } for (const o of hand.children) o.updateWorldMatrix(false, true);
