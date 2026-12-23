@@ -60,6 +60,8 @@ export class Actor {
   hold(obj, k = 'R') { const j = this.body.joints[k === 'head' ? 'head' : 'hand' + k]; const old = j.userData.held; if (old) { j.remove(old); if (this.world && this.world._gone) this.world._gone.add(old); } j.userData.held = obj || null; if (obj) j.add(obj); return old; }
   /** screen position above the head on the 1920x1080 board */
   top(dy = 0.35) { const v = new T.Vector3(); this.body.joints.head.getWorldPosition(v); v.y += dy; return this.world.project(v); }
+  /** the same, above whatever is highest: the head or a raised hand */
+  peak(dy = 0.35) { const v = new T.Vector3(), h = new T.Vector3(), J = this.body.joints; J.head.getWorldPosition(v); let y = v.y + dy; for (const k of ['handL', 'handR']) if (J[k]) y = Math.max(y, J[k].getWorldPosition(h).y + 0.2); v.y = y; return this.world.project(v); }
   update(dt, t) {
     const m = this.mv; if (m) { m.t += dt * 1000; const k = Math.min(1, m.t / m.ms), e = m.o.ease === 'linear' ? k : m.o.ease === 'in' ? k * k : m.o.ease === 'out' ? 1 - (1 - k) * (1 - k) : k * k * (3 - 2 * k); this.root.position.lerpVectors(m.a, m.b, e); if (m.o.arc) this.root.position.y += Math.sin(k * Math.PI) * m.o.arc; this.root.rotation.y = m.r0 + (m.r1 - m.r0) * e + (m.o.spin || 0) * e * Math.PI * 2; if (k >= 1) { this.root.rotation.y = m.r1; this.mv = null; m.done(); } }
     const pose = {}; let mood = null, at = null;

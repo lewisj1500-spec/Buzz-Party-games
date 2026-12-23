@@ -1,56 +1,62 @@
-// Look Out Below: one runs up and down a log over the river, everybody else swings on vines above and drops fruit. The buzzer turns the runner round, and lets go of the fruit for the rest. One go each; whoever stays on the log longest wins.
-import { Mini, rnd, gloat } from './_mini.js';
+// Look Out Below: one runs up and down a trunk over the river and collects seconds, everybody else swings above with a fruit between the feet. Whoever hits the runner takes the place on the trunk.
+// Runner's buzzer: turn round. Everybody else's: let go. A miss that lands on the trunk leaves mush, and mush is slow. Nobody runs for ever: legs get heavy with every second up there. Sixty seconds, the last ten count double, most seconds wins.
+import { Mini, rnd } from './_mini.js';
 import { lesson } from './_lesson.js';
-import { shuffle } from '../../shared/util.js';
 import { caption } from '../../scene/games/_craft.js';
 import { canopy } from '../../scene/games/vines.js';
 
-const EDGE = 5.3, FALL = 13, WIDE = 0.7, MOST = 15, TIP = 100; // half the log, gravity, how near is a hit, seconds at most, points for a hit
+const LONG = 60, LAST = 10, EDGE = 5, LOG = 6.2, WATER = -1.5, FALL = 13, THROW = 5, WIDE = 0.72, HEAD = 1.75, PACE = 5, SLOW = 0.5, MUSH = 4500, SAFE = 800, TIRED = 0.5, GROW = [0, 0, 550, 750, 900, 1000]; // seconds, metres, metres a second, downwards: gravity and the first push, share of the pace left after ten seconds; ms until the next fruit by number of players
 export default {
-  id: 'vines', name: 'Look Out Below', kind: 'mini', tag: 'dodge', min: 2, secs: 55, shown: true, how: [],
+  id: 'vines', name: 'Look Out Below', kind: 'mini', tag: 'dodge', min: 2, secs: 60, shown: true, how: [],
   async play(ctx) {
-    const m = new Mini(ctx), S = canopy(ctx, m), T = () => ctx.t() - t0, armed = new Map(); let t0 = ctx.t(), runner = null, x = 0, dir = 1, pace = 4.4, live = false, hot = false, fruit = [], began = 0, hit = null; const tried = new Set();
-    for (const p of m.ps) m.ui.pips(p, '–');
-    const pad = (p) => ({ multi: true, bars: [], dome: { label: p === runner ? 'Turn!' : 'Drop!' }, note: p === runner ? 'Run for your life!' : '' });
-    const drop = (p) => { if (T() < (armed.get(p) || 0)) return; armed.set(p, T() + (hot ? [0, 0, 600, 850, 1200, 1500][m.ps.length] : 600)); const a = S.hand(p), f = { p, x: a.x, y: a.y, vx: a.vx * 0.55, vy: 0 }; fruit.push(f); S.let(p, f, armed.get(p) - T()); ctx.sfx('whistle', { player: p.look, vol: 0.25, down: true }); };
-    const turn = () => { dir = -dir; S.turn(dir); ctx.sfx('squeak', { player: runner.look, vol: 0.4 }); };
+    const m = new Mini(ctx, 'mini'), S = await canopy(ctx, m), T = () => ctx.t(), armed = new Map(), time = new Map(m.ps.map((p) => [p, 0])), tried = new Set(); let runner = null, x = 0, dir = 1, live = false, hot = false, safe = 0, land = 0, double = false, fruit = [], mush = [];
+    const until = (y, v) => (-v + Math.sqrt(v * v + 2 * FALL * Math.max(0.01, y - 1.2))) / FALL, bounce = (q) => (Math.abs(q) > EDGE ? Math.sign(q) * (2 * EDGE - Math.abs(q)) : q); // when it is at head height; where the runner is after the turn at the end
+    const pace = () => PACE * (1 - (1 - TIRED) * Math.min(1, Math.max(0, T() - land) / 10000)) * (mush.some((q) => Math.abs(q.x - x) < 0.6) ? SLOW : 1);
+    const pad = (p) => ({ multi: true, bars: [], dome: { label: p === runner ? 'Turn!' : 'Drop!' }, note: p === runner ? 'Stay on the log!' : 'Hit the runner!' }), say = (p) => m.ui.pips(p, Math.floor(time.get(p)));
+    const drop = (p) => { if (!S.hangs(p) || T() < (armed.get(p) || 0)) { S.rustle(p); return; } const ms = GROW[m.ps.length] || 1250; armed.set(p, T() + ms); const a = S.hand(p), f = { p, x: a.x, y: a.y, vx: a.vx * 0.55, vy: THROW }; fruit.push(f); S.let(p, f, ms); ctx.sfx('whistle', { player: p.look, vol: 0.18, down: true }); };
+    const turn = () => { if (T() < land) return; dir = -dir; S.turn(dir); ctx.sfx('squeak', { player: runner.look, vol: 0.35 }); };
     const press = (p) => { if (!live) return; tried.add(p); if (p === runner) turn(); else drop(p); };
     const h = ctx.open({ w: 'pad', to: m.ps, p: pad, input: (p, k, d) => k === 'press' && d === 'dome' && press(p),
       async bot(p, emit, wait) {
         const s = p.skill; let calm = 0;
         for (;;) {
-          await wait(40); if (!live) continue;
-          if (p === runner) { // look where the falling fruit will land and get away from it
-            if (T() < calm) continue; const risk = (d) => fruit.reduce((r, f) => { const tt = (-f.vy + Math.sqrt(f.vy * f.vy + 2 * FALL * Math.max(0, f.y - 1.4))) / FALL, fx = f.x + f.vx * tt; let q = x + d * pace * tt; if (Math.abs(q) > EDGE) q = Math.sign(q) * (2 * EDGE - Math.abs(q)); return r + Math.max(0, 1.15 - Math.abs(q - fx)); }, 0);
-            if (risk(dir) > risk(-dir) + 0.15 && Math.random() < 0.25 + 0.6 * s) { calm = T() + 260 + 260 * (1 - s); await wait(120 * (1 - s)); emit('press', 'dome'); }
-          } else if (T() >= (armed.get(p) || 0)) { const a = S.hand(p), tt = Math.sqrt(2 * Math.max(0.1, a.y - 1.4) / FALL), miss = Math.abs(a.x + a.vx * 0.55 * tt - (x + dir * pace * tt)); if (miss < 0.35 + (1 - s) * 1.6) { await wait(rnd(20, 180)); emit('press', 'dome'); } else if (Math.random() < 0.012) emit('press', 'dome'); }
+          await wait(40); if (!live || !runner) continue;
+          if (p === runner) { // where will the falling fruit land, and who is about to let go?
+            if (T() < calm || T() < land) continue; const risk = (d) => fruit.reduce((r, f) => { const tt = until(f.y, f.vy); return r + Math.max(0, 1.1 - Math.abs(bounce(x + d * pace() * tt) - f.x - f.vx * tt)); }, 0);
+            if ((risk(dir) > risk(-dir) + 0.12 && Math.random() < 0.2 + 0.6 * s) || Math.random() < 0.012) { calm = T() + 240 + 260 * (1 - s); await wait(rnd(60, 130) + 130 * (1 - s)); emit('press', 'dome'); }
+          } else if (S.hangs(p) && T() >= (armed.get(p) || 0)) { const a = S.hand(p), tt = until(a.y, THROW), miss = Math.abs(a.x + a.vx * 0.55 * tt - bounce(x + dir * pace() * tt)); if (miss < 0.3 + (1 - s) * 1.2) { await wait(rnd(20, 150 - 60 * s)); emit('press', 'dome'); } else if (Math.random() < 0.01) emit('press', 'dome'); }
         }
       } });
-    t0 = ctx.t();
+    /** p leaves the vine and takes the trunk; from: where the last runner went down */
+    const crown = (p, from) => { const old = runner; if (old) m.ui.state(old, ''); runner = p; m.ui.state(p, 'on'); if (from !== undefined) x = Math.max(-EDGE + 0.6, Math.min(EDGE - 0.6, S.hand(p).x)); dir = x > 0 ? -1 : 1; land = T() + S.take(p, old, x, dir); safe = land + SAFE; h.set(p, pad(p)); if (old) h.set(old, pad(old)); };
+    const mess = (f) => { const q = { x: f.x, till: T() + MUSH, g: S.mush(f) }; mush.push(q); if (mush.length > 4) S.wipe(mush.shift().g); };
+    const clear = () => { fruit.splice(0).forEach((f) => S.gone(f)); mush.splice(0).forEach((q) => S.wipe(q.g)); };
     ctx.raf((dt) => {
-      if (runner && live) { x += dir * pace * dt; if (Math.abs(x) > EDGE) { x = Math.sign(x) * EDGE; dir = -Math.sign(x); S.turn(dir); } S.stand(x); }
+      const now = T(); for (const q of [...mush]) if (now > q.till) { mush.splice(mush.indexOf(q), 1); S.wipe(q.g); }
+      if (runner && live && now >= land) {
+        const slow = mush.some((q) => Math.abs(q.x - x) < 0.6); x += dir * pace() * dt; if (Math.abs(x) > EDGE) { x = Math.sign(x) * EDGE; dir = -Math.sign(x); S.turn(dir); } S.stand(x, slow, pace() / PACE);
+        if (hot) { time.set(runner, time.get(runner) + dt * (double ? 2 : 1)); say(runner); S.count(runner, time.get(runner)); }
+      }
       for (const f of [...fruit]) {
-        f.vy += FALL * dt; f.y -= f.vy * dt; f.x += f.vx * dt; S.fly(f); const near = runner && live && !hit && f.y < 2.15 && f.y > 0.25 && Math.abs(f.x - x) < WIDE;
-        if (near || f.y < (Math.abs(f.x) < 6.6 ? 0.2 : -0.7)) { fruit.splice(fruit.indexOf(f), 1); S.splat(f, near); ctx.sfx('splat', { vol: near ? 1 : 0.45, pitch: near ? 0.8 : 1.2 }); if (near && hot) hit = f; else if (near) S.wobble(); }
+        f.vy += FALL * dt; f.y -= f.vy * dt; f.x += f.vx * dt; S.fly(f); const near = runner && f.p !== runner && live && now > safe && f.y < HEAD && f.y > 0.1 && Math.abs(f.x - x) < WIDE, on = Math.abs(f.x) < LOG;
+        if (!near && f.y > (on ? 0.15 : WATER)) continue; fruit.splice(fruit.indexOf(f), 1);
+        if (near) { S.hit(f, x); ctx.sfx('splat', { vol: 1, pitch: 0.8 }); if (hot) { ctx.fx(runner, 'boom'); ctx.fx(f.p, 'good'); ctx.world.bump(0.14); ctx.sfx('triumph', { player: f.p.look, vol: 0.45 }); } crown(f.p, x); } else if (on) { ctx.sfx('splat', { vol: 0.4, pitch: 1.2 }); mess(f); } else { S.plop(f); ctx.sfx('bubble', { vol: 0.5 }); }
       }
-      if (hot && live && !hit) m.ui.pips(runner, ((T() - began) / 1000).toFixed(1));
     });
-    const stage = async (p, quick) => { runner = p; x = 0; dir = Math.random() < 0.5 ? 1 : -1; await S.stage(p, quick); S.turn(dir); };
     try {
-      await stage(m.ps[0], true); const demo = m.ps.length > 1 ? m.ps[1] : null;
-      await lesson(ctx, m, { word: 'Drop!', go: 'Dodge!', turn: 'You try!', tries: 6500,
-        show: async (b) => { pace = 3.4; await ctx.wait(500); live = true; for (const p of m.ps.slice(1, 4)) { if (p === demo) b.down(); drop(p); await ctx.wait(620); } b.word('Turn!'); for (let i = 0; i < 2; i++) { await ctx.wait(420); b.down(); turn(); drop(demo); } await ctx.wait(900); live = false; },
+      const him = m.ps.find((p) => !p.bot) || m.ps[0], foe = m.ps.find((p) => p !== him); crown(foe); land = safe = 0;
+      await lesson(ctx, m, { word: 'Drop!', go: 'Go!', turn: 'You try!', tries: 6000,
+        show: async (b) => { // the first one misses, the second one hits, and is the runner now
+          await ctx.wait(400); live = true; b.down(); drop(him); await ctx.wait(900); const t0 = T(); while (runner !== him && T() - t0 < 3600) { await ctx.wait(20); if (T() < (armed.get(him) || 0)) continue; const a = S.hand(him), tt = until(a.y, THROW), q = bounce(x + dir * pace() * tt); if (Math.abs(a.x + a.vx * 0.55 * tt - q) < 0.3 || T() - t0 > 2800) { b.down(); drop(him); await ctx.wait(700); } }
+          if (runner !== him) crown(him, x); b.word('Turn!'); await ctx.wait(900); for (let i = 0; i < 2; i++) { b.down(); turn(); await ctx.wait(520); } await ctx.wait(200); live = false; },
         begin: () => { live = true; tried.clear(); m.ps.forEach((p) => h.set(p, pad(p))); }, tried: (p) => tried.has(p), end: () => { live = false; } });
-      const order = shuffle(m.ps), time = new Map(); let best = 0;
-      for (const [i, p] of order.entries()) {
-        if (p.gone) continue; live = false; if (runner !== p) await stage(p); else S.stand((x = 0)); for (const q of m.ps) h.set(q, pad(q)); m.ui.state(p, 'on'); caption(m, `${p.name}, run!`); ctx.fx(p, 'turn'); ctx.sfx('drumroll', { dur: 0.7, vol: 0.5 }); await ctx.wait(850); caption(m, '');
-        hit = null; fruit = fruit.filter((f) => { S.splat(f, false); return false; }); armed.clear(); m.ps.forEach((q, k) => armed.set(q, T() + 250 + k * 90)); began = T(); hot = live = true; ctx.sfx('gong', { vol: 0.4, pitch: 1.6 });
-        while (!hit && T() - began < MOST * 1000 && !p.gone) { pace = 4.4 + Math.min(2.4, (T() - began) / 4500); await ctx.wait(25); }
-        const s = Math.min(MOST, (T() - began) / 1000); hot = live = false; time.set(p, s); m.pips.set(p, Math.round(s * 10)); m.ui.pips(p, s.toFixed(1)); m.ui.state(p, '');
-         if (hit) { const by = hit.p; S.knock(p, by); ctx.fx(p, 'boom'); ctx.fx(by, 'good'); ctx.award(by, TIP); m.ui.text(by, 'Got one!'); ctx.world.bump(0.2); ctx.sfx('gong', { vol: 0.4, pitch: 0.7 }); if (i < order.length - 1) gloat(ctx, [p], 3, 5); await ctx.wait(1500); m.ui.text(by, ''); } else { S.safe(p); caption(m, 'Untouched!'); ctx.sfx('cheer'); await ctx.wait(1300); }
-        if (s > best) { best = s; for (const q of m.ps) m.ui.state(q, q === p ? 'good' : ''); }
+      clear(); armed.clear(); for (const p of m.ps) { time.set(p, 0); say(p); } const first = m.ps[Math.floor(Math.random() * m.ps.length)]; if (first !== runner) { crown(first, 0); await ctx.wait(700); } m.ps.forEach((p) => h.set(p, pad(p))); land = 0; safe = T() + SAFE; hot = live = true; const began = T(); let tick = 0;
+      for (;;) {
+        await ctx.wait(60); const left = Math.ceil(LONG - (T() - began) / 1000); if (left <= 0) break; const l = m.ps.filter((p) => !p.gone); if (l.length < 2) break; if (runner.gone) crown(l[Math.floor(Math.random() * l.length)], x);
+        if (left <= LAST && left !== tick) { if (!double) { double = true; S.double(); ctx.music('mini', { level: 3 }); ctx.sfx('gong', { vol: 0.4, pitch: 1.5 }); } tick = left; caption(m, `Double!  ${left}`); ctx.sfx(left % 2 ? 'tick' : 'tock', { vol: 0.8 }); }
       }
-      h.close(); const top = m.ps.filter((p) => time.get(p) === best); S.win(top); caption(m, ''); const pips = m.ui.pips; m.ui.pips = () => {}; await m.finish(`${best.toFixed(1)} seconds!`); m.ui.pips = pips;
+      hot = live = false; caption(m, ''); h.close(); clear(); for (const p of m.ps) { const v = Math.round(time.get(p) * 10); m.pips.set(p, v); m.ui.state(p, ''); m.ui.pips(p, (v / 10).toFixed(1)); }
+      const top = Math.max(...m.ps.map((p) => m.get(p))), best = m.ps.filter((p) => m.get(p) === top); best.forEach((p) => m.ui.state(p, 'good')); S.win(best[0]); await m.finish(`${(top / 10).toFixed(1)} seconds on the log`);
     } finally { h.close(); S.done(); }
   },
 };

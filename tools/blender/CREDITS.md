@@ -11,3 +11,6 @@ Based on three film rigs by Blender Studio, all CC-BY: Snow, Rain and Vincent (f
 
 ## The endless path (`assets/models/chase.glb`, Run For It)
 Path, cliff, trees, plants, log, wasp nests and rolling rock: our own, modelled by code in `arena_chase.py` with `arena_kit.py`, rendered in Cycles. No downloaded models, textures or photographs.
+
+## The crossing (`assets/models/crossing.glb`, `crossing-props.glb`, Look Out Below)
+River, trees, trunk, lianas and the five fruits: our own, modelled and painted by code in `arena_crossing.py` with `arena_kit.py`, rendered in Cycles. No downloaded models, textures or photographs.

@@ -305,7 +305,7 @@ class GLB:
     def acc(s, a, t, kind, target): a = np.ascontiguousarray(a); d = dict(bufferView=s.view(a.tobytes(), target), componentType=kind, count=len(a), type=t); d.update(dict(min=a.min(0).tolist(), max=a.max(0).tolist()) if t == 'VEC3' else {}); s.j['accessors'].append(d); return len(s.j['accessors']) - 1
     def add(s, name, V, F, uv, mat, at=(0, 0, 0), N=None, extras=None):
         """V in Blender axes, uv with v up (0 = bottom of the picture)"""
-        V = np.asarray(V, float) - at; F = np.asarray(F); F = np.concatenate([F[:, [0, 1, 2]], F[:, [0, 2, 3]]]) if F.shape[1] == 4 else F; g = lambda q: np.stack([q[:, 0], q[:, 2], -q[:, 1]], -1).astype(np.float32); uv = np.asarray(uv, np.float32).copy(); uv[:, 1] = 1 - uv[:, 1]
+        V = np.asarray(V, float) - at; F = np.asarray(F); F = F[:, [0, 1, 2, 0, 2, 3]].reshape(-1, 3) if F.shape[1] == 4 else F; g = lambda q: np.stack([q[:, 0], q[:, 2], -q[:, 1]], -1).astype(np.float32); uv = np.asarray(uv, np.float32).copy(); uv[:, 1] = 1 - uv[:, 1]
         if N is None:
             n = np.zeros_like(V); fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
             for i in range(3): np.add.at(n, F[:, i], fn)
@@ -369,10 +369,14 @@ class Stage:
             if o.type == 'MESH': o.is_holdout = False
         for k in range(4):
             for ax, d in ((0, 1), (0, -1), (1, 1), (1, -1)): z = np.roll(I, d, ax); I = np.where(I == 0, z, I)
+        ys_ = np.array([1e9] + [p['y'] for p in jobs]); nearer = ys_[None] < ys_[:, None] # [me][other]
         for n, p in enumerate(jobs):
             al = np.where(I == n + 1, a[..., 3], 0); ys, xs = np.where(al > .02); p['a'] = None
             if len(ys) < 12: continue
-            x0, x1, y0, y1 = max(0, xs.min() - 2), min(W, xs.max() + 3), max(0, ys.min() - 2), min(H, ys.max() + 3); al = al[y0:y1, x0:x1]; b = p['box'] = (x0 / W, 1 - y1 / H, x1 / W, 1 - y0 / H); f = s.fog(a[y0:y1, x0:x1], s.pixels(x1 - x0, y1 - y0, b), al, p['y']); p['rgb'] = grade(bleed(f[..., :3] / np.maximum(al, .02)[..., None], al, 8), s.exp); p['a'] = (np.clip(al, 0, 1) * 255).astype(np.uint8)
+            x0, x1, y0, y1 = max(0, xs.min() - 5), min(W, xs.max() + 6), max(0, ys.min() - 5), min(H, ys.max() + 6); al = al[y0:y1, x0:x1]
+            grow = al > .5 # goes on a little behind what stands in front of it, or the distance shines through the seam once the pictures are scaled
+            for _ in range(4): grow = grow | np.roll(grow, 1, 0) | np.roll(grow, -1, 0) | np.roll(grow, 1, 1) | np.roll(grow, -1, 1)
+            under = np.where(grow & nearer[n + 1][I[y0:y1, x0:x1]], a[y0:y1, x0:x1, 3], 0); b = p['box'] = (x0 / W, 1 - y1 / H, x1 / W, 1 - y0 / H); f = s.fog(a[y0:y1, x0:x1], s.pixels(x1 - x0, y1 - y0, b), al, p['y']); p['rgb'] = grade(bleed(f[..., :3] / np.maximum(al, .02)[..., None], al, 8), s.exp); p['a'] = (np.clip(np.maximum(al, under), 0, 1) * 255).astype(np.uint8)
         s.pack([p for p in jobs if p['a'] is not None], atlas, q)
     def pack(s, parts, atlas, q):
         aw, ah = atlas

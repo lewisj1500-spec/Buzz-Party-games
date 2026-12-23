@@ -315,6 +315,8 @@ export const SCRIPT = {
   ],
   cr_short: [["Not enough to go round, everyone. Now we'll see who your friends are.", 'all', 'warm']],
   cr_win: [["{colour}! In, out, nobody heard a thing. You'd do well in a marriage.", 'one', 'dry']],
+  // ---- Look Out Below
+  intro_vines: [["Everybody swings. One runs. Hit them, take the log.", 'all', 'rule']],
   // ---- Run For It
   intro_chase: [["Everybody run. Boulder behind. Hit the buzzer to jump.", 'all', 'rule']],
   ch_trip: [

@@ -3,7 +3,7 @@
 //   world.clear() (every world.use does it) takes everything down. A game without an arena gets a dark, plain floor with a soft light on it.
 import * as T from './vendor/three.js';
 
-const ARENAS = { paint: 'courtyard', shove: 'lagoon', hornets: 'camp', heist: 'camp', creep: 'ravine', chase: 'chase' }, SHOT = { pos: [0, 20.5, 15], look: [0, 0, 0.4], fov: 36 };
+const ARENAS = { paint: 'courtyard', shove: 'lagoon', hornets: 'camp', heist: 'camp', creep: 'ravine', chase: 'chase', vines: 'crossing' }, SHOT = { pos: [0, 20.5, 15], look: [0, 0, 0.4], fov: 36 };
 function floor() {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), k = g.createRadialGradient(128, 128, 10, 128, 128, 126); k.addColorStop(0, 'rgba(104,98,70,1)'); k.addColorStop(0.45, 'rgba(62,66,46,1)'); k.addColorStop(1, 'rgba(10,18,13,0)'); g.fillStyle = k; g.fillRect(0, 0, 256, 256); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
   const m = new T.Mesh(new T.PlaneGeometry(34, 24), new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, toneMapped: false, fog: false })); m.rotation.x = -Math.PI / 2; m.position.y = -0.01; return m;
@@ -14,9 +14,10 @@ function plain(world) {
   root.add(new T.HemisphereLight(0xc3d0c8, 0x5a5a40, 1.3), sun, sun.target, front, front.target); world.set.root.visible = false; world.scene.background = new T.Color(0x0a120d); if (world.scene.fog) { const f = world.scene.fog.clone(); f.near = 900; f.far = 1000; world.scene.fog = f; } if (world.r) world.r.toneMappingExposure = 1; world.add(root); return { root, shot: SHOT };
 }
 /** where everybody waits, small, in the middle of it */
-export const waiting = (k, n) => new T.Vector3((k - (n - 1) / 2) * 2.7, 0, 1.4 + (k % 2) * 0.7);
+let row = false; // over the river they stand on the trunk
+export const waiting = (k, n) => (row ? new T.Vector3((k - (n - 1) / 2) * 2.5, 0, 0) : new T.Vector3((k - (n - 1) / 2) * 2.7, 0, 1.4 + (k % 2) * 0.7));
 export async function hall(world, id) {
-  if (!world.on || !world.set || world.name !== 'jungle') return null; const name = ARENAS[id]; let A = null;
+  if (!world.on || !world.set || world.name !== 'jungle') return null; const name = ARENAS[id]; let A = null; row = name === 'crossing';
   if (name) try { A = await (await import('./sets/arena.js')).arena(world, name); } catch (e) { console.warn('hall', name, e.message); } if (!A) A = plain(world);
   if (!A.parts || !(A.floor || Object.keys(A.parts).length)) A.root.add(floor()); const h = (world.hall = { root: A.root, shot: A.shot || SHOT, keep: !!name, arena: name && A.parts ? A : null });
   // from the first frame on, also when the way here is skipped: its own camera, and the monkeys small in their places

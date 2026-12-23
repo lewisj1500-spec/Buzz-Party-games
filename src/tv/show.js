@@ -98,10 +98,10 @@ export async function offer(tv, c, p, ids) {
 /** names over heads that follow them; returns off() */
 export function nameTags(tv, c, players) {
   const box = el('div.fill'), tags = players.map((p) => [p, el('div.nametag', { style: { '--c': p.color, '--k': p.ink } }, token(p), p.name)]); box.append(...tags.map((x) => x[1])); tv.stage.append(box); if (!tv.world.on) return () => box.remove();
-  const off = c.raf(() => { for (const [p, n] of tags) { const a = tv.world.actor(p); if (!a) continue; const q = a.top(0.5); n._w = n._w || n.offsetWidth; n.style.transform = `translate(${Math.round(q.x - n._w / 2)}px,${Math.round(Math.max(20, q.y - 60))}px)`; n.classList.toggle('on', q.y > 130); } }); return () => { off(); box.remove(); };
+  const off = c.raf((dt) => { for (const [p, n] of tags) { const a = tv.world.actor(p); if (!a) continue; const q = a.peak(0.5); n._y = !(n._y > 130) || q.y < n._y ? q.y : n._y + (q.y - n._y) * (1 - Math.exp(-3 * (dt || 0.016))); q.y = n._y; /* up at once, down slowly */ n._w = n._w || n.offsetWidth; n.style.transform = `translate(${Math.round(q.x - n._w / 2)}px,${Math.round(Math.max(20, q.y - 60))}px)`; n.classList.toggle('on', q.y > 130); } }); return () => { off(); box.remove(); };
 }
 /** what the air sounds like where a game is played */
-const AIR = { hornets: 'dusk', heist: 'day', creep: 'night', shove: 'water', paint: 'day', chase: 'ravine' };
+const AIR = { hornets: 'dusk', heist: 'day', creep: 'night', shove: 'water', paint: 'day', chase: 'ravine', vines: 'water' };
 let trip = Math.floor(Math.random() * 3);
 /** the round's name and emblem on the studio's big screen. Returns it, or null */
 export const onScreen = (w, c, o) => { const s = bigScreen(w); if (!s) return null; s.show(o); const off = c.raf((dt) => { s.update(dt); if (!s.root.visible) off(); }); return s; };
@@ -189,7 +189,7 @@ export function address(tv, c, o) {
   if (p && board) { if (p.pod) p.pod.classList.add('spoken'); c.fx(p, 'spoken'); s.off = () => { if (p.pod) p.pod.classList.remove('spoken'); }; return; }
   if (p) {
     const glow = el('div.lit'), tag = el('div.nametag', { style: { '--c': p.color, '--k': p.ink } }, token(p), p.name), box = el('div.callout', glow, tag); tv.root.append(box); const lane = [...tv.stage.querySelectorAll('.lane')].find((n) => n._p === p), lifted = [p.pod, lane].filter(Boolean); lifted.forEach((n) => n.classList.add('spoken')); c.fx(p, 'spoken');
-    let wide = 0; const off = w.on ? c.raf(() => { const a = w.actor(p); if (!a) return; if (s.cam && s.x !== a.root.position.x && s.until > c.t() && !w.pan) near(a); const q = a.top(0.35), f = w.project(a.root.position.clone()), h = Math.max(120, f.y - q.y); wide = wide || tag.offsetWidth; tag.style.transform = `translate(${Math.round(q.x - wide / 2)}px,${Math.round(Math.max(130, q.y - 56))}px)`; tag.classList.add('on'); glow.style.transform = `translate(${Math.round(q.x - 300)}px,${Math.round(q.y + h * 0.5 - 300)}px) scale(${(h / 420).toFixed(3)})`; }) : () => {};
+    let wide = 0, high; const off = w.on ? c.raf((dt) => { const a = w.actor(p); if (!a) return; if (s.cam && s.x !== a.root.position.x && s.until > c.t() && !w.pan) near(a); const q = a.top(0.35), f = w.project(a.root.position.clone()), h = Math.max(120, f.y - q.y); wide = wide || tag.offsetWidth; const y = a.peak(0.35).y; high = high === undefined || y < high ? y : high + (y - high) * (1 - Math.exp(-3 * (dt || 0.016))); tag.style.transform = `translate(${Math.round(q.x - wide / 2)}px,${Math.round(Math.max(130, high - 56))}px)`; tag.classList.add('on'); glow.style.transform = `translate(${Math.round(q.x - 300)}px,${Math.round(q.y + h * 0.5 - 300)}px) scale(${(h / 420).toFixed(3)})`; }) : () => {};
     s.off = () => { off(); box.remove(); lifted.forEach((n) => n.classList.remove('spoken')); };
   }
   if (!w.on || !studio || board || w.name !== 'studio' || w.busyLine || !(at === 'free' || (at === 'quiz' && p))) return; const host = p ? null : atHost(w); if (!p && !host) return;
