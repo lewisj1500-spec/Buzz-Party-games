@@ -23,7 +23,7 @@ export default {
         if (k !== 'press' || phase === 'done' || phase === 'ready') return;
         if (!m.is(p)) { if (ms - (boo.get(p) || 0) > 250) { boo.set(p, ms); S.heckle(p); ctx.sfx('bubble', { player: p.look, vol: 0.35 }); } return; }
         if (!(d >= 0 && d < 4)) return; if (phase === 'idle' || phase === 'after') { S.lean(p, d); return; } if (done.has(p) || (phase === 'land' && ms > at + win + 80)) return;
-        const ok = phase === 'land' && d === corner && ms <= at + win + 60; done.set(p, { ok, ms, why: phase === 'creak' ? 'Too soon!' : d === corner ? 'Too slow!' : 'Wrong!' }); S.press(p, d, ok); ctx.fx(p, ok ? 'tick' : 'bad'); ui.state(p, ok ? 'good' : 'hot'); if (!ok) ui.text(p, done.get(p).why); ctx.sfx(ok ? 'clang' : 'crash', { player: p.look, pitch: ok ? 1.1 + p.look * 0.03 : 1, vol: 0.5 });
+        const ok = phase === 'land' && d === corner && ms >= at && ms <= at + win + 60; done.set(p, { ok, ms, why: phase === 'creak' || ms < at ? 'Too soon!' : d === corner ? 'Too slow!' : 'Wrong!' }); S.press(p, d, ok); ctx.fx(p, ok ? 'tick' : 'bad'); ui.state(p, ok ? 'good' : 'hot'); if (!ok) ui.text(p, done.get(p).why); ctx.sfx(ok ? 'clang' : 'crash', { player: p.look, pitch: ok ? 1.1 + p.look * 0.03 : 1, vol: 0.5 });
       },
       async bot(p, emit, wait) {
         const k = p.skill; let seen = 0;
@@ -40,7 +40,7 @@ export default {
         const n = turn + duel; turn++; done.clear(); win = time(n); const cr = Math.max(60, creak(n)); do corner = Math.floor(rnd(0, 4)); while (corner === last && last === prev); prev = last; last = corner;
         phase = 'idle'; if (turn === 1) pads(); await ctx.wait(quiet(n)); if (m.over()) break; for (const p of m.alive) { ui.text(p, ''); ui.state(p, ''); } if (turn > 1) ui.head('', '');
         phase = 'creak'; S.come(corner, cr); ctx.sfx('step', { pitch: 0.7 }); await ctx.wait(cr);
-        phase = 'land'; at = now(); S.land(corner); ctx.sfx('quack'); while (now() < at + win + 230 && !(m.alive.length && m.alive.every((p) => done.has(p)))) await ctx.wait(20);
+        phase = 'land'; at = now(); S.land(corner); ctx.sfx('quack'); while (now() < at + win + 230 + ctx.lag && !(m.alive.length && m.alive.every((p) => done.has(p)))) await ctx.wait(20);
         phase = 'after'; if (m.over()) { S.leave(); break; } const here = m.alive; let late = 0;
         for (const p of here) if (!done.has(p)) { done.set(p, { ok: false, ms: 1e9, why: 'Too slow!' }); S.press(p, -1, false); ui.text(p, 'Too slow!'); ui.state(p, 'hot'); late++; } if (late) ctx.sfx('crash', { vol: 0.6 });
         const right = here.filter((p) => done.get(p).ok).sort((a, b) => done.get(a).ms - done.get(b).ms), quick = right[0], slow = right[right.length - 1]; let pay = here.filter((p) => !done.get(p).ok), slowest = false;

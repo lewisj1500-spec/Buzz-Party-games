@@ -26,17 +26,23 @@ export class RoundCtx {
   /** test speed-up factor. Every ms a round sees (waits, press times, raf) is in show time, so rounds never need to know about it */
   get k() { return this.game.speed || 1; }
   t() { return this.clock.t() * this.k; }
+  /** how far behind the picture on this TV is, in show time (sync.js). Press times already allow for it; whatever closes a window for presses waits this much longer */
+  get lag() { return (this.game.lag || 0) * this.k; }
   wait(ms) { return this.clock.wait(ms / this.k, this.signal); }
   raf(fn) { const k = this.k; return this.clock.raf((dt, t) => fn(dt * k, t * k), this.signal); }
   check() { if (this.signal.aborted) throw new AbortError(); }
 
   /** Replace the round area on the TV with a node (cross-fades). Returns the node. */
-  screen(node) { this.check(); return this.game.tv.show(node); }
+  screen(node) { this.check(); this.asking = node._ask || null; return this.game.tv.show(node); }
+  /** the question on the TV has other words now (one more clue): the phones follow */
+  retell(q) { if (!this.asking || this.asking.q === q) return; this.asking = { ...this.asking, q }; for (const p of this.players) if (p.view && p.view.q) this.game.setView(p, { ...p.view, q: this.asking }); }
+  /** what every pad and every result carries along: the question on the TV, and until when it can be answered */
+  _with(view, till) { if ((view.w === 'pad' || view.w === 'look') && this.asking) view.q = this.asking; if (till) view.t = till; return view; }
   canvas() { const c = el('canvas.fill', { width: 1920, height: 1080 }); this.screen(c); return c.getContext('2d'); }
 
   /** Show something on phones without expecting input. to: player | array | undefined = everyone */
   view(w, p, to) { if (this.side && w === 'look') { const q = p; w = 'stick'; p = (pl) => ({ ...(typeof q === 'function' ? q(pl) : q), off: true }); }
-    for (const pl of this._to(to)) this.game.setView(pl, { w, p: typeof p === 'function' ? p(pl) : p || {}, vid: 0 }); }
+    for (const pl of this._to(to)) this.game.setView(pl, this._with({ w, p: typeof p === 'function' ? p(pl) : p || {}, vid: 0 })); }
   /** "Look at the TV" screen */
   look(text, to) { if (/^Read/.test(text || '')) { this.host.hold('read'); this.game.host.hush(true); } this.view('look', { text }, to); }
   fx(pl, k, o) { this.game.fx(pl, k, o); }
@@ -45,12 +51,12 @@ export class RoundCtx {
 
   /**
    * Open an interactive widget on phones and stream inputs.
-   * o: {to, w, p: props|fn(player), input(player, kind, data, ms), fast(player, data), bot(player, emit, wait)}
+   * o: {to, w, ms?: how long it stays open (the phones show it running out), p: props|fn(player), input(player, kind, data, ms), fast(player, data), bot(player, emit, wait)}
    * `ms` is when the press happened on the phone, in show time since open (already latency-compensated).
    */
   open(o) {
     this.check(); this.host.free('read'); if (o.w === 'type') this.game.host.hush(true); if (this.tv._address) this.address(null); // whatever is asked now comes first
-    const vid = VID++, who = new Set(this._to(o.to)), t0 = this.clock.t(), k0 = this.k;
+    const vid = VID++, who = new Set(this._to(o.to)), t0 = this.clock.t(), k0 = this.k, till = o.ms && o.timer !== false ? { at: t0 + o.ms / k0, ms: o.ms / k0 } : null;
     const ac = new AbortController();
     const h = {
       vid, t0, open: true, who,
@@ -58,14 +64,14 @@ export class RoundCtx {
         if (!h.open || !who.has(pl) || this.clock.paused) return;
         const a = this.clock.toGame(arrived);
         // trust the phone's own timestamp, but only within a sane window of when it reached us
-        const at = wall ? clamp(this.clock.toGame(wall), Math.max(t0, a - 1500), a) : a - Math.min(150, (pl.rtt || 0) / 2);
+        const at = wall ? clamp(this.clock.toGame(wall) - (pl.bot ? 0 : this.game.lag || 0), Math.max(t0, a - 1500), a) : a - Math.min(150, (pl.rtt || 0) / 2);
         if (k0 !== 1 && !pl.bot && d && d.held) d = { ...d, held: d.held * k0 };
         if (k !== 'release') this.world.pressed(pl, d, k); else this.world.pressed(pl, d && d.b, k);
         if (o.input) o.input(pl, k, d, Math.max(0, at - t0) * k0);
       },
       fast: (pl, d) => { if (h.open && who.has(pl) && !this.clock.paused && o.fast) o.fast(pl, d); },
       /** replace the props on one phone (keeps the same widget mounted) */
-      set: (pl, p) => { if (h.open && who.has(pl)) this.game.setView(pl, { w: o.w, p, vid }); },
+      set: (pl, p) => { if (h.open && who.has(pl)) this.game.setView(pl, this._with({ w: o.w, p, vid }, till)); },
       /** cheap, lossy prop update: for live meters etc. */
       patch: (pl, p) => { if (h.open && who.has(pl)) this.game.patch(pl, vid, p); },
       drop: (pl) => who.delete(pl),
@@ -73,7 +79,7 @@ export class RoundCtx {
     };
     this.handles.add(h); this.game.handles.set(vid, h);
     for (const pl of who) {
-      this.game.setView(pl, { w: o.w, p: typeof o.p === 'function' ? o.p(pl) : o.p || {}, vid });
+      this.game.setView(pl, this._with({ w: o.w, p: typeof o.p === 'function' ? o.p(pl) : o.p || {}, vid }, till));
       if (pl.bot && o.bot) {
         const emit = (k, d) => h.input(pl, k, d, 0, now());
         Promise.resolve(o.bot(pl, emit, (ms) => this.clock.wait(ms / k0, ac.signal), ac.signal)).catch((e) => { if (e.name !== 'AbortError') console.error('bot', e); });
@@ -97,7 +103,7 @@ export class RoundCtx {
     };
     const bot = o.bot && (async (pl, emit, wait) => { const b = o.bot(pl); if (b) { await wait(b.after); emit('a', b.d); } });
     const h = this.open({
-      ...o, bot,
+      ...o, ms: limit, bot,
       input: (pl, k, d, ms) => {
         if (k !== 'a' || got.has(pl) || ms > limit + 60 || (o.ok && !o.ok(pl, d))) return;
         const a = { d, ms }; got.set(pl, a);
@@ -111,7 +117,7 @@ export class RoundCtx {
     // people who leave mid-question must not hold everyone up
     const poll = setInterval(() => { if (h.who.size && enough() && got.size) finish(); }, 1000);
     try {
-      await Promise.race([done, this.clock.wait(real + (o.grace === undefined ? 350 : o.grace), this.signal)]);
+      await Promise.race([done, this.clock.wait(real + (this.game.lag || 0) + (o.grace === undefined ? 350 : o.grace), this.signal)]);
       this.check();
     } finally { this.host.free('answer'); clearInterval(poll); if (bar) bar.stop(); h.close(); }
     return new Map([...got].sort((a, b) => a[1].ms - b[1].ms));

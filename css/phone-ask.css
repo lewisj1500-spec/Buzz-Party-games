@@ -1,0 +1,47 @@
+/* The layout of the phone while playing, on top of the look (phone-skin*.css): one tidy column. The question in a card, the answers under it, one line at the bottom.
+   #phone[data-lay] (handset.js): ask = question and answers · asksolo = question and buzzer · read = the question alone · bars = answers without a question · solo = the buzzer · calm = eyes on the TV */
+#phone[data-skin] .top{margin:calc(8px + var(--sat)) 12px 0;height:48px;padding:0 16px 0 8px}
+#phone[data-skin] .top b{font-size:20px;gap:10px}#phone[data-skin] .top .score{font-size:21px}
+.chip{position:relative;flex:none;width:36px;height:36px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.35),transparent 70%),var(--me);box-shadow:0 0 0 2px #d9a24c}
+.chip img{position:absolute;width:190%;left:-45%;top:-19%}#phone[data-skin] .top .chip svg{width:100%;height:100%;padding:8px;box-shadow:none}
+#phone[data-skin][data-stick="1"] .chip img{top:-14%}
+/* the question */
+.ask{position:relative;z-index:0;flex:none;padding:14px 18px 15px;text-align:left}
+.ask::before{content:"";position:absolute;z-index:-1;inset:0;border:20px solid transparent;border-image:url(../assets/phone/a-bar.webp) 66 fill/20px stretch}
+.ask small{display:block;min-height:0;font-size:15px;line-height:1.2;color:#d9c6a0;margin-bottom:5px}.ask small:empty{display:none}
+.ask p{margin:0;font-size:23px;line-height:1.16;font-weight:800;overflow-wrap:break-word;text-wrap:balance}.ask p.l{font-size:20px}.ask p.xl{font-size:17.5px}
+.clock{display:flex;justify-content:space-between;margin-top:12px}.clock i{position:relative;width:11px;height:11px;border-radius:50%;background:#4a3420;box-shadow:inset 0 0 0 1px #2a1c10}
+.clock i::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 45% 40%,#fffbe9 0 30%,#ffd98f 70%);box-shadow:0 0 9px 2px rgba(255,180,84,.6)}
+.clock i{animation-fill-mode:both}@keyframes lamp-out{to{opacity:.28}}.clock.stop i{animation-play-state:paused!important}
+/* a question is up: plain dark wood behind it, nobody in the way */
+#phone[data-lay=ask]:not([data-stick="1"]) .sk>*,#phone[data-lay=read]:not([data-stick="1"]) .sk>*,#phone[data-lay=asksolo]:not([data-stick="1"]) .sk>*{display:none!important}
+#phone[data-lay=ask] .sk,#phone[data-lay=read] .sk,#phone[data-lay=asksolo] .sk,#phone[data-lay=bars] .sk{background:linear-gradient(rgba(8,5,4,.25),rgba(8,5,4,.62)),url(../assets/phone/a-slats.webp) center/auto 100%}
+#phone[data-stick="1"] .sk{background:none!important}
+#phone[data-lay=ask] .set,#phone[data-lay=read] .set,#phone[data-lay=asksolo] .set{padding:14px 12px calc(12px + var(--sab));gap:12px}
+#phone[data-lay=ask] .dome-well,#phone[data-lay=bars] .dome-well,#phone[data-lay=read] .dome-well,#phone[data-lay=read] .bars{display:none}
+#phone[data-lay=ask] .bars,#phone[data-lay=bars] .bars{flex:0 1 auto;order:2;gap:10px;padding:2px 0 0;min-height:0}
+#phone[data-lay=ask] .sign,#phone[data-lay=read] .sign{order:3;margin:auto 0!important;height:48px!important}
+#phone[data-lay][data-skin] .sign p{font-size:19px}#phone[data-lay][data-skin] .sign strong{font-size:27px}
+#phone[data-lay=ask] .bar,#phone[data-lay=bars] .bar{flex:0 1 66px;height:66px;min-height:48px;padding:0 14px 0 66px}
+#phone[data-skin] .bar::after{left:12px;width:42px;height:42px;margin-top:-21px}#phone[data-skin] .shape{left:21px;width:24px;height:24px;margin-top:-12px}
+#phone[data-skin] .bar-text{font-size:21px;white-space:nowrap}#phone[data-skin] .bar-text.two{font-size:17px!important;white-space:normal;line-height:1.04}
+#phone[data-skin] .bar[data-s=told]{opacity:.45}#phone[data-lay=ask] .bar[data-s=toy],#phone[data-lay=ask] .bar[data-s=dark],#phone[data-lay=bars] .bar[data-s=dark]{visibility:hidden}
+#phone[data-lay=ask] .bar[data-s=dim]{opacity:.42}
+/* answers without a question: your character stands behind the desk, smaller than before */
+#phone[data-lay=bars] .set{padding:0 12px calc(12px + var(--sab));justify-content:flex-end}#phone[data-lay=bars] .sign{order:1;margin:0 0 8px!important}
+#phone[data-lay=bars] .sk-desk{display:none!important}#phone[data-lay=bars] .sk-nook{--big:min(330px,42vh);bottom:calc(var(--desk,300px) + 38px)}
+/* nothing to press: the character in the ring of lamps, one line under it */
+#phone[data-lay=calm] .bars{display:none}#phone[data-lay=calm] .sk-desk{display:block!important;top:calc(100% - 23vh - 24px)}#phone[data-lay=calm] .sk-nook{bottom:calc(23vh - 8px);--big:min(404px,54vh)}
+#phone[data-lay=calm] .set{justify-content:flex-end}#phone[data-lay=calm] .dome-well{position:absolute;inset:0;opacity:0}#phone[data-lay=calm] .sign{margin:0 0 calc(11vh - 30px)!important}
+/* the buzzer: large enough to hit blind, small enough to leave the question its place */
+#phone[data-skin][data-lay=solo],#phone[data-skin][data-lay=asksolo]{--pod:min(400px,50vh)}
+#phone[data-lay=asksolo] .set .sign{order:1}#phone[data-lay=asksolo] .set.solo .dome-well{order:2;position:relative;flex:1;min-height:0}
+#phone[data-skin][data-lay=asksolo] .solo .dome{position:absolute;left:50%;top:50%;bottom:auto;width:min(330px,84vw,46vh);height:min(330px,84vw,46vh);margin:0;transform:translate(-50%,-56%)}
+#phone[data-skin=a] .solo .dome-label{font-size:54px}#phone[data-skin=a] .solo .dome-label.mid{font-size:42px}#phone[data-skin=a] .solo .dome-label.long{font-size:33px}#phone[data-skin] .solo .dome[data-s=picked]::after{font-size:54px}
+@media(max-height:620px) and (orientation:portrait){
+  #phone[data-skin] .top{height:42px;margin-top:calc(6px + var(--sat))}.chip{width:32px;height:32px}
+  #phone[data-lay=ask] .set,#phone[data-lay=read] .set,#phone[data-lay=asksolo] .set{padding-top:10px;gap:8px}
+  .ask{padding:11px 16px 12px}.ask small{font-size:14px;margin-bottom:3px}.ask p{font-size:20px}.ask p.l{font-size:18px}.ask p.xl{font-size:16px}.clock{margin-top:9px}
+  #phone[data-lay=ask] .bars,#phone[data-lay=bars] .bars{gap:7px}#phone[data-lay=ask] .bar,#phone[data-lay=bars] .bar{flex-basis:56px;height:56px}
+  #phone[data-lay=ask] .sign,#phone[data-lay=read] .sign{height:40px!important}
+}

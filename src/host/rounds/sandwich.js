@@ -42,7 +42,7 @@ export default {
         phase = 'watch'; built = fresh(); marks(); pads(); ui.head(i ? '' : 'Remember the order!', ''); S.fresh(); S.tongue(true); await ctx.wait(i ? 300 : 550);
         for (let k = 0; k < L; k++) { S.show(list[k], k, o.step); ctx.sfx('pop', { pitch: [1, 1.25, 1.5, 1.8][list[k]] }); await ctx.wait(o.step); }
         S.tongue(false); limit = o.ms; start = now(); phase = 'build'; ui.head('Same order!', ''); pads(); for (const p of m.live) if (p.bot && m.is(p)) cook(p, list, L, i).catch(() => {});
-        const bar = ctx.tv.timer(limit / ctx.k, ctx.clock); try { while (now() < start + limit + 180 && m.alive.some((p) => m.here(p) && built.get(p).list.length < L)) await ctx.wait(40); await ctx.wait(150); } finally { bar.stop(); }
+        const bar = ctx.tv.timer(limit / ctx.k, ctx.clock); try { while (now() < start + limit + 180 + ctx.lag && m.alive.some((p) => m.here(p) && built.get(p).list.length < L)) await ctx.wait(40); await ctx.wait(150); } finally { bar.stop(); }
         phase = 'bite'; pads(); const alive = m.alive, res = alive.map((p) => { const b = built.get(p); let n = 0; while (n < L && b.list[n] === list[n]) n++; return { p, list: b.list, n, at: b.at, full: n === L }; }); if (!res.length) break;
         const good = res.filter((q) => q.full), slow = good.reduce((x, q) => (!x || q.at > x.at ? q : x), null); let hit = res.filter((q) => !q.full); if (!hit.length && alive.length > 1) hit = [slow]; if (good.length) done++;
         const hurt = now() > SUDDEN ? LIVES : 1, last = (l) => l.filter((q) => m.left.get(q.p) <= hurt).map((q) => q.p); let again = !m.spare(last(hit)); if (again && now() > SUDDEN) { again = false; hit = [hit.slice().sort((a, b) => a.n - b.n || b.at - a.at)[0]]; }

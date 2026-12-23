@@ -12,7 +12,7 @@
 //   w.close() in finally.  Floor(…) is the same physics without players or phones.
 import { clamp } from '../../shared/util.js';
 
-const H = 1 / 120, START = 0.12, HALT = 0.075, SLIP = 0.2, EARLY = 120, STALE = 600, turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+const H = 1 / 120, START = 0.075, HALT = 0.05, SLIP = 0.2, EARLY = 120, STALE = 600, turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 export class Body {
   constructor(o = {}) { Object.assign(this, { x: 0, z: 0, vx: 0, vz: 0, kx: 0, kz: 0, a: 0, r: 0.45, speed: 5.5, pace: 1, mass: 1, on: true, steer: true, stun: 0, wx: 0, wy: 0, by: null }, o); this.put(this.x, this.z, this.a); }
@@ -90,7 +90,7 @@ export class Walk extends Floor {
     while (b.todo.length && b.todo[0].at <= this.now) { const w = b.todo.shift(); b.x = w.x; b.y = w.y; if (w.press) { s.want = this.now; s.used = true; } } const f = 1 - Math.exp(-H / 0.06); s.tx += (b.x - s.tx) * f; s.ty += (b.y - s.ty) * f; if (!b.x && !b.y && Math.hypot(s.tx, s.ty) < 0.05) s.tx = s.ty = 0;
   }
   tick() {
-    this.now += H * 1000; const real = this.ctx.clock.t(), f = 1 - Math.exp(-H / 0.022);
+    this.now += H * 1000; const real = this.ctx.clock.t(), f = 1 - Math.exp(-H / 0.014);
     for (const [p, s] of this.S) {
       if (p.gone) s.body.on = false; if (s.out) continue; const g = this.guide; if (g) { s.body.wx = g.p === p ? g.x : 0; s.body.wy = g.p === p ? g.y : 0; continue; } // the lesson moves one of them, the rest watch
       if (s.bot) this._bot(p, s); else if (real - s.seen > STALE) s.tx = s.ty = 0; // the phone went quiet: stand still

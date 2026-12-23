@@ -9,14 +9,14 @@ const LONG = 60, LAST = 10, EDGE = 5, LOG = 6.2, WATER = -1.5, FALL = 13, THROW 
 export default {
   id: 'vines', name: 'Look Out Below', kind: 'mini', tag: 'dodge', min: 2, secs: 60, shown: true, how: [],
   async play(ctx) {
-    const m = new Mini(ctx, 'mini'), S = await canopy(ctx, m), T = () => ctx.t(), armed = new Map(), time = new Map(m.ps.map((p) => [p, 0])), tried = new Set(); let runner = null, x = 0, dir = 1, live = false, hot = false, safe = 0, land = 0, double = false, fruit = [], mush = [];
+    const m = new Mini(ctx, 'mini'), S = await canopy(ctx, m), T = () => ctx.t(), armed = new Map(), time = new Map(m.ps.map((p) => [p, 0])), tried = new Set(); let runner = null, x = 0, dir = 1, live = false, hot = false, safe = 0, land = 0, double = false, fruit = [], mush = [], ease = 0; // ease: the picture catches up with a turn that was pressed a moment ago
     const until = (y, v) => (-v + Math.sqrt(v * v + 2 * FALL * Math.max(0.01, y - 1.2))) / FALL, bounce = (q) => (Math.abs(q) > EDGE ? Math.sign(q) * (2 * EDGE - Math.abs(q)) : q); // when it is at head height; where the runner is after the turn at the end
     const pace = () => PACE * (1 - (1 - TIRED) * Math.min(1, Math.max(0, T() - land) / 10000)) * (mush.some((q) => Math.abs(q.x - x) < 0.6) ? SLOW : 1);
     const pad = (p) => ({ multi: true, bars: [], dome: { label: p === runner ? 'Turn!' : 'Drop!' }, note: p === runner ? 'Stay on the log!' : 'Hit the runner!' }), say = (p) => m.ui.pips(p, Math.floor(time.get(p)));
-    const drop = (p) => { if (!S.hangs(p) || T() < (armed.get(p) || 0)) { S.rustle(p); return; } const ms = GROW[m.ps.length] || 1250; armed.set(p, T() + ms); const a = S.hand(p), f = { p, x: a.x, y: a.y, vx: a.vx * 0.55, vy: THROW }; fruit.push(f); S.let(p, f, ms); ctx.sfx('whistle', { player: p.look, vol: 0.18, down: true }); };
-    const turn = () => { if (T() < land) return; dir = -dir; S.turn(dir); ctx.sfx('squeak', { player: runner.look, vol: 0.35 }); };
-    const press = (p) => { if (!live) return; tried.add(p); if (p === runner) turn(); else drop(p); };
-    const h = ctx.open({ w: 'pad', to: m.ps, p: pad, input: (p, k, d) => k === 'press' && d === 'dome' && press(p),
+    const drop = (p, ago = 0) => { if (!S.hangs(p) || T() < (armed.get(p) || 0)) { S.rustle(p); return; } const ms = GROW[m.ps.length] || 1250; armed.set(p, T() + ms); const a = S.hand(p, ago), f = { p, x: a.x, y: a.y, vx: a.vx * 0.55, vy: THROW }; for (let t = ago; t > 0; t -= 0.01) { f.vy += FALL * 0.01; f.y -= f.vy * 0.01; f.x += f.vx * 0.01; } /* from where they saw it, when they pressed */ fruit.push(f); S.let(p, f, ms); ctx.sfx('whistle', { player: p.look, vol: 0.18, down: true }); };
+    const turn = (ago = 0) => { if (T() < land) return; const d = Math.max(-EDGE, Math.min(EDGE, x - 2 * dir * pace() * ago)) - x; x += d; ease -= d; dir = -dir; S.turn(dir); ctx.sfx('squeak', { player: runner.look, vol: 0.35 }); };
+    const press = (p, ago) => { if (!live) return; tried.add(p); if (p === runner) turn(ago); else drop(p, ago); };
+    const h = ctx.open({ w: 'pad', to: m.ps, p: pad, input: (p, k, d, at) => k === 'press' && d === 'dome' && press(p, p.bot ? 0 : Math.max(0, Math.min(0.3, (T() - h.t0 * ctx.k - at) / 1000))),
       async bot(p, emit, wait) {
         const s = p.skill; let calm = 0;
         for (;;) {
@@ -34,7 +34,7 @@ export default {
     ctx.raf((dt) => {
       const now = T(); for (const q of [...mush]) if (now > q.till) { mush.splice(mush.indexOf(q), 1); S.wipe(q.g); }
       if (runner && live && now >= land) {
-        const slow = mush.some((q) => Math.abs(q.x - x) < 0.6); x += dir * pace() * dt; if (Math.abs(x) > EDGE) { x = Math.sign(x) * EDGE; dir = -Math.sign(x); S.turn(dir); } S.stand(x, slow, pace() / PACE);
+        const slow = mush.some((q) => Math.abs(q.x - x) < 0.6); x += dir * pace() * dt; if (Math.abs(x) > EDGE) { x = Math.sign(x) * EDGE; dir = -Math.sign(x); S.turn(dir); } ease *= Math.exp(-dt * 12); S.stand(x + ease, slow, pace() / PACE);
         if (hot) { time.set(runner, time.get(runner) + dt * (double ? 2 : 1)); say(runner); S.count(runner, time.get(runner)); }
       }
       for (const f of [...fruit]) {

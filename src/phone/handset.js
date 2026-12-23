@@ -8,13 +8,14 @@ let H = null, pic = null, drawn = null;
 /** the TV sends a photograph of your character as they look right now (your animal in the jungle); '' = back to the drawing */
 export function portrait(look, img) { if (H) H.mugged = ''; pic = img && /^data:image\/jpeg;base64,/.test(img) ? { look, img } : null; if (H) { H.face = ''; if (drawn) drawn(); } }
 function build() {
+  const askN = el('small'), askQ = el('p'), clock = el('div.clock', { hidden: true }, Array.from({ length: 12 }, () => el('i'))), card = el('div.ask', { hidden: true }, askN, askQ, clock);
   const sign = el('div.sign', { role: 'status', ariaLive: 'polite' });
   const label = el('b.dome-label'), mug = el('span.dome-face'), cap = el('span.dome-cap', mug, label);
   const dome = el('button.key.dome', { type: 'button' }, el('span.dome-ring'), el('span.dome-side'), cap);
   const bars = ANSWERS.map((s, i) => { const text = el('span.bar-text'), tag = el('em.bar-tag'); const b = el('button.key.bar.b' + i, { type: 'button' }, el('i.shape.' + s), text, tag); b._text = text; b._tag = tag; return b; });
-  const node = el('div.set', sign, el('div.dome-well', dome), el('div.bars', bars));
+  const node = el('div.set', card, sign, el('div.dome-well', dome), el('div.bars', bars));
   const all = [...bars, dome], down = new Map();
-  H = { mug, node, sign, dome, cap, label, bars, all, down, on: null };
+  H = { card, askN, askQ, clock, mug, node, sign, dome, cap, label, bars, all, down, on: null };
   // Every finger is followed by itself, so two thumbs can drum. While only the buzzer counts, the WHOLE screen is the buzzer: nobody looks at a phone while the TV is running.
   const fingers = new Map(), part = (id) => (id === 'dome' ? dome : bars[id]), left = (id) => [...fingers.values()].some((x) => x === id);
   const hit = (e) => {
@@ -39,7 +40,8 @@ function build() {
 /**
  * Borrow the handset. Returns draw(state) where state is
  * { sign: {text, big?, good?, pts?}, dome: {s, label}, bars: [{s, text, tag}] x4, look, press(id, event) -> accepted?, release(id, ms) }
- * s: 'lit' (press me) | 'toy' (soft glow: only moves your character) | 'dark' (not in use) | 'off' (shown but not available) | 'picked' | 'dim' (you chose another) | 'right'
+ * q: {q, n, of, art} the question on the TV · t: {left, ms} how long it can still be answered
+ * s: 'told' (an answer that was wrong, after the reveal) | 'lit' (press me) | 'toy' (soft glow: only moves your character) | 'dark' (not in use) | 'off' (shown but not available) | 'picked' | 'dim' (you chose another) | 'right'
  */
 export function handset(box) {
   if (!H) build();
@@ -48,7 +50,8 @@ export function handset(box) {
   function draw(st) {
     state = st;
     H.on = st.press ? st : null; H.solo = !!st.solo; H.node.classList.toggle('solo', H.solo); { const r = document.getElementById('phone'); if (r) r.dataset.solo = H.solo ? 1 : ''; } if (H.solo) { const own = pic && pic.look === st.look ? pic.img : '', f = (own ? 'p' : 'd') + st.look; if (H.mugged !== f) { H.mugged = f; H.mug.replaceChildren(own ? el('img', { src: own, alt: '' }) : el('i', { html: characterSvg(st.look, { mood: 'happy' }) })); } }
-    if (!st.press) { for (const b of H.all) b.classList.remove('is-down'); H.down.clear(); }
+    ask(st); if (!st.press) { for (const b of H.all) b.classList.remove('is-down'); H.down.clear(); }
+    const any = (st.bars || []).some((x) => x && x.text), r0 = document.getElementById('phone'); if (r0) r0.dataset.lay = H.solo ? (st.q ? 'asksolo' : 'solo') : any ? (st.q ? 'ask' : 'bars') : st.q ? 'read' : 'calm';
     const s = st.sign || {}, big = s.big !== undefined && s.big !== '' ? String(s.big) : s.pts ? (s.pts > 0 ? '+' : '−') + Math.abs(Number(s.pts)).toLocaleString('en-GB') : '';
     H.sign.dataset.good = s.good === undefined ? '' : String(s.good); H.sign.classList.toggle('has-big', !!big);
     H.sign.replaceChildren(big ? el('strong', big) : '', el('p', { className: (s.text || '').length > (big ? 22 : 34) ? 'long' : '' }, s.text || ''));
@@ -58,12 +61,24 @@ export function handset(box) {
     H.dome.setAttribute('aria-label', d.label || (d.s === 'toy' ? 'Buzzer. Makes your character move' : 'Buzzer, not in use')); H.dome.setAttribute('aria-disabled', String(d.s !== 'lit' && d.s !== 'toy'));
     H.bars.forEach((b, i) => {
       const x = (st.bars && st.bars[i]) || { s: 'dark' }, t = x.text || '', tag = x.tag === undefined || x.tag === '' ? (x.s === 'right' ? '✓' : '') : x.tag;
-      b.dataset.s = x.s; b._text.textContent = t; b._text.className = 'bar-text' + (t.length > 26 ? ' xlong' : t.length > 16 ? ' long' : ''); b._tag.textContent = tag; b._tag.hidden = tag === '';
+      b.dataset.s = x.s; b._text.textContent = t; b._tag.textContent = tag; b._tag.hidden = tag === ''; fit(b._text, t);
       b.setAttribute('aria-label', `${ANSWERS[i]}${t ? ': ' + t : x.s === 'toy' ? '. Makes your character move' : ', not in use'}`); b.setAttribute('aria-disabled', String(x.s !== 'lit' && x.s !== 'toy'));
     });
     return H;
   }
   return draw;
 }
+/** one line if it goes in, smaller if it must, two lines as the last resort: never out of its box */
+function fit(n, t) {
+  const w = n.clientWidth, key = t + '|' + w; if (n._fit === key) return; n._fit = key; n.style.fontSize = ''; n.classList.remove('two'); if (!t || !w) { n._fit = ''; return; }
+  for (const k of [1, 0.92, 0.84]) { n.style.fontSize = k === 1 ? '' : k + 'em'; if (n.scrollWidth <= n.clientWidth + 1) return; } n.classList.add('two');
+}
+/** the question, and the row of lamps that goes out as the time does */
+function ask(st) {
+  const q = st.q, t = st.t; H.card.hidden = !q; if (q) { H.askQ.textContent = q.q; H.askQ.className = q.q.length > 130 ? 'xl' : q.q.length > 92 ? 'l' : ''; H.askN.textContent = [q.of ? `Question ${q.n} of ${q.of}` : '', q.art ? 'The picture is on the TV' : ''].filter(Boolean).join('. '); }
+  H.clock.hidden = !t && !q; H.clock.style.visibility = t ? '' : 'hidden'; /* its row stays, so nothing jumps when the time is up */ if (!t) { H.end = 0; return; } H.clock.classList.toggle('stop', !!st.paused); const end = performance.now() + t.left; if (Math.abs(end - (H.end || 0)) < 300 && !st.paused) return; H.end = end;
+  [...H.clock.children].forEach((x, i) => { const gone = t.ms * (1 - i / 12); x.style.animation = 'none'; void x.offsetWidth; x.style.animation = `lamp-out .25s linear ${Math.round(gone - (t.ms - t.left) - 250)}ms both`; });
+}
+const refit = () => { if (H) for (const b of H.bars) { b._text._fit = ''; fit(b._text, b._text.textContent); } }; addEventListener('resize', refit); if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refit);
 /** Quick lamp chase, so players see where everything is. */
 export function lampTest() { if (!H) return; H.node.classList.remove('test'); void H.node.offsetWidth; H.node.classList.add('test'); setTimeout(() => H.node.classList.remove('test'), 1500); }

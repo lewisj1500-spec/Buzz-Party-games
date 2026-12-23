@@ -35,7 +35,7 @@ export default {
       const gusts = (async () => {
         for (const [at, warn] of GUSTS) {
           await ctx.wait(Math.max(0, at + rnd(-900, 900) - T())); if (ended) return; const g = T(), mine = (gust = { on: g + warn, off: g + warn + BLOW }); caption(m, 'Hold the buzzer!'); set.breathe(warn); ctx.sfx('aww', { pitch: 0.6 }); for (const p of left()) { note(p, 'HOLD THE BUZZER!', true); ctx.fx(p, 'turn'); }
-          await ctx.wait(warn); if (ended) return; set.blow(BLOW); ctx.sfx('swoosh'); ctx.sfx('whistle', { pitch: 0.5 }); await ctx.wait(BLOW - GRACE + 200); if (ended) return;
+          await ctx.wait(warn); if (ended) return; set.blow(BLOW); ctx.sfx('swoosh'); ctx.sfx('whistle', { pitch: 0.5 }); await ctx.wait(BLOW - GRACE + 200 + ctx.lag); if (ended) return;
           const a = mine.on + GRACE, b = mine.off - GRACE; let lost = 0; for (const p of left()) { const c = cs.get(p), ok = c.holds.some(([x, y]) => x <= a && y >= b) || (c.down !== null && c.down <= a); if (ok) { set.held(p); ctx.fx(p, 'tick'); } else { lost++; ctx.fx(p, 'hit'); m.ui.text(p, 'Whoosh!'); go(c, c.rung - 5, 'blown'); } }
           if (lost) ctx.sfx('slide'); await ctx.wait(GRACE - 150); if (ended) return; gust = null; for (const c of all) c.holds.length = 0; set.calm(); caption(m, ''); for (const p of left()) { note(p, 'Climb!'); m.ui.text(p, ''); }
         }

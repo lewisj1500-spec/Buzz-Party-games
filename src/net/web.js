@@ -37,7 +37,7 @@ class Relay {
     const p = this.room.unseal(b).catch(() => null); // strangers' noise simply fails to decrypt
     this.in = this.in.then(() => p).then((o) => {
       if (!o || typeof o.i !== 'string' || this.seen.has(o.i) || this.old.has(o.i)) return;
-      this.seen.add(o.i); if (this.seen.size > 3000) { this.old = this.seen; this.seen = new Set(); }
+      c.wins = (c.wins || 0) + 1; this.seen.add(o.i); if (this.seen.size > 3000) { this.old = this.seen; this.seen = new Set(); }
       this.on.message(o, c);
     }).catch((e) => console.error(e));
   }
@@ -76,30 +76,32 @@ export function webHost(code, key, on, status) {
 }
 
 export function webClient(code, key, ses, on, status) {
-  let pc = null, ch = null, attempt = '', tries = 0, announced = false;
+  let pc = null, ch = null, attempt = '', tries = 0, next = 0, announced = false;
   const relay = new Relay(code, ['p/' + ses.cid], {
     up: () => { if (!announced) { announced = true; status('Connected. Looking for the TV…'); } on.up(); setTimeout(trim, 6000); }, down: () => { if (!relay.up.length) on.down(); }, fail: status,
-    message: (o) => { if (o.ans) { if (pc && o.k === attempt) pc.setRemoteDescription({ type: 'answer', sdp: o.ans }).catch(() => {}); return; } on.message(o.m); if (!pc && RTC_ON && tries < 3) offer(); },
+    message: (o) => { if (o.ans) { if (pc && o.k === attempt) pc.setRemoteDescription({ type: 'answer', sdp: o.ans }).catch(() => {}); return; } on.message(o.m); if (!pc && RTC_ON && now() > next) offer(); },
   });
-  // Two relays are plenty once we know which ones work; keep the first two that connected.
-  const trim = () => { const up = relay.up; if (up.length > 2 && ses.state === 'up') { up.slice(2).forEach((c) => c.close()); relay.conns = relay.conns.filter((c) => !up.slice(2).includes(c)); } };
+  // Two relays are plenty once we know which ones work; keep the two that bring the news first.
+  const trim = () => { const up = relay.up.sort((a, b) => (b.wins || 0) - (a.wins || 0)); if (up.length > 2 && ses.state === 'up') { up.slice(2).forEach((c) => c.close()); relay.conns = relay.conns.filter((c) => !up.slice(2).includes(c)); } };
   const direct = { kind: 'rtc', rank: 2, ok: false, send: (m) => { const c = ch && (m.t === 'fast' ? ch[1] : ch[0]); if (c && c.readyState === 'open') c.send(JSON.stringify(m)); }, close: () => pc && pc.close() };
   ses.addNet(direct);
   async function offer() {
-    tries++; attempt = uid(8); const k = attempt, me = (pc = new RTCPeerConnection({ iceServers: STUN }));
-    const gone = () => { if (pc !== me) return; direct.ok = false; me.close(); pc = ch = null; };
+    next = now() + 9500 + Math.min(60000, 1500 * 2 ** tries++); // the straight road is twice as quick as the relays, so it is worth asking again
+    attempt = uid(8); const k = attempt, me = (pc = new RTCPeerConnection({ iceServers: STUN }));
+    let away = 0; const gone = () => { clearTimeout(away); if (pc !== me) return; direct.ok = false; me.close(); pc = ch = null; };
     try {
-      ch = channels(me); ch[0].onopen = () => { if (pc === me) { direct.ok = true; ses.linked && ses.linked(); } }; ch[0].onclose = gone;
+      ch = channels(me); ch[0].onopen = () => { if (pc === me) { direct.ok = true; tries = 0; ses.linked && ses.linked(); } }; ch[0].onclose = gone;
       ch.forEach((c) => listen(c, on.message));
-      me.onconnectionstatechange = () => { if (/failed|closed|disconnected/.test(me.connectionState)) gone(); };
+      me.onconnectionstatechange = () => { const st = me.connectionState; clearTimeout(away); if (/failed|closed/.test(st)) gone();
+        else if (st === 'disconnected') { direct.ok = false; away = setTimeout(gone, 7000); } /* often back by itself after a hiccup */ else if (st === 'connected' && pc === me && ch && ch[0].readyState === 'open') direct.ok = true; };
       const o = await me.createOffer(); await me.setLocalDescription(o); await gathered(me);
       relay.send('h', { f: ses.cid, sdp: me.localDescription.sdp, k });
-      setTimeout(() => { if (attempt === k && !direct.ok) { me.onconnectionstatechange = null; if (pc === me) { me.close(); ch = null; } } }, 9000); // stay on the relay, which works fine
+      setTimeout(() => { if (attempt === k && !direct.ok) { me.onconnectionstatechange = null; if (pc === me) { me.close(); pc = ch = null; } } }, 9000); // stay on the relay, which works fine
     } catch { gone(); }
   }
   return {
-    kind: 'web', rank: 1, slow: 120, send: (m) => relay.send('h', { f: ses.cid, m }),
-    kick: () => { relay.kick(); if (!direct.ok) { tries = 0; if (pc) { pc.close(); pc = null; } } },
+    kind: 'web', rank: 1, slow: 66, send: (m) => relay.send('h', { f: ses.cid, m }),
+    kick: () => { relay.kick(); if (!direct.ok) { tries = next = 0; if (pc) { pc.close(); pc = null; } } },
     close: () => { relay.close(); direct.close(); },
   };
 }

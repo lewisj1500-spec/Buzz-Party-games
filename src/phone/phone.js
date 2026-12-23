@@ -33,7 +33,7 @@ function joinScreen(msg) {
 
 function start(c, key, name) {
   code = c; root.replaceChildren(top, main, cover); setCover('Finding the TV…');
-  ses = new ClientSession(clientId(c), { name, look: store.get('look', null) }, {
+  ses = new ClientSession(clientId(c), { name, look: store.get('look', null), who: store.get('who', null) }, {
     view: onView,
     patch: (m) => { if (cur && last && m.vid === last.vid && cur.patch) cur.patch(m.p); },
     fx: (m) => { if (m.k === 'face') { portrait(m.look, m.img); return; } if (m.k === 'fuse') burn(root, m.ms, m.from, m.to); else { snuff(); moment(root, m.k); } },

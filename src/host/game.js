@@ -5,6 +5,7 @@ import { HostSession } from '../net/session.js';
 import { Running, roundOf, SPINNER } from './rounds/index.js';
 import { carry } from '../scene/hall.js';
 import { winner, due, LEVY } from './prizes.js';
+import { sync } from './sync.js';
 import { NEW_HOST } from '../content/lines.js';
 import { opening, greet, spin, offer, away, home, intro } from '../tv/show.js';
 import { cleanName, pick, store } from '../shared/util.js';
@@ -16,7 +17,7 @@ export class Game {
   constructor({ clock, tv, host, audio, questions, params }) {
     Object.assign(this, { tv, host, audio, questions, params });
     this.clock = clock || new Clock(); this.players = []; this.handles = new Map(); this.phase = 'lobby'; this.ctx = null; this.vip = null;
-    this.speed = +params.get('speed') || 0; // tests can run the show faster
+    this.lag = +params.get('lag') || store.get('lag', 0) || 0; this.speed = +params.get('speed') || 0; // tests can run the show faster
     this.settings = { length: 'quick', level: 'mixed', mode: 'mix', voice: true, ...store.get('settings', {}) };
     this.net = new HostSession({
       hello: (cid, m) => this._hello(cid, m), input: (cid, m, t) => this._input(cid, m, t), fast: (cid, m) => this._fast(cid, m),
@@ -36,7 +37,7 @@ export class Game {
       if (this.players.filter((x) => !x.gone).length >= MAX_PLAYERS) this._removeBot();
       const used = new Set(this.players.filter((x) => !x.gone).map((x) => x.look));
       const want = Number.isInteger(m.look) && m.look >= 0 && m.look < PLAYER_LOOKS.length && !used.has(m.look) ? m.look : PLAYER_LOOKS.findIndex((_, i) => !used.has(i));
-      p = this._seat({ cid, name: this._uniqueName(cleanName(m.name) || PLAYER_LOOKS[want].name), look: want });
+      p = this._seat({ cid, name: this._uniqueName(cleanName(m.name) || PLAYER_LOOKS[want].name), look: want, who: m.who >= 0 && m.who < 5 && Number.isInteger(m.who) ? m.who : this._spare(want) });
       // someone joining mid-show starts level with last place, not from nothing
       if (this.phase !== 'lobby') p.score = Math.min(...this.players.filter((x) => x !== p && !x.gone).map((x) => x.score), Infinity) % Infinity || 0;
       this.tv.joined(p); this.audio.sfx('join', { player: p.look }); this.host.joined(p);
@@ -48,6 +49,8 @@ export class Game {
     return false;
   }
   _uniqueName(n, self) { let out = n, i = 2; while (this.players.some((p) => p !== self && !p.gone && p.name.toLowerCase() === out.toLowerCase())) out = `${n.slice(0, 10)} ${i++}`; return out; }
+  /** a character nobody has yet, the one born with that colour if possible */
+  _spare(look) { const used = this.players.filter((x) => !x.gone).map((x) => x.who); for (let i = 0; i < 5; i++) if (!used.includes((look + i) % 5)) return (look + i) % 5; return look; }
   _seat(o) {
     const look = PLAYER_LOOKS[o.look];
     const p = { id: 'p' + (this._pid = (this._pid || 0) + 1), score: 0, up: true, gone: false, bot: false, rtt: 0, color: look.color, ink: look.ink, avatar: o.look, stats: { right: 0, asked: 0, fastest: Infinity, streak: 0, best: 0 }, ...o };
@@ -57,7 +60,7 @@ export class Game {
     const live = this.players.filter((p) => !p.gone); if (live.length >= MAX_PLAYERS) return;
     const used = new Set(live.map((p) => p.look)); const look = PLAYER_LOOKS.findIndex((_, i) => !used.has(i));
     const name = BOT_NAMES.find((n) => !live.some((p) => p.name === n)) || 'Robot';
-    const p = this._seat({ bot: true, cid: 'bot' + Math.random(), name, look, skill: 0.35 + Math.random() * 0.4 });
+    const p = this._seat({ bot: true, cid: 'bot' + Math.random(), name, look, who: this._spare((look + 1 + Math.floor(Math.random() * 4)) % 5), skill: 0.35 + Math.random() * 0.4 });
     this.tv.joined(p); this.audio.sfx('join', { player: p.look }); this._lobbyAll();
   }
   _removeBot() { const b = [...this.players].reverse().find((p) => p.bot && !p.gone); if (b) this.remove(b); }
@@ -81,7 +84,7 @@ export class Game {
   _send(p) {
     if (p.bot || p.gone) return;
     const rank = 1 + this.players.filter((x) => !x.gone && x.score > p.score).length;
-    this.net.view(p.cid, { ...p.view, me: { name: p.name, look: p.look, score: p.score, rank, of: this.players.filter((x) => !x.gone).length }, vip: this.vip === p, phase: this.phase, paused: this.clock.paused });
+    this.net.view(p.cid, { ...p.view, t: p.view.t ? { left: Math.max(0, Math.round(p.view.t.at - this.clock.t())), ms: Math.round(p.view.t.ms) } : undefined, me: { name: p.name, look: p.look, who: p.who, score: p.score, rank, of: this.players.filter((x) => !x.gone).length }, vip: this.vip === p, phase: this.phase, paused: this.clock.paused });
   }
   sendAll() { this.players.forEach((p) => this._send(p)); }
   /** a moment the player feels: 'good' 'bad' 'win' 'turn' 'hit' 'robbed' 'boom' 'tick', or 'fuse' with {ms, from, to} (gap between ticks) */
@@ -89,7 +92,7 @@ export class Game {
   patch(p, vid, d) { if (!p.bot) this.net.patch(p.cid, { vid, p: d }); }
   _input(cid, m, arrived) { const p = this.byCid(cid), h = this.handles.get(m.vid); if (!p || !h) return; p.rtt = this.net.links.get(cid).rtt; h.input(p, String(m.k), m.d, +m.at || 0, arrived); }
   _fast(cid, m) { const p = this.byCid(cid), h = this.handles.get(m.vid); if (p && h) h.fast(p, m.d); }
-  _lobbyView(p) { return { w: 'lobby', vid: 0, p: { count: this.players.length, bots: this.players.filter((x) => x.bot).length, settings: this.settings, vipName: this.vip ? this.vip.name : '', taken: this.players.filter((x) => !x.gone).map((x) => x.look) } }; }
+  _lobbyView(p) { return { w: 'lobby', vid: 0, p: { lag: store.get('lag', null), count: this.players.length, bots: this.players.filter((x) => x.bot).length, settings: this.settings, vipName: this.vip ? this.vip.name : '', taken: this.players.filter((x) => !x.gone).map((x) => x.look), has: PLAYER_LOOKS.map((_, i) => { const x = this.players.find((q) => !q.gone && q.look === i); return x ? x.name : ''; }) } }; }
   _lobbyAll() { if (this.phase !== 'lobby') return; for (const p of this.players) { p.view = this._lobbyView(p); this._send(p); } this.tv.seats(this.players); this.tv.lobby(this); }
 
   /** Remote-control actions, from the lead phone or the TV keyboard/remote. */
@@ -97,6 +100,7 @@ export class Game {
     const p = this.byCid(cid); if (!p) return;
     if (c === 'react') { if ((a === 'dome' || [0, 1, 2, 3].includes(a)) && !(p.lastReact > this.clock.t() - 400)) { p.lastReact = this.clock.t(); this.tv.react(p, a); } return; }
     if (c === 'look' && this.phase === 'lobby' && PLAYER_LOOKS[a] && !this.players.some((x) => !x.gone && x.look === a)) { const l = PLAYER_LOOKS[a]; Object.assign(p, { look: a, avatar: a, color: l.color, ink: l.ink }); this._lobbyAll(); return; }
+    if (c === 'who' && this.phase === 'lobby') { if (Number.isInteger(a) && a >= 0 && a < 5 && a !== p.who) { p.who = a; this._lobbyAll(); } return; }
     if (c === 'name' && this.phase === 'lobby') { p.name = this._uniqueName(cleanName(a) || p.name, p); this._lobbyAll(); return; }
     if (c === 'leave') return this.remove(p);
     if (p === this.vip) this.control(c, a);
@@ -106,6 +110,7 @@ export class Game {
     else if (c === 'bot' && this.phase === 'lobby') this.addBot();
     else if (c === 'unbot' && this.phase === 'lobby') this._removeBot();
     else if (c === 'set' && this.phase === 'lobby' && a && a.k in this.settings) { this.settings[a.k] = a.v; store.set('settings', this.settings); this.host.enabled = this.settings.voice; this._lobbyAll(); }
+    else if (c === 'sync' && this.phase === 'lobby' && this.players.some((p) => p.up && !p.bot && !p.gone)) this._sync();
     else if (c === 'pause') this.clock.paused ? this.resume() : this.pause('Paused');
     else if (c === 'skip' && this.ctx && (a !== 'soft' || this.ctx.round.soft)) { if (this.clock.paused) this.resume(); this.ctx.end(); }
     else if (c === 'again' && this.phase === 'end') this._again && this._again();
@@ -118,6 +123,9 @@ export class Game {
   scored(p, d, why) { this.tv.scored(p, d, why); }
   standings() { return this.players.filter((p) => !p.gone).sort((a, b) => b.score - a.score); }
 
+  /** the check by itself, from the lobby */
+  async _sync() { this.phase = 'show'; this.quit = false; this.tv.showtime(this.players); await this._segment({ id: 'sync', soft: true }, (c) => sync(c, this)); this.phase = 'lobby'; this.tv.toLobby(this); this._lobbyAll(); }
+
   async run() {
     if (this.phase !== 'lobby') return;
     this.phase = 'show'; this.quit = false; this._again = null;
@@ -127,7 +135,8 @@ export class Game {
     const only = this.params.get('round'), live = () => this.players.filter((p) => !p.gone), asked = only ? only.split(',').map(roundOf).filter(Boolean).map((round) => ({ key: round.key || round.id, sort: round.kind === 'mini' ? 'jungle' : 'game', name: round.name, round })) : null;
     const plan = asked ? null : new Running(this.settings, live().length), total = (this.total = asked ? asked.length : plan.total); let x = asked ? asked[0] : plan.next(0);
     if (x) { this.tv.world.next(x.round); this.host.ahead([`intro_${x.round.id}`]); }
-    if (!asked) await this._segment({ id: 'open', soft: true }, async (c) => { const known = this.tv._seen.has('opening'); if (!NEW_HOST) c.line('open', {}, { wait: false }); this.host.ahead(['right', 'wrong', 'allright', 'allwrong', 'out', 'outwho', 'lasttwo', 'spare', 'minigood', 'minibad']); await opening(this.tv, c, live); if (NEW_HOST) await greet(this.tv, c, this.host, known); });
+    if (!asked && !this.params.get('speed') && store.get('lag', null) === null) await this._segment({ id: 'sync', soft: true }, (c) => sync(c, this));
+    if (!asked && !this.quit) await this._segment({ id: 'open', soft: true }, async (c) => { const known = this.tv._seen.has('opening'); if (!NEW_HOST) c.line('open', {}, { wait: false }); this.host.ahead(['right', 'wrong', 'allright', 'allwrong', 'out', 'outwho', 'lasttwo', 'spare', 'minigood', 'minibad']); await opening(this.tv, c, live); if (NEW_HOST) await greet(this.tv, c, this.host, known); });
     for (let i = 0; i < total && !this.quit; i++) {
       this.index = i; x = asked ? asked[i] : plan.next(i);
       if (!x) { // the wheel decides

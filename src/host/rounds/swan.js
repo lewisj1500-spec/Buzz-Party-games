@@ -28,7 +28,7 @@ export default {
           await ctx.wait(35); const t = now(); if (first < Infinity) { if (crew.length === 2 || t >= first + tip(k)) { sunkAt = t; break; } continue; } if (!m.solo && m.alive.length < 2) break; if (t < next) continue; next = t + tick(k) * rnd(0.55, 1.45); // the wait before each gurgle is never the same twice
           const g = Math.random() < gulp(k); water += g ? rnd(0.14, 0.26) : rise(k) * rnd(0.4, 1.6); if (water >= 1) { sunkAt = t; break; } S.level(water); S.mood(aboard, water); if (g) S.bite(); if (aboard.length) S.stare(aboard[Math.floor(Math.random() * aboard.length)]); ctx.sfx(g ? 'splat' : 'bubble', { pitch: g ? 0.6 : 0.7 + water * 0.8 });
         }
-        if (sunkAt < Infinity) await ctx.wait(170); // a jump pressed just in time may still be on its way
+        if (sunkAt < Infinity) await ctx.wait(170 + ctx.lag); // a jump pressed just in time may still be on its way
         sailing = false; m.ui.head('', ''); const early = Math.min(...jumps.values()), chicken = m.solo ? [...jumps.keys()].filter(() => water < RED) : [...jumps].filter(([, ms]) => ms === early).map(([p]) => p), sunk = crew.length === 2 && jumps.size ? [] : aboard.slice(); let outs = [...chicken, ...sunk].filter((p) => m.is(p)); hush = true;
         if (sunk.length) { ctx.sfx('crash'); S.level(1); if (place === 3) S.over(sunk); else S.sink(sunk); }
         if (again > 1 && chicken.length && chicken.length < crew.length) outs = chicken; // twice nobody was left: from now on she lets the swimmers back on

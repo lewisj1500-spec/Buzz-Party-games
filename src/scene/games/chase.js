@@ -26,6 +26,7 @@ export function trail(ctx, m) {
   for (const p of m.ps) { const a = s.actor(p), q = P.get(p); if (a) { a.quiet = true; a.root.scale.setScalar(SIZE); a.lookAt(null).put(V(q.home, 0, q.z), SIDE).play('run', { from: Math.random() }).face('happy'); } }
   w.shot(CAM, 0);
   s.every((dt, t) => {
+    if (gone) return; // the game is over: whoever is still on the boulder must not be turned any more
     if (bx !== bto) bx += (bto - bx) * Math.min(1, dt * 2); spin -= at / R * dt; body.rotation.z = spin; { const y = Math.abs(Math.sin(t * 7)) * 0.07 * (chasing ? 1 : 0), p = rock.userData.patch; rock.position.set(bx, R - 0.05 + y, 0); if (p) p.position.y = 0.064 - R - y; } if (chasing && Math.random() < dt * 14) s.sparks.burst({ at: V(bx + 1.6, 0.2, (Math.random() - 0.5) * 4), n: 2, v: [3, 2.4, 0], s: 1.4, color: DUST, size: 0.055, life: 0.6 });
     for (const [p, q] of P) {
       const a = s.actor(p); if (!a) continue; const r = a.root;

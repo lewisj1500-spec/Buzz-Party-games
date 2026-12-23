@@ -1,13 +1,13 @@
 // Big-screen building blocks for rounds. The looks are in css/tv.css, one skin for the studio and one for the jungle.
 import { el, fmt, ordinal } from '../shared/util.js';
-import { ANSWERS, PLAYER_SIGNS, PLAYER_LOOKS } from '../shared/brand.js';
+import { ANSWERS, PLAYER_SIGNS, PLAYER_LOOKS, whoOf } from '../shared/brand.js';
 import { CATS } from '../content/index.js';
 export { el, fmt, ordinal, ANSWERS };
 
 /** a player's symbol as SVG markup, in the colour of the text around it */
 export const signSvg = (p) => `<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${PLAYER_SIGNS[(PLAYER_LOOKS[p.look] || PLAYER_LOOKS[0]).sign]}"/></svg>`;
 /** a player's mark: their symbol on their colour */
-export function token(p, size) { return el('span.tok', { 'data-look': p.look, style: { '--c': p.color, '--k': p.ink, ...(size ? { '--s': size + 'px' } : {}) } }, el('span'), el('i', { html: signSvg(p) })); }
+export function token(p, size) { return el('span.tok', { 'data-look': p.look, 'data-who': whoOf(p), style: { '--c': p.color, '--k': p.ink, ...(size ? { '--s': size + 'px' } : {}) } }, el('span'), el('i', { html: signSvg(p) })); }
 export function chip(p) { return el('span.chip', { style: { '--c': p.color, '--k': p.ink } }, token(p), p.name); }
 export const shape = (i) => el('i.shape.' + ANSWERS[i]);
 /** a row of marks */
@@ -23,7 +23,7 @@ export function questionBoard({ q, options = [], cat, n, of, art, hold }) {
   const opts = options.map((t, i) => el(`div.opt.c${i}`, { className: `opt c${i}` + (String(t).length > 25 ? ' long' : '') }, shape(i), el('span', t)));
   const post = el('div.opts', opts); if (hold) post.classList.add('held');
   const root = el('div.fill', el('div.qtab', cat || of > 1 ? el('span', [cat ? CATS[cat] || cat : '', of > 1 ? `${n} of ${of}` : ''].filter(Boolean).join('  ·  ')) : null), el('div.qboard', { className: 'qboard' + (q.length > 88 ? ' long' : '') }, q), post, art ? el('div.qart', art.nodeType ? art : { html: art }) : null);
-  if (art) root.classList.add('with-art');
+  if (art) root.classList.add('with-art'); root._ask = { q, n: of > 1 ? n : 0, of: of > 1 ? of : 0, art: art ? 1 : 0 }; // the phones show it too, see ctx.screen
   const api = {
     node: root, opts,
     open() { post.classList.remove('held'); return api; },

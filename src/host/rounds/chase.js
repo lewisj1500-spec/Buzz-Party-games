@@ -14,7 +14,7 @@ export default {
     const jump = (p, at) => { const j = last(p); if (j !== undefined && at < j + AIR + 20) return; const l = jumps.get(p); l.push(at); if (l.length > 6) l.shift(); S.jump(p); ctx.sfx('boing', { player: p.look, vol: 0.35, pitch: 1.2 }); };
     const add = (hive) => { const o = { x: BORN, hive, seen: new Map(), id: ++ids }; obs.push(o); return o; };
     const pad = (p) => (m.is(p) ? { multi: true, dome: { label: 'Jump!' }, bars: [] } : Knockout.toy);
-    const h = ctx.open({ w: 'pad', to: m.ps, p: pad, input: (p, k, d, at) => { if (k !== 'press' || d !== 'dome') return; if (!m.is(p)) { S.heckle(p); ctx.sfx('squeak', { player: p.look, vol: 0.4 }); return; } if (live) jump(p, Math.max(at, T() - 160)); },
+    const h = ctx.open({ w: 'pad', to: m.ps, p: pad, input: (p, k, d, at) => { if (k !== 'press' || d !== 'dome') return; if (!m.is(p)) { S.heckle(p); ctx.sfx('squeak', { player: p.look, vol: 0.4 }); return; } if (live) jump(p, Math.max(at, T() - 160 - ctx.lag)); },
       async bot(p, emit, wait) {
         const s = p.skill, plan = new Map();
         for (;;) { await wait(22); if (!m.is(p)) { await wait(600 + Math.random() * 2500); emit('press', 'dome'); continue; } if (!live) continue;
@@ -22,14 +22,15 @@ export default {
       } });
     t0 = ctx.t(); m.joke = 'ch_win';
     const trip = (p, o) => { S.trip(p, o); ctx.sfx(o.hive ? 'buzz' : 'crash', { player: p.look, vol: 0.6 }); if (safe) return;  const out = m.lose(p, 1, o.hive ? 'ch_bees' : Math.random() < 0.6 ? 'ch_trip' : 'ch_out'); S.lead(p, m.left.get(p)); if (out) { S.caught(p); h.set(p, pad(p)); } else { m.ui.state(p, 'hot'); m.ui.text(p, m.left.get(p) === 1 ? 'Last chance!' : 'Ouch!'); ctx.wait(900).then(() => m.is(p) && (m.ui.state(p, ''), m.ui.text(p, '')), () => {}); } };
+    const seen = new Map(); // a jump that arrives late starts in the middle: the picture catches up instead of jumping there
     ctx.raf((dt) => {
       speed += (want - speed) * Math.min(1, dt * 1.6); const now = T(); S.run(speed, dt);
       for (const o of [...obs]) {
         const was = o.x; o.x -= speed * dt; S.put(o);
-        for (const p of m.ps) { const x = S.x(p); if (was > x && o.x <= x && !o.seen.has(p)) o.seen.set(p, now); const at = o.seen.get(p); if (at !== undefined && at !== -1 && now >= at + GRACE) { o.seen.set(p, -1); if (!m.is(p) || (safe && !live && !late.has(p))) continue; const high = up(p, at) > CLEAR; if (o.hive ? high : !high) trip(p, o); else if (!o.hive) late.add(p); } }
+        for (const p of m.ps) { const x = S.x(p); if (was > x && o.x <= x && !o.seen.has(p)) o.seen.set(p, now); const at = o.seen.get(p); if (at !== undefined && at !== -1 && now >= at + GRACE + ctx.lag) { o.seen.set(p, -1); if (!m.is(p) || (safe && !live && !late.has(p))) continue; const high = up(p, at) > CLEAR; if (o.hive ? high : !high) trip(p, o); else if (!o.hive) late.add(p); } }
         if (o.x < -13) { obs.splice(obs.indexOf(o), 1); S.drop(o); }
       }
-      for (const p of m.ps) if (m.is(p)) S.height(p, up(p, now));
+      for (const p of m.ps) if (m.is(p)) { const a = seen.get(p) || 0, h = a + (up(p, now) - a) * Math.min(1, dt * 28); seen.set(p, h); S.height(p, h); }
     });
     try {
       S.start(); speed = want; // the demonstration: one jumps, one doesn't

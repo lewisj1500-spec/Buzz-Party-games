@@ -1,5 +1,5 @@
-// Faces for the phones: every contestant and monkey, six moods, cut out on nothing → assets/phone/<kind>-<look>-<mood>.webp. Run again whenever the models change.
-// node tools/portraits.mjs [--kind people|tribe] [--look 0,1] [--size 560] [--out assets/phone]
+// Faces for the phones: every contestant and monkey in every colour, six moods, cut out on nothing → assets/phone/<kind>-<who><look>-<mood>.webp. Run again whenever the models change.
+// node tools/portraits.mjs [--kind people|tribe] [--who 0,1] [--look 0,1] [--mood idle,press] [--size 560] [--out assets/phone]
 import { createRequire } from 'node:module'; import { spawn, execSync, execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
 const pw = createRequire(execSync('npm root -g').toString().trim() + '/')('playwright'), a = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map((s) => s.trim().split(' '))), root = new URL('..', import.meta.url).pathname;
 const size = +(a.size || 560), out = path.resolve(root, a.out || 'assets/phone'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'faces-')), port = 9300 + Math.floor(Math.random() * 500); fs.mkdirSync(out, { recursive: true });
@@ -8,8 +8,8 @@ const FACES = { people: [['idle', 'idle', 'idle', 0.6, 0.12], ['press', 'press',
 const srv = spawn('python3', ['-I', '-m', 'http.server', String(port), '--bind', '127.0.0.1', '-d', root], { stdio: 'ignore' }), b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
   await new Promise((r) => setTimeout(r, 700)); const p = await b.newPage({ viewport: { width: size * 2, height: size * 2 } }); p.on('console', (m) => /^size/.test(m.text()) && console.log(m.text())); p.on('pageerror', (e) => console.log(e.message)); p.setDefaultTimeout(180000); await p.goto(`http://127.0.0.1:${port}/tools/portraits.html?gfx=high`); await p.waitForFunction(() => window.ready);
-  for (const kind of (a.kind || 'people,tribe').split(',')) for (const look of (a.look || '0,1,2,3,4').split(',')) {
-    const got = await p.evaluate(([k, l, f]) => take(k, l, f), [kind, +look, FACES[kind]]); for (const n in got) { const f = path.join(tmp, `${kind}-${look}-${n}.png`); fs.writeFileSync(f, Buffer.from(got[n].split(',')[1], 'base64')); }
-    execFileSync('python3', ['-I', '-c', `import sys,glob,os\nfrom PIL import Image\nfor f in glob.glob(sys.argv[1]):\n  i=Image.open(f).convert('RGBa').resize((int(sys.argv[3]),)*2,Image.LANCZOS).convert('RGBA'); i.save(os.path.join(sys.argv[2],os.path.basename(f)[:-3]+'webp'),quality=int(sys.argv[4]),alpha_quality=80,method=6)`, path.join(tmp, `${kind}-${look}-*.png`), out, String(size), kind === 'people' ? '66' : '80']); console.log(kind, look);
+  for (const kind of (a.kind || 'people,tribe').split(',')) for (const who of (a.who || '0,1,2,3,4').split(',')) for (const look of (a.look || '0,1,2,3,4').split(',')) {
+    const got = await p.evaluate(([k, w, l, f]) => take(k, w, l, f), [kind, +who, +look, FACES[kind].filter((f) => !a.mood || a.mood.split(',').includes(f[0]))]); for (const n in got) { const f = path.join(tmp, `${kind}-${who}${look}-${n}.png`); fs.writeFileSync(f, Buffer.from(got[n].split(',')[1], 'base64')); }
+    execFileSync('python3', ['-I', '-c', `import sys,glob,os\nfrom PIL import Image\nfor f in glob.glob(sys.argv[1]):\n  i=Image.open(f).convert('RGBa').resize((int(sys.argv[3]),)*2,Image.LANCZOS).convert('RGBA'); i.save(os.path.join(sys.argv[2],os.path.basename(f)[:-3]+'webp'),quality=int(sys.argv[4]),alpha_quality=70,method=6)`, path.join(tmp, `${kind}-${who}${look}-*.png`), out, String(size), kind === 'people' ? '62' : '66']); console.log(kind, who, look);
   }
 } finally { await b.close(); srv.kill(); fs.rmSync(tmp, { recursive: true, force: true }); }

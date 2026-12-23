@@ -1,6 +1,8 @@
 // The five contestants, one for each place in PLAYER_LOOKS. Everyone wears one garment in the player's colour and quiet things otherwise.
+// Which of the five someone is (player.who) is theirs to choose, and so is the colour of that garment (look). Who has not chosen is the one born with the colour.
 // body(look, player) → {root, joints, rest, face(mood), talk(on), update, dispose}. How they are made and moved: people.js.
 import { person, fetchPerson } from './people.js';
+import { whoOf } from '../../shared/brand.js';
 
 const s = Math.sin, NAMES = ['red', 'blue', 'yellow', 'green', 'white'];
 // Everyone waits in their own way: P(joint, x, y, z) turns, P.move('hips', x) shifts the weight. Left arm: z > 0 lifts it outwards, elbow (fore) x < 0 bends it forwards; mirrored on the right.
@@ -23,5 +25,5 @@ const TYPES = [
   { mood: { smug: 0.15 }, gesture: { L: true, R: true }, hands: () => ({ L: { on: 'chest', at: [0.055, -0.22, 0.20], curl: 0.7 }, R: { on: 'chest', at: [-0.055, -0.235, 0.225], curl: 0.7 } }), idle: (t, P) => { const tap = s(t * 0.6) > 0.2 ? Math.max(0, s(t * 7)) : 0; breathe(t, P, 1.4); lean(P, -1, 0.9); P('chest', -0.06); P('head', -0.10, 0.14 * s(t * 0.4), 0.03); P('footL', -0.22 * tap); } },
 ];
 /** fetch a contestant's file before anybody needs it */
-export async function prepare(look) { await fetchPerson(NAMES[look % NAMES.length]); }
-export function body(look) { return person(NAMES[look % NAMES.length], Object.assign({ kind: look % TYPES.length }, TYPES[look % TYPES.length])); }
+export async function prepare(who) { await fetchPerson(NAMES[who % NAMES.length]); }
+export function body(look, player) { look %= 5; const who = whoOf(player, look); return person(NAMES[who], Object.assign({ kind: who, dye: who === look ? null : [who, look] }, TYPES[who])); }

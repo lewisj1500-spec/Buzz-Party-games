@@ -1,8 +1,11 @@
 // Portraits photographed from the 3D bodies, so a plate always shows exactly who is standing above it: the contestant in the studio, their animal in the jungle.
-// One small picture per look and place, taken while nobody is waiting. Until a picture is there (or with 3D off) the drawn portrait stays.
+// One small picture per character, colour and place, taken while nobody is waiting. Until a picture is there (or with 3D off) the drawn portrait stays.
 import * as T from '../scene/vendor/three.js';
+import { whoOf } from '../shared/brand.js';
 
 const FILES = { studio: '../scene/cast/contestants.js', jungle: '../scene/cast/monkey.js' }, S = 512, N = 320, canvas = (n) => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
+/** a picture is of one character in one colour in one place */
+const id = (kind, p) => kind + whoOf(p) + '|' + p.look;
 /** picture → data URL, squeezed by the browser on the side */
 const url = (c, type, q) => new Promise((r) => c.toBlob((b) => { if (!b) return r(c.toDataURL(type, q)); const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }, type, q));
 /** The show's canvas has no see-through pixels, so take the same picture on black and on white: where the two differ, the backdrop shows. */
@@ -22,16 +25,16 @@ const LOW = { studio: -0.2, jungle: -0.2 }, HIGH = { studio: 0.5, jungle: 0.66 }
 export class Faces {
   constructor(world) { this.world = world; this.pics = {}; this.jobs = Promise.resolve(); this.css = document.head.appendChild(document.createElement('style')); this.onface = null; world.onbody = (kind, p, b) => this._take(kind, p, b); }
   /** {cut: head and shoulders with no backdrop (WebP or PNG, 320 px), img: the same on the player's colour (JPEG, 256 px), small: img for phones (160 px)}. All data URLs */
-  get(kind, look) { return this.pics[kind + look]; }
+  get(kind, p) { return this.pics[id(kind, p)]; }
   /** take the missing pictures. gap: pause before each one, in real ms, so the show never stutters */
   want(kind, players, gap = 0) {
     if (!this.world.on) return this.jobs;
-    for (const p of players) this.jobs = this.jobs.then(async () => { const k = kind + p.look; if (this.pics[k]) return; if (gap) await new Promise((r) => setTimeout(r, gap)); await this._take(kind, p); }).catch((e) => console.warn('portrait', e.message));
+    for (const p of players) this.jobs = this.jobs.then(async () => { if (this.get(kind, p)) return; if (gap) await new Promise((r) => setTimeout(r, gap)); await this._take(kind, p); }).catch((e) => console.warn('portrait', e.message));
     return this.jobs;
   }
   /** b: a body that is not on stage yet, otherwise the player's spare one or a new one. A few small steps, each in a frame of its own */
   async _take(kind, p, b) {
-    const w = this.world, set = w.sets[kind], look = p.look, k = kind + look, m = await import(FILES[kind]); if (!set || this.pics[k]) return; if (!b) { b = w.kept(kind, p); if (!b || b.root.parent) b = m.body(look, p); }
+    const w = this.world, set = w.sets[kind], look = p.look, who = whoOf(p), k = id(kind, p), m = await import(FILES[kind]); if (!set || this.pics[k]) return; if (!b) { b = w.kept(kind, p); if (!b || b.root.parent) b = m.body(look, p); }
     const next = () => w.ahead.pause(), kept = b === w.kept(kind, p), scene = new T.Scene(), r = w.r, mine = () => b.root.parent === scene; let dark, light;
     try {
       scene.environment = set.environment || null; scene.add(b.root, new T.HemisphereLight(0xffffff, 0x8a7a9a, 1.1)); const key = new T.DirectionalLight(0xfff1dc, 2.4), rim = new T.DirectionalLight(0xffffff, 2); key.position.set(-2, 3, 4); rim.position.set(3, 3, -3); scene.add(key, rim);
@@ -43,7 +46,7 @@ export class Faces {
     await next(); const whole = cutout(dark, light); await next(); const cut = trim(whole); await next();
     const on = (n) => { const o = canvas(n), g = o.getContext('2d'); g.fillStyle = p.color; g.fillRect(0, 0, n, n); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(0, 0, n, n); g.drawImage(cut, 0, 0, n, n); return o; };
     const pic = await Promise.all([url(cut, 'image/webp', 0.9), url(on(256), 'image/jpeg', 0.86), url(on(160), 'image/jpeg', 0.76)]); if (this.pics[k]) return; this.pics[k] = { cut: pic[0], img: pic[1], small: pic[2] };
-    const at = `[data-skin=${kind}] .tok[data-look="${look}"]>span`; this.css.sheet.insertRule(`${at}{left:0;bottom:0;width:100%;height:100%;background:url(${this.pics[k].cut}) center bottom/contain no-repeat}`); this.css.sheet.insertRule(`${at}+i{left:auto;top:auto;right:0;bottom:0;width:36%;height:36%;padding:5%;background:var(--c);border-radius:22% 0 0 0}`); this.css.sheet.insertRule(`[data-skin=${kind}] .tok[data-look="${look}"]{background:linear-gradient(rgba(12,14,18,.5),rgba(12,14,18,.5)),var(--c)}`); if (this.onface) this.onface(kind, look);
+    const tok = `[data-skin=${kind}] .tok[data-look="${look}"][data-who="${who}"]`, at = `${tok}>span`; this.css.sheet.insertRule(`${at}{left:0;bottom:0;width:100%;height:100%;background:url(${this.pics[k].cut}) center bottom/contain no-repeat}`); this.css.sheet.insertRule(`${at}+i{left:auto;top:auto;right:0;bottom:0;width:36%;height:36%;padding:5%;background:var(--c);border-radius:22% 0 0 0}`); this.css.sheet.insertRule(`${tok}{background:linear-gradient(rgba(12,14,18,.5),rgba(12,14,18,.5)),var(--c)}`); if (this.onface) this.onface(kind, look);
   }
   /** one shot on the show's own canvas; the real picture is back before anyone sees */
   _photo(scene, c, set, back) {

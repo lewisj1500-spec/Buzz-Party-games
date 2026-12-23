@@ -7,6 +7,7 @@ import { glb } from '../glb.js';
 import { reach } from '../clips.js';
 import { Joiner } from '../actor.js';
 import { moves } from './moves.js';
+import { dye, undye } from './dye.js';
 
 const tv = /SMART-TV|SmartTV|Tizen|Web0S|webOS|BRAVIA|AFT[A-Z]|CrKey|HbbTV|VIDAA|NetCast|Android|iPhone|iPad/i.test(navigator.userAgent), LOW = /[?&]gfx=low/.test(location.search) || (tv && !/[?&]gfx=high/.test(location.search));
 const s = Math.sin, abs = Math.abs, V = (x, y, z) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -40,13 +41,13 @@ const face2 = (dir, front, q) => { by.copy(dir).negate(); bx.crossVectors(by, fr
 /** how far below the hips a foot ends up, for legs of the given length */
 const reachDown = (h, a, b, x, l1, l2) => { v0.set(0, -l1, 0).applyQuaternion(a); v1.set(0, -l2, 0).applyQuaternion(q0.copy(a).multiply(b)); return v0.add(v1).add(v2.set(x, -0.02, 0)).applyQuaternion(h).y; };
 
-/** o: {idle(t, P, talking): the resting pose, mood: what 'idle' looks like on this face, hands(t, joints' rest places, talking) → {L|R: {at: [x, y, z] in body space, to: [direction of the fingers], w}}: hands put somewhere while waiting, gesture: {L|R: true} for hands that ignore the podium, tone: {joint: how much of a clip's movement stays}, kind: whose moves (moves.js), roams: walks about by itself} */
+/** o: {idle(t, P, talking): the resting pose, mood: what 'idle' looks like on this face, hands(t, joints' rest places, talking) → {L|R: {at: [x, y, z] in body space, to: [direction of the fingers], w}}: hands put somewhere while waiting, gesture: {L|R: true} for hands that ignore the podium, tone: {joint: how much of a clip's movement stays}, kind: whose moves (moves.js), dye: [who, look]: the garment in another player's colour (dye.js), roams: walks about by itself} */
 export function person(name, o = {}) {
   const root = new T.Group(), joints = {}, rest = {}, bones = {}, idle = {}; root.name = 'person ' + name;
   for (const n in PARENT) { const g = new T.Group(); g.name = n; const r = REST[n]; if (r) g.position.set(r[1], r[2], r[3]); bones[n] = g; (PARENT[n] ? bones[PARENT[n]] : root).add(g); if (MAIN.includes(n)) { joints[n] = g; rest[n] = g.position.clone(); } }
   for (const n of HINTS) { joints[n] = new T.Object3D(); rest[n] = V(0, 0, 0); }
   const body = { root, joints, rest, palm: [-0.94, 0, -0.34], gesture: o.gesture || null, clips: moves(o.kind || 0), at: null, ease: 1.5, stretch: 1.06 }, own = o.mood || MOOD.idle, tone = Object.assign({ spine: 0.75, chest: 0.72, head: 0.72, neck: 0.95 }, o.tone);
-  let D = null, faces = [], k1 = 0.4, k2 = 0.4, hipH = 0.9, stand = 0.08, cur = {}, want = own, wink = 1.5 + Math.random() * 3, shut = 0, talking = false, mouth = 0, gone = false, look = [0, 0, 0, 0], glance = 1, turn = 0, turnTo = 0, sway = Math.random() * 9; const curl = { L: 0.3, R: 0.3 }, aim = { L: 0, R: 0 }, grips = {}, aims = {}, pt = V(0, 0, 0);
+  let D = null, bonework = null, dyed = 0, faces = [], k1 = 0.4, k2 = 0.4, hipH = 0.9, stand = 0.08, cur = {}, want = own, wink = 1.5 + Math.random() * 3, shut = 0, talking = false, mouth = 0, gone = false, look = [0, 0, 0, 0], glance = 1, turn = 0, turnTo = 0, sway = Math.random() * 9; const curl = { L: 0.3, R: 0.3 }, aim = { L: 0, R: 0 }, grips = {}, aims = {}, pt = V(0, 0, 0);
   const FEET = { L: { x: 0, z: 0, y: 0, yaw: 0, s: 1 }, R: { x: 0, z: 0, y: 0, yaw: 0, s: 1 } }, want2 = { L: {}, R: {} }; let speech = 0, stood = false, free = 1, flat = 0, small = 0, calm = 0;
   body.joiner = new Joiner(Object.assign({ clavL: bones.clavL, clavR: bones.clavR }, Object.fromEntries(MAIN.map((n) => [n, joints[n]]))), ['hips']);
   const eye = { on: false, at: V(0, 0, 0), y: 0, p: 0, vy: 0, vp: 0, to: 0, far: 0, wait: 0 }; let moved = 0, movedTo = 0, resting = false, rested = 0, slump = 0;
@@ -57,8 +58,8 @@ export function person(name, o = {}) {
   const fill = (d) => {
     if (gone || D) return; D = d; for (const n in PARENT) { const r = d.nodes[n]; bones[n].position.copy(r.p); bones[n].quaternion.copy(r.q); if (rest[n]) rest[n].copy(r.p); }
     k1 = abs(rest.shinL.y); k2 = abs(rest.footL.y); hipH = rest.hips.y; stand = hipH + rest.legL.y - k1 - k2; if (d.extra.palm) body.palm = d.extra.palm;
-    let sk = null; for (const m of d.meshes) { if (!sk) sk = new T.Skeleton(m.skeleton.bones.map((b) => bones[b.name]), m.skeleton.boneInverses); const x = new T.SkinnedMesh(m.geometry, m.material); x.name = m.name; x.bind(sk, new T.Matrix4()); x.boundingSphere = new T.Sphere(V(0, 0.9, 0), 2); x.castShadow = !/alpha/.test(m.name); x.receiveShadow = true; if (m.morphTargetDictionary) { x.morphTargetDictionary = m.morphTargetDictionary; x.morphTargetInfluences = m.morphTargetInfluences.map(() => 0); faces.push(x); } root.add(x); }
-    follow();
+    let sk = null; for (const m of d.meshes) { if (!sk) sk = new T.Skeleton(m.skeleton.bones.map((b) => bones[b.name]), m.skeleton.boneInverses); const x = new T.SkinnedMesh(m.geometry, o.dye ? (dyed++, dye(m.material, o.dye[0], o.dye[1])) : m.material); x.name = m.name; x.bind(sk, new T.Matrix4()); x.boundingSphere = new T.Sphere(V(0, 0.9, 0), 2); x.castShadow = !/alpha/.test(m.name); x.receiveShadow = true; if (m.morphTargetDictionary) { x.morphTargetDictionary = m.morphTargetDictionary; x.morphTargetInfluences = m.morphTargetInfluences.map(() => 0); faces.push(x); } root.add(x); }
+    bonework = sk; follow();
   };
   /** clips speak of a body 1.6 high with legs of 0.56: keep the angles, soften the big swings, and put the feet back on the floor */
   function settle(t) {
@@ -151,7 +152,7 @@ export function person(name, o = {}) {
   }
   body.face = (m) => { want = m === 'idle' || !MOOD[m] ? own : MOOD[m]; };
   body.talk = (on = true) => { talking = !!on; };
-  body.dispose = () => { gone = true; };
+  body.dispose = () => { gone = true; for (; dyed > 0; dyed--) undye(o.dye[0], o.dye[1]); if (bonework) bonework.dispose(); };
   body.ready = fetchPerson(name).then(fill, (e) => console.warn('person', name, e.message)); if (ready[name]) fill(ready[name]);
   { const f = root.updateMatrixWorld.bind(root); root.updateMatrixWorld = (force) => { follow(); f(force); }; }
   return body;

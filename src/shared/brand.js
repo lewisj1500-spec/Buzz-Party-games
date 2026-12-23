@@ -17,6 +17,8 @@ export const PLAYER_LOOKS = [
   { name: 'Green', color: '#1fb39a', ink: '#1b1a1f', sign: 'cross' },
   { name: 'White', color: '#f6f2ea', ink: '#1b1a1f', sign: 'diamond' },
 ];
+/** Which of the five characters a player is, 0-4: chosen apart from the colour, and the same one in the studio and in the jungle. Several may be the same, their colours tell them apart. */
+export const whoOf = (p, look = p.look) => (p && Number.isInteger(p.who) ? ((p.who % 5) + 5) % 5 : ((look % 5) + 5) % 5);
 /** SVG path of a player's symbol in a 24 x 24 box */
 export const PLAYER_SIGNS = { ring: 'M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20zm0 6a4 4 0 1 1 0 8a4 4 0 0 1 0-8z', square: 'M3 3h18v18H3z', triangle: 'M12 2l11 19H1z', cross: 'M8.5 2h7v6.5H22v7h-6.500V22h-7v-6.500H2v-7h6.500z', diamond: 'M12 1l10 11l-10 11L2 12z' };
 

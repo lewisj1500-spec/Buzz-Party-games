@@ -42,8 +42,8 @@ export const reading = (text) => 350 + text.length * 45;
  * Resolves to the Set of finished players when everyone here is finished or time is up (late packets still count for a moment).
  */
 export async function gather(ctx, { ms, p, press, bot, to, timer = true }) {
-  const done = new Set(), t0 = ctx.t(), h = ctx.open({ w: 'pad', p, bot, to, input: (pl, k, id, at) => { if (k === 'press' && !done.has(pl) && at <= ms + 60 && press(pl, id, at, h)) done.add(pl); } }), bar = timer ? ctx.tv.timer(ms / ctx.k, ctx.clock) : null;
-  try { while (ctx.t() - t0 < ms + 250) { await ctx.wait(50); if (done.size && [...h.who].every((x) => done.has(x) || !here(x))) break; } await ctx.wait(100); } finally { if (bar) bar.stop(); h.close(); } return done;
+  const done = new Set(), t0 = ctx.t(), h = ctx.open({ w: 'pad', p, bot, to, ms, timer, input: (pl, k, id, at) => { if (k === 'press' && !done.has(pl) && at <= ms + 60 && press(pl, id, at, h)) done.add(pl); } }), bar = timer ? ctx.tv.timer(ms / ctx.k, ctx.clock) : null;
+  try { while (ctx.t() - t0 < ms + 250 + ctx.lag) { await ctx.wait(50); if (done.size && [...h.who].every((x) => done.has(x) || !here(x))) break; } await ctx.wait(100); } finally { if (bar) bar.stop(); h.close(); } return done;
 }
 /**
  * o: { q, n, of, ms = 7000, to (who may answer), pace = 1 (below 1: less time to read), floor (gets the board), start() (staging, called once the board is up), open() (called as the answers open), onAnswer(p) }

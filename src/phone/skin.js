@@ -4,7 +4,7 @@ import { el } from '../shared/util.js';
 import { sign } from './widgets/stick.js';
 const root = document.getElementById('phone'), want = new URLSearchParams(location.search).get('skin'); export const skin = want === 'none' ? '' : 'a';
 const MOODS = ['idle', 'press', 'right', 'wrong', 'robbed', 'out'], FX = { good: 'right', win: 'right', bad: 'wrong', robbed: 'robbed', hit: 'robbed', boom: 'out' };
-// The place of the character. true = assets/phone/<people|tribe>-<look>-<mood>.webp, one picture per mood, made by `node tools/portraits.mjs --kind people`.
+// The place of the character. true = assets/phone/<people|tribe>-<who><look>-<mood>.webp, one picture per mood, made by `node tools/portraits.mjs --kind people`.
 // false = nobody yet: on the set the player's own sign hangs there in lights with the name under it, close-up it is the name alone.
 const CAST = { people: true, tribe: true };
 let N = null, me = null, held = '', till = 0, timer = 0;
@@ -27,8 +27,8 @@ function look() {
   if (!N.node.isConnected) { root.prepend(N.node); root.append(N.bits); } // the page was laid out anew
   const w = root.querySelector('.widget'), scene = root.querySelector('.join') ? 'join' : root.dataset.stick === '1' ? 'stick' : w ? w.className.replace(/^.*w-(\w+).*$/, '$1') : 'none'; if (root.dataset.scene !== scene) root.dataset.scene = scene;
   const open = root.querySelector('.ty.open') ? '1' : ''; if ((root.dataset.open || '') !== open) root.dataset.open = open; // the keyboard is up
-  if (!me || scene === 'join') return; const jungle = root.dataset.stick === '1', kind = jungle ? 'tribe' : 'people', key = kind + me.look;
-  if (N.key !== key) { N.key = key; N.faces = {}; N.who.replaceChildren(...(CAST[kind] ? MOODS : ['idle']).map((m) => (N.faces[m] = el('img', { className: m === 'idle' ? 'on' : '', src: CAST[kind] ? `assets/phone/${kind}-${me.look}-${m}.webp` : `assets/phone/badge${me.look}.webp`, alt: '', decoding: 'sync' })))); N.mood = ''; root.dataset.slot = CAST[kind] ? 'cast' : 'sign'; } // all six are there from the start, so a change of face is only opacity
+  if (!me || scene === 'join') return; const jungle = root.dataset.stick === '1', kind = jungle ? 'tribe' : 'people', key = kind + me.who + me.look;
+  if (N.key !== key) { N.key = key; N.faces = {}; N.who.replaceChildren(...(CAST[kind] ? MOODS : ['idle']).map((m) => (N.faces[m] = el('img', { className: m === 'idle' ? 'on' : '', src: CAST[kind] ? `assets/phone/${kind}-${me.who}${me.look}-${m}.webp` : `assets/phone/badge${me.look}.webp`, alt: '', decoding: 'sync' })))); N.mood = ''; root.dataset.slot = CAST[kind] ? 'cast' : 'sign'; } // all six are there from the start, so a change of face is only opacity
   const fx = root.dataset.fx || ''; if (fx !== fxWas) { fxWas = fx; if (FX[fx]) { held = FX[fx]; till = Date.now() + 1500; clearTimeout(timer); timer = setTimeout(look, 1520); } }
   const m = mood(jungle); if (N.mood !== m) { N.mood = m; root.dataset.mood = m; if (CAST[kind]) for (const k of MOODS) N.faces[k].className = k === m ? 'on' : ''; if (N.who.animate && m !== 'idle') N.who.animate([{ transform: 'translateY(9px) scale(.985)' }, { transform: 'translateY(-5px) scale(1.012)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); }
   const word = root.querySelector('.dome-label:not(.face)'); if (word && word.textContent) word.closest('.dome').dataset.word = word.textContent;
@@ -37,7 +37,7 @@ function look() {
 }
 /** once at the start, and with every new view of somebody who has joined */
 export function dress(who) {
-  if (!skin) return; if (!N) { root.dataset.skin = skin; for (const f of ['phone-skin', 'phone-skin-more']) document.head.append(el('link', { rel: 'stylesheet', href: `css/${f}.css` })); if (document.fonts) document.fonts.load('900 40px Gabarito'); build(); look(); }
+  if (!skin) return; if (!N) { root.dataset.skin = skin; for (const f of ['phone-skin', 'phone-skin-more', 'phone-ask']) document.head.append(el('link', { rel: 'stylesheet', href: `css/${f}.css` })); if (document.fonts) document.fonts.load('900 40px Gabarito'); build(); look(); }
   if (!who) return; me = who; root.dataset.look = me.look;
-  const b = root.querySelector('.top b'); if (b && !b.querySelector('svg')) b.insertAdjacentHTML('afterbegin', sign(me.look)); look();
+  const b = root.querySelector('.top b'); if (b && !b.querySelector('.chip')) b.prepend(CAST.people ? el('i.chip', el('img', { src: `assets/phone/${root.dataset.stick === '1' ? 'tribe' : 'people'}-${me.who}${me.look}-idle.webp`, alt: '' })) : el('i.chip', { html: sign(me.look) })); look();
 }

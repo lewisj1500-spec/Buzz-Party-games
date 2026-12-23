@@ -2,6 +2,7 @@
 import * as T from './vendor/three.js';
 import { Actor, placeholderBody } from './actor.js';
 import { Ahead } from './ahead.js';
+import { whoOf } from '../shared/brand.js';
 export { T };
 
 const load = (f) => import(f).catch((e) => { console.warn(f, e.message); return null; });
@@ -37,11 +38,11 @@ export class World {
   next(r) { return (this.coming = this.on ? this.ahead.next(r) : Promise.resolve()); }
   _plain() { const root = new T.Group(); root.add(new T.HemisphereLight(0xffffff, 0x445577, 2)); const f = new T.Mesh(new T.CircleGeometry(14, 40), new T.MeshStandardMaterial({ color: 0x334a7a })); f.rotation.x = -Math.PI / 2; root.add(f); return { root, background: new T.Color(0x182244), shots: {} }; }
   /** Everybody has two bodies, one for each place. Both are made once, early, and kept for as long as the player stays. */
-  kept(kind, p) { const m = this.bodies.get(p), e = m && m[kind]; return e && e.look === p.look && e.color === p.color ? e.b : null; }
+  kept(kind, p) { const m = this.bodies.get(p), e = m && m[kind]; return e && e.look === p.look && e.who === p.who && e.color === p.color ? e.b : null; }
   async _make(kind, p) {
-    const m = this.on ? await load(kind === 'jungle' ? './cast/monkey.js' : './cast/contestants.js') : null, has = this.kept(kind, p); if (has) return has; if (m && m.prepare && (kind === 'studio' || !this.ahead.hurry)) { await m.prepare(p.look, () => this.ahead.breathe()); const b = this.kept(kind, p); if (b) return b; } let b = null;
+    const m = this.on ? await load(kind === 'jungle' ? './cast/monkey.js' : './cast/contestants.js') : null, has = this.kept(kind, p); if (has) return has; if (m && m.prepare && (kind === 'studio' || !this.ahead.hurry)) { await m.prepare(whoOf(p), () => this.ahead.breathe()); const b = this.kept(kind, p); if (b) return b; } let b = null;
     try { if (m) b = m.body(p.look, p, this.strain); } catch (e) { console.error(e); } if (!b) b = placeholderBody(p.look, p.color); if (!this.on) return b;
-    let all = this.bodies.get(p); if (!all) this.bodies.set(p, (all = {})); if (all[kind]) this._drop(all[kind].b); b._bin = b._bin || b.dispose || (() => {}); b.dispose = () => {}; all[kind] = { look: p.look, color: p.color, b }; return b;
+    let all = this.bodies.get(p); if (!all) this.bodies.set(p, (all = {})); if (all[kind]) this._drop(all[kind].b); b._bin = b._bin || b.dispose || (() => {}); b.dispose = () => {}; all[kind] = { look: p.look, who: p.who, color: p.color, b }; return b;
   }
   async _picture(kind, p, b) { if (this.onbody) try { await this.onbody(kind, p, b); } catch (e) { console.warn('portrait', e.message); } }
   /** a body nobody needs any more; if it is still on stage, it goes when it is replaced */
@@ -51,17 +52,17 @@ export class World {
     const live = players.filter((p) => !p.gone); this.players = live;
     for (const [p, a] of this.actors) if (!live.includes(p)) { this.scene.remove(a.root); this.actors.delete(p); a.root.remove(a.body.root); const m = this.bodies.get(p); this.bodies.delete(p); if (m) for (const k in m) this._drop(m[k].b); }
     for (const p of live) {
-      let a = this.actors.get(p); if (!a) { a = new Actor(this, placeholderBody(p.look, p.color), p); a._look = -1; if (this.busyLine) a.root.visible = false; this.actors.set(p, a); this.scene.add(a.root); } a.awake = p.up || p.bot; if (a._look === p.look) continue; a._look = p.look; if (!this.on) continue;
-      this.ahead.job(async () => { const kind = this.name || 'studio', look = p.look; if (this.actors.get(p) !== a || a._look !== look) return; const b = await this._make(kind, p); if (b.root.parent) return; await this.ahead.warm(b.root, kind); if (!this.ahead.hurry) await this._picture(kind, p, b); if (a._look === look && this.name === kind && this.kept(kind, p) === b && a.body !== b) a.setBody(b); });
+      let a = this.actors.get(p); if (!a) { a = new Actor(this, placeholderBody(p.look, p.color), p); a._look = ''; if (this.busyLine) a.root.visible = false; this.actors.set(p, a); this.scene.add(a.root); } a.awake = p.up || p.bot; const mine = whoOf(p) + '|' + p.look; if (a._look === mine) continue; a._look = mine; if (!this.on) continue;
+      this.ahead.job(async () => { const kind = this.name || 'studio'; if (this.actors.get(p) !== a || a._look !== mine) return; const b = await this._make(kind, p); if (b.root.parent) return; await this.ahead.warm(b.root, kind); if (!this.ahead.hurry) await this._picture(kind, p, b); if (a._look === mine && this.name === kind && this.kept(kind, p) === b && a.body !== b) a.setBody(b); });
     }
     if (!this.busyLine) this.line(); this._warm();
   }
   /** the other place, everybody's body for it and their picture, one job at a time, so that the doors never wait. */
   _warm() {
     if (!this.on) return; const A = this.ahead, first = !this._other; this._other = true; if (first) A.job(async () => { for (let i = 0; !this.set && i < 200; i++) await new Promise((r) => setTimeout(r, 100)); await this._build('jungle'); }, 1200); // the lobby first
-    for (const p of this.players) { const k = p.look + '|' + p.color; if (p._ready === k) continue; p._ready = k; A.job(async () => { const kind = this.name === 'jungle' ? 'studio' : 'jungle'; if (!this.actors.has(p) || this.kept(kind, p)) return; const b = await this._make(kind, p); await A.warm(b.root, kind); A.job(() => (!A.hurry && !b.root.parent && this.kept(kind, p) === b ? this._picture(kind, p, b) : null), 0, 2); }, 60); }
+    for (const p of this.players) { const k = whoOf(p) + '|' + p.look + '|' + p.color; if (p._ready === k) continue; p._ready = k; A.job(async () => { const kind = this.name === 'jungle' ? 'studio' : 'jungle'; if (!this.actors.has(p) || this.kept(kind, p)) return; const b = await this._make(kind, p); await A.warm(b.root, kind); A.job(() => (!A.hurry && !b.root.parent && this.kept(kind, p) === b ? this._picture(kind, p, b) : null), 0, 2); }, 60); }
     if (first) A.job(async () => { const h = await load('./cast/hosts.js'); if (!h) return; const g = h.gloria({ jungle: true }); await A.warm(g.root, 'jungle'); g.dispose(); await A.palette('jungle'); await A.palette('studio'); }, 100);
-    if (first && !this.low) for (let look = 0; look < 5; look++) A.job(async () => { if (this.busyLine || !this.bright) return; const m = await load('./cast/monkey.js'); if (m && m.prepare) await m.prepare(look, () => this.breathe()); }, 500, 3); // an empty lobby has time: whoever joins later finds their animal already sculpted
+    if (first && !this.low) for (let who = 0; who < 5; who++) A.job(async () => { if (this.busyLine || !this.bright) return; const m = await load('./cast/monkey.js'); if (m && m.prepare) await m.prepare(who, () => this.breathe()); }, 500, 3); // an empty lobby has time: whoever joins later finds their animal already sculpted
   }
   actor(p) { return this.actors.get(p); }
   /** someone who isn't a player: host, giant beast. body as for Actor. Removed at the end of the round unless keep */
@@ -79,7 +80,7 @@ export class World {
     });
   }
   /** end of a round: props go, everyone returns to their place */
-  clear() { for (const o of this.extras) { this.scene.remove(o); this._gone.add(o); } this.extras.clear(); this.ticks.clear(); for (const g of this.guests) if (!g.keep) { this.scene.remove(g.root); this.guests.delete(g); this._gone.add(g.root); } for (const o of this._gone) if (!o.parent) this._free(o); this._gone.clear(); for (const a of this.actors.values()) { a.hold(null, 'R'); a.hold(null, 'L'); a.hold(null, 'head'); a.root.scale.setScalar(1); a.root.visible = true; a.shot = null; a.play('idle').face('idle').lookAt(null); } this.busyLine = false; if (this.set && this.set.reset) this.set.reset(); }
+  clear() { for (const o of this.extras) { this.scene.remove(o); this._gone.add(o); } this.extras.clear(); this.ticks.clear(); for (const g of this.guests) if (!g.keep) { this.scene.remove(g.root); this.guests.delete(g); this._gone.add(g.root); } for (const o of this._gone) if (!o.parent) this._free(o); this._gone.clear(); for (const a of this.actors.values()) a.settle(); this.busyLine = false; if (this.set && this.set.reset) this.set.reset(); }
   /** everyone in seat order, standing right above their name plates. The set may place them itself (podiums) */
   line() { if (!this.set) return; const as = (this.players || []).map((p) => this.actors.get(p)); if (this.set.seat) this.set.seat(as); else as.forEach((a, i) => a.put(this.point(this.slotX(i, as.length), 900, 0), 0)); }
   /** screen x of name plate i of n */
@@ -113,10 +114,10 @@ export class World {
     this.ahead.settle(); const still = this._fresh && this.r.shadowMap; if (still) { this._fresh = false; still.autoUpdate = false; } const film = this.film; if (film) film.update(dt); if (!film || film.sees()) this.r.render(this.scene, this.camera); if (film) film.draw(this.r); if (still) still.autoUpdate = !(this.strain > 2); // the first picture of a place goes without shadows: three.js would compile them for the lamps of the place before
     if (!document.hidden) this._strained(late);
   }
-  /** struggling TV: draw fewer pixels rather than fewer frames. A second and a half of slow frames (under 25 a second) is enough; one long pause is not */
+  /** struggling TV: draw fewer pixels rather than fewer frames. A second and a half of slow frames (under 28 a second) is enough; one long pause is not */
   _strained(ms) {
     if (this.fixed || (this.ahead.jobs && this.time < 25 * this.speed)) return; // getting everybody ready is hard work: judge the machine afterwards
-    this._slow = Math.max(0, ms > 40 ? this._slow + Math.min(150, ms) : this._slow - ms); if (this._slow < 1500 || this.strain >= 4) return; this._slow = 0;
+    this._slow = Math.max(0, ms > 36 ? this._slow + Math.min(150, ms) : this._slow - ms); if (this._slow < 1500 || this.strain >= 4) return; this._slow = 0;
     if (this.scale > 0.45) { this.scale = Math.max(0.45, this.scale * (ms > 90 ? 0.6 : 0.75)); this._size(); } this.strain = (this.strain || 0) + 1; for (const x of this.actors.values()) if (x.body.thin) x.body.thin(this.strain); this._shade();
   }
   /** very tired: no moving shadows. The lamp's shadow box is emptied and left alone: turning shadows off instead would compile every shader again */

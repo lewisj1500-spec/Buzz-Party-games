@@ -1,6 +1,6 @@
 // Everything on the big screen that isn't inside a round: lobby, title card, name plates, clock, scores, winner, pause, host caption.
 import { el, fmt, store } from '../shared/util.js';
-import { SHOW, PLAYER_LOOKS, MAX_PLAYERS } from '../shared/brand.js';
+import { SHOW, PLAYER_LOOKS, MAX_PLAYERS, whoOf } from '../shared/brand.js';
 import { installPrint, favicon } from '../shared/print.js';
 import { PRIZES } from '../host/prizes.js';
 import { token, laneW, fit, squeeze, pop } from './kit.js';
@@ -60,7 +60,7 @@ export class TV {
   seats(players) {
     this._list = players; const live = players.filter((p) => !p.gone), w = laneW(live.length || 1), lobby = this.pods.classList.contains('is-lobby');
     for (const p of live) {
-      if (!p.pod) p.pod = el('div.pod', el('em'), token(p), el('b'), el('span')); if (p.pod._look !== p.look) { p.pod._look = p.look; p.pod.replaceChild(token(p), p.pod.children[1]); }
+      if (!p.pod) p.pod = el('div.pod', el('em'), token(p), el('b'), el('span')); const mine = whoOf(p) + '|' + p.look; if (p.pod._look !== mine) { p.pod._look = mine; p.pod.replaceChild(token(p), p.pod.children[1]); }
       const s = p.pod.style; s.setProperty('--c', p.color); s.setProperty('--k', p.ink); s.setProperty('--w', w + 'px');
       p.pod.children[2].textContent = p.name; const j = this.root.dataset.skin === 'jungle'; const long = j && squeeze(p.name, 118, 42) < 0.72; p.pod.classList.toggle('long', long); fit(p.pod.children[2], j ? (long ? 222 : 118) : lobby ? 138 : w - 112 - fmt(Math.max(p.score, 1000)).length * 20, j ? (long ? 38 : 42) : 34); this._tab(p); p.pod.children[3].textContent = lobby ? PLAYER_LOOKS[p.look].name : fmt(p.score); 
       p.pod.classList.toggle('away', !p.up && !p.bot); this._strip(p);
@@ -74,7 +74,7 @@ export class TV {
   async _portraits(live) { const w = this.world; if (!w.on) return; this._send(); await w.busy; await w.ahead.idle(); const here = w.name || 'studio', there = here === 'jungle' ? 'studio' : 'jungle'; this.faces.want(here, live, 300); if (w.sets[there]) this.faces.want(there, live, 700); }
   /** every phone gets the same portrait as the plate, on its buzzer. again: also to phones that already have it */
   _send(again) {
-    if (!this.net2) return; const kind = this.root.dataset.skin; for (const p of this._list || []) { if (p.bot || p.gone || !p.cid || !p.up) continue; const f = this.faces.get(kind, p.look), k = kind + p.look + !!f; if (p._face === k && !again) continue; p._face = k; this.net2.fx(p.cid, { k: 'face', look: p.look, img: f ? f.small : '' }); }
+    if (!this.net2) return; const kind = this.root.dataset.skin; for (const p of this._list || []) { if (p.bot || p.gone || !p.cid || !p.up) continue; const f = this.faces.get(kind, p), k = kind + whoOf(p) + '|' + p.look + !!f; if (p._face === k && !again) continue; p._face = k; this.net2.fx(p.cid, { k: 'face', look: p.look, img: f ? f.small : '' }); }
   }
   /** the prize they are holding, on the edge of their panel */
   _tab(p) { const old = p.pod.querySelector('.prize-tab:not(.used)'), x = PRIZES[p.prize]; if (old && old._id === p.prize) return; if (old) old.remove(); if (!x) return; const n = el('div.prize-tab', { html: icon(p.prize) }, x.name); n._id = p.prize; p.pod.append(n); }

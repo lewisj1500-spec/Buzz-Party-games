@@ -42,7 +42,7 @@ export async function buzzIn(ctx, o) {
   const { q, every } = o, steps = WORTH.length, total = every * steps + 600, { options, right } = deal(q), out = new Set(), w = ctx.world, know = new Map(); let spent = 0, at = -1, won = null;
   const when = (p) => { if (!know.has(p)) know.set(p, Math.min(4.5, 0.9 + Math.random() * 3.2 + (1 - p.skill) * 1.7) * every); return know.get(p); };
   const worth = el('div.worth'), face = () => questionBoard({ q: o.text(Math.max(0, at)), options: [], cat: q.cat, n: o.n, of: o.of }); let slab = null;
-  const stepTo = (k) => { while (at < k) { at++; if (o.onStep) o.onStep(at, out); } worth.textContent = fmt(WORTH[at]); if (slab) { const b = slab.node.querySelector('.qboard'); if (b.textContent !== o.text(at)) { b.textContent = o.text(at); pop(b); } } pop(worth); };
+  const stepTo = (k) => { while (at < k) { at++; if (o.onStep) o.onStep(at, out); } worth.textContent = fmt(WORTH[at]); if (slab) { const b = slab.node.querySelector('.qboard'); if (b.textContent !== o.text(at)) { b.textContent = o.text(at); pop(b); ctx.retell(o.text(at)); } } pop(worth); };
   ctx.tv.clearMarks(); ctx.tv.say('');
   while (!won && spent < total && ctx.players.some((p) => !out.has(p))) {
     slab = face(); slab.node.append(worth); if (o.node) slab.node.append(o.node); ctx.screen(slab.node); w.shot('question', 300); for (const p of out) ctx.tv.mark(p, 'out'); const t0 = spent, can = ctx.players.filter((p) => !out.has(p)); if (at < 0) stepTo(0); if (o.run) o.run(true);
