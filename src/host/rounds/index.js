@@ -19,7 +19,7 @@ export const roundOf = (id) => byId(id) || (/^subject-/.test(id) && CATS[id.slic
 // Opening round, then a wheel before every round, then the finale. What the wheel offers is built each time: nothing twice, never two of a sort in a row.
 // Three sorts: 'game' (a studio game with rules of its own), 'subject' (questions on one theme), 'jungle'.
 /** the jungle games good enough for the wheel. The older ones stay playable by ?round= and on the test page, and fill in only when nobody else can (somebody alone) */
-export const FRESH = ['paint', 'shove', 'hornets', 'heist', 'creep'];
+export const FRESH = ['chase', 'paint', 'shove', 'hornets', 'heist', 'creep'];
 const STUDIO = ['dibs', 'topfive', 'obscure', 'hunted', 'stampede', 'fingers', 'heights', 'pies', 'pudding', 'inline', 'nearenough', 'brass', 'tune'], ALONE = ['chase', 'bridge', 'timber', 'summit'];
 export const OPENER = 'warmup', CLOSER = 'finale', ROUNDS_IN = { quick: 6, standard: 12, long: 16 }, FACES = 8; // FACES: how many fields the wheel has at most
 /** who spins: 'last' (whoever is behind) or 'leader' */

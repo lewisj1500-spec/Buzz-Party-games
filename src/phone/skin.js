@@ -1,8 +1,8 @@
-// The look of the phone, laid over the same controls: ?skin=a (on the set) or ?skin=b (close-up). A is what players get; ?skin=none shows the bare controls.
+// The look of the phone (wood, brass and bulbs; carved stone in the jungle), laid over the same controls. ?skin=none shows the bare controls.
 // Pictures: tools/blender/phone_skins.py and tools/portraits.mjs → assets/phone. Styles: css/phone-skin.css. Only opacity and transform ever change while playing.
 import { el } from '../shared/util.js';
 import { sign } from './widgets/stick.js';
-const root = document.getElementById('phone'), want = new URLSearchParams(location.search).get('skin'); export const skin = want === 'b' ? 'b' : want === 'none' ? '' : 'a';
+const root = document.getElementById('phone'), want = new URLSearchParams(location.search).get('skin'); export const skin = want === 'none' ? '' : 'a';
 const MOODS = ['idle', 'press', 'right', 'wrong', 'robbed', 'out'], FX = { good: 'right', win: 'right', bad: 'wrong', robbed: 'robbed', hit: 'robbed', boom: 'out' };
 // The place of the character. true = assets/phone/<people|tribe>-<look>-<mood>.webp, one picture per mood, made by `node tools/portraits.mjs --kind people`.
 // false = nobody yet: on the set the player's own sign hangs there in lights with the name under it, close-up it is the name alone.
@@ -33,7 +33,7 @@ function look() {
   const m = mood(jungle); if (N.mood !== m) { N.mood = m; root.dataset.mood = m; if (CAST[kind]) for (const k of MOODS) N.faces[k].className = k === m ? 'on' : ''; if (N.who.animate && m !== 'idle') N.who.animate([{ transform: 'translateY(9px) scale(.985)' }, { transform: 'translateY(-5px) scale(1.012)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); }
   const word = root.querySelector('.dome-label:not(.face)'); if (word && word.textContent) word.closest('.dome').dataset.word = word.textContent;
   const bars = root.querySelector('.set:not(.solo) .bars'), H = root.clientHeight; if (bars && !jungle) { let d = H; for (let n = bars; n && n !== root; n = n.offsetParent) d -= n.offsetTop; if (d !== N.desk) { N.desk = d; root.style.setProperty('--desk', d + 'px'); } }
-  const g = root.querySelector('.sign strong'), big = (skin === 'b' || scene === 'end') && g && !jungle ? g.textContent : me.name; if (N.big !== big + root.clientWidth) { N.big = big + root.clientWidth; N.name.textContent = big; N.name.style.fontSize = '100px'; const fit = () => { N.name.style.fontSize = '100px'; const w = N.name.scrollWidth; N.name.style.fontSize = Math.min(skin === 'a' ? 62 : root.dataset.slot === 'sign' ? 172 : 118, 100 * root.clientWidth * (skin === 'a' ? 0.56 : 0.9) / Math.max(1, w)) + 'px'; }; fit(); if (document.fonts && document.fonts.load) document.fonts.load('900 100px Gabarito').then(fit, () => 0); }
+  const g = root.querySelector('.sign strong'), big = scene === 'end' && g && !jungle ? g.textContent : me.name; if (N.big !== big + root.clientWidth) { N.big = big + root.clientWidth; N.name.textContent = big; N.name.style.fontSize = '100px'; const fit = () => { N.name.style.fontSize = '100px'; const w = N.name.scrollWidth; N.name.style.fontSize = Math.min(skin === 'a' ? 62 : root.dataset.slot === 'sign' ? 172 : 118, 100 * root.clientWidth * (skin === 'a' ? 0.56 : 0.9) / Math.max(1, w)) + 'px'; }; fit(); if (document.fonts && document.fonts.load) document.fonts.load('900 100px Gabarito').then(fit, () => 0); }
 }
 /** once at the start, and with every new view of somebody who has joined */
 export function dress(who) {

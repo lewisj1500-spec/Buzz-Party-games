@@ -1,4 +1,4 @@
-/* Two looks for the phone, laid over the same controls (src/phone/skin.js): [data-skin=a] on the set, [data-skin=b] close-up.
+/* The look of the phone, laid over the same controls (src/phone/skin.js, [data-skin=a]).
    Every surface is a picture rendered by tools/blender/phone_skins.py. While playing only opacity and transform change; no filters. */
 @font-face{font-family:Gabarito;font-weight:800;src:url(../assets/fonts/gabarito-latin-800-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Gabarito;font-weight:900;src:url(../assets/fonts/gabarito-latin-900-normal.woff2) format("woff2");font-display:swap}
@@ -8,7 +8,7 @@
 #phone[data-skin] .main{z-index:1}
 #phone[data-skin][data-solo="1"]::before{content:none}
 .sk-wall{left:50%;top:0;width:max(100%,50.4vh);padding-top:max(123.08%,62vh);transform:translateX(-50%);background:url(../assets/phone/a-set.webp) center/100% 100%}
-.sk-wall::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12%;background:linear-gradient(rgba(10,11,20,0),#0a0b14)}[data-stick="1"] .sk-wall::after,[data-skin=b] .sk-wall::after{display:none}
+.sk-wall::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12%;background:linear-gradient(rgba(10,11,20,0),#0a0b14)}[data-stick="1"] .sk-wall::after{display:none}
 .sk-wall i{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:radial-gradient(circle,rgba(255,244,214,.95) 0 14%,rgba(255,190,98,.55) 30%,rgba(255,150,50,0) 70%);opacity:0}
 #phone[data-mood=right] .sk-wall i{animation:sk-chase .36s steps(1) infinite}@keyframes sk-chase{0%{opacity:1}50%{opacity:0}}
 /* one lamp from above in the player's colour */
@@ -27,7 +27,6 @@
 .sk-bits .c1{background:var(--me)}.sk-bits .c2{background:var(--cream);width:7px;height:11px}.sk-bits .c3{background:#a8632a;width:11px;height:8px}
 #phone[data-mood=right] .sk-bits{opacity:1}#phone[data-mood=right] .sk-bits i{animation-name:sk-fall}
 @keyframes sk-fall{25%{transform:translate(14px,24vh) rotate3d(1,.4,.2,260deg)}50%{transform:translate(-10px,50vh) rotate3d(1,.4,.2,540deg)}75%{transform:translate(12px,76vh) rotate3d(1,.4,.2,800deg)}100%{transform:translate(0,104vh) rotate3d(1,.4,.2,1080deg)}}
-
 /* ---- who you are ---- */
 #phone[data-skin] .top{margin:calc(8px + var(--sat)) 12px 0;height:52px;padding:0 20px;color:var(--cream)}
 #phone[data-skin] .top::after{display:none}#phone[data-skin] .top b{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:800;padding-left:0}
@@ -38,7 +37,6 @@
 #phone[data-skin] .sign p{font-size:22px;font-weight:800;text-shadow:0 2px 6px rgba(0,0,0,.7)}#phone[data-skin] .sign strong{font-weight:900;font-stretch:100%;font-size:40px;color:var(--gold)}
 #phone[data-skin] .sign[data-good]:not([data-good=""]){background:none;color:var(--cream);height:60px;margin:4px 0 0;padding:0 26px;border-radius:0}
 [data-skin=a] .sign[data-good]:not([data-good=""])::before{content:"";position:absolute;z-index:-1;inset:0;border:22px solid transparent;border-image:url(../assets/phone/a-bar.webp) 66 fill/22px stretch}
-
 /* ---- the buzzer: well, cap up, cap down ---- */
 #phone[data-skin] .set{padding-left:14px;padding-right:14px}
 #phone[data-skin] .dome-well{position:relative;align-items:flex-end}
@@ -49,7 +47,7 @@
 #phone[data-skin] .dome-label{font-family:Gabarito,sans-serif;font-weight:900;font-stretch:100%;letter-spacing:-.02em;padding:0!important;transition:transform .12s;transform:translateY(var(--lab,-15%)) scaleY(.84)}
 #phone[data-skin] .dome.is-down .dome-label,#phone[data-skin] .dome[data-s=picked] .dome-label{transform:translateY(calc(var(--lab,-15%) + var(--dip,15px))) scaleY(.84);transition:none}
 #phone[data-skin=a] .solo .dome-label{font-size:66px;text-shadow:0 2px 0 rgba(0,0,0,.25)}#phone[data-skin=a] .solo .dome-label.mid{font-size:50px}#phone[data-skin=a] .solo .dome-label.long{font-size:40px}
-#phone[data-skin] .dome-label.face{display:none}#phone[data-skin] .solo .dome[data-s=picked]::after{content:attr(data-word);position:absolute;z-index:2;left:0;right:0;bottom:0;height:83.78%;display:flex;align-items:center;justify-content:center;font:900 66px Gabarito,sans-serif;letter-spacing:-.02em;color:var(--me-ink);transform:translateY(5px) scaleY(.84)}#phone[data-skin=b] .solo .dome[data-s=picked]::after{height:74.29%;transform:translateY(1px) scaleY(.84);font-size:78px;color:#2a1a0c}
+#phone[data-skin] .dome-label.face{display:none}#phone[data-skin] .solo .dome[data-s=picked]::after{content:attr(data-word);position:absolute;z-index:2;left:0;right:0;bottom:0;height:83.78%;display:flex;align-items:center;justify-content:center;font:900 66px Gabarito,sans-serif;letter-spacing:-.02em;color:var(--me-ink);transform:translateY(5px) scaleY(.84)}
 /* nothing to buzz for: your contestant stands there instead, and tapping them still works */
 #phone[data-skin] .set:not(.solo) .dome:not([data-s=lit]):not([data-s=picked]){opacity:0}
 #phone[data-skin] .set:not(.solo) .dome{max-height:46%}
@@ -61,7 +59,6 @@
 #phone[data-skin=a][data-look="2"] .dome-cap::before{background-image:url(../assets/phone/a-cap2-up.webp)}#phone[data-skin=a][data-look="2"] .dome-cap::after{background-image:url(../assets/phone/a-cap2-down.webp)}
 #phone[data-skin=a][data-look="3"] .dome-cap::before{background-image:url(../assets/phone/a-cap3-up.webp)}#phone[data-skin=a][data-look="3"] .dome-cap::after{background-image:url(../assets/phone/a-cap3-down.webp)}
 #phone[data-skin=a][data-look="4"] .dome-cap::before{background-image:url(../assets/phone/a-cap4-up.webp)}#phone[data-skin=a][data-look="4"] .dome-cap::after{background-image:url(../assets/phone/a-cap4-down.webp)}
-
 /* ---- four answers. Symbol first; the inlay may carry a colour no player has; the bar itself takes yours only when you choose it ---- */
 #phone[data-skin] .shape.star{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 104 104'%3E%3Cpath fill='%23fff3dc' d='M50 5Q54 5 56 10L64 32Q65 35 69 35L92 36Q99 37 94 43L76 58Q73 61 74 65L81 88Q82 96 75 92L54 78Q50 76 46 78L25 92Q18 96 19 88L26 65Q27 61 24 58L6 43Q1 37 8 36L31 35Q35 35 36 32L44 10Q46 5 50 5z'/%3E%3C/svg%3E")}
 #phone[data-skin] .shape.bolt{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 104 104'%3E%3Cpath fill='%23fff3dc' d='M58 4L16 56H44L34 96L84 40H54L70 4z'/%3E%3C/svg%3E")}
@@ -83,7 +80,6 @@
 #phone[data-skin=a] .bar[data-s=picked]::before,#phone[data-skin=a] .bar[data-s=right]::before,#phone[data-skin=a] .bar.is-down::before{display:none}
 #phone[data-skin] .bar[data-s=picked] .bar-text,#phone[data-skin] .bar[data-s=right] .bar-text{text-shadow:none}
 #phone[data-skin] .bar[data-s=toy]{opacity:.62}#phone[data-skin] .bar[data-s=dim],#phone[data-skin] .bar[data-s=off]{opacity:.5}
-
 /* ---- on its side: the jungle ---- */
 [data-skin][data-stick="1"] .sk-wall{left:0;top:0;width:100%;height:100%;padding:0;transform:none;background-image:url(../assets/phone/a-stone.webp)}[data-skin][data-stick="1"] .sk-wall i,[data-skin][data-stick="1"] .sk-desk,[data-skin][data-stick="1"] .sk-pod{display:none!important}
 #phone[data-skin][data-stick="1"] .sk-beam{left:36.8%;right:36.8%;top:20%;height:70%;opacity:.28;-webkit-mask-image:radial-gradient(ellipse 50% 60% at 50% 45%,#000,transparent);mask-image:radial-gradient(ellipse 50% 60% at 50% 45%,#000,transparent)}
@@ -103,37 +99,8 @@
 #phone[data-skin=a][data-look="1"] .st-cap::before{background-image:url(../assets/phone/a-rock1-up.webp)}#phone[data-skin=a][data-look="1"] .st-cap::after{background-image:url(../assets/phone/a-rock1-down.webp)}
 #phone[data-skin=a][data-look="2"] .st-cap::before{background-image:url(../assets/phone/a-rock2-up.webp)}#phone[data-skin=a][data-look="2"] .st-cap::after{background-image:url(../assets/phone/a-rock2-down.webp)}
 #phone[data-skin=a][data-look="3"] .st-cap::before{background-image:url(../assets/phone/a-rock3-up.webp)}#phone[data-skin=a][data-look="3"] .st-cap::after{background-image:url(../assets/phone/a-rock3-down.webp)}
-#phone[data-skin=a][data-look="4"] .st-cap::before{background-image:url(../assets/phone/a-rock4-up.webp)}#phone[data-skin=a][data-look="4"] .st-cap::after{background-image:url(../assets/phone/a-rock4-down.webp)}
-
-/* ================ b: close-up. Your colour fills the phone, your name is the title, the controls are lit keys in dark metal ================ */
-[data-skin=b] .sk-wall{left:0;width:100%;height:100%;padding:0;transform:none;background:url(../assets/phone/b-drape.webp) center/cover,var(--me);background-blend-mode:multiply}[data-skin=b] .sk-wall i,[data-skin=b] .sk-pod{display:none!important}
-#phone[data-skin=b] .sk-beam{left:0;right:0;top:auto;bottom:0;height:62%;background:linear-gradient(rgba(6,7,16,0),rgba(6,7,16,.82) 78%);-webkit-mask-image:none;mask-image:none;opacity:1!important;z-index:2}
-[data-skin=b] .sk-name{display:block;z-index:3;left:50%;bottom:calc(var(--desk,330px) + 2px);transform:translateX(-50%);color:var(--cream);text-shadow:0 3px 0 rgba(0,0,0,.28),0 14px 34px rgba(0,0,0,.45)}#phone[data-skin=b][data-look="4"] .sk-name{color:#1d1a26;text-shadow:none}
-#phone[data-skin=b] .sk-nook{z-index:1;--big:min(500px,59vh);bottom:calc(var(--desk,330px) - 34px)}#phone[data-skin=b][data-solo="1"] .sk-nook{--big:min(570px,67vh);bottom:19vh}
-#phone[data-skin=b] .top{margin:var(--sat) 6px 0;height:60px}#phone[data-skin=b] .top b{font-size:0}#phone[data-skin=b] .top b svg{color:var(--me);background:var(--cream)}#phone[data-skin=b] .top .score{color:var(--cream);text-shadow:0 2px 6px rgba(0,0,0,.5)}
-#phone[data-skin=b] .sign strong{display:none}#phone[data-skin=b] .sign{position:absolute;left:0;right:0;top:0;height:44px;margin:0!important}#phone[data-skin=b] .set{position:relative}
-#phone[data-skin=b] .solo .dome{width:min(350px,90vw);height:min(350px,90vw);margin-left:calc(min(350px,90vw)/-2);bottom:calc(26px + var(--sab));--lab:-10%;--dip:9px}
-#phone[data-skin=b] .dome-side,#phone[data-skin=b] .dome-cap{height:74.29%}#phone[data-skin=b] .dome{color:#2a1a0c}#phone[data-skin=b] .dome-cap{color:#2a1a0c}#phone[data-skin=b] .solo .dome-label{font-size:78px}#phone[data-skin=b] .solo .dome-label.mid{font-size:60px}
-[data-skin=b] .dome-side{background-image:url(../assets/phone/b-big-house.webp)!important}#phone[data-skin=b] .dome-cap::before{background-image:url(../assets/phone/b-big-up.webp)}#phone[data-skin=b] .dome-cap::after{background-image:url(../assets/phone/b-big-down.webp)}
-#phone[data-skin=b] .bar{color:#241709;padding-left:80px;transform:none!important;transition:none}#phone[data-skin=b] .bar>*{transition:none}
-[data-skin=b] .bar::before{content:"";position:absolute;z-index:-1;inset:-7px -6px -8px;border:33px solid transparent;border-image:url(../assets/phone/b-key-up.webp) 100 fill/33px stretch}
-[data-skin=b] .bar{background:none}[data-skin=b] .bars{gap:8px!important}
-#phone[data-skin=b] .bar-text{text-shadow:none}
-#phone[data-skin=b] .bar[data-s=picked]::before,#phone[data-skin=b] .bar[data-s=right]::before,#phone[data-skin=b] .bar.is-down::before{border-image-source:url(../assets/phone/b-key-down.webp)}
-[data-skin=b] .bar .bar-text::before{content:"";position:absolute;z-index:-1;left:-68px;right:-6px;top:50%;height:46px;margin-top:-23px;border-radius:9px;background:linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,0) 30%,rgba(0,0,0,.22)),var(--me);box-shadow:inset 0 0 14px rgba(255,255,255,.25);opacity:0}#phone[data-skin=b] .bar[data-s=picked]{color:var(--me-ink)}[data-skin=b] .bar[data-s=picked] .bar-text::before{opacity:1}
-[data-skin=b][data-stick="1"] .sk-wall{background:url(../assets/phone/b-leaves.webp) center/cover}
-#phone[data-skin=b][data-stick="1"] .sk-beam{display:none}
-#phone[data-skin=b][data-stick="1"] .sk-nook{left:28%;width:44%;top:0;bottom:0;margin:0}#phone[data-skin=b][data-stick="1"] .sk-who{height:112%;bottom:-22%;--mh:436px}
-#phone[data-skin=b][data-solo="1"] .sk-name{bottom:calc(min(260px,67vw) + 34px + var(--sab))}#phone[data-skin=b][data-stick="1"] .sk-name{display:none}#phone[data-skin=b][data-stick="1"] .top b{font-size:23px}
-#phone[data-skin=b] .st-base{background-image:url(../assets/phone/b-ring.webp)}#phone[data-skin=b] .st-knob{background-image:url(../assets/phone/b-knob.webp)!important}
-#phone[data-skin=b] .st-cap{inset:-5%;background:url(../assets/phone/b-sq-house.webp) center/100% 100%}#phone[data-skin=b] .st-cap::before,#phone[data-skin=b] .st-cap::after{inset:0}#phone[data-skin=b] .st-sign,#phone[data-skin=b] .st-verb{transform:translateY(-10%)}#phone[data-skin=b] .st-ring{inset:-12%;width:124%;height:124%}
-#phone[data-skin=b][data-look="0"] .st-cap::before{background-image:url(../assets/phone/b-sq0-up.webp)}#phone[data-skin=b][data-look="0"] .st-cap::after{background-image:url(../assets/phone/b-sq0-down.webp)}
-#phone[data-skin=b][data-look="1"] .st-cap::before{background-image:url(../assets/phone/b-sq1-up.webp)}#phone[data-skin=b][data-look="1"] .st-cap::after{background-image:url(../assets/phone/b-sq1-down.webp)}
-#phone[data-skin=b][data-look="2"] .st-cap::before{background-image:url(../assets/phone/b-sq2-up.webp)}#phone[data-skin=b][data-look="2"] .st-cap::after{background-image:url(../assets/phone/b-sq2-down.webp)}
-#phone[data-skin=b][data-look="3"] .st-cap::before{background-image:url(../assets/phone/b-sq3-up.webp)}#phone[data-skin=b][data-look="3"] .st-cap::after{background-image:url(../assets/phone/b-sq3-down.webp)}
-#phone[data-skin=b][data-look="4"] .st-cap::before{background-image:url(../assets/phone/b-sq4-up.webp)}#phone[data-skin=b][data-look="4"] .st-cap::after{background-image:url(../assets/phone/b-sq4-down.webp)}
-@media(max-height:700px){#phone[data-skin] .top{height:48px}#phone[data-skin] .bar::after{width:44px;height:44px;margin-top:-22px;left:14px}#phone[data-skin] .shape{width:25px;height:25px;margin-top:-12.5px;left:23.5px}#phone[data-skin]:not([data-stick="1"]){--big:350px}
-#phone[data-skin=b] .bar::before{border-width:26px;border-image-width:26px}#phone[data-skin=b] .bar .bar-text::before{height:36px;margin-top:-18px}#phone[data-skin=b][data-solo="1"]:not([data-stick="1"]) .sk-nook{--big:min(500px,67vh);bottom:30vh}}
+#phone[data-skin=a][data-look="4"] .st-cap::before{background-image:url(../assets/phone/a-rock4-up.webp)}#phone[data-skin=a][data-look="4"] .st-cap::after{background-image:url(../assets/phone/a-rock4-down.webp)}/* ================ b: close-up. Your colour fills the phone, your name is the title, the controls are lit keys in dark metal ================ */
+@media(max-height:700px){#phone[data-skin] .top{height:48px}#phone[data-skin] .bar::after{width:44px;height:44px;margin-top:-22px;left:14px}#phone[data-skin] .shape{width:25px;height:25px;margin-top:-12.5px;left:23.5px}#phone[data-skin]:not([data-stick="1"]){--big:350px}}
 /* ---- until the cast has portraits: your sign in lights, in the same place ---- */
 #phone[data-slot=sign] .sk-nook{overflow:visible!important;left:50%!important;bottom:auto!important;top:var(--cy)!important;width:var(--size)!important;height:var(--size)!important;margin:calc(var(--size)/-2) 0 0 calc(var(--size)/-2)!important}
 #phone[data-slot=sign] .sk-who,#phone[data-slot=sign] .sk-who img{left:0!important;top:0!important;bottom:auto!important;width:100%!important;height:100%!important;margin:0!important;animation:none;transform-origin:50% 50%}
@@ -146,10 +113,6 @@
 #phone[data-skin=a]{--size:min(204px,24.2vh);--ring:calc(max(123.08vw,62vh)*.573);--cy:calc(var(--ring) - 24px)}
 /* on the set: the name under the sign, in letters that are lamps */
 #phone[data-skin=a][data-slot=sign] .sk-name{display:block;z-index:2;left:50%;top:calc(var(--ring) + var(--size)*.5 - 26px);transform:translateX(-50%);color:#ffe9bf;text-shadow:0 0 2px #fff3d6,0 0 12px rgba(255,186,92,.95),0 0 34px rgba(255,140,44,.7),0 3px 0 #6b3412}
-#phone[data-skin=a][data-slot=sign][data-mood=right] .sk-name{animation:sk-lamp .72s steps(1) infinite}@keyframes sk-lamp{0%{opacity:1}50%{opacity:.62}}
-/* close-up: the name alone, as large as it goes, in a pool of light on the curtain */
-#phone[data-skin=b][data-slot=sign] .sk-who{display:none}#phone[data-skin=b]{--size:min(300px,34vh);--cy:29vh}#phone[data-skin=b][data-solo="1"]{--cy:32vh}
-#phone[data-skin=b][data-slot=sign] .sk-name{bottom:auto!important;top:var(--cy);transform:translate(-50%,-50%);line-height:.9}
-#phone[data-skin=b][data-slot=sign] .sk-nook::before{background:radial-gradient(circle,rgba(255,236,200,.42) 0,rgba(255,220,170,.14) 45%,transparent 68%);opacity:.8;inset:-60%}
-@media(max-height:700px) and (orientation:portrait){#phone[data-skin=a]:not([data-stick="1"]) .sk-wall{top:-34px}#phone[data-skin=a]:not([data-stick="1"]){--size:140px;--ring:calc(max(123.08vw,62vh)*.573 - 48px)}#phone[data-skin=b]{--cy:27vh}#phone[data-skin=b][data-solo="1"]{--cy:30vh}}
+#phone[data-skin=a][data-slot=sign][data-mood=right] .sk-name{animation:sk-lamp .72s steps(1) infinite}@keyframes sk-lamp{0%{opacity:1}50%{opacity:.62}}/* close-up: the name alone, as large as it goes, in a pool of light on the curtain */
+@media(max-height:700px) and (orientation:portrait){#phone[data-skin=a]:not([data-stick="1"]) .sk-wall{top:-34px}#phone[data-skin=a]:not([data-stick="1"]){--size:140px;--ring:calc(max(123.08vw,62vh)*.573 - 48px)}}
 #phone[data-skin=a][data-slot=cast][data-stick="1"] .sk-who{height:90%;bottom:-4%;--mh:302px}
