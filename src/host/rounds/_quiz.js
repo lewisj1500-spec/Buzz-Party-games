@@ -6,12 +6,13 @@ import { deal } from '../questions.js';
 /** chance that a bot knows it: skill nudged by difficulty */
 export const knows = (p, d = 2) => Math.random() < clamp(p.skill + (2 - d) * 0.12, 0.12, 0.95);
 /**
- * o: { q (question object with q, a, w, d, cat, fact), options?, right?, ms = 12000, n, of, art, to?: who may answer, read?: ms before answers open, timer?, until?, music? (bed instead of 'think'), musicOpts?, dome?(player) → {label} when the buzzer is an answer too (d = 'dome'), bot?(player) → {after, d} | undefined }
+ * o: { tall: answers in one column on the left, for sets that need the full height; extra: a node that goes up with the board;
+ *   q (question object with q, a, w, d, cat, fact), options?, right?, ms = 12000, n, of, art, to?: who may answer, read?: ms before answers open, timer?, until?, music? (bed instead of 'think'), musicOpts?, dome?(player) → {label} when the buzzer is an answer too (d = 'dome'), bot?(player) → {after, d} | undefined }
  * → { board, options, right, got: Map(player → {d, ms}) }. Nothing on phones or the TV gives the answer away before reveal().
  */
 export async function ask(ctx, o) {
   const dealt = o.options ? o : deal(o.q), options = dealt.options, right = dealt.right, ms = o.ms || 12000;
-  await ctx.landed(); ctx.tv.clearMarks(); const board = questionBoard({ q: o.text || o.q.q, options, cat: o.q.cat, n: o.n, of: o.of, art: o.art, hold: true }); ctx.screen(board.node); ctx.world.shot('question');
+  await ctx.landed(); ctx.tv.clearMarks(); const board = questionBoard({ q: o.text || o.q.q, options, cat: o.q.cat, n: o.n, of: o.of, art: o.art, hold: true }); if (o.tall) board.node.classList.add('tall'); if (o.extra) board.node.append(o.extra); ctx.screen(board.node); ctx.world.shot('question');
   ctx.look('Read the question'); await ctx.wait(o.read === undefined ? 350 + (o.text || o.q.q).length * 40 : o.read); board.open(); ctx.music(o.music || 'think', o.musicOpts);
   const got = await ctx.ask({ w: 'pad', to: o.to, p: (pl) => ({ dome: (o.dome && o.dome(pl)) || undefined, bars: [0, 1, 2, 3].map((i) => (options[i] === undefined ? null : { text: options[i] })), note: typeof o.note === 'function' ? o.note(pl) : o.note }), ms, until: o.until, timer: o.timer, ok: (p, d) => (d === 'dome' ? !!(o.dome && o.dome(p)) : d >= 0 && d < options.length),
     onAnswer: (p, a, map) => { ctx.tv.mark(p, 'in'); ctx.sfx('lock', { player: p.look }); if (o.onAnswer) o.onAnswer(p, a, map); },

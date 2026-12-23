@@ -1,5 +1,5 @@
 // Shared by the studio modes where players type: the live judge (optional), typed answers from everybody at once, prompts that do not repeat, and the look (css/modes.css).
-import { el, token } from '../../tv/kit.js';
+import { el, token, squeeze } from '../../tv/kit.js';
 import { store, shuffle } from '../../shared/util.js';
 import { tidy } from '../match.js';
 import { PLAYER_SIGNS, PLAYER_LOOKS } from '../../shared/brand.js';
@@ -33,7 +33,7 @@ export const who = (p, ...more) => el('span.m-who', { style: { '--c': p.color, '
 /** the prompt across the top */
 export const prompt = (text, small) => el('div.m-prompt', small ? el('small', small) : null, el('h2', { className: text.length > 60 ? 'xlong' : text.length > 46 ? 'long' : '' }, text));
 /** size a line of text to its box */
-export const size = (text, w, max, min = 26) => Math.max(min, Math.min(max, Math.floor(w / (Math.max(4, String(text).length) * 0.54)))) + 'px';
+export const size = (text, w, max, min = 26) => Math.max(min, Math.floor(max * squeeze(text, w, max))) + 'px';
 export const act = (ctx, p, clip, mood) => { const a = ctx.world.actor(p); if (a) { if (clip) a.play(clip); if (mood) a.face(mood); } };
 /** everybody back to normal */
 export const calm = (ctx) => { for (const p of ctx.players) act(ctx, p, 'idle', 'idle'); };

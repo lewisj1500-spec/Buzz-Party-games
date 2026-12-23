@@ -1,6 +1,7 @@
 // All In: everyone's stake waits under a silver dome, then the domes fly off and the gold is there for all to see.
 // Also home of `Stations`, the small helper that keeps one set of props beside each contestant for all five of these rounds.
 import { T } from '../world.js';
+import { squeeze } from '../../tv/kit.js';
 
 const M4 = new T.Matrix4(), Q = new T.Quaternion(), E3 = new T.Euler(), V = new T.Vector3(), S = new T.Vector3();
 /** Props that follow the contestants. each(fn(p, actor, state, i, dt, t)) runs every frame for whoever is still playing. Other ticks may put() too: whatever is there when this one ends gets drawn. */
@@ -26,7 +27,7 @@ export function gap(ctx) { const p = ctx.players, a = p[0] && ctx.world.actor(p[
 /** a name slab per player at any screen point, in place of the plates (which come back at the end of the round). place(p, x, y, text) every frame; show(false) brings the plates back early */
 export function slabs(ctx) {
   const dom = document.createElement('div'), tags = new Map(), plates = ctx.tv.pods, div = (css, ...kids) => { const d = document.createElement('div'); d.style.cssText = css; d.append(...kids); return d; }; dom.style.cssText = 'position:absolute;left:0;top:0'; plates.style.visibility = 'hidden'; ctx.signal.addEventListener('abort', () => { plates.style.visibility = ''; }, { once: true });
-  const make = (p) => { const back = div(`position:absolute;left:0;right:0;top:0;bottom:0;background:${p.color};border-radius:6px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.28),0 5px 16px rgba(1,5,14,.5)`), text = div('position:relative', p.name), root = div('position:absolute;left:-200px;top:0;width:400px;text-align:center;white-space:nowrap', div(`position:relative;display:inline-block;height:52px;line-height:49px;padding:0 20px;font-size:${p.name.length > 8 ? 30 : 34}px;color:${p.ink}`, back, text)); dom.append(root); const o = { root, text }; tags.set(p, o); return o; };
+  const make = (p) => { const text = div('', p.name), size = Math.floor(34 * squeeze(p.name, 134, 34)), root = div('position:absolute;left:-200px;top:0;width:400px;text-align:center;white-space:nowrap', div(`display:inline-block;height:56px;line-height:53px;padding:0 17px;font-weight:800;font-size:${size}px;color:${p.ink};background:${p.color};border:1px solid transparent;border-radius:15px;border-image:url(assets/tv/rim.webp) 45/20px stretch;filter:drop-shadow(0 6px 8px rgba(1,5,14,.5))`, text)); dom.append(root); const o = { root, text }; tags.set(p, o); return o; };
   return { dom, place(p, x, y, t) { const o = tags.get(p) || make(p); o.root.style.visibility = x > 30 && x < 1890 && y < 1070 ? '' : 'hidden'; o.root.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; if (t && o.text.textContent !== t) o.text.textContent = t; }, tidy() { for (const [p, o] of tags) if (!ctx.players.includes(p)) { o.root.remove(); tags.delete(p); } }, show(on) { dom.style.visibility = on ? '' : 'hidden'; plates.style.visibility = on ? 'hidden' : ''; for (const o of tags.values()) if (!on) o.root.style.visibility = 'hidden'; } };
 }
 /** a player's colour, a little lifted so dark ones still glow */

@@ -3,7 +3,7 @@ import { el, fmt, store } from '../shared/util.js';
 import { SHOW, PLAYER_LOOKS, MAX_PLAYERS } from '../shared/brand.js';
 import { installPrint, favicon } from '../shared/print.js';
 import { PRIZES } from '../host/prizes.js';
-import { token, laneW, fit, pop } from './kit.js';
+import { token, laneW, fit, squeeze, pop } from './kit.js';
 import { icon } from './icons.js';
 import { word, wheelIn, onScreen, onBoard } from './show.js';
 import { bigScreen } from '../scene/bigscreen.js';
@@ -17,7 +17,7 @@ export class TV {
   constructor(root, world) {
     this.world = world; this.faces = new Faces(world); this.faces.onface = () => this._send(); installPrint('tv'); favicon(); root.dataset.skin = 'studio';
     this.root = root; this.stage = el('div.stage'); this.pods = el('div.pods', { hidden: true });
-    this.timerEl = el('div.timer', { hidden: true }, el('span'), el('i'));
+    this.lamps = Array.from({ length: 28 }, () => el('u')); this.timerEl = el('div.timer', { hidden: true }, el('span'), el('i', this.lamps));
     this.overlay = el('div.overlay', { hidden: true }); this.pauseEl = el('div.pause', { hidden: true }); this.lobbyEl = el('div.lobby'); this.bubbleText = el('p'); this.bubble = el('div.bubble', { hidden: true }, el('b', SHOW.host.split(' ')[0]), this.bubbleText);
     this.doors = el('div.doors', { hidden: true }); this._seen = new Set(store.get('seenRounds', []));
     root.append(world.canvas, this.doors, this.lobbyEl, this.stage, this.pods, this.timerEl, this.overlay, this.bubble, this.pauseEl);
@@ -62,7 +62,7 @@ export class TV {
     for (const p of live) {
       if (!p.pod) p.pod = el('div.pod', el('em'), token(p), el('b'), el('span')); if (p.pod._look !== p.look) { p.pod._look = p.look; p.pod.replaceChild(token(p), p.pod.children[1]); }
       const s = p.pod.style; s.setProperty('--c', p.color); s.setProperty('--k', p.ink); s.setProperty('--w', w + 'px');
-      p.pod.children[2].textContent = p.name; const j = this.root.dataset.skin === 'jungle'; fit(p.pod.children[2], j ? 182 : lobby ? 138 : w - 112 - fmt(Math.max(p.score, 1000)).length * 18, j ? 30 : 32); this._tab(p); p.pod.children[3].textContent = lobby ? PLAYER_LOOKS[p.look].name : fmt(p.score); 
+      p.pod.children[2].textContent = p.name; const j = this.root.dataset.skin === 'jungle'; const long = j && squeeze(p.name, 118, 42) < 0.72; p.pod.classList.toggle('long', long); fit(p.pod.children[2], j ? (long ? 222 : 118) : lobby ? 138 : w - 112 - fmt(Math.max(p.score, 1000)).length * 20, j ? (long ? 38 : 42) : 34); this._tab(p); p.pod.children[3].textContent = lobby ? PLAYER_LOOKS[p.look].name : fmt(p.score); 
       p.pod.classList.toggle('away', !p.up && !p.bot); this._strip(p);
     }
     const nodes = live.map((p) => p.pod); if (lobby) { this._free = this._free || Array.from({ length: MAX_PLAYERS }, () => el('div.pod.empty', el('b', 'Open'))); nodes.push(...this._free.slice(nodes.length)); }
@@ -96,14 +96,14 @@ export class TV {
   _mark(p, state) { p.pod.dataset.state = state || ''; this._strip(p); if (state) pop(p.pod); }
   clearMarks() { (this._list || []).forEach((p) => this.mark(p, '')); }
 
-  show(node) { this.stage.replaceChildren(node); this.where(node.querySelector && node.querySelector('.lanes') ? 'mini' : node.querySelector && node.querySelector('.opts') ? 'quiz' : 'free'); if (this.root.dataset.at === 'quiz') { const b = bigScreen(this.world); if (b) b.plain(); } else if (node.classList && node.classList.contains('m-stage')) { const b = bigScreen(this.world); if (b && b.root.visible) b.blank(); /* its board stands in front of the screen */ } return node; }
+  show(node) { this.stage.replaceChildren(node); this.where(node.querySelector && node.querySelector('.lanes') ? 'mini' : node.querySelector && node.querySelector('.opts') ? 'quiz' : 'free'); if (this.root.dataset.at === 'quiz') { const b = bigScreen(this.world); if (b) b.blank(); /* no half covered sign behind the board */ } else if (node.classList && node.classList.contains('m-stage')) { const b = bigScreen(this.world); if (b && b.root.visible) b.blank(); /* its board stands in front of the screen */ } return node; }
 
   // ---------- clock ----------
   timer(ms, clock) {
     const num = this.timerEl.firstChild; this.timerEl.hidden = false; this.timerEl.classList.remove('late'); let last = -1, lit = -1; const STEPS = 60;
     const off = clock.raf((_, t) => {
       const left = Math.max(0, ms - t), s = Math.ceil(left / 1000), n = Math.ceil((left / ms) * STEPS);
-      if (n !== lit) { lit = n; this.timerEl.style.setProperty('--left', n / STEPS * 100 + '%'); }
+      if (n !== lit) { lit = n; this.timerEl.style.setProperty('--left', n / STEPS * 100 + '%'); const on = Math.ceil(n / STEPS * 14); this.lamps.forEach((l, i) => l.classList.toggle('dead', Math.min(i, 27 - i) < 14 - on)); /* they go out from both ends towards the middle */ }
       if (s !== last) { last = s; num.textContent = s; this.timerEl.classList.toggle('late', s <= 3); pop(num); if (s <= 3 && s > 0 && this.onTick) this.onTick(s); }
     });
     return { stop: () => { off(); this.clearTimer(); } };
@@ -115,8 +115,8 @@ export class TV {
   spokenTo(p, by) { const h = this.bubble.firstChild; h.replaceChildren(by || SHOW.host.split(' ')[0], ...(p ? [el('span.to', { style: { '--c': p.color, '--k': p.ink } }, 'to', token(p), p.name)] : [])); }
   /** the host's caption */
   say(text) {
-    const told = this.root.dataset.at === 'quiz' && this.stage.querySelector('.qfact'); this.bubble.hidden = !text || !!told; if (!text || told) return; /* the fact is there to be read: one thing at a time */ this.bubbleText.textContent = text; this.bubble.classList.toggle('long', text.length > 70); pop(this.bubble);
-    const quiz = this.root.dataset.at === 'quiz', art = quiz && this.stage.querySelector('.with-art'); this.bubble.classList.toggle('beside', !!art); if (art) art.classList.add('told');
+    const told = this.root.dataset.at === 'quiz' && this.stage.querySelector('.qfact'); this.bubble.hidden = !text || !!told; if (!text || told) return; /* the fact is there to be read: one thing at a time */ this.bubbleText.textContent = text; this.bubble.classList.toggle('long', text.length > 64); pop(this.bubble);
+    const quiz = this.root.dataset.at === 'quiz', art = quiz && this.stage.querySelector('.with-art'); this.bubble.classList.toggle('left', !!(quiz && this.stage.querySelector('.tall'))); if (art) art.classList.add('told');
   }
 
   /** things the show needs later, made while nobody is waiting: the wheel and the passage to the jungle */

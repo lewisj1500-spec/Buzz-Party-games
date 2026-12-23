@@ -48,7 +48,7 @@ async function dive(ctx, q, nth) {
   ps.forEach((p, i) => { const text = el('span.t', 'Thinking'), num = el('em'), c = el('div.de-card', { style: { '--c': p.color, '--k': p.ink, width: w - 18 + 'px', left: LEFT + i * w + 'px', transform: `translateY(${TOP}px)` } }, el('div.top', badge(p), el('b', p.name), num), text); cols.set(p, { c, text, num, w: w - 18 }); tank.append(c); });
   const put = (p, score) => { cols.get(p).c.style.transform = `translateY(${(TOP + (100 - score) / 100 * SPAN).toFixed(1)}px)`; }, set = (p, s) => { cols.get(p).c.dataset.s = s; }, say = (p, t, max = 46) => { const c = cols.get(p); c.text.textContent = t; c.text.style.fontSize = Math.max(parseInt(size(t, c.w - 32, max, 24), 10), t.includes(' ') ? Math.min(42, Math.floor((c.w - 36) * 1.7 / (t.length * 0.54))) : 0) + 'px'; /* one line, or two when that reads better */ };
   const level = (v) => { line.style.transform = `translateY(${(TOP + (100 - v) / 100 * SPAN + HALF).toFixed(1)}px)`; line.firstChild.textContent = Math.round(v); drained.style.transform = `scaleY(${((TOP + (100 - v) / 100 * SPAN + HALF) / 518).toFixed(4)})`; for (const l of lamps) l.classList.toggle('dead', l.at > v + 1); }; level(100);
-  tv.clearMarks(); tv.say(''); calm(ctx); ctx.screen(root); world.shot('question', nth ? 0 : 500); ctx.sfx('swoosh'); ctx.look('Read the prompt on the TV'); await ctx.wait(700 + q.q.length * 36);
+  tv.clearMarks(); tv.say(''); calm(ctx); ctx.screen(root); world.shot('low', nth ? 0 : 500); ctx.sfx('swoosh'); ctx.look('Read the prompt on the TV'); await ctx.wait(700 + q.q.length * 36);
 
   // ---- everybody types at once; the screen only knows who is done
   ctx.music('think'); for (const p of ps) act(ctx, p, 'think', 'think');

@@ -71,7 +71,7 @@ Give the round `side: true` (then `ctx.look()` and results stay sideways too) an
 - Order: `Running` in `src/host/rounds/index.js` (opener, wheel, finale; `SPINNER = 'last'` or `'leader'`; `FRESH` jungle games). The spin itself is `src/host/spin.js`, all pictures are in `src/tv/show.js`.
 - Prizes (`src/host/prizes.js`): `ctx.prize(p)` gives the id of a prize that counts in this round, `ctx.spend(p, 'Second chance')` uses it up, `ctx.note(p, 'All four right')` puts a reason on the scoreboard.
 - Who the host talks to: `ctx.address({to: 'one' | 'all' | 'self' | 'crew', p})` when a line starts, `ctx.address(null)` when it ends.
-- Graphics never stand in front of a contestant or a podium. In the wide picture faces start at y 750: keep panels above 660. Nothing under 30 px. Boards that hide the big screen carry the class `m-stage`, then the screen behind them is empty.
+- Graphics never stand in front of a contestant or a podium. In the `question` picture faces start at about y 650: keep panels above 580 (above 700 with the lower shot `low`). A brass plate over one contestant: `above()` in `src/tv/kit.js`. Nothing under 30 px. Boards that hide the big screen carry the class `m-stage`, then the screen behind them is empty.
 - Looking at it: `node tools/stills.mjs --dir out --round a,b --when "expression" --from ms --every ms --count n`.
 
 ## Rules of thumb (from docs/research)

@@ -1,23 +1,23 @@
-/* The big screen's graphics: a quiet broadcast package over the live 3D picture. Fixed 1920x1080 board, scaled to fit.
-   One material (navy glass lit from inside, --slab, with a fine brass rim), one cream, brass for small things. Warm light (--cream, --bulbs) only for what has just been decided: locked in, right, first, won. A player's colour appears only where that player is meant, always with their symbol.
-   One typeface, Archivo: wide and heavy for titles and numbers, normal for reading. Sizes: 132 title, 72 headline, 54 question, 42 answer and name, 34 everything else, 28 small print.
-   Things arrive from the side they belong to, slow down, and stop: no overshoot, no loops. Floor: Chrome 76, so no inset, flex gap, aspect-ratio or clamp(). Animate transform and opacity only.
-   Studio: question 40-224 from x 64, answers 240-596 (x 64-904), the right half is the stage, names 992-1060. Jungle: players 28-104 along the top, one line of caption 120-176, the rest is the game. */
+/* The big screen's graphics, over the live 3D picture. Fixed 1920x1080 board, scaled to fit. The same show as the phones ("wood, brass and bulbs"): the parts are rendered in tools/blender/tv_parts.py and lie in assets/tv/.
+   STUDIO  walnut boards with a brass edge and a navy inlay; answers and lines are navy enamel in a brass rim (a "key"); names and small facts are engraved brass plates. Warm light (--cream, bulbs) only for what is decided: locked in, right, first, won. The clock is the row of bulbs in the board's lower rail: they go out from both ends towards the seconds in the middle.
+   JUNGLE  a rope across the top; everybody's stone tag hangs on it, evenly over the whole width; whatever the game says is an old plank on two ropes behind the tags. No panel stands on the left or in a corner.
+   BOTH  the host's line is one lower third: a brass tab with his name and a navy key, always in the middle (.bubble).
+   A player's colour appears only where that player is meant, always with their symbol. One typeface, Archivo: wide and heavy for titles and numbers. Sizes: 132 title, 56 question, 42 answer and name, 34 everything else, 28 small print.
+   Things arrive with weight: they drop in, swing once and hang still (hang, sway). Keys go down when they are picked. No loops. Floor: Chrome 76, so no inset, flex gap, aspect-ratio or clamp(). Animate transform and opacity only.
+   Where: question board x 220-1700, y 28-272; answers y 284-470, two by two, in the phones' order (1 2 / 3 4); fact or host y 490-606; faces from y 610, name and score on the podiums. Jungle: tags y 14-130, planks from 128, the rest is the game. */
 @font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;src:url(../assets/fonts/archivo-latin-standard-normal.woff2) format("woff2");font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;src:url(../assets/fonts/archivo-latin-ext-standard-normal.woff2) format("woff2");font-display:swap;unicode-range:U+0100-02BA,U+1E00-1EFF}
 /* older games still write on their props with this one */
 @font-face{font-family:Gabarito;font-weight:800;src:url(../assets/fonts/gabarito-latin-800-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Gabarito;font-weight:900;src:url(../assets/fonts/gabarito-latin-900-normal.woff2) format("woff2");font-display:swap}
-:root{--ink:#0b1426;--paper:#fbf5e8;--solid:#0c1830;--line:rgba(226,190,126,.3);--soft:#b9c4d8;--hi:#f0c67c;--hot:#fbf5e8;--good:#fbf5e8;--lean:0deg;
-/* the material, shared with modes.css: navy glass lit from inside, a fine brass rim, and warm light for the moments that count
-   --slab / --glass  panel fill    --glass-lit  the same, brighter (locked in, somebody's turn)    --cream  a panel that is alight: right, first, decided
-   --edge  rim (box-shadow part)   --bulbs  rim of warm light, for lock-in, reveal and win only    --brass  metal, for thin things and signs    --strip  the header of a panel */
---slab:radial-gradient(120% 150% at 50% -30%,rgba(64,112,190,.5) 0,rgba(30,58,112,.28) 42%,rgba(8,18,40,0) 75%),linear-gradient(180deg,rgba(17,35,70,.95),rgba(7,15,33,.95));--glass:var(--slab);
---glass-lit:radial-gradient(120% 160% at 50% -30%,rgba(120,170,245,.7) 0,rgba(52,92,168,.5) 45%,rgba(20,40,84,0) 80%),linear-gradient(180deg,#234684,#10234a);
---cream:linear-gradient(180deg,#fffaf0,#ffe9bd 62%,#f5cf8b);--brass:linear-gradient(180deg,#fbe6b8,#dcae66 48%,#a87434);--strip:linear-gradient(180deg,rgba(66,112,188,.6),rgba(32,62,120,.55));
---edge:inset 0 0 0 2px rgba(222,178,108,.62),inset 0 3px 0 rgba(255,240,212,.2),inset 0 -26px 40px -26px rgba(90,150,240,.26);--bulbs:inset 0 0 0 3px #fff0c8,0 0 0 2px #e0a850,0 0 34px 4px rgba(255,186,92,.6);--drop:0 14px 34px rgba(1,5,14,.5);--round:12px;
+:root{--ink:#241404;--paper:#fbf5e8;--solid:#121b40;--line:rgba(226,190,126,.35);--soft:#c3cbe0;--hi:#f5cf8b;--hot:#fbf5e8;--good:#fbf5e8;--lean:0deg;
+/* materials, shared with modes.css. --navy enamel    --slab / --glass the same for plain panels    --glass-lit brighter (locked in)    --cream lit from behind    --brass metal    --walnut slats
+   --rim the brass rim of a key, --panel-img / --board-img whole boards, --plate-img engraved brass: use as border-image with a 1px transparent border, see "the material" below */
+--navy:linear-gradient(180deg,#26346a,#18224c 46%,#111939);--slab:var(--navy);--glass:var(--navy);--glass-lit:linear-gradient(180deg,#3f57a4,#263a7c 50%,#1b2a5e);
+--cream:linear-gradient(180deg,#fff6df,#ffe3ac 58%,#f3c476);--brass:linear-gradient(180deg,#f7dfa8,#d9a95c 46%,#a87434);--strip:linear-gradient(180deg,#33468a,#202e62);--walnut:url(../assets/phone/a-slats.webp) 0 0/420px auto;
+--edge:inset 0 0 0 3px #b98a45,inset 0 4px 0 rgba(255,240,212,.2);--bulbs:inset 0 0 0 3px #fff0c8,0 0 34px 6px rgba(255,186,92,.55);--drop:0 14px 30px rgba(2,3,10,.5);--round:14px;--metal:#2b1a06;
 --in:cubic-bezier(.16,.84,.3,1);--wide:125%}
-#tv[data-skin=jungle]{--solid:#0f1d16;--soft:#c3cdbd;--slab:radial-gradient(120% 150% at 50% -30%,rgba(92,138,84,.42) 0,rgba(40,70,44,.26) 42%,rgba(10,22,14,0) 75%),linear-gradient(180deg,rgba(22,42,30,.95),rgba(8,18,12,.95));--edge:inset 0 0 0 2px rgba(214,178,112,.5),inset 0 3px 0 rgba(255,244,214,.16)}
+#tv[data-skin=jungle]{--soft:#d3cdb8}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:#060c1a}
 body{font:500 34px/1.2 Archivo,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;color:var(--paper);cursor:default;-webkit-font-smoothing:antialiased}
@@ -36,18 +36,27 @@ h1,h2,h3,p,ol{margin:0;padding:0;font-weight:inherit;list-style:none}b{font-weig
 @keyframes down{0%{opacity:0;transform:translateY(-26px)}100%{opacity:1;transform:none}}
 @keyframes fade{0%{opacity:0}100%{opacity:1}}
 @keyframes popin{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:none}}
+/* a board comes down, goes a little too far, and hangs */
+@keyframes hang{0%{opacity:0;transform:translateY(-110px)}45%{opacity:1;transform:translateY(7px)}72%{transform:translateY(-3px)}100%{opacity:1;transform:none}}
+/* a sign on ropes swings once */
+@keyframes sway{0%{transform:translateY(-190px) rotate(1.6deg)}45%{transform:translateY(8px) rotate(-1.1deg)}72%{transform:translateY(-3px) rotate(.5deg)}100%{transform:none}}
+@keyframes key{0%{opacity:0;transform:translateY(-22px) scale(.985)}60%{opacity:1;transform:translateY(3px)}100%{opacity:1;transform:none}}
 @keyframes draw{0%{transform:scaleX(0)}100%{transform:none}}
 @keyframes glint{0%{opacity:.35}100%{opacity:0}}
 /* something changed here: a short light over it, nothing jumps */
 .pop::after{content:"";position:absolute;left:0;right:0;top:0;bottom:0;border-radius:inherit;background:#fff;opacity:0;pointer-events:none;animation:glint .5s ease-out}
-/* the material */
-.qboard,.opt,.pod,.sign,.board li,.bubble,.qfact,.plate,.tile,.lane .t,.stagecard,.chip,.banner span,.panel,.who{background:var(--slab);box-shadow:var(--edge),var(--drop);border-radius:var(--round)}
+/* the material. Keys: enamel in a brass rim. Boards: walnut. Plates: engraved brass */
+.panel-rim,.opt,.pod,.board li,.bubble,.qfact,.plate,.tile,.lane .t,.chip,.offer{border:1px solid transparent;border-radius:20px;border-image:url(../assets/tv/rim.webp) 45/30px stretch;background:var(--navy);box-shadow:var(--drop)}
+.qboard,[data-skin=studio] .mid.sign{border:1px solid transparent;border-radius:28px;border-image:url(../assets/tv/board.webp) 120 120 150 120 fill/80px 80px 100px 80px stretch;box-shadow:0 22px 44px rgba(2,3,10,.55)}
+.panel,.stagecard,.banner span,.lower,.coach,.coach2,.spin .now{border:1px solid transparent;border-radius:24px;border-image:url(../assets/tv/panel.webp) 90 fill/60px stretch;box-shadow:0 20px 40px rgba(2,3,10,.5)}
+.who,.qtab>span,.prize-tab,.fly,.pod em,.worth{color:var(--metal);border:1px solid transparent;border-radius:6px;border-image:url(../assets/tv/plate.webp) 60 fill/40px stretch;box-shadow:0 8px 18px rgba(2,3,10,.5);text-shadow:0 1px 0 rgba(255,238,196,.65)}
+[data-skin=jungle] .mid.sign,[data-skin=jungle] .stagecard,[data-skin=jungle] .banner span,[data-skin=jungle] .coach,[data-skin=jungle] .coach2{border:1px solid transparent;border-radius:12px;border-image:url(../assets/tv/plank.webp) 60 150 60 150 fill/40px 100px 40px 100px stretch;box-shadow:none;filter:drop-shadow(0 12px 12px rgba(3,6,2,.5))}
 
 /* show lettering: wide, heavy, cream with a little weight under it */
-.show,.qboard,.sign h2,.board h1,.spin .now h2,.lower b,.who b,.stagecard .lettering,.banner span,.caption3 h1,.crown h1,.pause h1{text-shadow:0 2px 0 rgba(0,4,14,.55),0 6px 22px rgba(0,4,14,.45)}
+.show,.qboard,.sign h2,.board h1,.spin .now h2,.lower b,.stagecard .lettering,.banner span,.caption3 h1,.crown h1,.pause h1{text-shadow:0 2px 0 rgba(0,4,14,.55),0 6px 22px rgba(0,4,14,.45)}
 .show,.sign h2,.board h1,.spin .now h2,.lower b,.offer b,.who b{font-weight:800;font-stretch:118%;letter-spacing:-.02em}
 /* a panel that is alight */
-.opt[data-s=right],.opt[data-s=pick],.spin .now[data-s=set],.offer[data-s=on],.board li.first,.tile[data-s=on]{color:var(--ink);background:var(--cream);box-shadow:var(--bulbs),var(--drop);text-shadow:none}
+.opt[data-s=right],.spin .now[data-s=set],.offer[data-s=on],.board li.first,.tile[data-s=on]{color:var(--ink);background:var(--cream);box-shadow:var(--bulbs),var(--drop);text-shadow:none}
 
 /* a player's mark: their symbol on their colour */
 .tok{position:relative;display:block;flex:none;width:var(--s,56px);height:var(--s,56px);border-radius:var(--round);color:var(--k);background:var(--c);overflow:hidden}
@@ -55,94 +64,109 @@ h1,h2,h3,p,ol{margin:0;padding:0;font-weight:inherit;list-style:none}b{font-weig
 .tok>span{position:absolute}
 
 /* ---- question ---- */
-.qboard{position:absolute;left:64px;top:40px;width:1624px;height:184px;padding:52px 48px 0 40px;display:flex;align-items:center;font-size:56px;font-weight:700;line-height:1.08;letter-spacing:-.01em;animation:left .55s var(--in) both}
-.qboard.long{font-size:48px}
-.qboard::before{content:"";position:absolute;left:3px;right:3px;top:3px;height:46px;border-radius:10px 10px 0 0;background:var(--strip);box-shadow:0 1px 0 rgba(222,178,108,.4)}.qboard:first-child::before{display:none}
-.qboard:first-child{padding-top:0}
-.qtab{position:absolute;left:104px;top:49px;height:34px;z-index:2;display:flex;align-items:center;font-size:30px;font-weight:700;line-height:34px;color:var(--hi);animation:left .55s .08s var(--in) backwards}
-.qtab span+span{margin-left:16px;padding-left:18px;color:var(--soft);border-left:2px solid rgba(255,255,255,.2)}
-.opts{position:absolute;left:64px;top:240px;width:1000px}
-.opt{position:relative;display:flex;align-items:center;height:92px;width:1000px;margin-bottom:14px;padding:0 32px 0 118px;font-size:48px;font-weight:700;line-height:1.05;transition:transform .45s var(--in),opacity .3s,background .2s,color .2s}
-.opt::before{content:"";position:absolute;left:3px;top:3px;width:86px;height:86px;border-radius:10px 0 0 10px;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 46%,rgba(0,0,0,.2)),var(--c);box-shadow:2px 0 0 rgba(222,178,108,.75)}
-.opt .shape{position:absolute;left:25px;top:25px;font-size:42px;color:var(--paper)}
-[data-skin=studio]:not([data-desks="1"]) .opt{width:780px;height:76px;margin-bottom:10px;padding-left:100px;font-size:42px}[data-skin=studio]:not([data-desks="1"]) .opt::before{width:70px;height:70px}[data-skin=studio]:not([data-desks="1"]) .opt .shape{left:20px;top:20px;font-size:36px}[data-skin=studio]:not([data-desks="1"]) .opt .heads{top:10px}[data-skin=studio]:not([data-desks="1"]) .opt .heads .tok{--s:56px}[data-skin=studio]:not([data-desks="1"]) .opt.long{font-size:36px}[data-skin=studio]:not([data-desks="1"]) .opt.long>span{max-width:600px}/* somebody stands on the right */
-.opt.long{font-size:40px}.opt.long>span{max-width:800px}
-.held .opt{transform:translateX(-60px);opacity:0}.opts .opt:nth-child(2){transition-delay:.05s}.opts .opt:nth-child(3){transition-delay:.1s}.opts .opt:nth-child(4){transition-delay:.15s}
-.opt[data-s=wrong]{color:var(--soft)}.told .opt{transition-delay:0s!important}.told .opt[data-s=wrong]{opacity:.62}
-
-.opt[data-s=off]{opacity:.3}
+.qboard{position:absolute;left:220px;top:28px;width:1480px;height:244px;padding:8px 72px 34px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:56px;font-weight:700;line-height:1.08;letter-spacing:-.01em;text-wrap:balance;animation:hang .7s var(--in) both}
+.qboard.long{font-size:47px}
+/* the lamps in the lower rail, not lit: the clock puts its light over them */
+.qboard::before,[data-skin=studio] .mid.sign::before,.m-prompt::before{content:"";position:absolute;left:40px;bottom:12px;width:1400px;height:42px;background:url(../assets/tv/bulb-off.webp) 0 0/50px 42px repeat-x}
+.qtab{position:absolute;left:220px;top:22px;width:1480px;height:46px;z-index:2;display:flex;justify-content:center;animation:hang .7s var(--in) both}
+.qtab>span{height:46px;padding:0 44px;font-size:29px;font-weight:700;line-height:43px;white-space:nowrap}
+.opts{position:absolute;left:220px;top:284px;width:1480px;display:flex;flex-wrap:wrap;justify-content:space-between}
+.opt{position:relative;display:flex;align-items:center;width:734px;height:88px;margin-bottom:10px;padding:0 26px 0 106px;font-size:43px;font-weight:700;line-height:1.05;transition:transform .34s var(--in),opacity .3s}
+/* the enamel square, as on the phones */
+.opt::before{content:"";position:absolute;left:15px;top:12px;width:62px;height:62px;border:1px solid transparent;border-radius:13px;border-image:url(../assets/tv/rim.webp) 45/20px stretch;background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 46%,rgba(0,0,0,.2)),var(--c)}
+.opt .shape{position:absolute;left:29px;top:26px;font-size:34px;color:var(--paper)}
+.opt.long{font-size:35px}
+.held .opt{transform:translateY(-26px);opacity:0}.opts .opt:nth-child(2){transition-delay:.06s}.opts .opt:nth-child(3){transition-delay:.12s}.opts .opt:nth-child(4){transition-delay:.18s}
+.opt[data-s=wrong]{color:var(--soft)}.told .opt,.shut .opt{transition-delay:0s!important}.told .opt[data-s=wrong]::after{content:"";position:absolute;left:-1px;right:-1px;top:-1px;bottom:-1px;border-radius:20px;background:rgba(7,8,18,.4);animation:fade .3s both}
+/* pressed: it goes down, in the colour of whoever pressed */
+.opt[data-s=pick]{transform:translateY(4px) scale(.985);background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(255,255,255,.08)),var(--who,#263a7c);color:var(--whok,#fff);box-shadow:0 4px 10px rgba(2,3,10,.5)}
+/* right: lit from behind, and its bulbs come on */
+.opt[data-s=right]::after{content:"";position:absolute;left:22px;right:22px;top:-10px;bottom:-10px;background:url(../assets/tv/bulb-on.webp) 0 0/30px 25px repeat-x,url(../assets/tv/bulb-on.webp) 0 100%/30px 25px repeat-x;animation:fade .25s .1s both}
+.opt[data-s=off]{opacity:.45}
+/* sets that need the full height keep the right-hand side: one column of answers on the left */.tall .opts{width:640px}.tall .opt{width:640px;height:82px;margin-bottom:8px;font-size:36px;padding:0 16px 0 102px}.tall .opt.long{font-size:32px}.tall .opt .shape{top:23px}.tall .opt::before{top:9px}.tall .qfact{left:100px;right:auto;top:auto;bottom:30px;width:800px;margin:0}
 /* who chose it: their marks at the end of the line */
-.heads{position:absolute;right:14px;top:14px;z-index:2;display:flex}.heads .tok{--s:64px;box-shadow:0 0 0 3px rgba(6,13,30,.9);animation:popin .35s var(--in) backwards}
+.heads{position:absolute;right:16px;top:14px;z-index:2;display:flex}.heads .tok{--s:58px;box-shadow:0 0 0 3px rgba(6,13,30,.9);animation:popin .35s var(--in) backwards}
 .opt[data-s=right] .heads .tok{box-shadow:0 0 0 3px var(--paper)}
-.with-art .opt{width:760px;font-size:44px}.with-art .opt.long{font-size:36px}.with-art .opt.long>span{max-width:560px}
-.qart{position:absolute;left:856px;top:240px;width:640px;height:356px;padding:20px;display:flex;align-items:center;justify-content:center;border-radius:var(--round);background:#f6f0e2;box-shadow:inset 0 0 0 3px #d3a55f,var(--drop);animation:up .5s var(--in) backwards;transition:transform .45s var(--in);transform-origin:0 0}.qart svg{width:100%;height:100%}.with-art.told .qart{transform:scale(.5)}
-.qfact,.plate{color:var(--paper)}
-.qfact{position:absolute;left:1088px;top:240px;width:600px;padding:24px 34px 28px;font-size:38px;line-height:1.24;animation:right .5s .45s var(--in) backwards}
-.qfact::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:var(--round) 0 0 var(--round);background:var(--hi)}
-.with-art .qfact{left:1200px;top:240px;width:488px;font-size:34px}
-.plate{position:relative;z-index:0}
-.vals .opt em{margin-left:auto;font-size:38px;color:var(--soft)}.vals .opt[data-s=right] em{color:var(--ink)}
+.with-art .opt{width:480px;font-size:36px}.with-art .opts{width:970px}.with-art .opt.long{font-size:28px}
+.qart{position:absolute;left:1204px;top:284px;width:496px;height:190px;padding:12px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:#f6f0e2;box-shadow:inset 0 0 0 4px #b98a45,var(--drop);animation:key .5s var(--in) backwards}.qart svg{width:100%;height:100%}
+.qfact{position:absolute;left:0;right:0;top:490px;width:-moz-fit-content;width:fit-content;max-width:1480px;margin:0 auto;padding:16px 40px 18px;text-align:center;font-size:34px;line-height:1.2;color:var(--paper);animation:key .5s .45s var(--in) backwards}
+.plate{position:relative;z-index:0;color:var(--paper)}
+.vals .opt em{margin-left:auto;padding-left:16px;font-size:36px;white-space:nowrap;color:var(--hi)}.vals .opt[data-s=right] em{color:var(--ink)}
+/* a nameplate over somebody's head: a point that kit.js (above) moves, the plate stands on it */
+.above{position:absolute;left:0;top:0;width:0;height:0;z-index:3;display:flex;justify-content:center;align-items:flex-end}.above>*{flex:none;position:relative!important;left:auto!important;top:auto!important}
 
-/* ---- clock: a thin ring that runs out ---- */
-.timer{position:absolute;left:1720px;top:56px;width:136px;height:136px;z-index:4;border-radius:50%;background:conic-gradient(#ffe2a4 var(--left,100%),rgba(60,96,160,.4) 0);box-shadow:0 0 0 3px #0a142a,0 0 0 5px rgba(222,178,108,.65),var(--drop);animation:fade .4s backwards}
-.timer>span{position:absolute;left:7px;top:7px;width:122px;height:122px;border-radius:50%;text-align:center;font-size:62px;font-weight:800;line-height:122px;background:radial-gradient(circle at 50% 20%,#2a4f92,#0c1a38 72%)}
-/* no light on every second */
-.timer>span.pop::after{display:none}.timer.late{background:conic-gradient(#fff0c8 var(--left,100%),rgba(60,96,160,.4) 0);box-shadow:0 0 0 3px #0a142a,0 0 0 5px #e0a850,0 0 34px rgba(255,186,92,.55)}.timer.late>span{color:var(--ink);background:var(--cream)}
-[data-skin=jungle] .timer{top:20px;width:112px;height:112px;left:904px}[data-skin=jungle] .timer>span{width:98px;height:98px;line-height:98px;font-size:50px}
+/* what it is worth: a second plate on the board's top rail */
+.worth{position:absolute;left:1476px;top:10px;z-index:2;width:190px;height:70px;text-align:center;font-size:44px;font-weight:800;line-height:66px;animation:hang .7s var(--in) both}.worth.pop::after{animation:none}
+/* ---- the clock: bulbs in the board's lower rail, the seconds in the middle ---- */
+.timer{position:absolute;left:220px;top:var(--rail,218px);width:1480px;height:42px;z-index:4}
+.timer>i{position:absolute;left:40px;top:0;width:1400px;height:42px;display:flex}.timer>i u{flex:none;width:50px;height:42px;background:url(../assets/tv/bulb-on.webp) 0 0/50px 42px no-repeat;transition:opacity .2s}.timer>i u::before{content:"";position:absolute;width:50px;height:42px;background:radial-gradient(circle,rgba(255,196,110,.55),rgba(255,180,90,.16) 55%,rgba(255,180,90,0) 72%);transform:scale(1.7)}.timer>i u.dead{opacity:0}
+.timer>span{position:absolute;left:695px;top:-24px;width:90px;height:90px;z-index:1;border-radius:50%;border:8px solid transparent;text-align:center;font-size:46px;font-weight:800;line-height:73px;color:var(--paper);background:radial-gradient(circle at 50% 24%,#2b3b78,#10183a 74%) padding-box,linear-gradient(170deg,#fbe6b8,#b98239 52%,#7a4f1f) border-box;box-shadow:0 6px 14px rgba(2,3,10,.55)}
+/* no light on every second */.timer>span.pop::after{display:none}.timer.late>span{color:var(--ink);background:var(--cream) padding-box,linear-gradient(170deg,#fbe6b8,#b98239 52%,#7a4f1f) border-box}
+[data-skin=jungle] .timer{left:1780px;top:146px;width:112px;height:112px;border-radius:50%;background:conic-gradient(#ffe2a4 var(--left,100%),#2a2115 0);box-shadow:0 0 0 5px #6b4a26,var(--drop)}[data-skin=jungle] .timer>i{display:none}[data-skin=jungle] .timer>span{left:8px;top:8px;width:96px;height:96px;border:0;font-size:50px;line-height:96px;background:radial-gradient(circle at 50% 20%,#5a3a20,#21130a 76%)}
 
 /* ---- players ---- */
 .pods,.lanes{position:absolute;left:0;width:1920px;display:flex}
-/* studio: mark, name and score at the foot of each contestant */
-.pods{bottom:20px;height:68px;justify-content:center;transition:opacity .3s}
-.pod{position:relative;display:flex;align-items:center;width:var(--w,340px);height:68px;margin:0 5px;padding:0 20px 0 82px}
-.pod>.tok{position:absolute;left:0;top:0;--s:68px;border-radius:var(--round) 0 0 var(--round)}
-.pod b{flex:1;min-width:0;font-size:34px;font-weight:600;line-height:68px;white-space:nowrap;overflow:hidden}
-.pod>span:not(.tok){font-size:34px;font-weight:700;white-space:nowrap;color:var(--paper)}
-/* a word about this player, on the top edge of their panel */
-.pod em{position:absolute;right:0;top:-52px;height:46px;padding:0 14px;border-radius:5px;font-size:30px;font-weight:600;line-height:46px;white-space:nowrap;color:var(--ink);background:var(--paper);animation:up .3s var(--in)}.pod em:empty{display:none}
+/* studio, when nobody stands behind a podium (weak televisions, the lobby): mark, name and score */
+.pods{bottom:20px;height:76px;justify-content:center;transition:opacity .3s}
+.pod{position:relative;display:flex;align-items:center;width:var(--w,340px);height:76px;margin:0 5px;padding:0 22px 0 82px}
+.pod>.tok{position:absolute;left:8px;top:8px;--s:58px;border-radius:12px}
+.pod b{flex:1;min-width:0;font-size:34px;font-weight:700;line-height:74px;white-space:nowrap}
+.pod>span:not(.tok){font-size:36px;font-weight:800;white-space:nowrap;color:var(--hi)}
+/* a word about this player: a small brass plate */
+.pod em{position:absolute;right:0;top:-54px;height:48px;padding:0 20px;font-size:30px;font-weight:700;line-height:45px;white-space:nowrap;animation:up .3s var(--in)}.pod em:empty{display:none}
 .pod[data-state=in]{background:var(--glass-lit)}
 .pod[data-state=good],.pod[data-state=ready]{color:var(--ink);background:var(--cream)}.pod[data-state=good]>span:not(.tok),.pod[data-state=ready]>span:not(.tok){color:var(--ink)}
-.pod[data-state=bad] em,.pod[data-state=out] em{color:var(--soft);background:var(--slab)}.pod[data-state=hot]{box-shadow:0 0 0 3px var(--hi)}.pod[data-state=hot] em{background:var(--hi)}
-.pod[data-state=bad],.pod[data-state=out]{color:var(--soft)}.pod[data-state=bad]>span:not(.tok),.pod[data-state=out]>span:not(.tok){color:var(--soft)}.pod[data-state=out],.pod.away{opacity:.55}
-.fly{position:absolute;right:0;top:-58px;z-index:4;height:52px;padding:0 16px;border-radius:5px;font-size:38px;font-weight:800;line-height:52px;color:var(--ink);background:var(--brass);box-shadow:0 0 24px rgba(255,186,92,.45);animation:fly 1.8s var(--in) both}.fly.minus{color:var(--paper);background:var(--solid)}
+.pod[data-state=hot]{box-shadow:0 0 0 4px var(--hi)}
+.pod[data-state=bad],.pod[data-state=out]{color:var(--soft)}.pod[data-state=bad]>span:not(.tok),.pod[data-state=out]>span:not(.tok){color:var(--soft)}.pod[data-state=out],.pod.away{opacity:.72}
+.fly{position:absolute;right:0;top:-66px;z-index:4;height:60px;padding:0 26px;font-size:42px;font-weight:800;line-height:57px;white-space:nowrap;animation:fly 1.8s var(--in) both}.fly.minus{color:var(--paper);text-shadow:none;border-image:url(../assets/tv/rim.webp) 45/18px stretch;border-radius:12px;background:#5a1a16}
 @keyframes fly{0%{opacity:0;transform:translateY(24px)}14%,78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}
-/* a prize that is waiting to be used: a brass tab on the panel's left */
-.prize-tab{box-shadow:0 0 0 1px #8a5f28,0 5px 14px rgba(1,5,14,.4);position:absolute;left:0;top:-50px;display:flex;align-items:center;height:46px;padding:0 14px 0 10px;border-radius:5px;font-size:30px;font-weight:700;line-height:46px;white-space:nowrap;color:var(--ink);background:var(--brass);animation:up .45s var(--in)}
+/* a prize that is waiting to be used */
+.prize-tab{position:absolute;left:0;top:-54px;display:flex;align-items:center;height:48px;padding:0 22px 0 18px;font-size:30px;font-weight:700;line-height:45px;white-space:nowrap;animation:up .45s var(--in)}
 .prize-tab svg{width:28px;height:28px;margin-right:10px;fill:currentColor}
-.prize-tab.used{color:var(--hi);background:var(--solid)}
-.pod[data-state=good] em,.pod[data-state=bad] em{width:44px;padding:0;text-align:center}
-/* people behind their podiums: no panels, only the news about each */
-[data-desks="1"][data-skin=studio] .pod{background:none!important;box-shadow:none!important;transform:none!important}[data-desks="1"][data-skin=studio] .pod>.tok,[data-desks="1"][data-skin=studio] .pod>b,[data-desks="1"][data-skin=studio] .pod>span,[data-desks="1"][data-skin=studio] .pod[data-state=in]>em{visibility:hidden}
-[data-desks="1"][data-skin=studio] .pod.pop::after{display:none}[data-desks="1"][data-skin=studio] .pod em{left:0;right:0;top:-92px;width:-moz-fit-content;width:fit-content;margin:0 auto;padding:0 14px;min-width:44px;text-align:center}[data-desks="1"][data-skin=studio] .fly{left:0;right:0;width:-moz-fit-content;width:fit-content;margin:0 auto;top:-72px}
-/* right and wrong show on the podium itself; a waiting prize is a brass token on its corner */[data-desks="1"][data-skin=studio] .pod[data-state=good]>em,[data-desks="1"][data-skin=studio] .pod[data-state=bad]>em{display:none}[data-desks="1"][data-skin=studio] .prize-tab:not(.used){left:50%;top:-44px;width:48px;height:48px;margin-left:44px;padding:0;justify-content:center;font-size:0}[data-desks="1"][data-skin=studio] .prize-tab:not(.used) svg{margin:0}[data-desks="1"][data-skin=studio] .prize-tab.used{left:0;right:0;width:-moz-fit-content;width:fit-content;margin:0 auto;top:-92px}
-/* jungle: along the top */
-[data-skin=jungle] .pods,.lanes{top:28px;bottom:auto;left:0;height:76px;justify-content:center;z-index:3}
+.pod[data-state=good] em,.pod[data-state=bad] em{width:48px;padding:0;text-align:center}
+/* people behind their podiums carry name and score there: only the news about each hangs over it */
+[data-desks="1"][data-skin=studio] .pod{border-image:none;background:none!important;box-shadow:none!important;transform:none!important}[data-desks="1"][data-skin=studio] .pod>.tok,[data-desks="1"][data-skin=studio] .pod>b,[data-desks="1"][data-skin=studio] .pod>span,[data-desks="1"][data-skin=studio] .pod[data-state=in]>em{visibility:hidden}
+[data-desks="1"][data-skin=studio] .pod.pop::after{display:none}[data-desks="1"][data-skin=studio] .pod em{left:0;right:0;top:-104px;width:-moz-fit-content;width:fit-content;margin:0 auto;min-width:48px;text-align:center}[data-desks="1"][data-skin=studio] .fly{left:0;right:0;width:-moz-fit-content;width:fit-content;margin:0 auto;top:-108px}
+/* right and wrong show on the podium itself; a waiting prize is a brass token on its corner */[data-desks="1"][data-skin=studio] .pod[data-state=good]>em,[data-desks="1"][data-skin=studio] .pod[data-state=bad]>em{display:none}[data-desks="1"][data-skin=studio] .prize-tab:not(.used){left:50%;top:-52px;width:50px;height:50px;margin-left:56px;padding:0;justify-content:center;font-size:0;border-image:none;border-radius:50%;background:var(--brass)}[data-desks="1"][data-skin=studio] .prize-tab:not(.used) svg{margin:0}[data-desks="1"][data-skin=studio] .prize-tab.used{left:0;right:0;width:-moz-fit-content;width:fit-content;margin:0 auto;top:-104px}
+/* jungle: a rope across the top, a stone tag for everybody, evenly over the whole width */
+[data-skin=jungle] .pods,.lanes{top:16px;bottom:auto;left:0;height:112px;padding:0 6px;justify-content:space-around;z-index:3}
+[data-skin=jungle] .pods::before{content:"";position:absolute;left:-10px;top:-12px;width:1940px;height:26px;background:url(../assets/tv/rope.webp) 0 0/96px 26px repeat-x;box-shadow:0 10px 14px -6px rgba(3,6,2,.5)}
 [data-skin=jungle][data-at=title] .pods{z-index:6}
-/* plates in the player's colour with their face, half of them left and half right of the clock */
-[data-skin=jungle] .pod,.lane{position:relative;display:block;flex:none;width:284px;height:76px;margin:0 4px;padding:0}
-[data-skin=jungle] .pod{color:var(--k);background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 45%,rgba(0,0,0,.22)),var(--c);box-shadow:inset 0 0 0 3px rgba(255,255,255,.28),0 0 0 2px rgba(6,14,9,.7),var(--drop)}
-[data-skin=jungle] .pod:first-child:nth-last-child(2),.lane:first-child:nth-last-child(2),[data-skin=jungle] .pod:nth-child(2):nth-last-child(2),.lane:nth-child(2):nth-last-child(2),[data-skin=jungle] .pod:nth-child(2):nth-last-child(3),.lane:nth-child(2):nth-last-child(3),[data-skin=jungle] .pod:nth-child(3):nth-last-child(3),.lane:nth-child(3):nth-last-child(3){margin-right:148px}
-[data-skin=jungle] .pod:last-child:nth-child(odd),.lane:last-child:nth-child(odd){margin-right:296px}[data-skin=jungle] .pod:first-child:last-child,.lane:first-child:last-child{margin-right:432px}
-[data-skin=jungle] .pod>.tok{--s:76px}
-[data-skin=jungle] .pod b{position:absolute;left:90px;right:10px;top:4px;font-size:30px;line-height:34px;color:inherit}[data-skin=jungle] .pod>span:not(.tok){color:inherit}[data-skin=jungle] .pod[data-state=good]{color:var(--k);background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 45%,rgba(0,0,0,.22)),var(--c);box-shadow:0 0 0 4px var(--paper),0 0 26px rgba(255,186,92,.6)}[data-skin=jungle] .pod[data-state=bad],[data-skin=jungle] .pod[data-state=out]{color:var(--k)}
-[data-skin=jungle] .pod>span:not(.tok),.lane .n{position:absolute;left:90px;top:37px;font-size:34px;font-weight:700;line-height:36px}
+[data-skin=jungle] .pod,.lane{position:relative;display:block;flex:none;width:368px;height:112px;margin:0;padding:0}
+[data-skin=jungle] .pod{color:var(--k);border:0;border-image:none;border-radius:26px;background:url(../assets/tv/tag.webp) 0 0/100% 100% no-repeat,linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 40%,rgba(0,0,0,.24)) 14px 14px/340px 84px no-repeat,linear-gradient(var(--c),var(--c)) 14px 14px/340px 84px no-repeat;box-shadow:none}
+/* the two loops it hangs by */
+[data-skin=jungle] .pod::before{content:"";position:absolute;left:52px;top:-14px;width:264px;height:31px;z-index:1;background:url(../assets/tv/drop.webp) 0 0/18px 86px no-repeat,url(../assets/tv/drop.webp) 100% 0/18px 86px no-repeat}
+/* the head comes out over the edge of the stone */
+[data-skin=jungle] .pod>.tok{--s:100px;left:12px;top:-4px;z-index:2;overflow:visible;border-radius:0 0 0 12px;background:none!important}[data-skin=jungle] .pod>.tok>i{left:auto!important;top:auto!important;right:2px;bottom:2px;width:30px!important;height:30px!important;padding:0!important;background:none!important;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+/* name large, number larger; a very long name takes the whole line and the number goes under it (.long, set by tv.js) */
+[data-skin=jungle] .pod b{position:absolute;left:120px;right:24px;top:20px;font-size:42px;font-weight:800;line-height:74px;color:inherit}
+[data-skin=jungle] .pod>span:not(.tok),.lane .n{position:absolute;right:30px;top:20px;font-size:54px;font-weight:800;font-stretch:88%;letter-spacing:-.02em;line-height:74px;color:inherit}
+[data-skin=jungle] .pod.long b{line-height:36px}[data-skin=jungle] .pod.long>span:not(.tok),.lane.long .n{right:auto;left:120px;top:54px;font-size:38px;line-height:38px}
+/* it is about this one: light round the edge of the enamel */
+[data-skin=jungle] .pod[data-state=good]::after,.lane::after{content:"";position:absolute;left:16px;top:15px;right:16px;bottom:14px;border-radius:11px;box-shadow:inset 0 0 0 5px #fff1cc,0 0 20px 7px rgba(255,206,120,.85);opacity:0;transition:opacity .2s}[data-skin=jungle] .pod[data-state=good]::after,.lane[data-s=on]::after,.lane[data-s=good]::after,.lane[data-s=hot]::after{opacity:1;animation:none;background:none}
+[data-skin=jungle] .pod[data-state=good],[data-skin=jungle] .pod[data-state=bad],[data-skin=jungle] .pod[data-state=out],[data-skin=jungle] .pod[data-state]>span:not(.tok){color:var(--k)}
 [data-at=mini] .pod>span:not(.tok){display:none}
-[data-skin=jungle] .pod em{left:0;right:auto;top:82px}[data-skin=jungle] .fly{left:0;right:auto;top:136px}[data-skin=jungle] .prize-tab{left:auto;right:0;top:82px}
+[data-skin=jungle] .pod em{left:110px;right:auto;top:112px}[data-skin=jungle] .fly{left:110px;right:auto;top:112px}[data-skin=jungle] .prize-tab{left:auto;right:10px;top:112px}
 /* on the way from one place to the other the panels travel along */
 .pods.moving{animation:fade .5s .1s both}
-.lanes{pointer-events:none;z-index:4!important}.lane{color:var(--k);border-radius:var(--round)}.lane .n i{display:none}
-.lane .t{position:absolute;left:0;top:82px;height:46px;padding:0 14px;font-size:30px!important;font-weight:600;line-height:46px;white-space:nowrap;color:var(--ink);background:var(--paper);box-shadow:var(--drop);opacity:0;transform:translateY(-8px);transition:opacity .15s,transform .25s var(--in)}
-.lane .n.lives{display:flex;top:42px}.lane .n u{width:26px;height:22px;margin-right:6px;border-radius:3px;background:var(--k)}.lane .n u.lost{opacity:.25}
+.lanes{pointer-events:none;z-index:4!important}.lane{color:var(--k);border-radius:26px}.lane .n i{display:none}.lane .n b{font-weight:inherit}
+.lane .t{position:absolute;left:110px;top:112px;height:50px;padding:0 20px;font-size:30px!important;font-weight:700;line-height:47px;white-space:nowrap;color:var(--paper);border-image-width:18px;border-radius:12px;opacity:0;transform:translateY(-8px);transition:opacity .15s,transform .25s var(--in)}
+.lane .n.lives,.lane.long .n.lives{display:flex;left:120px;right:auto;top:80px}.lane .n u{width:34px;height:12px;margin-right:7px;border-radius:4px;background:var(--k);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}.lane .n u.lost{opacity:.25}
 .lane.talks .t{opacity:1;transform:none}
-.lane.away{opacity:.45}.lane[data-s=on]{box-shadow:0 0 0 3px var(--paper)}.lane[data-s=good]{box-shadow:0 0 0 3px var(--hi)}.lane[data-s=hot]{box-shadow:0 0 0 3px var(--hi)}.lane[data-s=out]{background:rgba(12,14,13,.62)}
+.lane.away{opacity:.45}.lane[data-s=out]{background:rgba(12,14,13,.62)}
 
-/* ---- mini-games: one short line under the players, nothing else ---- */
+/* ---- what the game says ---- */
 .mid{position:absolute;left:60px;top:40px;width:1800px;text-align:center}
-.mid.sign{left:64px;top:120px;width:auto;max-width:1660px;display:flex;align-items:center;padding:0 26px;height:58px;animation:left .4s var(--in)}
-.sign h2{font-size:34px;font-weight:600;line-height:58px;white-space:nowrap}.sign h2.long{font-size:32px}.sign p{font-size:30px;line-height:58px;margin-left:20px;color:var(--soft);white-space:nowrap}.sign p:empty,.sign h2:empty{display:none}
-/* studio specials use it as their question */
-[data-skin=studio] .mid.sign{left:64px;top:40px;height:auto;min-height:120px;max-width:1624px;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:18px 48px 22px 40px;animation:left .5s var(--in) both}
-[data-skin=studio] .sign h2{font-size:60px;font-weight:700;line-height:1.08}[data-skin=studio] .sign h2.long{font-size:48px;white-space:normal}[data-skin=studio] .sign p{margin:6px 0 0;font-size:36px;line-height:1.15;white-space:normal}
+.mid.sign{left:0;right:0;width:-moz-fit-content;width:fit-content;margin:0 auto;display:flex;align-items:center;justify-content:center}
+/* jungle: an old plank on two ropes, behind the tags */
+[data-skin=jungle] .mid.sign{top:142px;min-width:360px;max-width:1500px;height:92px;padding:4px 92px 0;color:#fbeed0;transform-origin:50% -120px;animation:sway .8s var(--in) both}
+[data-skin=jungle] .mid.sign::before,[data-skin=jungle] .mid.sign::after{content:"";position:absolute;left:43px;top:-134px;width:20px;height:140px;background:url(../assets/tv/drop.webp) 0 100%/20px 96px repeat-y}[data-skin=jungle] .mid.sign::after{left:auto;right:43px}
+.sign h2{font-size:46px;font-weight:800;line-height:1.05;white-space:nowrap}.sign h2.long{font-size:38px}.sign p{font-size:34px;line-height:1.1;margin-left:24px;color:var(--soft);white-space:nowrap}.sign p:empty,.sign h2:empty{display:none}
+/* who has won, or how it ended: the same plank, large */
+[data-skin=jungle] .mid.sign.won{height:156px;padding:8px 120px 0;border-image-width:60px 120px}[data-skin=jungle] .sign.won h2{font-size:104px;letter-spacing:-.025em}[data-skin=jungle] .sign.won h2.long{font-size:64px}
+/* studio specials use it as their question: the same board */
+[data-skin=studio] .mid.sign{left:220px;right:auto;top:28px;width:1480px;height:244px;margin:0;flex-direction:column;padding:8px 72px 34px;animation:hang .7s var(--in) both}
+[data-skin=studio] .sign h2{font-size:60px;font-weight:700;line-height:1.08}[data-skin=studio] .sign h2.long{font-size:48px;white-space:normal}[data-skin=studio] .sign p{margin:8px 0 0;font-size:36px;line-height:1.15;white-space:normal}
 .extra{position:absolute;left:260px;top:236px;width:1400px;display:flex;flex-direction:column;align-items:center;text-align:center}
 .meter{width:900px;height:22px;margin:12px 0;overflow:hidden;border-radius:11px;background:#08132b;box-shadow:0 0 0 4px #08132b,0 0 0 6px rgba(222,178,108,.6)}.meter i{display:block;height:100%;border-radius:11px;background:var(--hi);transform-origin:0 0}
 .tiles{display:flex;justify-content:center}.tile{position:relative;width:350px;height:210px;margin:0 12px;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:40px;font-weight:600;line-height:1.08}
@@ -152,71 +176,74 @@ h1,h2,h3,p,ol{margin:0;padding:0;font-weight:inherit;list-style:none}b{font-weig
 .next{position:absolute;left:0;right:0;bottom:60px;display:flex;flex-direction:column-reverse;align-items:center}.next i{padding:4px 14px;margin-top:4px;font-size:34px}.next i:first-child{font-size:54px}
 /* between stages: said once, then gone */
 .dots{display:none}
-.stagecard{position:absolute;left:50%;top:400px;z-index:6;min-width:520px;margin-left:-450px;width:900px;padding:22px 40px 26px;text-align:center;pointer-events:none;animation:up .4s var(--in) backwards}
-.stagecard .lettering{font-size:84px;font-weight:700;font-stretch:var(--wide);line-height:1.05}
-.stagecard p{margin-top:8px;font-size:38px;color:var(--soft)}
-.banner{position:absolute;left:0;top:420px;width:1920px;text-align:center;z-index:7;font-size:84px;font-weight:700;font-stretch:var(--wide);line-height:1.1}
-.banner span{position:relative;display:inline-block;padding:20px 56px 24px;animation:up .4s var(--in) backwards}
-.chip{position:relative;display:flex;align-items:center;height:64px;margin:0 16px 14px 0;padding:0 22px 0 0;font-weight:600}.chip .tok{--s:64px;margin-right:16px;border-radius:var(--round) 0 0 var(--round)}.chips{display:flex;flex-wrap:wrap}
-.nametag{position:absolute;left:0;top:0;z-index:4;display:flex;align-items:center;height:52px;padding-right:18px;border-radius:5px;font-size:30px;font-weight:600;white-space:nowrap;color:var(--k);background:var(--c);box-shadow:var(--drop);opacity:0;transition:opacity .25s}.nametag.on{opacity:1}.nametag .tok{--s:52px;background:rgba(0,0,0,.14);margin-right:14px}
+.stagecard{position:absolute;left:50%;top:400px;z-index:6;margin-left:-480px;width:960px;padding:46px 60px 48px;text-align:center;pointer-events:none;animation:hang .6s var(--in) backwards}
+[data-skin=jungle] .stagecard{top:300px;padding:44px 110px 40px;color:#fbeed0}
+.stagecard .lettering{font-size:92px;font-weight:800;font-stretch:var(--wide);line-height:1.05}
+.stagecard p{margin-top:8px;font-size:40px;font-weight:600;color:var(--hi)}
+.banner{position:absolute;left:0;top:400px;width:1920px;text-align:center;z-index:7;font-size:88px;font-weight:800;font-stretch:var(--wide);line-height:1.1}
+.banner span{position:relative;display:inline-block;padding:52px 90px 56px;animation:hang .6s var(--in) backwards}[data-skin=jungle] .banner span{padding:40px 120px 36px;color:#fbeed0}
+.chip{position:relative;display:flex;align-items:center;height:72px;margin:0 16px 14px 0;padding:0 26px 0 8px;font-weight:700}.chip .tok{--s:54px;margin-right:16px;border-radius:11px}.chips{display:flex;flex-wrap:wrap}
+.nametag{position:absolute;left:0;top:0;z-index:4;display:flex;align-items:center;height:60px;padding:0 20px 0 6px;border:1px solid transparent;border-radius:15px;border-image:url(../assets/tv/rim.webp) 45/22px stretch;font-size:34px;font-weight:700;white-space:nowrap;color:var(--k);background:var(--c);box-shadow:var(--drop);opacity:0;transition:opacity .25s}.nametag.on{opacity:1}.nametag .tok{--s:46px;background:rgba(0,0,0,.14);margin-right:12px}
 
-/* a round is introduced: its name is on the studio's screen, here is what you do */
-.lower{position:absolute;left:96px;bottom:72px;width:1000px;padding:24px 40px 28px 44px;border-radius:var(--round);background:var(--slab);box-shadow:var(--edge),var(--drop);animation:left .5s .25s var(--in) backwards}.lower::before{content:"";position:absolute;left:3px;top:3px;bottom:3px;width:10px;border-radius:9px 0 0 9px;background:linear-gradient(90deg,#fbe6b8,#b98442)}
-.lower small{display:block;font-size:30px;font-weight:600;color:var(--hi)}.lower b{display:block;font-size:66px;line-height:1.12}.lower p{margin-top:6px;font-size:42px;font-weight:600;line-height:1.25}.lower p.more{font-size:36px;font-weight:500}.lower .more{color:var(--soft)}
+/* a round is introduced: its name is on the studio's screen, here is what you do. Lower third, with the round's number on a brass plate */
+.lower{position:absolute;left:0;right:0;bottom:44px;width:-moz-fit-content;width:fit-content;min-width:760px;max-width:1500px;margin:0 auto;padding:44px 72px 42px;text-align:center;animation:hang .6s .25s var(--in) backwards}
+.lower small,.caption3 small{position:absolute;left:50%;top:-14px;height:46px;padding:0 44px;transform:translateX(-50%);font-size:29px;font-weight:700;line-height:43px;white-space:nowrap;color:var(--metal);border:1px solid transparent;border-image:url(../assets/tv/plate.webp) 60 fill/40px stretch;text-shadow:0 1px 0 rgba(255,238,196,.65);box-shadow:0 6px 14px rgba(2,3,10,.5)}
+.lower b{display:block;font-size:66px;line-height:1.12}.lower p{font-size:46px;font-weight:700;line-height:1.2}.lower p.more{margin-top:6px;font-size:38px;font-weight:600;color:var(--hi)}
 
 /* ---- the show's name ---- */
 .word{font-stretch:var(--wide);font-weight:800;letter-spacing:-.025em;line-height:1;white-space:nowrap}.word i{color:var(--hi)}
 
-/* ---- joining: everything to read is in one column, everybody to look at is beside it ---- */
-.lobby{position:absolute;left:0;top:0;width:640px;height:1080px;z-index:2;background:radial-gradient(90% 60% at 50% 0,rgba(58,104,184,.5),rgba(12,26,56,0)),linear-gradient(180deg,rgba(14,30,62,.97),rgba(5,11,26,.97));box-shadow:3px 0 0 #b98442,4px 0 0 #fbe6b8,24px 0 60px rgba(1,5,14,.5)}
-.lobby .word{position:absolute;left:64px;top:64px;font-size:74px}
-.join-card.qr{position:absolute;left:64px;top:176px;width:448px;height:448px;padding:20px;background:#f7f5f0;border-radius:8px}.join-card.qr svg{width:408px;height:408px}
-.steps{position:absolute;left:64px;top:648px;width:512px;font-size:30px;line-height:1.25;color:var(--soft)}.steps p:first-child{font-size:46px;font-weight:600;line-height:1.15;color:var(--paper)}.steps b{color:var(--paper);overflow-wrap:break-word}.steps.long{line-height:1.15}
-.join-card.room{position:absolute;left:64px;top:806px;width:512px;padding-top:18px;border-top:2px solid var(--line)}.room small{display:block;font-size:30px;color:var(--soft)}.room .code{margin-top:2px;font-size:104px;font-weight:700;font-stretch:112%;line-height:1;letter-spacing:.06em;color:var(--hi)}
-.lobby .made{position:absolute;left:64px;top:1026px;width:540px;font-size:16px;line-height:1.25;color:var(--soft);opacity:.75;}
-.lobby .foot{position:absolute;left:64px;top:976px;width:540px;font-size:30px;line-height:1.2;color:var(--soft)}.lobby .foot b{color:var(--paper)}
+/* ---- joining: a walnut wall on the left with everything to read, everybody to look at is beside it ---- */
+.lobby{position:absolute;left:0;top:0;width:626px;height:1080px;z-index:2;background:linear-gradient(180deg,rgba(20,9,4,.12),rgba(12,6,4,.62)),var(--walnut);box-shadow:4px 0 0 #7a4f1f,8px 0 0 #d9a95c,10px 0 0 #7a4f1f,30px 0 60px rgba(1,2,8,.6)}
+.lobby .word{position:absolute;left:0;top:40px;width:626px;text-align:center;font-size:96px;color:#ffe9bd;text-shadow:0 0 6px #ffbf66,0 0 26px rgba(255,168,70,.75),0 3px 0 rgba(40,16,2,.8)}.lobby .word i{color:inherit}
+.join-card.qr{position:absolute;left:89px;top:166px;width:448px;height:448px;padding:24px;border:1px solid transparent;border-radius:26px;border-image:url(../assets/tv/rim.webp) 45/42px stretch;background:#fbf7ee;box-shadow:0 18px 36px rgba(2,3,10,.55)}.join-card.qr svg{width:398px;height:398px}
+.steps{position:absolute;left:33px;top:630px;width:560px;text-align:center;font-size:30px;line-height:1.25;color:#ecd9b8;text-shadow:0 2px 4px rgba(0,0,0,.7)}.steps p:first-child{font-size:50px;font-weight:800;line-height:1.15;color:var(--paper)}.steps b{font-weight:700;color:var(--paper);overflow-wrap:break-word}.steps.long{line-height:1.12;font-size:28px}
+.join-card.room{position:absolute;left:57px;top:792px;width:512px;height:158px;padding-top:24px;text-align:center;border:1px solid transparent;border-radius:20px;border-image:url(../assets/tv/rim.webp) 45/30px stretch;background:var(--navy);box-shadow:var(--drop)}.room small{position:absolute;left:156px;top:-20px;width:198px;height:42px;font-size:28px;font-weight:700;line-height:39px;color:var(--metal);border:1px solid transparent;border-image:url(../assets/tv/plate.webp) 60 fill/36px stretch}.room .code{font-size:100px;padding-top:6px;font-weight:800;font-stretch:112%;line-height:1.1;letter-spacing:.07em;text-indent:.07em;color:var(--hi)}
+.lobby .made{position:absolute;left:33px;top:1034px;width:560px;text-align:center;font-size:15px;line-height:1.25;color:#ecd9b8;opacity:.7}
+.lobby .foot{position:absolute;left:33px;top:966px;width:560px;text-align:center;font-size:31px;font-weight:600;line-height:1.15;color:#ecd9b8;text-shadow:0 2px 4px rgba(0,0,0,.7)}.lobby .foot b{color:var(--paper)}
 .mute{position:absolute;left:704px;top:64px;width:1100px;font-size:30px;text-shadow:0 1px 12px rgba(0,0,0,.8)}
-.pods.is-lobby{bottom:28px;left:640px;width:1280px;justify-content:center}#tv .is-lobby .pod{width:236px;margin:0 7px;padding:0 14px 0 82px}#tv .is-lobby .pod>span:not(.tok),#tv .is-lobby .prize-tab{display:none}
-.pod.empty{color:var(--soft);background:rgba(9,20,44,.72)}#tv .is-lobby .pod.empty{padding:0 14px 0 82px}.pod.empty::before{content:"";position:absolute;left:0;top:0;width:68px;height:68px;border-radius:var(--round) 0 0 var(--round);background:rgba(255,255,255,.08)}
+.pods.is-lobby{bottom:28px;left:650px;width:1270px;justify-content:center}#tv .is-lobby .pod{width:240px;margin:0 6px;padding:0 14px 0 78px}#tv .is-lobby .pod>span:not(.tok),#tv .is-lobby .prize-tab{display:none}
+.pod.empty{color:var(--soft);background:rgba(16,22,52,.82)}#tv .is-lobby .pod.empty{padding:0 14px 0 78px}.pod.empty::before{content:"";position:absolute;left:10px;top:9px;width:56px;height:56px;border-radius:12px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 3px rgba(217,169,92,.5)}
 
-/* ---- titles: words bottom left, the stage does the rest ---- */
+/* ---- titles ---- */
 .overlay{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:5;pointer-events:none}
-.scrim{position:absolute;left:0;top:0;width:1920px;height:1080px;background:linear-gradient(180deg,rgba(5,11,26,.86) 0,rgba(5,11,26,.62) 28%,rgba(5,11,26,0) 60%);animation:fade .6s both}
-.veil{display:none}
-.caption3{position:absolute;left:96px;top:84px;width:1500px}
-.caption3 small{display:block;font-size:34px;font-weight:600;color:var(--hi);animation:up .5s .15s var(--in) backwards}
-.caption3 h1{margin-top:6px;font-size:132px;font-weight:900;font-stretch:var(--wide);line-height:1;letter-spacing:-.025em;white-space:nowrap;animation:up .6s .22s var(--in) backwards}.caption3 h1.long{font-size:98px}
-.caption3 .rule{height:4px;width:620px;border-radius:2px;margin:22px 0 18px;background:linear-gradient(90deg,#fbe6b8,#dcae66 60%,rgba(220,174,102,0));transform-origin:0 0;animation:draw .8s .35s var(--in) backwards}
-.caption3 p{font-size:42px;line-height:1.25;animation:up .5s .5s var(--in) backwards}
-.caption3 .extra-line{margin-top:10px;font-size:32px;color:var(--soft)}
-[data-skin=jungle] .caption3{top:176px}
+.scrim,.veil{display:none}
+/* the round's name as a sign: a plank in the jungle, a board in the studio */
+.caption3{position:absolute;left:0;right:0;top:64px;width:-moz-fit-content;width:fit-content;min-width:900px;max-width:1640px;margin:0 auto;padding:52px 110px 50px;text-align:center;border:1px solid transparent;border-image:url(../assets/tv/panel.webp) 90 fill/60px stretch;animation:hang .7s var(--in) both}
+.caption3 h1{font-size:108px;font-weight:900;font-stretch:var(--wide);line-height:1.05;letter-spacing:-.025em;white-space:nowrap}.caption3 h1.long{font-size:84px}
+.caption3 .rule{display:none}
+.caption3 p{margin-top:8px;font-size:42px;font-weight:600;line-height:1.22;text-wrap:balance}
+.caption3 .extra-line{font-size:36px;color:var(--hi)}
+[data-skin=jungle] .caption3{top:166px;color:#fbeed0;border-image:url(../assets/tv/plank.webp) 60 150 60 150 fill/56px 140px 56px 140px stretch;filter:drop-shadow(0 14px 14px rgba(3,6,2,.5));transform-origin:50% -150px;animation-name:sway}
+[data-skin=jungle] .caption3::before,[data-skin=jungle] .caption3::after{content:"";position:absolute;left:61px;top:-154px;width:28px;height:160px;background:url(../assets/tv/drop.webp) 0 100%/28px 134px repeat-y}[data-skin=jungle] .caption3::after{left:auto;right:61px}
 .skip{position:absolute;right:64px;bottom:64px;font-size:30px;color:var(--soft)}
+/* the name of the show: a board with all its bulbs lit */
 .titles{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:6;pointer-events:none}
-.titles .scrim{background:linear-gradient(180deg,rgba(5,11,26,.86) 0,rgba(5,11,26,.5) 26%,rgba(5,11,26,0) 48%)}
-.titles .word{position:absolute;left:88px;top:44px;font-size:190px;animation:up 1s .2s var(--in) backwards}
-.titles p{position:absolute;left:100px;top:240px;font-size:38px;color:var(--soft);animation:up .7s .7s var(--in) backwards}
-/* one person, introduced */
-.who{position:absolute;left:96px;top:72px;min-width:420px;display:flex;align-items:center;padding-right:34px;animation:up .45s var(--in)}.who .tok{--s:104px;border-radius:var(--round) 0 0 var(--round);margin-right:24px}.who small{display:block;font-size:32px;font-weight:600;color:var(--hi)}.who b{display:block;font-size:50px;line-height:1.1;white-space:nowrap}
-.who.pop::after{display:none}[data-at=quiz] .who,[data-at=free] .who{left:1088px;top:546px}[data-skin=jungle] .who{top:150px}
+.marquee{position:absolute;left:310px;top:44px;width:1300px;height:352px;padding-top:56px;text-align:center;border:1px solid transparent;border-radius:28px;border-image:url(../assets/tv/board.webp) 120 120 150 120 fill/80px 80px 100px 80px stretch;box-shadow:0 26px 50px rgba(2,3,10,.6);animation:hang .9s .15s var(--in) both}
+.marquee::before{content:"";position:absolute;left:50px;bottom:12px;width:1200px;height:42px;background:url(../assets/tv/bulb-on.webp) 0 0/50px 42px repeat-x;border-radius:21px;box-shadow:0 0 34px rgba(255,186,92,.5);animation:fade .5s 1s both}
+.marquee .word{font-size:174px;letter-spacing:.012em;color:#fff3d6;text-shadow:0 5px 0 rgba(4,6,24,.6),0 0 40px rgba(255,190,100,.35)}.marquee p{margin-top:2px;font-size:36px;font-weight:600;color:var(--hi)}
+/* one person, introduced: an engraved nameplate */
+.who{position:absolute;left:0;right:0;bottom:64px;width:-moz-fit-content;width:fit-content;margin:0 auto;min-width:300px;height:104px;display:flex;align-items:center;padding:0 56px 0 44px;animation:key .5s var(--in)}.who .tok{--s:76px;margin-right:22px;box-shadow:0 0 0 3px #7a4f1f}.who small{display:block;font-size:28px;font-weight:700;line-height:1.05;color:#5a3a10}.who b{display:block;font-size:50px;font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.04;white-space:nowrap}
+.above .who{height:92px;min-width:0;padding:0 48px 0 40px;animation-name:popin}.above .who .tok{--s:64px;margin-right:16px}.above .who b{font-size:42px}.who.pop::after{display:none}
+/* the stem down to whoever it is */.above .who::after{content:"";position:absolute;left:50%;bottom:-14px;width:0;margin-left:-14px;border:14px solid transparent;border-bottom-width:0;border-top-color:#a87434;animation:none;opacity:1;background:none}
 
 /* ---- between the two places, for televisions that cannot draw the passage ---- */
 .doors{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:2;background:#0b100d;opacity:0;transition:opacity .4s}.doors.shut{opacity:1}
 
 /* ---- the wheel ---- */
 .spin{position:absolute;left:0;top:0;width:1920px;height:1080px}
-.spin .now{background:var(--slab);box-shadow:var(--edge),var(--drop);border-radius:var(--round);position:absolute;left:64px;top:48px;width:760px;padding:22px 34px 24px;animation:left .5s var(--in)}
-.spin .now small{display:block;font-size:30px;color:var(--hi)}.spin .now h2{margin-top:4px;font-size:70px;line-height:1.04}.spin .now h2.long{font-size:54px}.spin .now p{margin-top:10px;font-size:32px;line-height:1.25;color:var(--soft);min-height:40px}
-.spin .now[data-s=set] small,.spin .now[data-s=set] p{color:#6b4c1c}.spin .now[data-s=set] h2{text-shadow:none}
-.spin .now[data-s=wait] h2{color:var(--soft)}
-.spin .bar{height:6px;margin-top:18px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}.spin .bar i{display:block;height:100%;background:var(--hi);transform-origin:0 0}
+.spin .now{position:absolute;left:64px;top:56px;width:750px;padding:44px 46px 46px;text-align:center;text-wrap:balance;animation:hang .7s var(--in)}
+.spin .now small{display:block;font-size:32px;font-weight:700;color:var(--hi)}.spin .now h2{margin-top:6px;font-size:74px;line-height:1.04;overflow-wrap:break-word}.spin .now h2.long{font-size:54px}.spin .now p{margin-top:10px;font-size:34px;font-weight:600;line-height:1.22;color:var(--soft);min-height:42px}
+.spin .now[data-s=set]{border-radius:30px;border-image:url(../assets/tv/rim.webp) 45/48px stretch}.spin .now[data-s=set] small,.spin .now[data-s=set] p{color:#6b430f}.spin .now[data-s=set] h2{text-shadow:none}
+.spin .bar{height:14px;margin-top:18px;border-radius:7px;background:#090f26;box-shadow:0 0 0 3px #b98a45;overflow:hidden}.spin .bar i{display:block;height:100%;background:var(--brass);transform-origin:0 0}
 .disc{position:absolute;left:1000px;top:110px;width:840px;height:840px;border-radius:50%}.disc+.peg{position:absolute;left:964px;top:516px;border:14px solid transparent;border-left:56px solid var(--hi);border-right:0}
 
 /* ---- choosing a prize ---- */
 .offers{position:relative}
-.offer{position:relative;display:flex;align-items:center;height:128px;margin-bottom:14px;padding:0 32px 0 152px;background:var(--slab);box-shadow:var(--edge),var(--drop);border-radius:var(--round);transition:opacity .3s,background .2s;animation:left .5s var(--in) backwards}.offer:nth-child(2){animation-delay:.07s}.offer:nth-child(3){animation-delay:.14s}
-.offer>i{position:absolute;left:3px;top:3px;width:122px;height:122px;display:flex;align-items:center;justify-content:center;border-radius:var(--round) 0 0 var(--round);background:var(--strip);color:var(--hi);box-shadow:1px 0 0 rgba(222,178,108,.4)}.offer>i svg{width:64px;height:64px;fill:currentColor}
+.offer{position:relative;display:flex;align-items:center;height:128px;margin-bottom:14px;padding:0 32px 0 148px;transition:opacity .3s;animation:key .5s var(--in) backwards}.offer:nth-child(2){animation-delay:.08s}.offer:nth-child(3){animation-delay:.16s}
+.offer>i{position:absolute;left:17px;top:16px;width:94px;height:94px;display:flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:16px;border-image:url(../assets/tv/rim.webp) 45/24px stretch;background:#0b112c;color:var(--hi)}.offer>i svg{width:58px;height:58px;fill:currentColor}
 .offer b{display:block;font-size:42px}.offer p{font-size:34px;line-height:1.18;color:var(--soft)}
-.offer[data-s=on] p{color:#6b4c1c}.offer[data-s=on]>i{color:var(--ink);background:var(--brass)}.offer[data-s=off]{opacity:.35}
+.offer[data-s=on] p{color:#6b430f}.offer[data-s=on]>i{color:var(--metal);background:var(--brass)}.offer[data-s=off]{opacity:.62}
 
 /* ---- scores and winner ---- */
 /* on the studio's big screen: the camera holds it and everybody stands below */
@@ -225,12 +252,12 @@ h1,h2,h3,p,ol{margin:0;padding:0;font-weight:inherit;list-style:none}b{font-weig
 .board h1{margin:0 0 20px 2px;font-size:66px;line-height:1.1;text-shadow:0 2px 0 rgba(0,4,14,.7),0 0 26px rgba(0,4,14,.95),0 0 60px rgba(0,4,14,.9)}
 .board h1 small{font-size:32px;font-weight:600;font-stretch:100%;letter-spacing:0;color:var(--hi)}
 .board ol{position:relative}
-.board li{position:relative;display:flex;align-items:center;height:112px;margin-bottom:16px;padding:0 32px 0 0;font-size:42px}
+.board li{position:relative;display:flex;align-items:center;height:112px;margin-bottom:16px;padding:0 34px 0 0;font-size:44px}
 .race li{position:absolute;left:0;top:0;width:100%;transition:transform .9s cubic-bezier(.5,0,.15,1),background .3s,color .3s}
 .board li i{width:84px;text-align:center;font-size:40px;font-weight:700;color:var(--soft)}.board li .tok{--s:64px;margin-right:22px}.board li .tok i{width:52%;color:var(--k)}
-.board li b{font-weight:700;flex:1;min-width:0;white-space:nowrap}.board li b small{display:block;margin-top:0;font-size:31px;font-weight:500;color:var(--soft)}
+.board li b{font-weight:800;line-height:1.08;flex:1;min-width:0;white-space:nowrap}.board li b small{display:block;margin-top:0;font-size:31px;font-weight:500;color:var(--soft)}
 .board li>span:last-of-type{font-size:52px;font-weight:800;min-width:150px;text-align:right}
-.board li em{margin-right:24px;font-size:34px;font-weight:600;color:var(--hi);transition:opacity .4s}.board li.paid em{opacity:.55}
+.board li em{margin-right:24px;font-size:34px;font-weight:600;color:var(--hi);transition:opacity .4s}.board li.paid em{opacity:.8}
 .board li u{position:absolute;left:-38px;top:36px;width:32px;font-size:30px;text-align:center;color:var(--hi);animation:fade .4s .5s backwards}.board li u.slide{color:var(--soft)}
 .board li.first i{color:var(--ink)}.board li.first em,.board li.first b small{color:#6a5a36}
 .crown{position:absolute;left:940px;top:0;width:900px;padding-top:90px}
@@ -238,31 +265,25 @@ h1,h2,h3,p,ol{margin:0;padding:0;font-weight:inherit;list-style:none}b{font-weig
 .crown h1{margin-top:4px;font-size:150px;font-weight:900;font-stretch:var(--wide);line-height:1;letter-spacing:-.03em;white-space:nowrap;animation:up .7s .2s var(--in) backwards}.crown h1.long{font-size:92px;white-space:normal}
 .crown .sum{margin-top:12px;font-size:44px;font-weight:600;text-shadow:0 2px 18px rgba(0,0,0,.7);animation:up .5s .5s var(--in) backwards}
 .board.rest{position:relative;left:0;top:0;width:900px;margin-top:34px}.board.rest li{animation:up .5s var(--in) backwards}
-.rest li{height:92px;margin-bottom:12px;font-size:36px}.rest li .tok{--s:56px}.board.rest li>span:last-of-type{font-size:40px;min-width:120px}.rest .stat{min-width:150px;text-align:center;font-size:32px;font-weight:600}.rest .stat small{display:block;font-size:30px;line-height:1.1;font-weight:500;color:var(--soft)}
+.rest li{height:92px;margin-bottom:12px;font-size:36px}.rest li .tok{--s:56px}.board.rest li>span:last-of-type{font-size:40px;min-width:120px;margin-left:14px}.rest .stat{min-width:150px;text-align:center;font-size:32px;font-weight:600}.rest .stat small{display:block;font-size:30px;line-height:1.1;font-weight:500;color:var(--soft)}
 .rest li.first .stat small{color:#6a5a36}
 .board.rest.screen{position:absolute;margin:0}.board.rest.screen li{animation:fade .5s var(--in) backwards;font-size:40px}.board.rest.screen .stat{min-width:180px}
 
 /* ---- pause, the host's caption ---- */
-.pause{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:20;display:flex;align-items:flex-end;background:rgba(5,11,26,.72);animation:fade .25s}
-.pause .card{padding:0 0 130px 96px}.pause .word{font-size:52px;margin-bottom:26px}.pause h1{font-size:104px;font-weight:800;font-stretch:var(--wide);letter-spacing:-.025em;line-height:1.05}.pause p{font-size:38px;margin-top:14px;color:var(--soft)}
-.bubble{position:absolute;left:50%;top:872px;width:1100px;margin-left:-550px;padding:16px 32px 20px 36px;font-size:34px;line-height:1.24;z-index:8;animation:up .4s var(--in)}
-.bubble::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:var(--round) 0 0 var(--round);background:var(--hi)}
-.bubble b{display:block;font-size:30px;font-weight:600;color:var(--hi)}.bubble.long{font-size:32px}.bubble.pop{position:absolute}.bubble.pop::after{display:none}
-[data-at=quiz] .bubble,[data-at=free] .bubble{left:1088px;top:240px;width:600px;margin:0;font-size:34px}
-[data-at=free] .bubble{top:96px}/* over the name tag of whoever he talks to */
-[data-at=quiz] .bubble.beside{left:1200px;top:440px;width:488px;font-size:31px}
-/* the corner beside the panels: nobody plays up there */[data-at=mini] .bubble,[data-at=mini] .bubble.long{left:1626px;top:24px;width:272px;margin:0;padding:12px 16px 16px 22px;font-size:27px;line-height:1.2}[data-at=mini] .bubble b{font-size:25px}
-[data-at=lobby] .bubble{left:704px;top:64px;width:900px;margin:0}
-[data-at=title] .bubble{left:96px;top:64px;margin:0;width:760px}[data-skin=jungle][data-at=title] .bubble{top:960px}[data-at=way] .bubble,[data-at=open] .bubble{left:96px;top:64px;margin:0;width:900px}[data-at=open] .bubble{top:310px;width:760px}
-[data-at=wheel] .bubble{left:64px;top:322px;width:760px;margin:0}
-/* beside the big screen, over the sign: nobody stands there */[data-at=scores] .bubble,[data-at=win] .bubble{left:24px;top:150px;width:312px;margin:0;padding:18px 20px 22px 26px;font-size:32px;line-height:1.2}
-.bubble .to{display:inline-flex;align-items:center;margin-left:10px;color:var(--paper)}.bubble .to .tok{--s:30px;margin:0 8px 0 10px;border-radius:4px}
+.pause{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:20;display:flex;align-items:center;background:rgba(6,5,8,.66);animation:fade .25s}
+.pause .card{margin:0 auto;max-width:1500px;padding:60px 100px 64px;text-align:center;border:1px solid transparent;border-image:url(../assets/tv/panel.webp) 90 fill/60px stretch;animation:hang .5s var(--in)}.pause .word{font-size:52px;margin-bottom:22px;color:var(--hi)}.pause h1{font-size:104px;font-weight:800;font-stretch:var(--wide);letter-spacing:-.025em;line-height:1.05}.pause p{font-size:38px;margin-top:14px;color:var(--soft)}
+/* the host's line: one lower third for every place. A brass tab says who speaks, the key says what */
+.bubble{position:absolute;left:0;right:0;bottom:40px;width:-moz-fit-content;width:fit-content;max-width:1480px;min-height:76px;margin:0 auto;display:flex;align-items:stretch;z-index:8;font-size:38px;font-weight:600;line-height:1.18;animation:key .5s var(--in)}
+.bubble b{flex:none;display:flex;align-items:center;margin:8px 0 8px 8px;padding:0 24px 0 20px;border-radius:11px 0 0 11px;font-size:32px;font-weight:800;white-space:nowrap;color:var(--metal);background:var(--brass);text-shadow:0 1px 0 rgba(255,238,196,.65)}
+.bubble p{align-self:center;text-wrap:balance;padding:12px 36px 14px 26px}.bubble.long{font-size:34px}.bubble.pop{position:absolute}.bubble.pop::after{display:none}
+.bubble .to{display:inline-flex;align-items:center;margin-left:10px}.bubble .to .tok{--s:44px;margin:0 10px 0 12px;border-radius:9px;box-shadow:0 0 0 2px #7a4f1f}
+[data-skin=studio][data-at=mini] .bubble,[data-skin=studio][data-at=free] .bubble{bottom:156px}[data-desks="1"][data-at=mini] .bubble,[data-desks="1"][data-at=free] .bubble{bottom:40px}[data-at=quiz] .bubble{bottom:auto;top:490px}[data-at=quiz] .bubble.left{top:auto;bottom:30px;left:100px;right:auto;margin:0;max-width:820px;font-size:34px}
 /* the player the host is talking to: soft light, name, and their plate a little higher */
-.callout{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:3;pointer-events:none;overflow:hidden}.callout .nametag{transition:opacity .2s}
+.callout{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:3;pointer-events:none;overflow:hidden}.callout .nametag{transition:opacity .2s}/* the podium says who it is, and the caption says it again */[data-desks="1"] .callout .nametag,[data-skin=studio][data-at=quiz] .callout .nametag{display:none}
 .lit{position:absolute;left:0;top:0;width:600px;height:600px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,232,196,.15),rgba(255,232,196,.07) 50%,rgba(255,232,196,0));animation:fade .3s both}
 .pod,.lane{transition:transform .25s var(--in),opacity .3s,background .2s,color .2s}.pod.spoken{transform:translateY(-10px)}[data-skin=jungle] .pod.spoken,.lane.spoken{transform:translateY(8px)}
 /* the buzzer that shows what to do, and the count-in */
-.coach{position:absolute;left:64px;top:200px;z-index:6;width:300px;padding:22px 20px 20px;display:flex;flex-direction:column;align-items:center;pointer-events:none;border-radius:8px;background:var(--slab);box-shadow:var(--edge),var(--drop);animation:left .45s var(--in) backwards}
+.coach{position:absolute;left:64px;top:200px;z-index:6;width:300px;padding:40px 34px 36px;display:flex;flex-direction:column;align-items:center;pointer-events:none;animation:hang .6s var(--in) backwards}
 .coach b{font-size:42px;font-weight:700;line-height:1.1;text-align:center}
 .coach[data-good="1"] b{color:var(--hi)}
 .dome2{position:relative;width:200px;height:140px;margin-bottom:12px}

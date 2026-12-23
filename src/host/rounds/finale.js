@@ -24,7 +24,7 @@ export default {
       for (let i = 0; i < 20 && !over(); i++) {
         const q = ctx.questions.take({ type: 'mc', n: 1, level: ctx.game.settings.level })[0]; if (!q) break; const lv = clock > 40 ? 3 : clock > 20 ? 2 : 1; lift.stage(lv); lift.race(); for (const p of up()) act(p, low(p) ? 'panic' : 'idle', low(p) ? 'shock' : 'idle');
         if (i === 2) ctx.line('sinking', {}, { wait: false, bare: true, polite: true }).catch(() => {});
-        const run = ask(ctx, { q, ms: Math.max(3000, 5600 - i * 300), to: up(), read: 300 + q.q.length * 32, music: 'finale', musicOpts: { level: Math.min(3, lv) }, until: (m) => over() || up().every((p) => m.has(p)), onAnswer: (p) => { lift.press(p); act(p, 'think', 'smug'); } }); run.catch(() => {}); toy.again(); ctx.stage.firstChild.append(lift.dom);
+        const run = ask(ctx, { tall: true, extra: lift.dom, q, ms: Math.max(3000, 5600 - i * 300), to: up(), read: 300 + q.q.length * 32, music: 'finale', musicOpts: { level: Math.min(3, lv) }, until: (m) => over() || up().every((p) => m.has(p)), onAnswer: (p) => { lift.press(p); act(p, 'think', 'smug'); } }); run.catch(() => {}); toy.again();
         const a = await run; if (over()) break; const live = up(), good = (await answer(ctx, a, live, 0)).filter((p) => live.includes(p) && !gone.includes(p)), bad = live.filter((p) => a.got.has(p) && !good.includes(p));
         good.forEach((p, k) => { h.set(p, Math.min(1, h.get(p) + (k ? RULES.right : RULES.first))); lift.up(p); act(p, 'cheer', 'happy'); }); if (good.length) ctx.sfx('slide', { pitch: 1.1 });
         for (const p of bad) { lift.squash(p); act(p, 'dizzy', 'shock'); h.set(p, Math.max(0.004, h.get(p) - RULES.wrong)); } if (bad.length) ctx.sfx('clang', { delay: 0.3 }); await ctx.wait(1250);

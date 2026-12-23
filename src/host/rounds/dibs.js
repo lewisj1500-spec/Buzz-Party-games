@@ -1,14 +1,14 @@
 // First to the buzzer. The question types itself out and every dome is live from the first word. The first press stops it dead: only then do the answers appear,
 // and only that player may choose. The less of the question they waited for, the more it pays. Wrong: bonk, points off, and the question carries on for the rest.
-import { token, el, shape, fmt } from '../../tv/kit.js';
+import { token, el, shape, fmt, above } from '../../tv/kit.js';
 import { styleOnce } from '../../shared/print.js';
 import { deal } from '../questions.js';
 import { knows } from './_quiz.js';
 import { bonk } from '../../scene/games/dibs.js';
 
 const N = 6, PACE = 1000 / 3.2, LAST = 4000, PICK = 4000, GRACE = 150, CLOSE = 300, BASE = 500, EARLY = 500, FINE = 300;
-styleOnce('dibs', `.dibs .qboard .w{visibility:hidden}.dibs .qboard .w.on{visibility:visible}.dibs .held .opt[data-s=wrong]{transform:translateX(-60px)}.dibs .opt[data-s=wrong] span{text-decoration:line-through;text-decoration-thickness:3px}
-.dibs .prize{position:absolute;left:64px;top:240px;min-width:200px;padding:0 24px;text-align:center;font-size:60px;font-weight:700;line-height:84px;border-radius:6px;background:var(--slab);box-shadow:var(--edge),var(--drop);color:var(--hi);transition:opacity .1s}.dibs.struck .prize{top:660px}.dibs.shut .prize{opacity:0}
+styleOnce('dibs', `.dibs .qboard .w{visibility:hidden}.dibs .qboard .w.on{visibility:visible}.dibs .held .opt[data-s=wrong]{transform:translateY(-26px)}.dibs:not(.told) .opt[data-s=wrong] span{text-decoration:line-through;text-decoration-thickness:3px}
+.dibs .worth{transition:opacity .1s}
 `);
 
 /** the light goes to whoever was first; the picture stays wide, so that no answer stands in front of anybody */
@@ -24,13 +24,13 @@ export default {
 
 async function question(ctx, q, i, of) {
   const { options, right } = deal(q), words = q.q.split(' '), double = i === of - 1 ? 2 : 1, locked = new Set(), struck = new Set(), w = ctx.world, tv = ctx.tv;
-  const spans = words.map((x) => el('span.w', x)), prize = el('div.prize'), opts = options.map((t, k) => el(`div.opt.c${k}`, { className: `opt c${k}` + (t.length > 26 ? ' long' : '') }, shape(k), el('span', t))), post = el('div.opts.held', opts), tag = el('div.who', { hidden: true });
-  const root = el('div.fill.dibs', el('div.qtab', el('span', double > 1 ? 'Last one: double points' : `${i + 1} of ${of}`)), el('div.qboard', { className: 'qboard' + (q.q.length > 84 ? ' long' : '') }, el('div', spans.map((s, k) => (k ? [' ', s] : s)).flat())), prize, post, tag);
+  const spans = words.map((x) => el('span.w', x)), prize = el('div.worth'), opts = options.map((t, k) => el(`div.opt.c${k}`, { className: `opt c${k}` + (t.length > 25 ? ' long' : '') }, shape(k), el('span', t))), post = el('div.opts.held', opts), tag = el('div.who', { hidden: true }), plate = above(ctx, tag);
+  const root = el('div.fill.dibs', el('div.qtab', el('span', double > 1 ? 'Last one: double points' : `${i + 1} of ${of}`)), el('div.qboard', { className: 'qboard' + (q.q.length > 88 ? ' long' : '') }, el('div', spans.map((s, k) => (k ? [' ', s] : s)).flat())), prize, post, plate.node);
   tv.clearMarks(); tv.say(''); ctx.screen(root); w.shot('question', i ? 0 : 500);
   let shown = 0, due = 0, over = 0; // words on the screen, ms until the next one, ms since the last one
   const total = q.q.length, unread = () => words.slice(shown).join(' ').length / total, worth = () => Math.round((BASE + EARLY * unread()) * double / 10) * 10, value = () => (prize.textContent = '+' + fmt(worth()));
   const word = () => { spans[shown++].classList.add('on'); value(); ctx.sfx('tick', { vol: 0.35 }); };
-  const card = (p, text, big) => { tag.hidden = false; tag.classList.toggle('big', !!big); tag.style.setProperty('--c', p.color); tag.style.setProperty('--k', p.ink); tag.replaceChildren(token(p), el('div', el('small', text), el('b', p.name))); };
+  const card = (p, text, big) => { tag.hidden = false; plate.set(p); tag.classList.toggle('big', !!big); tag.style.setProperty('--c', p.color); tag.style.setProperty('--k', p.ink); tag.replaceChildren(token(p), el('div', el('small', text), el('b', p.name))); };
   // what each robot is going to do: at which part of the question (over 1 = into the last seconds) and whether they really know
   const plans = new Map(ctx.players.filter((p) => p.bot).map((p) => { const sure = knows(p, q.d); return [p, { sure, at: sure ? 1 - p.skill * 0.65 + Math.random() * 0.55 : Math.random() < 0.3 ? 0.6 + Math.random() * 0.8 : 9 }]; }));
   value(); ctx.look('Get ready'); await ctx.wait(i ? 350 : 700);
@@ -60,7 +60,7 @@ async function question(ctx, q, i, of) {
 
     // ---- the answers, for one player only
     const p = first, sum = worth(), left = ctx.players.filter((x) => x !== p); ctx.look(`${p.name} got there first`, left); await ctx.wait(260); post.classList.remove('held'); ctx.sfx('swoosh');
-    const got = ctx.players.includes(p) ? await ctx.ask({ w: 'pad', to: [p], ms: PICK, p: { dome: false, bars: options.map((text, k) => ({ text, off: struck.has(k) })), note: 'Which one?' }, ok: (_, d) => d >= 0 && d < options.length && !struck.has(d), onAnswer: (x, a) => { opts[a.d].dataset.s = 'pick'; ctx.sfx('lock', { player: x.look }); },
+    const got = ctx.players.includes(p) ? await ctx.ask({ w: 'pad', to: [p], ms: PICK, p: { dome: false, bars: options.map((text, k) => ({ text, off: struck.has(k) })), note: 'Which one?' }, ok: (_, d) => d >= 0 && d < options.length && !struck.has(d), onAnswer: (x, a) => { opts[a.d].style.setProperty('--who', x.color); opts[a.d].style.setProperty('--whok', x.ink); opts[a.d].dataset.s = 'pick'; ctx.sfx('lock', { player: x.look }); },
       bot: () => { const b = plans.get(p), rest = [0, 1, 2, 3].filter((k) => k < options.length && !struck.has(k)); return { after: 900 + Math.random() * 1500, d: b && b.sure && Math.random() < 0.94 ? right : rest[Math.floor(Math.random() * rest.length)] }; } }) : new Map();
     const x = got.get(p), good = !!x && x.d === right, s = p.stats; if (x) opts[x.d].dataset.s = ''; s.asked++;
     if (good) {

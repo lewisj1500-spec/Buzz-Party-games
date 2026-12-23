@@ -31,15 +31,15 @@ const act = (tv, p, clip, mood) => { const a = tv.world.actor(p); if (a) { a.pla
 /** the crane comes down over the studio, the name of the show, then everybody by name */
 export async function opening(tv, c, players) {
   const w = tv.world; tv.where('open'); tv.pods.hidden = true; await w.busy; const end = shotOf(w, 'podiums'); w.shot({ pos: [end.pos[0] - 2.4, end.pos[1] + 3.1, end.pos[2] + 1.6], look: [end.look[0], end.look[1] + 1.1, end.look[2] - 1.5], fov: end.fov + 6 }, 0); w.cue('applause');
-  const t = el('div.titles', el('div.scrim'), word(), el('p', SHOW.presents || `with ${SHOW.host}`)); c.screen(t); tv.where('open'); const board = w.on && w.name === 'studio' ? bigScreen(w) : null; if (board) board.blank(); /* the name once, not twice */ music(c, ['titles', 'sting']); if (c.audio.place) c.audio.place('studio'); travel(w, 'podiums', { ms: 3600, style: 'dolly' }); const seen = tv.seen('opening'); c.view('look', (p) => ({ text: 'Welcome to the show', skip: seen && c.game.vip === p })); await c.wait(3400); t.remove(); if (board) board.off();
+  const t = el('div.titles', el('div.marquee', word(), el('p', SHOW.presents || `with ${SHOW.host}`))); c.screen(t); tv.where('open'); const board = w.on && w.name === 'studio' ? bigScreen(w) : null; if (board) board.blank(); /* the name once, not twice */ music(c, ['titles', 'sting']); if (c.audio.place) c.audio.place('studio'); travel(w, 'podiums', { ms: 3600, style: 'dolly' }); const seen = tv.seen('opening'); c.view('look', (p) => ({ text: 'Welcome to the show', skip: seen && c.game.vip === p })); await c.wait(3400); t.remove(); if (board) board.off();
   for (const p of players()) { if (p.gone) continue; c.screen(el('div.fill', card(p, 'Playing tonight'))); tv.where('open'); tv.close(p, 0); act(tv, p, 'wave', 'happy'); c.fx(p, 'turn'); c.sfx('join', { player: p.look }); await c.wait(1050); }
   w.shot(crew(w, 1), 0); travel(w, 'podiums', { ms: 1700, style: 'dolly' }); w.cue('applause'); tv.pods.hidden = false; tv.stage.replaceChildren(); await c.wait(1300);
 }
 
-/** The host's welcome, to camera. known: this room has had a long one before, so it gets the short one. The first phone can go on at any time */
+/** The host's jokes to open the evening: to camera, then at some of the players (address() moves the picture). known: this room has had a long one before, so it gets the short one. The first phone can go on at any time */
 export async function greet(tv, c, host, known) {
   tv.where('free'); c.view('look', (p) => ({ text: `${SHOW.host.split(' ')[0]} is on the TV`, skip: c.game.vip === p }));
-  const w = tv.world, at = w.on ? atHost(w) : null, big = w.on && w.name === 'studio' ? bigScreen(w) : null; if (at) w.shot(at, 0); /* the picture comes back here */ if (big) { big.blank(); /* his words stand in front of it */ c.signal.addEventListener('abort', () => big.off(), { once: true }); }
+  const w = tv.world, at = w.on ? atHost(w) : null, big = w.on && w.name === 'studio' ? bigScreen(w) : null; if (at) w.shot(at, 0); /* between two jokes the picture comes back here */ if (big) { big.blank(); /* his words stand in front of it */ c.signal.addEventListener('abort', () => big.off(), { once: true }); }
   await host.monologue(c, { short: known }); if (tv.world.on) tv.world.shot('podiums', 700); await c.wait(500);
 }
 

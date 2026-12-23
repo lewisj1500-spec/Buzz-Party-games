@@ -23,9 +23,9 @@ export default {
           async bot(p, emit, wait) { const l = right.slice(); if (!knows(p, q.d)) { const a = Math.floor(Math.random() * 3); [l[a], l[a + 1]] = [l[a + 1], l[a]]; if (Math.random() < 0.4) l.reverse(); } await wait(1800 + Math.random() * (5000 - p.skill * 2500)); for (const b of l) { await wait(350 + Math.random() * 700); emit('press', b); } },
         });
         // the list sorts itself, one place at a time, and each layer of the piles shows its colour
-        ctx.music(null); ctx.look('Watch the TV'); await ctx.wait(150); const top = board.opts.map((o) => o.offsetTop), at = [0, 1, 2, 3]; board.tags(options.map((_, i) => q.vals[idx[i]])); const vals = board.opts.map((o) => o.querySelector('em')); vals.forEach((v) => { if (v) v.style.opacity = 0; });
+        ctx.music(null); ctx.look('Watch the TV'); await ctx.wait(150); const spot = board.opts.map((o) => [o.offsetLeft, o.offsetTop]), at = [0, 1, 2, 3]; board.tags(options.map((_, i) => q.vals[idx[i]])); const vals = board.opts.map((o) => o.querySelector('em')); vals.forEach((v) => { if (v) v.style.opacity = 0; });
         for (let k = 0; k < 4; k++) {
-          const i = right[k], from = at.indexOf(i); at.splice(from, 1); at.splice(k, 0, i); at.forEach((o, slot) => { board.opts[o].style.transform = `translateY(${top[slot] - top[o]}px)`; }); await ctx.wait(230);
+          const i = right[k], from = at.indexOf(i); at.splice(from, 1); at.splice(k, 0, i); at.forEach((o, slot) => { board.opts[o].style.transform = `translate(${spot[slot][0] - spot[o][0]}px,${spot[slot][1] - spot[o][1]}px)`; }); await ctx.wait(230);
           if (vals[i]) vals[i].style.opacity = 1; ctx.sfx('step', { pitch: 1 + k * 0.15 }); pit.uncover(k, i, order); await ctx.wait(380);
         }
         await ctx.wait(1000);

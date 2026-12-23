@@ -17,8 +17,8 @@ export default {
     rig.race(); for (const p of ctx.players) act(p, 'wave', 'happy'); sign(ctx, 'Mind the roof!').append(rig.dom); ctx.look('Mind the roof!'); await ctx.wait(1300);
     for (let i = 0; i < (solo ? 7 : MOST) && !over(); i++) {
       late(); const q = ctx.questions.take({ type: 'mc', n: 1, level: ctx.game.settings.level })[0]; if (!q) break; const { options, right } = deal(q); let hero = null; rig.race(); ready();
-      const run = ask(ctx, { q, options, right, ms: Math.max(2800, 5400 - i * 350), to: up(), read: 300 + q.q.length * 32, musicOpts: { level: Math.min(3, 1 + Math.floor(i / 2)) }, until: (m) => !!hero || over() || up().every((p) => m.has(p)),
-        onAnswer: (p, x) => { if (x.d === right) { if (!hero) { hero = p; rig.press(p); act(p, 'cheer', 'smug'); } } else if (!hero) lift([p]); } }); run.catch(() => {}); toy.again(); ctx.stage.firstChild.append(rig.dom);
+      const run = ask(ctx, { tall: true, extra: rig.dom, q, options, right, ms: Math.max(2800, 5400 - i * 350), to: up(), read: 300 + q.q.length * 32, musicOpts: { level: Math.min(3, 1 + Math.floor(i / 2)) }, until: (m) => !!hero || over() || up().every((p) => m.has(p)),
+        onAnswer: (p, x) => { if (x.d === right) { if (!hero) { hero = p; rig.press(p); act(p, 'cheer', 'smug'); } } else if (!hero) lift([p]); } }); run.catch(() => {}); toy.again();
       const a = await run, live = up(); if (hero && !live.includes(hero)) hero = null; await answer(ctx, a, live, 0);
       if (hero) { rig.cheer(hero); act(hero, 'cheer', 'happy'); await ctx.wait(250); if (!solo) lift(live.filter((p) => p !== hero)); }
       else { const idle = live.filter((p) => !a.got.has(p)); if (solo || idle.length < live.length || idle.some((p) => rig.steps(p) < STEPS - 1)) lift(idle); } // nobody had it: whoever has not paid yet goes up too, unless that would empty the house

@@ -20,9 +20,9 @@ export const laneW = (n) => Math.min(340, Math.floor(1860 / n) - 10);
  * returns { node, opts, open(), set(i, state), setPicks(Map(player -> index | {d})), reveal(right, {fact, picks}), tags([texts]) }
  */
 export function questionBoard({ q, options = [], cat, n, of, art, hold }) {
-  const opts = options.map((t, i) => el(`div.opt.c${i}`, { className: `opt c${i}` + (String(t).length > 26 ? ' long' : '') }, shape(i), el('span', t)));
+  const opts = options.map((t, i) => el(`div.opt.c${i}`, { className: `opt c${i}` + (String(t).length > 25 ? ' long' : '') }, shape(i), el('span', t)));
   const post = el('div.opts', opts); if (hold) post.classList.add('held');
-  const root = el('div.fill', el('div.qtab', cat ? el('span', CATS[cat] || cat) : null, of > 1 ? el('span', `${n} of ${of}`) : null), el('div.qboard', { className: 'qboard' + (q.length > 52 ? ' long' : '') }, q), post, art ? el('div.qart', art.nodeType ? art : { html: art }) : null);
+  const root = el('div.fill', el('div.qtab', cat || of > 1 ? el('span', [cat ? CATS[cat] || cat : '', of > 1 ? `${n} of ${of}` : ''].filter(Boolean).join('  ·  ')) : null), el('div.qboard', { className: 'qboard' + (q.length > 88 ? ' long' : '') }, q), post, art ? el('div.qart', art.nodeType ? art : { html: art }) : null);
   if (art) root.classList.add('with-art');
   const api = {
     node: root, opts,
@@ -41,7 +41,7 @@ export function questionBoard({ q, options = [], cat, n, of, art, hold }) {
  */
 export function arena(players) {
   const head = el('h2'), sub = el('p'), extra = el('div.extra'), w = laneW(players.length), map = new Map();
-  const lanes = players.map((p) => { const t = el('div.t'), n = el('b', '0'), node = el('div.lane', { style: { '--w': w + 'px', '--c': p.color, '--k': p.ink } }, t, el('div.n', el('i'), n)); node._p = p; map.set(p, { node, t, n }); return node; });
+  const lanes = players.map((p) => { const t = el('div.t'), n = el('b', '0'), node = el('div.lane', { style: { '--w': w + 'px', '--c': p.color, '--k': p.ink } }, t, el('div.n', el('i'), n)); node._p = p; if (p.pod) node.classList.toggle('long', p.pod.classList.contains('long')); map.set(p, { node, t, n }); return node; });
   const on = (p, f) => { const l = map.get(p); if (l) f(l); }, text = (l, t) => { t = t === undefined || t === null ? '' : String(t); if (l.t.textContent === t) return; l.t.textContent = t; l.node.classList.toggle('talks', !!t);  };
   const api = {
     node: el('div.fill', el('div.mid.sign', head, sub), extra, el('div.lanes', lanes)), extra,
@@ -57,10 +57,18 @@ export function arena(players) {
   };
   return api;
 }
+/** keep a nameplate over somebody's head, clear of the board: put the returned node on the screen, then call set(p) → stop() */
+export function above(ctx, plate, { top = 590, gap = 30 } = {}) {
+  const node = el('div.above', plate), w = ctx.world; let who = null, y = 0; const off = w.on ? ctx.raf((dt) => { const a = who && w.actor(who); if (!a) return; const q = a.peak(0.12), v = Math.max(top, q.y - gap), wide = plate.offsetWidth / 2; y = y ? y + (v - y) * Math.min(1, (dt || 0.016) * 6) : v; node.style.transform = `translate(${Math.round(Math.max(wide + 20, Math.min(1900 - wide, q.x)))}px,${Math.round(y)}px)`; }) : () => {};
+  node.style.transform = 'translate(960px,600px)'; return { node, set(p) { if (who !== p) y = 0; who = p; }, stop: off };
+}
 /** a short light over something that has just changed */
 export function pop(n) { n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
-/** squeeze one line of text into w pixels: a narrower cut of the letters first, then smaller, never under 30px */
-export function fit(n, w, size) { n.style.fontSize = size + 'px'; const need = String(n.textContent).length * size * 0.56, k = need > w ? w / need : 1; n.style.fontStretch = Math.max(68, Math.round(100 * k)) + '%'; n.style.fontSize = Math.max(30, Math.round(size * Math.min(1, k / 0.74))) + 'px'; n.style.letterSpacing = k < 0.8 ? '-.02em' : ''; }
+const probe = document.createElement('canvas').getContext('2d');
+/** how much of size a line has to give up to fit into w pixels: 1 = nothing */
+export const squeeze = (text, w, size, weight = 800) => { probe.font = `${weight} ${size}px Archivo, Arial, sans-serif`; return Math.min(1, w / Math.max(1, probe.measureText(String(text)).width)); };
+/** squeeze one line of text into w pixels: a narrower cut of the letters first, then smaller */
+export function fit(n, w, size) { const k = squeeze(n.textContent, w, size) * 0.99, cut = 0.8; n.style.fontStretch = k < 1 ? Math.max(62, Math.round(100 - (1 - k) * 190)) + '%' : ''; n.style.fontSize = Math.max(18, Math.floor(size * Math.min(1, k / cut))) + 'px'; }
 export function meter() { const i = el('i'); i.style.transform = 'scaleX(0)'; const node = el('div.meter', i); return { node, set: (v) => (i.style.transform = `scaleX(${Math.max(0, Math.min(1, v))})`) }; }
 /** four panels in the answer colours, first to fourth */
 export function tiles(content) {

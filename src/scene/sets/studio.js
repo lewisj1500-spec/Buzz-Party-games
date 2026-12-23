@@ -10,11 +10,11 @@ import { podiums, STEP } from './studio-podium.js';
 import { SHOW } from '../../shared/brand.js';
 import { beams, gloss } from './studio-lights.js';
 
-const GAP = 1.15, PX = 350 / GAP, PQ = 208, PL = 250 / 0.74 / GAP, PZ = 0.46, PD = 9, QD = 9.5; // metres from player to player, for every camera: nobody ever moves over for a picture. Board pixels per metre where they stand: 'front' (350 apart), 'question' (faces between the answers and the lower edge), lobby (straight above their name plates, tv.js FRAME.lobby); desk distance in front of them; usual camera distance
+const GAP = 1.15, PX = 350 / GAP, PQ = 272, SIDE = 0.45, PL = 250 / 0.74 / GAP, PZ = 0.46, PD = 9, QD = 9.5; // metres from player to player, for every camera: nobody ever moves over for a picture. Board pixels per metre where they stand: 'front' (350 apart), 'question' (faces between the answers and the lower edge), lobby (straight above their name plates, tv.js FRAME.lobby); desk distance in front of them; usual camera distance
 const PERCH = 0.246; // the host's own round step
 const lens = (d, s) => 2 * Math.atan(540 / (s * d)) * 180 / Math.PI;
 /** a straight-on camera d metres away that shows the players' feet at board line y */
-function frame(d, h, y, s = PX) { const f = s * d, pitch = Math.atan2(h - STEP, d) - Math.atan((y - 540) / f); return { pos: [0, h, d], look: [0, h - Math.tan(pitch) * d, 0], fov: lens(d, s) }; }
+function frame(d, h, y, s = PX, x = 0) { const f = s * d, pitch = Math.atan2(h - STEP, d) - Math.atan((y - 540) / f); return { pos: [x, h, d], look: [x, h - Math.tan(pitch) * d, 0], fov: lens(d, s) }; }
 
 export async function build(world) {
   const low = world.low, root = new T.Group(), U = {};
@@ -36,7 +36,7 @@ export async function build(world) {
 
   const shots = {
     // the main shot: low and from the side, so that they tower; the straight one is for answers over plates
-    wide: { pos: [-4.2, 0.92, 6.9], look: [0.34, 1.36, 0], fov: 25 }, front: frame(9, 1.7, 905), quiz: frame(QD, 1.5, 1052, PQ), /* under a tall board: smaller and lower, heads free */ low: frame(QD, 1.5, 1030, 182), lobby: frame(QD, 1.5, 1052, PL), get question() { return world.bright ? shots.lobby : shots.quiz; },
+    wide: { pos: [-4.2, 0.92, 6.9], look: [0.34, 1.36, 0], fov: 25 }, front: frame(9, 1.7, 905), quiz: frame(QD, 1.5, 1088, PQ, SIDE), /* under a tall board: smaller and lower, heads free */ low: frame(QD, 1.5, 1030, 182), lobby: frame(QD, 1.5, 1052, PL), get question() { return world.bright ? shots.lobby : shots.quiz; },
     title: { pos: [-5.0, 1.5, 7.6], look: [0.5, 2.6, -3], fov: 40 },
     /** the host fills the left half, chest up, right at the lens; the big screen stands behind on the right */
     get host() { const w = spotsFor('host'), p = [w[0] + 1.62, PERCH + 1.42, w[1] + 1.85]; return { pos: p, look: [p[0] - 0.50, p[1] + 0.07, p[2] - 1], fov: 32 }; },
@@ -62,7 +62,7 @@ export async function build(world) {
   };
   const place = () => { for (const s of pods.list) { const x = s.u / PX; s.x = x * (1 - PZ / PD); s.actor.root.position.set(x, clear ? 0 : STEP, 0); s.actor.root.scale.setScalar(1); } };
   /** where the host stands: beside the last player, whatever the camera does; on his own step for his close-up; in the lobby in the gap behind the last two. [x, z] */
-  const spotsFor = (mode) => { if (mode === 'host') return [1.7, -2.6]; const n = pods.list.length, last = (n - 1) / 2 * GAP; return mode === 'lobby' ? [(last - GAP / 2) * (QD + 2.2) / QD, -2.2] : [last + 1.25, -0.15]; };
+  const spotsFor = (mode) => { if (mode === 'host') return [1.7, -2.6]; const n = pods.list.length, last = (n - 1) / 2 * GAP; return mode === 'lobby' ? [(last - GAP / 2) * (QD + 2.2) / QD, -2.2] : [last + 1.12, -0.15]; };
   // ---- people waiting at their desks: each looks about and shifts about in their own time. Eyes and head are moved by people.js; here is only what there is to look at
   const BOARDS = new T.Vector3(0, 3.1, 7), HALL = new T.Vector3(0, 1.6, 12), AT = new T.Vector3(), rnd = (a, b) => a + Math.random() * (b - a); let seen = null;
   /** somebody buzzed, or got it right or wrong: the others turn to them, not all, and one after the other */
@@ -118,7 +118,7 @@ export async function build(world) {
       else if (name === 'floor') clearFloor(!(o && o.on === false));
     },
     update(dt, t) {
-      now = t; U.uT.value = t % 3600; U.uPx.value = 540 * (world.scale || 1); const to = world.pan ? world.pan.b : world.cam, calm = Math.abs(to.pos.z - QD) + Math.abs(to.pos.y - 1.5) + Math.abs(to.pos.x) < 0.05 ? 1 : 0, e = (r) => Math.min(1, dt * r);
+      now = t; U.uT.value = t % 3600; U.uPx.value = 540 * (world.scale || 1); const to = world.pan ? world.pan.b : world.cam, calm = Math.abs(to.pos.z - QD) + Math.abs(to.pos.y - 1.5) + Math.min(Math.abs(to.pos.x), Math.abs(to.pos.x - SIDE)) < 0.05 ? 1 : 0, e = (r) => Math.min(1, dt * r);
       for (const k in till) hold[k] += ((now < till[k] ? gain[k] : 0) - hold[k]) * e(now < till[k] ? 6 : 2); U.uUp.value = hold.up; U.uClap.value = hold.clap; U.uGasp.value = hold.gasp; U.uLaugh.value = hold.laugh;
       if (dimTo < 1 && now > back4) { dimTo = 1; focus = null; } dim += (dimTo - dim) * e(4); U.uCalm.value += (((calm && !world.bright) || focus ? 1 : 0) - U.uCalm.value) * e(3); const c = U.uCalm.value; swell = Math.max(0, swell - dt * 0.55); U.uHit.value = Math.max(0, U.uHit.value - dt * 0.8);
       if (wonAt && now > wonAt) boom(); wins += (won - wins) * e(won ? 1.6 : 4); foc += ((area && area !== 'podiums' ? 1 : 0) - foc) * e(2.5); U.uFoc.value.w = foc; U.uSide.value = side ? foc : 0; const sw = swell * swell * (3 - 2 * swell);

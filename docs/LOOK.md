@@ -36,3 +36,13 @@ The pictures are not in the repo and must not be. Take proportion, staging and m
 - **Jungle:** a dim, deep green backdrop, often at dusk with lanterns, and a **pool of light on the play area**; bright monkeys stand out by themselves. One large clear prop makes the game (a totem, a goal, booths, towers).
 - **Scale:** monkeys between an eighth and a third of the picture's height. Never specks. Big hands and feet, long arms, the body all in the player's colour, a face with huge eyes; one or two props each (glasses, helmet).
 - **Score plates:** small, in the player's colour, with the monkey's face, name and number; a small round timer in the middle of the top.
+
+# The panels on the TV (2026-12-23, replaces "small plates" and "white panels" above)
+The TV wears what the phones wear: "Wood, brass and bulbs". One family everywhere, all in `css/tv.css` (list "the material") and `css/modes.css`.
+- **Studio:** walnut boards with a brass rim and a navy inlay for anything asked or announced (`.qboard`, `.sign`), brass-rimmed navy keys for anything chosen (`.opt`, `.offer`), engraved brass plates for short facts (category, "Locked in", worth, who buzzed), warm bulbs for time and for the right answer.
+- **Jungle:** a rope along the top with one stone tag per player, equal places over the full width, name big; announcements are carved planks on ropes.
+- **The host's line** is one lower third in both worlds (`.bubble`): brass tab with who speaks and to whom, then the words. It never covers a face or a name.
+- **Time** is the row of bulbs in the question board, going out from both ends, seconds in the middle; a brass dial where a round has a board of its own; a wooden dial in the jungle.
+- **Movement:** things are hung (`hang`: drop, one swing, still) or pressed (`key`). Nothing keeps moving. Transform and opacity only.
+- **Names** always fit: `fit()` and `squeeze()` in `src/tv/kit.js` take a narrower cut of the letters first, then a smaller size, never dots. What is dimmed must still be readable from a sofa.
+- Lettering is Archivo everywhere. The rendered parts (`assets/tv/*.webp`, about 70 kB) come from `tools/blender/tv_parts.py`; colour and text stay in CSS.

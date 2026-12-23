@@ -1,7 +1,7 @@
-// The contestants' podiums on their raised step: a slim post, a panel with name and score, a red buzzer on top, all outlined in the player's colour. Five share the same few draw calls.
+// The contestants' podiums on their raised step: a post, a broad panel with name and score (BROAD: how much wider than it was modelled), a red buzzer on top, all outlined in the player's colour. Five share the same few draw calls.
 import * as T from '../vendor/three.js';
 import { PLAYER_LOOKS, PLAYER_SIGNS } from '../../shared/brand.js';
-const MAX = 5, TW = 384, TH = 256, RED = new T.Color('#d8160e'), LEAN = 0.16, X = new T.Vector3(1, 0, 0);
+const MAX = 5, TW = 512, TH = 256, BAND = 104, BROAD = 1.28,  RED = new T.Color('#d8160e'), LEAN = 0.16, X = new T.Vector3(1, 0, 0);
 export const STEP = 0.3; // the step they stand on
 /** a lit material with light of its own: per-podium glow x colour */
 function lit(o, key, glow) {
@@ -12,13 +12,15 @@ function lit(o, key, glow) {
 /** the pictures on the five panels: name on the player's colour, score below. Only drawn again when something changes */
 function panels() {
   const c = document.createElement('canvas'); c.width = TW; c.height = TH * MAX; const g = c.getContext('2d'), map = new T.CanvasTexture(c), was = []; map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4; map.userData.shared = true;
-  if (document.fonts && document.fonts.load) Promise.all(['800 40px Gabarito', '900 40px Gabarito'].map((f) => document.fonts.load(f))).then(() => { was.length = 0; }, () => {});
-  const fit = (text, w, size, weight) => { do { g.font = `${weight} ${size}px Gabarito, Archivo, sans-serif`; size -= 3; } while (g.measureText(text).width > w && size > 20); };
+  if (document.fonts && document.fonts.load) Promise.all(['800 40px Archivo', '900 40px Archivo'].map((f) => document.fonts.load(f))).then(() => { was.length = 0; }, () => {});
+  const fit = (text, w, size, weight) => { do { g.font = `${weight} ${size}px Archivo, Arial, sans-serif`; size -= 3; } while (g.measureText(text).width > w && size > 20); };
   return { map, draw(i, p, color) {
     const name = p ? String(p.name || '') : '', score = p ? String(Math.round(p.score || 0).toLocaleString('en-GB')) : '', key = name + '|' + score + '|' + color; if (was[i] === key) return; was[i] = key;
-    const look = PLAYER_LOOKS.find((q) => q.color.toLowerCase() === String(color).toLowerCase()) || { ink: '#ffffff', sign: '' }, y = TH * i, G = g.createLinearGradient(0, y + 84, 0, y + TH); G.addColorStop(0, '#0a1222'); G.addColorStop(1, '#14233f'); g.fillStyle = G; g.fillRect(0, y, TW, TH); g.fillStyle = color; g.fillRect(0, y, TW, 84); g.textBaseline = 'middle'; g.fillStyle = look.ink;
-    if (PLAYER_SIGNS[look.sign] && window.Path2D) { g.save(); g.translate(18, y + 24); g.scale(1.5, 1.5); g.fill(new Path2D(PLAYER_SIGNS[look.sign])); g.restore(); } g.textAlign = 'left'; fit(name, TW - 86, 54, 800); g.fillText(name, 68, y + 45);
-    g.textAlign = 'center'; g.fillStyle = '#' + new T.Color(color).lerp(new T.Color('#ffffff'), 0.28).getHexString(); fit(score, TW - 40, 124, 900); g.fillText(score, TW / 2, y + 174); map.needsUpdate = true;
+    const look = PLAYER_LOOKS.find((q) => q.color.toLowerCase() === String(color).toLowerCase()) || { ink: '#ffffff', sign: '' }, y = TH * i, G = g.createLinearGradient(0, y + BAND, 0, y + TH); G.addColorStop(0, '#0a1222'); G.addColorStop(1, '#14233f'); g.fillStyle = G; g.fillRect(0, y, TW, TH); g.fillStyle = color; g.fillRect(0, y, TW, BAND); g.textBaseline = 'middle';
+    // the name as large as it goes, the symbol beside the score
+    g.fillStyle = look.ink; g.textAlign = 'center'; fit(name, TW - 36, 92, 800); g.fillText(name, TW / 2, y + BAND / 2 + 4);
+    g.fillStyle = '#' + new T.Color(color).lerp(new T.Color('#ffffff'), 0.4).getHexString(); if (PLAYER_SIGNS[look.sign] && window.Path2D) { g.save(); g.translate(24, y + BAND + 46); g.scale(2.6, 2.6); g.fill(new Path2D(PLAYER_SIGNS[look.sign])); g.restore(); }
+    fit(score, TW - 140, 136, 900); g.fillText(score, TW / 2 + 40, y + (BAND + TH) / 2 + 8); map.needsUpdate = true;
   } };
 }
 export function podiums(U, low, part) {
@@ -49,8 +51,8 @@ export function podiums(U, low, part) {
         // how a desk speaks: brighter = in, brightest = right, low = wrong, breathing = in danger, dark = out
         const want = s.win ? 2.0 : st === 'good' ? 2.0 : st === 'in' ? 1.5 : st === 'hot' ? 1.0 + 0.75 * Math.sin(t * 7) : st === 'bad' ? 0.22 : st === 'out' ? 0.04 : 0.85; s.g += (want - s.g) * Math.min(1, dt * 9); const g = (s.g + 1.3 * fl) * (0.45 + 0.55 * dim);
         for (const m of all) {
-          const h = m.how; if (h === 'dark') M.compose(P.set(s.x, STEP + 0.006, s.z - 0.2), Q, S.set(0.95, 1, 1.35)); else if (h === 'pool') M.compose(P.set(s.x, STEP + 0.008, s.z + 0.12), Q, S.set(1.15, 1, 1.0)); else M.compose(P.set(s.x, STEP - (h === 'dome' ? 0.032 * press : 0), s.z), Q, S.set(1, 1, 1));
-          m.setMatrixAt(i, M); m.glow.setX(i, h === 'line' ? g * 1.5 : h === 'face' ? 0.25 + 0.62 * Math.min(1.35, g) : h === 'dome' ? 0.05 + 0.42 * fl + (st === 'in' || st === 'good' || s.win ? 0.28 : 0.1) : h === 'pool' ? g * 0.26 : 0); if (h !== 'body' && h !== 'dark') m.setColorAt(i, h === 'line' ? C.copy(s.col).lerp(W, st === 'good' || s.win ? 0.35 : 0.06 + 0.3 * fl) : h === 'dome' ? RED : s.col);
+          const h = m.how; if (h === 'dark') M.compose(P.set(s.x, STEP + 0.006, s.z - 0.2), Q, S.set(0.95, 1, 1.35)); else if (h === 'pool') M.compose(P.set(s.x, STEP + 0.008, s.z + 0.12), Q, S.set(1.15, 1, 1.0)); else M.compose(P.set(s.x, STEP - (h === 'dome' ? 0.032 * press : 0), s.z), Q, S.set(h === 'dome' ? 1 : BROAD, 1, 1));
+          m.setMatrixAt(i, M); m.glow.setX(i, h === 'line' ? g * 1.5 : h === 'face' ? 0.42 + 0.5 * Math.min(1.35, g) : h === 'dome' ? 0.05 + 0.42 * fl + (st === 'in' || st === 'good' || s.win ? 0.28 : 0.1) : h === 'pool' ? g * 0.26 : 0); if (h !== 'body' && h !== 'dark') m.setColorAt(i, h === 'line' ? C.copy(s.col).lerp(W, st === 'good' || s.win ? 0.35 : 0.06 + 0.3 * fl) : h === 'dome' ? RED : s.col);
         }
       });
       for (const m of all) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; m.glow.needsUpdate = true; }

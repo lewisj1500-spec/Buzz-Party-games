@@ -1,5 +1,5 @@
 /* On the TV: how a walking game is played. A phone held sideways and two thumbs (src/host/rounds/_lesson.js, sidePhone). Colours and type come from css/tv.css. Floor: Chrome 76 */
-.coach2{zoom:.78;position:absolute;left:52px;top:190px;z-index:6;width:424px;padding:26px 26px 20px;pointer-events:none;text-align:center;border-radius:8px;background:var(--slab);box-shadow:var(--edge),var(--drop);animation:left .45s var(--in) backwards}
+.coach2{zoom:.78;position:absolute;left:52px;top:256px;z-index:6;width:476px;padding:56px 52px 46px;pointer-events:none;text-align:center;animation:hang .6s var(--in) backwards}
 .coach2 .ph{position:relative;height:178px;border-radius:26px;background:#0b0c0f;box-shadow:0 0 0 3px #565a62}
 .coach2 .ph>i{position:absolute;display:block}
 .coach2 .base{left:34px;top:38px;width:104px;height:104px;border-radius:50%;border:2px solid rgba(244,240,232,.4)}

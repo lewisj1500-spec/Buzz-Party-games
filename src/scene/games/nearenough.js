@@ -2,7 +2,7 @@
 import { T, V, Floor, ease } from './_floor.js';
 import { Prop, soft, lathe, tube } from './_prop.js';
 import { el } from '../../shared/util.js';
-const HALF = 3.1, TOP = 0.32, GAP = 0.86, FLY = 1.88, SIZE = 0.6;
+const HALF = 3.1, TOP = 0.32, GAP = 0.86, FLY = 1.75, SIZE = 0.6;
 function ruler(low) {
   const c = new Prop(low), b = '#deaf51', ink = '#35180d', W = HALF * 2 + 0.7; c.put('wood', soft(W, 0.26, 1.02, 0.045, low ? 2 : 4), ['#99511f', '#ba8e35'], [0, 0.18, 0]).put('matte', soft(W - 0.3, 0.02, 0.92, 0.008, 1), '#8e6d2a', [0, TOP - 0.012, -0.02]).put('brass', soft(W, 0.035, 0.05, 0.015, 2), b, [0, TOP - 0.012, 0.5]);
   for (const s of [-1, 1]) { c.put('brass', soft(0.2, 0.3, 1.07, 0.05, low ? 2 : 4), b, [s * (W / 2 - 0.02), 0.18, 0]); for (const z of [-0.36, 0.36]) c.ball('brass', '#edd3a0', [s * (W / 2 - 0.02), 0.335, z], [0.045, 0.018, 0.045], 10); for (const z of [-0.36, 0.36]) c.put('gloss', lathe([[0, 0], [0.09, 0], [0.11, 0.03], [0.07, 0.07], [0, 0.07]], low ? 10 : 18), '#a2363d', [s * (HALF - 0.3), 0, z]); }
@@ -25,7 +25,7 @@ export class Ruler extends Floor {
   say(t) { const n = this.big && this.big.n; if (!n) return; if (n.textContent !== t) n.textContent = t; }
   start(first) {
     this.path = null; [...this.pins].forEach((p) => p.off()); this.labels.clear(); this.spot.clear(); this.view({ size: 245, y: 840, h: 2, ms: first ? 0 : 500 }); this.rule.rotation.z = 0; this.arrow.visible = true; this.arrow.rotation.z = 0; this.arrow.position.set(-HALF, FLY, 0.1); this.each((a) => { a.pressClip = null; }); this.line(first ? 0 : 500, 'idle');
-    this.big = this.pin(el('div.chip', { style: { '--c': '#dcab48', '--k': '#141f32', fontSize: '66px', margin: 0 } }), () => V(this.arrow.position.x, Math.max(1.1, this.arrow.position.y) + 0.82, 0.1)); this.each((a) => a.lookAt(this.arrow.position));
+    this.big = this.pin(el('div.chip', { style: { '--c': '#dcab48', '--k': '#141f32', fontSize: '62px', margin: 0, padding: '0 26px' } }), () => V(this.arrow.position.x, Math.max(1.1, this.arrow.position.y) + 0.82, 0.1)); this.each((a) => a.lookAt(this.arrow.position));
   }
   /** path() → 0-1 along the ruler, read every frame. said(0-1) → the number there */
   sweep(path, said) { this.path = path; this.said = said; }
@@ -33,9 +33,9 @@ export class Ruler extends Floor {
   places(at) { const l = [...at].sort((a, b) => a[1] - b[1]).map(([p, k]) => ({ p, x: -HALF + k * HALF * 2 })), n = l.length; for (let k = 0; k < 12; k++) { for (let i = 1; i < n; i++) { const d = GAP - (l[i].x - l[i - 1].x); if (d > 0) { l[i].x += d / 2; l[i - 1].x -= d / 2; } } for (const s of l) s.x = Math.max(-HALF + 0.05, Math.min(HALF - 0.05, s.x)); } this.spot = new Map(l.map((s) => [s.p, s.x])); }
   /** stopped it: hop on to the ruler there. at: Map(player → 0-1) */
   hop(p, at, text) {
-    this.places(at); const n = el('div.chip', { style: { '--c': p.color, '--k': p.ink, fontSize: '44px', margin: 0, height: '62px' } }, text); this.labels.set(p, n); n.style.opacity = 0;
+    this.places(at); const n = el('div.chip', { style: { '--c': p.color, '--k': p.ink, fontSize: '44px', margin: 0, height: '62px', padding: '0 20px', color: p.ink, background: p.color } }, text); this.labels.set(p, n); n.style.opacity = 0;
     this.each((a, q) => { if (!this.spot.has(q)) return; const to = V(this.spot.get(q), TOP, 0), me = q === p; if (!me && Math.abs(to.x - a.root.position.x) < 0.02) return; this.move(q, to, me ? 420 : 260, { arc: me ? 0.75 : 0.12, ry: 0, end: () => { const b = this.actor(q); if (b && me) b.play('idle').face('smug'); } }); if (me) { a.play('jump'); this.w.bump(0.05); } });
-    this.soon(330, () => { n.style.opacity = 1; }); this.pin(n, () => { const b = this.actor(p); return b ? V(b.root.position.x, 0.17, 0.52) : V(0, -9, 0); });
+    this.soon(330, () => { n.style.opacity = 1; }); this.pin(n, () => { const b = this.actor(p); return b ? V(b.root.position.x, 0.36, 0.52) : V(0, -9, 0); });
   }
   /** the pointer swings to the true answer, overshoots, and settles */
   hunt(to, ms, done) {

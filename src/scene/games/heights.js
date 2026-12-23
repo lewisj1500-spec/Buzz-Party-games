@@ -32,15 +32,15 @@ export function springs(ctx) {
 
   // ---- layout and camera ----
   let mode = 'race', who = [], snap = true; const cam = { x: 0, y: 2, px: 186 };
-  const U = () => [0, 1.6, 1.5, 1.4, 1.16, 1.04][Math.min(5, ctx.players.length)], PX = 186, MID = 470 / PX, X = (i) => MID + (i - (ctx.players.length - 1) / 2) * U();
-  const aim = () => { const live = mode === 'race' ? [] : who.filter((p) => ctx.players.includes(p)); if (!live.length) return { x: 0, y: 346 / PX, px: PX }; const xs = live.map((p) => s.of(p).x), a = Math.min(...xs), b = Math.max(...xs), px = Math.min(330, 1500 / (b - a + 1.5)), y = live.reduce((q, p) => q + s.of(p).y, 0) / live.length; return { x: (a + b) / 2, y: y + (live.some((p) => s.of(p).out) ? 1.02 : 0.95) - 70 / px, px }; };
+  const U = () => [0, 1.7, 1.6, 1.5, 1.3, 1.2][Math.min(5, ctx.players.length)], PX = 155, MID = 412 / PX, X = (i) => MID + (i - (ctx.players.length - 1) / 2) * U();
+  const aim = () => { const live = mode === 'race' ? [] : who.filter((p) => ctx.players.includes(p)); if (!live.length) return { x: 0, y: (446 - (w._fr ? w._fr[1] : 0)) / PX, px: PX }; const xs = live.map((p) => s.of(p).x), a = Math.min(...xs), b = Math.max(...xs), px = Math.min(330, 1500 / (b - a + 1.5)), y = live.reduce((q, p) => q + s.of(p).y, 0) / live.length; return { x: (a + b) / 2, y: y + (live.some((p) => s.of(p).out) ? 1.02 : 0.95) - 70 / px, px }; };
   const bdX = (x) => 960 + (x - cam.x) * cam.px, bdY = (y) => 540 + (w._fr ? w._fr[1] : 0) - (y - cam.y) * cam.px;
   w.tick((dt, t) => {
     const to = aim(), k = snap ? 1 : Math.min(1, dt * 7), n = ctx.players.length, u = U(); snap = false; for (const q in cam) cam[q] += (to[q] - cam[q]) * k;
     const d = 11 * Math.pow(215 / cam.px, 0.6); w.pan = null; w.cam.pos.set(cam.x, cam.y, d); w.cam.look.set(cam.x, cam.y, 0); w.cam.fov = 2 * Math.atan(540 / (cam.px * d)) * 180 / PI;
-    if (set.host) { const r = set.host.root.position; stand.scale.setScalar(0.88); stand.position.set((500 - 960) / PX - r.x * 0.88, -r.y * 0.88, 0.3 - r.z * 0.88); }
+    if (set.host) { const r = set.host.root.position; stand.scale.setScalar(0.88); stand.position.set((420 - 960) / PX - r.x * 0.88, -r.y * 0.88, 0.3 - r.z * 0.88); }
     for (let i = 0; i <= n; i++) { const x = X(0) + (i - 0.5) * u; post.put(x, EAVE / 2, -D, { sy: EAVE }); if (!i || i === n) post.put(x, EAVE / 2, D, { sy: EAVE }); }
-    names.tidy(); for (const p of ctx.players) names.place(p, bdX(s.of(p).x), bdY(0.13));
+    names.tidy(); for (const p of ctx.players) names.place(p, bdX(s.of(p).x), Math.min(1010, bdY(-0.12)));
     for (let i = bits.length - 1; i >= 0; i--) { const o = bits[i]; o.t += dt; if (o.t > o.len) { bits.splice(i, 1); continue; } shard.put(o.x + o.vx * o.t, Math.max(0.05, o.y + o.vy * o.t - 4.6 * o.t * o.t), o.z + o.vz * o.t, { s: o.s * Math.min(1, (o.len - o.t) * 3), rx: o.t * o.r, ry: o.r, rz: o.t * o.r * 0.7, c: o.c }); }
   });
   const burst = (x, y, col, n, big, z = 0.3) => { for (let i = 0; i < n && bits.length < 125; i++) bits.push({ t: 0, len: 0.9 + Math.random() * 0.7, x: x + (Math.random() - 0.5) * 0.7, y: y + Math.random() * 0.25, z: z + Math.random() * 0.4, vx: (Math.random() - 0.5) * 3.4, vy: 0.6 + Math.random() * 3.2, vz: z < 0 ? 0 : Math.random() * 1.6, r: 4 + Math.random() * 9, s: big * (0.6 + Math.random() * 0.8), c: i % 3 ? col : white }); };

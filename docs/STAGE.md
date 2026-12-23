@@ -17,7 +17,7 @@ Same browser floor as `docs/ROUND-API.md` (no `?.`, `??`, `.at(` etc). Budget at
 3D is behind a flat 1920×1080 DOM layer (questions, scores, names, timer). All text is DOM, never 3D. Keep the middle of the picture calm enough to read white panels over it.
 
 ## Layout of the picture (board pixels, 1920×1080)
-Name plates (`.pods`) along the bottom, y 880–1080. Characters stand directly above their plates, feet near y 900. In quiz rounds the question panel is y 40–260 and the four answers stack in y 290–700 on the left two thirds, so contestants show in y ≈ 640–900 and the answers' right side is free for picks and facts. In mini-games the top 130 px is headline, small lane tags sit above the plates, everything between is the game.
+Name plates (`.pods`) along the bottom, y 880–1080. Characters stand directly above their plates, feet near y 900. In quiz rounds the question board is x 220–1700, y 30–266 and the four answers stand 2×2 under it, y 284–470, in the phone's order (1 2 / 3 4); one line (a fact or the host) at y 490; faces start at about y 650. Sets that need the full height (`ask(ctx, { tall: true })`: Head Room, the finale) get the answers in one column, x 220–860, and keep the right-hand side. In mini-games the top 130 px is headline, small lane tags sit above the plates, everything between is the game.
 
 ## ctx.world
 | | |
@@ -52,7 +52,7 @@ The studio is one connected room; numbers live in `src/scene/sets/studio-areas.j
 - `gate(k)`, 0 shut to 1 open: the big screen splits in the middle and slides apart; behind it a dark passage with leaves and warm green light, z -10 to -18, 7 m wide. Hide a board picture first.
 - `say(text)`: big calm words on the big screen; `say()` puts the show's name back. A picture at z -9.55 covers it.
 - The contestants stand on a lit step, 0.3 m up: `step` is the group, a contestant's root sits at y 0.3 and `deskTop` (1.22) is the height of the podium tops, at about 0.46 m in front of them. `world.clear()` hides step and podiums and puts everybody at y 0.
-- Shots: `wide` (low, from the side, contestants tall in the picture; `areas.podiums` is a little closer), `front`, `question` (straight on, free sky on top for the question), `low` (the same, contestants smaller and lower, for rounds with a tall board), `host` (chest up, on the left, the big screen on the right), `title`, `winner`, and the quick turns `buzz`, `right`, `wrong`. Podiums keep one spacing for every camera (`GAP`): move the camera, never the people.
+- Shots: `wide` (low, from the side, contestants tall in the picture; `areas.podiums` is a little closer), `front`, `question` (straight on, everybody under y 640, the row a little left of the middle so the host fits on the right), `low` (the same, contestants smaller and lower, for rounds with a tall board), `host` (chest up, on the left, the big screen on the right), `title`, `winner`, and the quick turns `buzz`, `right`, `wrong`. Podiums keep one spacing for every camera (`GAP`): move the camera, never the people.
 - `focus(area)`: light favours that area and the rest of the room falls back; `focus()` is even light again. `reset()` (end of every round) shuts the gate and evens the light.
 
 ## Testing

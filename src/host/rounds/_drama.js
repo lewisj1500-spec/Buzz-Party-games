@@ -41,7 +41,7 @@ const WORTH = [1000, 800, 600, 400, 200], LATE = 300; // LATE: noticing a step i
 export async function buzzIn(ctx, o) {
   const { q, every } = o, steps = WORTH.length, total = every * steps + 600, { options, right } = deal(q), out = new Set(), w = ctx.world, know = new Map(); let spent = 0, at = -1, won = null;
   const when = (p) => { if (!know.has(p)) know.set(p, Math.min(4.5, 0.9 + Math.random() * 3.2 + (1 - p.skill) * 1.7) * every); return know.get(p); };
-  const worth = el('div.plate', { style: { position: 'absolute', left: '64px', top: '240px', width: '220px', textAlign: 'center', fontSize: '60px', fontWeight: 700, lineHeight: '84px', color: 'var(--hi)' } }), face = () => questionBoard({ q: o.text(Math.max(0, at)), options: [], cat: q.cat, n: o.n, of: o.of }); let slab = null;
+  const worth = el('div.worth'), face = () => questionBoard({ q: o.text(Math.max(0, at)), options: [], cat: q.cat, n: o.n, of: o.of }); let slab = null;
   const stepTo = (k) => { while (at < k) { at++; if (o.onStep) o.onStep(at, out); } worth.textContent = fmt(WORTH[at]); if (slab) { const b = slab.node.querySelector('.qboard'); if (b.textContent !== o.text(at)) { b.textContent = o.text(at); pop(b); } } pop(worth); };
   ctx.tv.clearMarks(); ctx.tv.say('');
   while (!won && spent < total && ctx.players.some((p) => !out.has(p))) {
