@@ -9,7 +9,7 @@ const AIR = 640, HIGH = 1.8, CLEAR = 0.55, GRACE = 130, BORN = 12; // ms in the 
 export default {
   id: 'chase', name: 'Run For It', kind: 'mini', tag: 'run', min: 1, secs: 50, shown: true, how: [],
   async play(ctx) {
-    const m = new Knockout(ctx, 3), T = () => ctx.t() - t0, S = trail(ctx, m), jumps = new Map(m.ps.map((p) => [p, []])), late = new Set(); let t0 = ctx.t(), speed = 0, want = 7.5, live = false, safe = true, obs = [], began = 0, ids = 0;
+    const m = new Knockout(ctx, 3, 'stampeder'), T = () => ctx.t() - t0, S = trail(ctx, m), jumps = new Map(m.ps.map((p) => [p, []])), late = new Set(); let t0 = ctx.t(), speed = 0, want = 7.5, live = false, safe = true, obs = [], began = 0, ids = 0;
     const last = (p) => { const l = jumps.get(p); return l[l.length - 1]; }, up = (p, t) => { let h = 0; for (const j of jumps.get(p)) { const u = (t - j) / AIR; if (u > 0 && u < 1) h = Math.max(h, 4 * HIGH * u * (1 - u)); } return h; };
     const jump = (p, at) => { const j = last(p); if (j !== undefined && at < j + AIR + 20) return; const l = jumps.get(p); l.push(at); if (l.length > 6) l.shift(); S.jump(p); ctx.sfx('boing', { player: p.look, vol: 0.35, pitch: 1.2 }); };
     const add = (hive) => { const o = { x: BORN, hive, seen: new Map(), id: ++ids }; obs.push(o); return o; };

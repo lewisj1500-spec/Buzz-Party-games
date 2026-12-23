@@ -44,6 +44,7 @@ let done = false;
 /** The four answer symbols as flat .shape classes in the colour of the text beside them (white on red and teal, ink on yellow and pink). Called once by tv.js and phone.js */
 export function installPrint() {
   if (done) return; done = true;
+  styleOnce('answers', `:root{${ANSWER_LOOKS.map((a, i) => `--answer-${i}:${a.color};--answer-ink-${i}:${a.ink}`).join(';')}}`); // the four answer colours, for every stylesheet of the TV and the phones
   styleOnce('print', ANSWER_LOOKS.map((a) => { const m = `${uri(`<svg viewBox="-3 -3 106 106"><path d="${SHAPES[a.shape]}" stroke="#000" stroke-width="5" stroke-linejoin="round"/></svg>`)} center/contain no-repeat`; return `.shape.${a.shape}{background:currentColor;-webkit-mask:${m};mask:${m}}`; }).join(''));
 }
 

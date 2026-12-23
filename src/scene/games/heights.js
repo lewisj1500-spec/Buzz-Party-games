@@ -5,7 +5,7 @@ import { Stations, tint, slabs } from './brass.js';
 import { part, melt } from '../sets/studio-geo.js';
 
 export const STEPS = 5;
-const PI = Math.PI, B = 0.42, STEP = 0.27, EAVE = 3.68, RISE = 0.3, D = 0.6, GOLD = '#ffb524', HIP = 0.82; // B: feet height at the start; EAVE: where the glass begins
+const PI = Math.PI, B = 0.42, STEP = 0.27, EAVE = 3.68, RISE = 0.3, D = 0.6, GOLD = '#d8a133', HIP = 0.82; // B: feet height at the start; EAVE: where the glass begins
 const mesh = (list) => { const g = melt(list); g.userData.shared = false; return g; }, box = (w, h, d) => new T.BoxGeometry(w, h, d);
 class Coil extends T.Curve { getPoint(t, o = new T.Vector3()) { const a = t * PI * 2 * 5, r = 0.27 + 0.05 * Math.cos(t * PI * 2); return o.set(Math.cos(a) * r, t, Math.sin(a) * r); } }
 /** gold bars of one roof, unit wide, eaves at 0 */

@@ -1,0 +1,41 @@
+// A clip of the game with its sound. The show clock is frozen between pictures and every call to the audio is written down with its show time;
+// the sound is then made offline from that list, so it is exact however slow this machine is.
+//   node tools/clip-sound.mjs round out.mp4 [--bots 4] [--skip 0] [--secs 20] [--fps 15] [--size 1280x720] [--gfx high] [--cond "js that becomes true"] [--from "js"] [--keep dir]
+//   --cond: when the clip begins (default: the count-in of the round is over) · --skip: ms after that · --log file.json: keep the list of sounds
+//   --wav file.json out.wav: only turn a list of sounds into a recording
+import { createRequire } from 'node:module'; import { spawn, execSync, execFileSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import { open, wav } from './audio-replay.mjs';
+const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
+const sound = async (log, from, secs, out) => { const t = await open(); try { const r = await t.replay(log, from + secs); if (r.warns.length) console.log([...new Set(r.warns)].slice(0, 8).join('\n')); fs.writeFileSync(out, wav(r, from)); } finally { await t.close(); } };
+if (argv[0] === '--wav') { const j = JSON.parse(fs.readFileSync(argv[1])); await sound(j.log, j.from, j.secs, argv[2]); process.exit(0); }
+
+const [round, out] = argv, bots = +opt('bots', 4), skip = +opt('skip', 0), secs = +opt('secs', 20), fps = +opt('fps', 15), [W, H] = opt('size', '1280x720').split('x').map(Number), cond = opt('cond', ''), dir = opt('keep', fs.mkdtempSync(path.join(os.tmpdir(), 'clip-'))); fs.mkdirSync(dir, { recursive: true });
+const pw = createRequire(execSync('npm root -g').toString().trim() + '/')('playwright'), port = 9500 + Math.floor(Math.random() * 400), srv = spawn(process.execPath, [new URL('../server.js', import.meta.url).pathname, String(port)], { stdio: 'ignore' });
+const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--mute-audio'] }); let got;
+try {
+  await new Promise((r) => setTimeout(r, 600)); const p = await b.newPage({ viewport: { width: W, height: H } }); p.setDefaultTimeout(240000); p.on('pageerror', (e) => console.log('ERR', e.message));
+  await p.goto(`http://localhost:${port}/?net=bc&code=CLIPS&round=${round}&gfx=${opt('gfx', 'high')}&res=1`); await p.waitForFunction(() => window.game && game.tv.join);
+  await p.evaluate((k) => {
+    const a = game.audio, log = (window.__log = []), t = () => game.clock.t() / 1000, wrap = (m, f) => { const w = a[m].bind(a); a[m] = (...x) => { f(x); return w(...x); }; }, flat = (o) => (o && o.player && typeof o.player === 'object' ? { ...o, player: o.player.look } : o); let n = 0, inside = 0;
+    for (const m of ['music', 'sfx', 'end', 'hush', 'place', 'speech', 'setVolume', 'tune']) if (a[m]) { const w = a[m].bind(a); a[m] = (...x) => { if (!inside) log.push([t(), m, ...x.map(flat)]); inside++; try { return w(...x); } finally { inside--; } }; }
+    a.duck = (on) => a.speech(on); const loop = a.loop.bind(a); a.loop = (name, o) => { const id = 'l' + n++, h = loop(name, o); log.push([t(), 'loop', id, name, o]); return { set: (q) => { log.push([t(), 'loopset', id, q]); h.set(q); }, stop: () => { log.push([t(), 'loopstop', id]); h.stop(); } }; };
+    const load = a.load.bind(a), speak = a.speak.bind(a); a.load = (u) => load(u).then((x) => { if (x) x.__url = u; return x; }); a.speak = (x) => { log.push([t(), 'speak', x.__url]); const s = speak(x); return s ? () => { log.push([t(), 'hushhost']); s(); } : s; };
+    a.unlock(); a.music(a.want || 'lobby');
+    for (let i = 0; i < k; i++) game.addBot(); game.players.forEach((q) => (q.skill = 0.6 + Math.random() * 0.3)); const w = game.tv.world, r = w.r.render.bind(w.r); window.__raw = () => r(w.scene, w.camera); w.r.render = (s, c) => { if (s !== w.scene) r(s, c); }; game.run();
+  }, bots);
+  await p.waitForFunction(cond || (() => game.ctx && game.ctx.round.id !== 'open' && document.querySelector('.countin .go')), null, { polling: 30 }); const wait = (ms) => p.evaluate((ms) => new Promise((r) => { const t = game.clock.t() + ms, f = () => (game.clock.t() >= t ? r() : setTimeout(f, 3)); f(); }), ms); await wait(skip);
+  // Every picture is taken when it is due on the show clock and says when it was really taken, so sound and picture cannot drift apart.
+  await p.evaluate(() => { game.clock.pause(); }); const t0 = await p.evaluate(() => game.clock.t() / 1000), n = Math.round(secs * fps), list = []; let last = t0;
+  for (let i = 0; i < n; i++) {
+    if (await p.evaluate(() => game.phase !== 'show')) break; last = await p.evaluate(() => new Promise((r) => { requestAnimationFrame(() => { __raw(); r(game.clock.t() / 1000); }); })); const f = `${dir}/${String(i).padStart(4, '0')}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 90 }); list.push([f, last]); if (last - t0 >= secs) break;
+    await p.evaluate((to) => new Promise((r) => { game.clock.resume(); const f = () => { if (game.clock.t() >= to) { game.clock.pause(); r(); } else setTimeout(f, 1); }; f(); }), (t0 + (i + 1) / fps) * 1000);
+  }
+  const log = await p.evaluate(() => __log), base = log.length ? Math.max(log[0][0], t0 - 30) : t0;
+  // what was already going on when the recording starts: the last bed and place before it
+  const before = log.filter((e) => e[0] < base), state = ['music', 'place'].map((m) => before.filter((e) => e[1] === m).pop()).filter(Boolean).map((e) => [0, ...e.slice(1)]); got = { log: [...state, ...log.filter((e) => e[0] >= base).map((e) => [e[0] - base, ...e.slice(1)])], from: t0 - base, secs: last - t0 + 1 / fps, list, t0 };
+} finally { await b.close(); srv.kill(); }
+if (opt('log')) fs.writeFileSync(opt('log'), JSON.stringify({ log: got.log, from: got.from, secs: got.secs }));
+await sound(got.log, got.from, got.secs, `${dir}/sound.wav`);
+fs.writeFileSync(`${dir}/list.txt`, got.list.map(([f, t], i) => `file '${path.resolve(f)}'\nduration ${((i + 1 < got.list.length ? got.list[i + 1][1] : t + 1 / fps) - t).toFixed(4)}`).join('\n') + `\nfile '${path.resolve(got.list[got.list.length - 1][0])}'\n`);
+execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', `${dir}/list.txt`, '-i', `${dir}/sound.wav`, '-vf', `fps=${Math.max(24, fps)},format=yuv420p`, '-c:v', 'libx264', '-crf', '21', '-preset', 'veryfast', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out]);
+console.log(`${out}: ${got.list.length} pictures, ${got.secs.toFixed(1)} s, ${got.log.filter((e) => e[0] >= got.from).length} sounds in it`); if (!opt('keep')) fs.rmSync(dir, { recursive: true, force: true });

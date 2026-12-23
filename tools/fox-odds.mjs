@@ -1,0 +1,8 @@
+// node tools/fox-odds.mjs [games] : how often the fox gets away in Outfoxed, with the game's own rules, question mix and robots' chance of knowing. Everybody equally good.
+import { TRACK, RULES, move, nearer, verdict } from '../src/host/rounds/hunted.js';
+const G = +(process.argv[2] || 60000), r = Math.random, D = () => { const x = r(); return x < 0.35 ? 2 : x < 0.8 ? 3 : 4; }, clamp = (v) => Math.min(0.95, Math.max(0.12, v));
+const pick = (p) => ({ d: r() < p ? 0 : 1 + Math.floor(r() * 3), ms: r() });
+console.log('skill      ' + [0.3, 0.4, 0.5, 0.6, 0.7, 0.8].join('      ') + '      questions at 0.5, average points: fox / each hunter');
+for (const n of [1, 2, 3, 4]) { const T = TRACK[n], out = []; let len = 0, F = 0, H = 0;
+  for (const sk of [0.3, 0.4, 0.5, 0.6, 0.7, 0.8]) { let w = 0; for (let g = 0; g < G; g++) { const s = { fox: T.lead, pack: 0, home: T.lead + T.home }; let end = '', q = 0, fr = 0, hr = 0; while (!end && q < RULES.most) { q++; const step = q >= RULES.double ? 2 : 1, p = clamp(sk + (2 - D()) * 0.12), f = pick(p).d === 0, l = Array.from({ length: n }, () => pick(p)); fr += f ? 1 : 0; hr += l.filter((x) => x.d === 0).length / n; end = move(s, f, verdict(l) === 0, step); } const away = (end || nearer(s)) === 'away'; if (away) w++; if (sk === 0.5) { len += q; F += fr * RULES.right + (away ? RULES.away : -RULES.caught); H += hr * RULES.right + (away ? -RULES.packPays : RULES.packGets); } } out.push((w / G * 100).toFixed(1) + '%'); }
+  console.log(`1 v ${n}   `, out.join('  '), '    ', (len / G).toFixed(1), '   ', Math.round(F / G), '/', Math.round(H / G)); }

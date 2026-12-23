@@ -1,0 +1,13 @@
+/* On the TV: how a walking game is played. A phone held sideways and two thumbs (src/host/rounds/_lesson.js, sidePhone). Colours and type come from css/tv.css. Floor: Chrome 76 */
+.coach2{zoom:.78;position:absolute;left:52px;top:190px;z-index:6;width:424px;padding:26px 26px 20px;pointer-events:none;text-align:center;border-radius:8px;background:var(--slab);box-shadow:var(--edge),var(--drop);animation:left .45s var(--in) backwards}
+.coach2 .ph{position:relative;height:178px;border-radius:26px;background:#0b0c0f;box-shadow:0 0 0 3px #565a62}
+.coach2 .ph>i{position:absolute;display:block}
+.coach2 .base{left:34px;top:38px;width:104px;height:104px;border-radius:50%;border:2px solid rgba(244,240,232,.4)}
+.coach2 .knob{left:58px;top:62px;width:56px;height:56px;border-radius:50%;background:#7b808a}
+.coach2 .btn{right:34px;top:36px;width:106px;height:106px;border-radius:50%;background:var(--c);color:var(--k);transition:transform .1s}
+.coach2 .btn svg{position:absolute;left:35px;top:35px;width:36px;height:36px}
+/* the thumbs come in from the lower corners; only their tips matter */
+.coach2 .thumb{width:46px;height:128px}.coach2 .thumb::before{content:"";position:absolute;left:0;top:0;width:46px;height:128px;border-radius:23px 23px 18px 18px;background:rgba(244,240,232,.92);box-shadow:0 8px 18px rgba(0,0,0,.4);transform-origin:23px 23px;transform:rotate(38deg)}
+.coach2 .l{left:63px;top:67px}.coach2 .r{right:64px;top:88px;transition:transform .1s}.coach2 .r::before{transform:rotate(-38deg)}
+.coach2.down .btn{transform:scale(.93)}.coach2.down .r{transform:translateY(-22px)}
+.coach2 b{display:block;margin-top:34px;font-size:42px;font-weight:700;line-height:1.1}

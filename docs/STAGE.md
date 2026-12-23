@@ -10,7 +10,7 @@ characters, names, logos, sets, props, UI, buzzer hardware, music or wording. No
 
 **Cast.** Studio: twelve original human contestants, larger than life, one per look in `PLAYER_LOOKS`, dressed mainly in the player colour, each with an unmistakable silhouette.
 Jungle: **the Ruckus**, a tribe of bushbaby-like creatures: enormous eyes, giant ears that show mood, long springy legs, striped tail. Twelve, in the same twelve player colours, each with its own headgear/hair/ear shape.
-Host: **Gloria Fanfare**, a towering, warm, gloriously overdressed presenter with an enormous lilac beehive and a gold sequinned suit; she leads the jungle expedition in a khaki-sequin version. Her sidekick is **Bongo**, a small fussy floor-manager robot with a clapperboard head.
+Host: **Vic Fanfare** (he): in his fifties, twice divorced, his chat show cancelled, in the good suit; `src/content/script.js` is how he talks. He has no recorded voice yet: captions only, see `VOICE_PACK` in `src/content/voicepack.js`. Her sidekick is **Bongo**, a small fussy floor-manager robot with a clapperboard head.
 
 **Tech.** `src/scene/` with vendored three.js r160 (`import * as T from './vendor/three.js'`), no other libraries, no downloaded models or images: build everything from geometry, vertex colours, materials and canvas textures.
 Same browser floor as `docs/ROUND-API.md` (no `?.`, `??`, `.at(` etc). Budget at 12 players: under 250 draw calls and 250k triangles in total (character ≤ 14 meshes, ≤ 6k triangles: merge parts that share a joint, use vertex colours; instance the crowd and leaves), one shadow light.
@@ -39,9 +39,21 @@ Moods: `idle happy sad shock think sleep angry dizzy smug`.
 One-shots (used with react): `press wave jump laugh throw catch point splash tada bow eat`. All others loop or hold.
 
 **Body builders** (`src/scene/cast/tribe.js`, `contestants.js`): `export function body(look, player)` → `{root, joints, rest, face(mood), update?(dt, t), dispose?()}` from `makeRig()` in `rig.js`.
-`src/scene/cast/hosts.js`: `gloria({jungle})`, `bongo()` → bodies on the same rig.
+`src/scene/cast/hosts.js`: `gloria()` (Vic Fanfare, the presenter; the function keeps its first name) → a body on the same rig.
 **Sets** (`src/scene/sets/studio.js`, `jungle.js`): `export async function build(world)` → `{root, background, fog, environment, exposure, shots:{…}, seat(actors), reset(), update(dt,t), mark(actor, state), pressed(actor, id), cue(name, o)}`. Everything but `root` and `shots` is optional.
 **Jungle props** (`src/scene/props.js`): shared helpers for mini-games.
+
+## Studio areas
+The studio is one connected room; numbers live in `src/scene/sets/studio-areas.js`. On `world.set` (studio only, so test for them):
+- `areas` = `{ podiums, wheel, board, chase, gate }`, each `{ pos, look, fov }`, ready for `world.shot(set.areas.wheel, ms)`; all but podiums also have `center` (the floor there). Travel = `world.shot` with ms. `areas.gate.through` is where the camera ends up when it flies through the open gate.
+- `mark(area)` → `{ players: [{ pos: [x, y, z], ry }] (five), host: { pos, ry } }`. In `chase` the first two face each other across the strip of light and the others wait behind the first. (`mark(actor, state)` is still the podium light.)
+- `boardScreen` = `{ center: [0, 3.525, -9.6], width: 7.2, height: 4.05 }`, flat, facing +Z. Put a picture at z -9.55.
+- `wheelPlinth` = `{ center: [6.13, 0.18, 6.14], width: 3, ry: -1.913 }`: the top of the plinth; give the wheel this `ry` and it faces the camera of its area.
+- `gate(k)`, 0 shut to 1 open: the big screen splits in the middle and slides apart; behind it a dark passage with leaves and warm green light, z -10 to -18, 7 m wide. Hide a board picture first.
+- `say(text)`: big calm words on the big screen; `say()` puts the show's name back. A picture at z -9.55 covers it.
+- The contestants stand on a lit step, 0.3 m up: `step` is the group, a contestant's root sits at y 0.3 and `deskTop` (1.22) is the height of the podium tops, at about 0.46 m in front of them. `world.clear()` hides step and podiums and puts everybody at y 0.
+- Shots: `wide` (low, from the side, contestants tall in the picture; `areas.podiums` is a little closer), `front`, `question` (straight on, free sky on top for the question), `host` (chest up, on the left, the big screen on the right), `title`, `winner`, and the quick turns `buzz`, `right`, `wrong`.
+- `focus(area)`: light favours that area and the rest of the room falls back; `focus()` is even light again. `reset()` (end of every round) shuts the gate and evens the light.
 
 ## Testing
 `node tools/play.mjs --round <id> --phones 2 --bots 4 --secs 40 --every 3000 --res 0.5 --shots <dir>`: real pages, software 3D, slow (a few frames a second; that is the test machine, not a bug). **Look at the pictures.**
@@ -52,3 +64,7 @@ Logic only, fast: add `--gfx off --speed 6`. Check 2 players, 12 players (`--pho
 - Prefer `K.mat` / `K.mesh`: their amounts (glow, rim, paint, wind) share one shader. A material with its own `onBeforeCompile` is compiled the first time it is drawn, which can freeze the picture.
 - Long scenery builders: `await world.breathe()` between steps.
 - `node tools/perf.mjs --mode mix --shows 3` lists every stall, new shaders during play (`--keys 1` says which) and whether graphics memory climbs.
+
+## Big screen, arenas under the leaves
+- `src/scene/bigscreen.js`: `bigScreen(world)` has `show({name, emblem, small, high})`, `plain()`, `blank()`, `part(k)`, `off()`. `onBoard(tv, ctx, node)` in `src/tv/show.js` lays a `.board` exactly over it with a long lens, everybody below.
+- `src/scene/hall.js` puts a jungle game's arena up while the leaves are closed (table `ARENAS`); the game's own copy takes over in the same frame. A new game with an arena needs one entry there and must not move the camera before its own `world.shot(...)`.

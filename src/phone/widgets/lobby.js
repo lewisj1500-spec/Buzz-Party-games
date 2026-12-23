@@ -7,8 +7,8 @@ export function mount(box, p, api) {
   const draw = (p, v) => {
     v = v || api.view; const s = p.settings, old = box.querySelector('.waiting'), at = old ? old.scrollTop : 0, taken = p.taken || [];
     const seg = (k, label, opts) => el('fieldset.seg', el('legend', label), opts.map(([val, t]) => key('', { ariaPressed: String(s[k] === val), onclick: () => { api.buzz('tick'); api.cmd('set', { k, v: val }); } }, t)));
-    const w = el('div.waiting', el('h2', 'Pick your character'),
-      el('div.looks', PLAYER_LOOKS.map((l, i) => key('', { ariaLabel: l.name, title: l.name, disabled: i !== v.me.look && taken.includes(i), ariaPressed: String(i === v.me.look), style: { '--c': l.color, '--k': l.ink }, onclick: () => { api.buzz('tap'); api.blip('tap'); if (i === v.me.look) { api.cmd('react', 0); return; } store.set('look', i); api.cmd('look', i); } }, el('span.ball', { html: characterSvg(i, { mood: i === v.me.look ? 'happy' : 'idle' }) }), el('small', l.name), i === v.me.look ? el('em.on', '✓') : null))),
+    const w = el('div.waiting', el('h2', 'Pick your colour'),
+      el('div.looks', PLAYER_LOOKS.map((l, i) => key('', { ariaLabel: l.name, title: l.name, disabled: i !== v.me.look && taken.includes(i), ariaPressed: String(i === v.me.look), style: { '--c': l.color, '--k': l.ink }, onclick: () => { api.buzz('tap'); api.blip('tap'); if (i === v.me.look) { api.cmd('react', 0); return; } store.set('look', i); api.cmd('look', i); } }, el('span.ball', { html: characterSvg(i, { mood: i === v.me.look ? 'happy' : 'idle' }) }), el('small', l.name)))),
       el('div.vip', el('fieldset.seg', el('legend', 'Sounds on this phone'), [[true, 'On'], [false, 'Off']].map(([val, t]) => key('', { ariaPressed: String(sound.on === val), onclick: () => { api.buzz('tick'); sound.set(val); draw(p, v); } }, t)))),
       v.vip ? el('div.vip',
         seg('mode', 'Show type', [['mix', 'Full mix'], ['quiz', 'Quiz only'], ['jungle', 'Jungle party']]),

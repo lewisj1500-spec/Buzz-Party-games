@@ -1,16 +1,17 @@
 // Big-screen building blocks for rounds. The looks are in css/tv.css, one skin for the studio and one for the jungle.
 import { el, fmt, ordinal } from '../shared/util.js';
-import { ANSWERS } from '../shared/brand.js';
-import { characterSvg } from '../shared/characters.js';
+import { ANSWERS, PLAYER_SIGNS, PLAYER_LOOKS } from '../shared/brand.js';
 import { CATS } from '../content/index.js';
 export { el, fmt, ordinal, ANSWERS };
 
-/** a player as a coloured disc with their portrait */
-export function token(p, size) { return el('span.tok', { 'data-look': p.look, style: { '--c': p.color, '--k': p.ink, ...(size ? { '--s': size + 'px' } : {}) } }, p.look >= 0 ? el('span', { html: characterSvg(p.look) }) : (Array.from(p.name)[0] || '?').toUpperCase()); }
+/** a player's symbol as SVG markup, in the colour of the text around it */
+export const signSvg = (p) => `<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${PLAYER_SIGNS[(PLAYER_LOOKS[p.look] || PLAYER_LOOKS[0]).sign]}"/></svg>`;
+/** a player's mark: their symbol on their colour */
+export function token(p, size) { return el('span.tok', { 'data-look': p.look, style: { '--c': p.color, '--k': p.ink, ...(size ? { '--s': size + 'px' } : {}) } }, el('span'), el('i', { html: signSvg(p) })); }
 export function chip(p) { return el('span.chip', { style: { '--c': p.color, '--k': p.ink } }, token(p), p.name); }
 export const shape = (i) => el('i.shape.' + ANSWERS[i]);
-/** a row of portraits that squeezes together to fit w */
-const heads = (ps, w, s) => el('div.heads', ps.map((p, i) => { const t = token(p); if (i) t.style.marginLeft = Math.min(6, (w - s) / Math.max(1, ps.length - 1) - s) + 'px'; return t; }));
+/** a row of marks */
+const heads = (ps) => el('div.heads', ps.map((p, i) => { const t = token(p); if (i) t.style.marginLeft = '8px'; return t; }));
 /** pod and lane width for n players */
 export const laneW = (n) => Math.min(340, Math.floor(1860 / n) - 10);
 
@@ -21,13 +22,13 @@ export const laneW = (n) => Math.min(340, Math.floor(1860 / n) - 10);
 export function questionBoard({ q, options = [], cat, n, of, art, hold }) {
   const opts = options.map((t, i) => el(`div.opt.c${i}`, { className: `opt c${i}` + (String(t).length > 26 ? ' long' : '') }, shape(i), el('span', t)));
   const post = el('div.opts', opts); if (hold) post.classList.add('held');
-  const root = el('div.fill', el('div.qtab', cat ? el('span', CATS[cat] || cat) : null, of > 1 ? el('span', `${n} of ${of}`) : null), el('div.qboard', { className: 'qboard' + (q.length > 84 ? ' long' : '') }, q), post, art ? el('div.qart', art.nodeType ? art : { html: art }) : null);
+  const root = el('div.fill', el('div.qtab', cat ? el('span', CATS[cat] || cat) : null, of > 1 ? el('span', `${n} of ${of}`) : null), el('div.qboard', { className: 'qboard' + (q.length > 52 ? ' long' : '') }, q), post, art ? el('div.qart', art.nodeType ? art : { html: art }) : null);
   if (art) root.classList.add('with-art');
   const api = {
     node: root, opts,
     open() { post.classList.remove('held'); return api; },
     set(i, s) { opts[i].dataset.s = s; return api; },
-    setPicks(picks) { post.classList.add('picked'); opts.forEach((o, i) => { const old = o.querySelector('.heads'); if (old) old.remove(); const who = [...picks].filter(([, v]) => (v && v.d !== undefined ? v.d : v) === i); o.append(heads(who.map(([p]) => p), art ? 300 : 420, 112)); }); return api; },
+    setPicks(picks) { post.classList.add('picked'); opts.forEach((o, i) => { const old = o.querySelector('.heads'); if (old) old.remove(); const who = [...picks].filter(([, v]) => (v && v.d !== undefined ? v.d : v) === i); o.append(heads(who.map(([p]) => p))); }); return api; },
     tags(list) { post.classList.add('vals'); opts.forEach((o, i) => o.append(el('em', list[i]))); return api; },
     reveal(right, { fact, picks } = {}) { api.open(); root.classList.add('told'); opts.forEach((o, i) => (o.dataset.s = i === right ? 'right' : 'wrong')); if (picks) api.setPicks(picks); if (fact) root.append(el('div.qfact', fact)); return api; },
   };
@@ -56,15 +57,15 @@ export function arena(players) {
   };
   return api;
 }
-/** replay an element's little jump */
+/** a short light over something that has just changed */
 export function pop(n) { n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
-/** squeeze one line of text into w pixels (narrower first, never under 28px) */
-export function fit(n, w, size) { n.style.fontSize = size + 'px'; const need = String(n.textContent).length * size * 0.55, k = need > w - 20 ? Math.max(0.66, (w - 20) / need) : 1, px = Math.max(28, Math.round(size * Math.sqrt(k))); n.style.fontSize = px + 'px'; n.style.letterSpacing = k < 0.9 ? '-.035em' : ''; }
+/** squeeze one line of text into w pixels: a narrower cut of the letters first, then smaller, never under 30px */
+export function fit(n, w, size) { n.style.fontSize = size + 'px'; const need = String(n.textContent).length * size * 0.56, k = need > w ? w / need : 1; n.style.fontStretch = Math.max(68, Math.round(100 * k)) + '%'; n.style.fontSize = Math.max(30, Math.round(size * Math.min(1, k / 0.74))) + 'px'; n.style.letterSpacing = k < 0.8 ? '-.02em' : ''; }
 export function meter() { const i = el('i'); i.style.transform = 'scaleX(0)'; const node = el('div.meter', i); return { node, set: (v) => (i.style.transform = `scaleX(${Math.max(0, Math.min(1, v))})`) }; }
 /** four panels in the answer colours, first to fourth */
 export function tiles(content) {
   const list = content.map((c, i) => el(`div.tile.c${i}`, c && c.svg ? { html: c.svg } : null, c && c.svg ? null : [shape(i), el('span', c)]));
-  return { node: el('div.tiles', list), list, set: (i, s) => (list[i].dataset.s = s || ''), picks(map) { list.forEach((t, i) => { const o = t.querySelector('.heads'); if (o) o.remove(); t.append(heads([...map].filter(([, v]) => v === i).map(([p]) => p), 330, 84)); }); } };
+  return { node: el('div.tiles', list), list, set: (i, s) => (list[i].dataset.s = s || ''), picks(map) { list.forEach((t, i) => { const o = t.querySelector('.heads'); if (o) o.remove(); t.append(heads([...map].filter(([, v]) => v === i).map(([p]) => p))); }); } };
 }
 /** one big line across the screen for a moment */
 export async function banner(ctx, text, ms = 1300) { const n = el('div.banner', el('span', text)); ctx.stage.append(n); try { await ctx.wait(ms); } finally { n.remove(); } }

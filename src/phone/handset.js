@@ -22,7 +22,7 @@ function build() {
     let i = all.findIndex((b) => b.contains(t)); const id = H.solo ? 'dome' : i < 0 ? null : i === 4 ? 'dome' : i; if (id === null) return; e.preventDefault();
     if (down.has(id) && H.on && H.on.hold) { fingers.set(e.pointerId, id); return; } // a second finger while holding changes nothing
     if (!H.on || !H.on.press(id, e)) return; fingers.set(e.pointerId, id); const b = part(id); down.set(id, performance.now()); b.classList.remove('is-down'); void b.offsetWidth; b.classList.add('is-down');
-    if (H.node.animate) H.node.animate([{ transform: 'translateY(7px)' }, { transform: 'translateY(-2px)', offset: 0.6 }, { transform: 'none' }], { duration: 130, easing: 'ease-out' });
+    if (H.node.animate) H.node.animate([{ transform: 'translateY(4px)' }, { transform: 'none' }], { duration: 130, easing: 'ease-out' });
   };
   const lift = (e) => { const id = fingers.get(e.pointerId); if (id === undefined) return; fingers.delete(e.pointerId); if (left(id) || !down.has(id)) return; const ms = performance.now() - down.get(id); down.delete(id); part(id).classList.remove('is-down'); if (H.on && H.on.release) H.on.release(id, ms); };
   document.addEventListener('pointerdown', hit); document.addEventListener('pointerup', lift); document.addEventListener('pointercancel', lift); H.fingers = fingers;

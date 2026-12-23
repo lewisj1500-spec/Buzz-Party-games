@@ -1,5 +1,5 @@
 // Name, inks and cast. The design pass owns this file; see docs/STAGE.md.
-export const SHOW = { name: 'Kerfuffle!', tagline: 'The loudest quiz on television', host: 'Gloria Fanfare', town: 'Studio Kerfuffle' };
+export const SHOW = { name: 'Kerfuffle!', tagline: 'The loudest quiz on television', host: 'Vic Fanfare', town: 'Studio Kerfuffle' };
 export const MAX_PLAYERS = 5;
 
 /** The show's inks. Use these in canvases; the same values are CSS variables (--ink, --rock …). */
@@ -8,29 +8,23 @@ export const INK = {
   deep: '#0b3f5c', sky: '#9bdcf0', tango: '#ff7a1f', leaf: '#2f9a6c', wood: '#c98a4b', plank: '#8a5a37', night: '#0a1a33',
 };
 
-// Twelve characters. Colours were tuned together so that no pair collapses for red-green colour blindness,
-// and every one also has its own silhouette. `ink` is the text colour that reads on `color`. Each look is one contestant in the
-// studio (src/scene/cast/contestants.js, portraits in characters.js) and one animal in the jungle (src/scene/cast/tribe.js).
+// Five places, five colours: one contestant in the studio and one monkey in the jungle for each. Nothing else on screen may use these colours as strongly.
+// Tuned so that no pair collapses for any kind of colour blindness, and each has its own symbol as well (see PLAYER_SIGNS). `ink` is the text colour that reads on `color`.
 export const PLAYER_LOOKS = [
-  { name: 'Wallop', color: '#d63a14', ink: '#fffaf0' },
-  { name: 'Crumbs', color: '#f4f7f8', ink: '#12213f' },
-  { name: 'Truffle', color: '#ee92bf', ink: '#12213f' },
-  { name: 'Boogie', color: '#ffb91a', ink: '#12213f' },
-  { name: 'Hocus', color: '#8f78f2', ink: '#12213f' },
-  { name: 'Sprout', color: '#2f9a6c', ink: '#12213f' },
-  { name: 'Bramble', color: '#66330f', ink: '#fffaf0' },
-  { name: 'Splosh', color: '#6fe0ea', ink: '#12213f' },
-  { name: 'Widget', color: '#2a3fcb', ink: '#fffaf0' },
-  { name: 'Tango', color: '#ff6a13', ink: '#12213f' },
-  { name: 'Riff', color: '#4d5775', ink: '#fffaf0' },
-  { name: 'Whizz', color: '#b9ee78', ink: '#12213f' },
+  { name: 'Red', color: '#c4281f', ink: '#ffffff', sign: 'ring' },
+  { name: 'Blue', color: '#2456d6', ink: '#ffffff', sign: 'square' },
+  { name: 'Yellow', color: '#f5b81c', ink: '#1b1a1f', sign: 'triangle' },
+  { name: 'Green', color: '#1fb39a', ink: '#1b1a1f', sign: 'cross' },
+  { name: 'White', color: '#f6f2ea', ink: '#1b1a1f', sign: 'diamond' },
 ];
+/** SVG path of a player's symbol in a 24 x 24 box */
+export const PLAYER_SIGNS = { ring: 'M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20zm0 6a4 4 0 1 1 0 8a4 4 0 0 1 0-8z', square: 'M3 3h18v18H3z', triangle: 'M12 2l11 19H1z', cross: 'M8.5 2h7v6.5H22v7h-6.500V22h-7v-6.500H2v-7h6.500z', diamond: 'M12 1l10 11l-10 11L2 12z' };
 
 // Answer slots, always in this order: top-left, top-right, bottom-left, bottom-right. Class names: .a0-.a3 and .shape.<name>
 export const ANSWERS = ['star', 'bolt', 'moon', 'heart'];
 export const ANSWER_LOOKS = [
-  { shape: 'star', color: '#e5322d', ink: '#fffaf0' }, { shape: 'bolt', color: '#0b8389', ink: '#fffaf0' },
-  { shape: 'moon', color: '#ffc931', ink: '#12213f' }, { shape: 'heart', color: '#ff9dbb', ink: '#12213f' },
+  { shape: 'star', color: '#b4541a', ink: '#fffaf0' }, { shape: 'bolt', color: '#6a3fae', ink: '#fffaf0' },
+  { shape: 'moon', color: '#66801f', ink: '#fffaf0' }, { shape: 'heart', color: '#b4447a', ink: '#fffaf0' },
 ];
 
 // The show's theme is still being chosen. Until it is, the big screen is a plain working layout and the old host script stays silent.

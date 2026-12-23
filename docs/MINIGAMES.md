@@ -2,7 +2,7 @@
 
 **A game has 1 to 5 players. `docs/FIVE.md` overrides anything below about 12 players, layouts and game design.**
 
-**World.** Rules and numbers only. Any seaside, pier, glasshouse or golf dressing below is out of date: every game now takes place in the jungle, played by the Ruckus and hosted by Gloria Fanfare (`docs/STAGE.md`).
+**World.** Rules and numbers only. Any seaside, pier, glasshouse or golf dressing below is out of date: every game now takes place in the jungle, played by the Ruckus and hosted by Vic Fanfare (`docs/STAGE.md`).
 
 Background: `docs/research/07-junior-line.md`. Numbers are starting values: `swan`, `soup`, `bridge`, `photo` and `summit` had rough simulations; none is playtested.
 

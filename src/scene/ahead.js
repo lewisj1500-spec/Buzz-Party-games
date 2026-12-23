@@ -5,7 +5,7 @@ import * as T from './vendor/three.js';
 /** What a round will need. place = set.dress(place); point / dir / hemi = how many lights of its own it adds (another number of lights means another set of shaders for everything) */
 export const PLAN = {
   sandwich: { place: 'glasshouse', hemi: 1 }, butler: { place: 'village', hemi: 1 }, yak: { place: 'spring' }, timber: { place: 'meadow' }, swan: { place: 'rapids' }, summit: { place: 'peak' }, baby: { place: 'nest' }, windows: { place: 'hollow' }, bridge: { place: 'gorge' },
-  chase: { place: 'gorge' }, vines: { place: 'river' }, shove: { place: 'river' },
+  chase: { place: 'gorge' }, vines: { place: 'river' }, shove: { place: 'river' }, paint: { place: 'river' },
   zap: { place: 'kitchen', point: 2 }, photo: { point: 2 }, quickdraw: { place: 'night', point: 3 },
 };
 const SLICE = 5; // ms of getting ready per frame
@@ -54,7 +54,7 @@ export class Ahead {
   /** resolves when these shaders (from warm) are done, or after ms */
   async wait(set, ms) { const t = now(); while (now() - t < ms && [...set].some((p) => !p.isReady())) await this.pause(); }
   /** resolves when nothing is left to compile, or after ms */
-  async ready(ms = 1500) { const t = now(); this.hurry++; try { do await this.pause(); while (this.left && now() - t < ms); } finally { this.hurry--; } }
+  async ready(ms = 1500, smooth) { const t = now(); if (!smooth) this.hurry++; try { do await this.pause(); while (this.left && now() - t < ms); } finally { if (!smooth) this.hurry--; } }
   /** the round after this one: its place, its lamps, its props */
   next(r) {
     const w = this.w; if (!w.r || !r) return Promise.resolve(); const kind = r.kind === 'mini' ? 'jungle' : 'studio', p = PLAN[r.id] || {};

@@ -1,9 +1,11 @@
-// Gloria Fanfare's script. Keys are banks; Host.line() deals from a shuffled bag so nothing repeats until a bank runs dry.
+import { SCRIPT } from './script.js';
+import { VOICE_PACK } from './voicepack.js';
+// The lines of the show, by bank. What stands here in full is the script of the first host, Gloria, kept only for her recordings; today's host is Vic Fanfare, see script.js. Keys are banks; Host.line() deals from a shuffled bag so nothing repeats until a bank runs dry.
 // Every line is performed and recorded in advance (tools/voice.md), so a changed line needs a new recording: without one it is only a caption.
 // {who} is the character's name, recorded once for each of the twelve. A typed name can't be recorded, so it never appears here.
 // House rules: write for the mouth. Short bursts, big words late, one joke. Reactions stay under three seconds. Gloria is grand, wicked and overdressed; Bongo, her robot floor manager, is to blame.
 // Tease the leader, the question, the budget or Gloria. Never anyone's brains, looks or voice.
-export const LINES = {
+const RECORDED = {
   open: ['Welcome, welcome, welcome, to Kerfuffle! I am Gloria Fanfare, and yes, this is all my own hair!', 'Lights! Music! Hair! Oh, it is good to be back! Welcome to Kerfuffle!', 'Good evening, and brace yourselves! Tonight, friendships will end. On television!', 'Oh, look at you all! So hopeful! So doomed! Welcome to Kerfuffle!', 'Ladies, gentlemen, and whoever is on the sofa! It is time, for Kerfuffle!'],
   join: ['Ooh! It is {who}!', 'Make way! Make way for {who}!'],
   right: ['Yes! Oh, yes!', 'Correct! Oh, I felt that in my sequins!', 'That is it! Take a bow!', 'Ha! Right! How dare you!', 'Ooh, clever! I hate it!', 'Bravo! Bravissimo!', 'Right! And with such style!', 'Oh, that was delicious!', 'Correct! Bongo, more lights!', 'Spot on! Now stop showing off!', 'Yes! The crowd goes wild!', 'Magnificent! Do it again!'],
@@ -51,3 +53,11 @@ export const LINES = {
   intro_windows: ['Stare! Stare harder! One of them is about to change!', 'Something moved! Did you see it? Did you?'],
   intro_summit: ['Climb! Climb! There is a storm coming, and it wants you!', 'Race to the top! And whatever you do, do not look down!'],
 };
+
+/** Vic's words are in script.js and openings.js. The lines above are heard only with the old recordings (VOICE_PACK in voicepack.js) */
+export const NEW_HOST = VOICE_PACK !== 'gloria';
+const jokes = {}, TO = {}, MOOD = {}; Object.keys(SCRIPT).forEach((k) => { jokes[k] = SCRIPT[k].map(([t, to, mood]) => { TO[t] = to; MOOD[t] = mood; return t; }); });
+export const LINES = NEW_HOST ? jokes : { ...jokes, ...RECORDED };
+/** whom a line is said to: 'one' | 'all' | 'self' (see script.js). The old recordings know only two kinds */
+export const toOf = (t) => TO[t] || (/\{(who|colour)\}/.test(t) ? 'one' : 'all');
+export const moodOf = (t) => MOOD[t];

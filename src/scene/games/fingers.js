@@ -1,17 +1,17 @@
 // Sticky Fingers: everybody's takings stand beside them in a sack on a gilded pedestal. The thief tiptoes round the back.
 import { T, V, Floor, ease } from './_floor.js';
 import { Prop, Puppets, soft, lathe, tube } from './_prop.js';
-const STAND = 0.5, GOLD = '#ffc64a';
+const STAND = 0.5, GOLD = '#deaf51';
 /** a bulging money sack, 0.8 m tall: gathered neck, twisted rope, a stitched patch in its owner's colour and coins trying to get out */
 function sack(low) {
   const c = new Prop(low), prof = [[0, 0], [0.2, 0.005], [0.31, 0.06], [0.345, 0.17], [0.325, 0.31], [0.25, 0.43], [0.14, 0.51], [0.095, 0.55], [0.12, 0.61], [0.185, 0.68], [0.2, 0.7], [0.17, 0.685], [0.08, 0.6]], g = lathe(prof, low ? 20 : 48), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z); if (r < 0.01) continue; const a = Math.atan2(z, x), f = y > 0.36 ? Math.min(1, (y - 0.36) / 0.16) : 0, k = 1 + f * 0.13 * Math.sin(a * 9) + 0.045 * Math.sin(a * 3 + y * 9) * (1 - f) + 0.02 * Math.sin(a * 7 - y * 14); p.setXYZ(i, x * k, y + (y > 0.65 ? 0.02 * Math.sin(a * 5) : 0), z * k); } g.computeVertexNormals();
-  c.put('sack', g, ['#b88a4e', '#f0cf94']); for (const [y, t] of [[0.535, 0], [0.562, 0.1]]) c.put('gloss', new T.TorusGeometry(0.106, 0.018, 8, low ? 14 : 28), '#e8265c', [0, y, 0], [Math.PI / 2 + t, 0, 0]); c.put('gloss', tube([[0.09, 0.55, 0.06], [0.15, 0.5, 0.13], [0.16, 0.4, 0.2]], 0.014, 10, 6), '#e8265c').ball('gloss', '#e8265c', [0.16, 0.385, 0.205], 0.03, 8);
-  c.put('paper', new T.CylinderGeometry(0.135, 0.135, 0.02, low ? 16 : 32), '#ffffff', [0, 0.23, 0.336], [Math.PI / 2 - 0.02, 0, 0]).put('brass', new T.TorusGeometry(0.135, 0.012, 6, low ? 16 : 32), GOLD, [0, 0.23, 0.345], [-0.02, 0, 0]).put('gloss', new T.CylinderGeometry(0.085, 0.085, 0.03, low ? 14 : 28), '#ffb400', [0, 0.23, 0.345], [Math.PI / 2 - 0.02, 0, 0]).put('gloss', new T.CylinderGeometry(0.062, 0.062, 0.012, low ? 12 : 24), '#ffd95a', [0, 0.23, 0.364], [Math.PI / 2 - 0.02, 0, 0]);
-  const n = low ? 5 : 9; for (let i = 0; i < n; i++) { const a = i * 2.4, r = 0.03 + (i % 3) * 0.045; c.put('brass', new T.CylinderGeometry(0.056, 0.056, 0.016, low ? 9 : 18), i % 2 ? '#ffe08a' : GOLD, [Math.cos(a) * r, 0.655 + (i % 4) * 0.018, Math.sin(a) * r], [0.4 * Math.sin(a) + 0.5, 0, 0.6 * Math.cos(a)]); } return c;
+  c.put('sack', g, ['#ab885b', '#dac08b']); for (const [y, t] of [[0.535, 0], [0.562, 0.1]]) c.put('gloss', new T.TorusGeometry(0.106, 0.018, 8, low ? 14 : 28), '#a2363d', [0, y, 0], [Math.PI / 2 + t, 0, 0]); c.put('gloss', tube([[0.09, 0.55, 0.06], [0.15, 0.5, 0.13], [0.16, 0.4, 0.2]], 0.014, 10, 6), '#a2363d').ball('gloss', '#a2363d', [0.16, 0.385, 0.205], 0.03, 8);
+  c.put('paper', new T.CylinderGeometry(0.135, 0.135, 0.02, low ? 16 : 32), '#ffffff', [0, 0.23, 0.336], [Math.PI / 2 - 0.02, 0, 0]).put('brass', new T.TorusGeometry(0.135, 0.012, 6, low ? 16 : 32), GOLD, [0, 0.23, 0.345], [-0.02, 0, 0]).put('gloss', new T.CylinderGeometry(0.085, 0.085, 0.03, low ? 14 : 28), '#c59026', [0, 0.23, 0.345], [Math.PI / 2 - 0.02, 0, 0]).put('gloss', new T.CylinderGeometry(0.062, 0.062, 0.012, low ? 12 : 24), '#e0b55d', [0, 0.23, 0.364], [Math.PI / 2 - 0.02, 0, 0]);
+  const n = low ? 5 : 9; for (let i = 0; i < n; i++) { const a = i * 2.4, r = 0.03 + (i % 3) * 0.045; c.put('brass', new T.CylinderGeometry(0.056, 0.056, 0.016, low ? 9 : 18), i % 2 ? '#e7c682' : GOLD, [Math.cos(a) * r, 0.655 + (i % 4) * 0.018, Math.sin(a) * r], [0.4 * Math.sin(a) + 0.5, 0, 0.6 * Math.cos(a)]); } return c;
 }
 function stand(low) {
-  const c = new Prop(low), s = low ? 14 : 36; c.put('gloss', lathe([[0, 0], [0.3, 0], [0.31, 0.04], [0.24, 0.07], [0.13, 0.14], [0.1, 0.24], [0.14, 0.34], [0.25, 0.39], [0.27, 0.42], [0, 0.42]], s), ['#5b22c8', '#a05cff']); for (const [r, y] of [[0.3, 0.035], [0.105, 0.24], [0.262, 0.405]]) c.put('brass', new T.TorusGeometry(r, 0.018, 7, s), GOLD, [0, y, 0], [Math.PI / 2, 0, 0]);
+  const c = new Prop(low), s = low ? 14 : 36; c.put('gloss', lathe([[0, 0], [0.3, 0], [0.31, 0.04], [0.24, 0.07], [0.13, 0.14], [0.1, 0.24], [0.14, 0.34], [0.25, 0.39], [0.27, 0.42], [0, 0.42]], s), ['#4267a8', '#7ba0e0']); for (const [r, y] of [[0.3, 0.035], [0.105, 0.24], [0.262, 0.405]]) c.put('brass', new T.TorusGeometry(r, 0.018, 7, s), GOLD, [0, y, 0], [Math.PI / 2, 0, 0]);
   c.put('velvet', lathe([[0, 0], [0.25, 0], [0.29, 0.035], [0.25, 0.075], [0, 0.085]], s), '#ffffff', [0, 0.42, 0]); if (!low) for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.78; c.ball('brass', GOLD, [Math.cos(a) * 0.285, 0.45, Math.sin(a) * 0.285], 0.022, 8).put('brass', new T.ConeGeometry(0.02, 0.07, 8), GOLD, [Math.cos(a) * 0.285, 0.41, Math.sin(a) * 0.285]); } return c;
 }
 export class Heist extends Floor {
@@ -33,7 +33,7 @@ export class Heist extends Floor {
   win(p) { const a = this.actor(p); if (a) a.play('cheer').face('smug'); this.each((b, q) => { if (q !== p) b.lookAt(a || null).face('shock'); }); }
   shrug() { this.each((a) => a.play('sad').face('sad')); }
   /** nobody to rob: a shower of coins from above */
-  bank(p) { const a = this.actor(p), b = this.base(p); if (a) a.play('cheer').face('happy'); this.jolt.set(p, 1); this.confetti(V(b.x, 1.6, 0.3), 50, ['#ffc931', '#fff0b0', '#ffb400']); this.stars(V(b.x, 1.2, 0.4), 0.5); this.close(p, { d: 5, h: 1.6, y: 1.15, off: -0.3 }); }
+  bank(p) { const a = this.actor(p), b = this.base(p); if (a) a.play('cheer').face('happy'); this.jolt.set(p, 1); this.confetti(V(b.x, 1.6, 0.3), 50, ['#daa63e', '#edd3a0', '#c59026']); this.stars(V(b.x, 1.2, 0.4), 0.5); this.close(p, { d: 5, h: 1.6, y: 1.15, off: -0.3 }); }
   /** the thief rubs their hands, everyone they might visit gets the shivers */
   scheme(thief, victims) { this.asking(600); this.w.cue('spot', { at: this.actor(thief) }); const a = this.actor(thief); if (!a) return; this.each((b, p) => { this.move(p, this.home(p, p === thief ? 0.35 : 0), 300, {}); if (p !== thief) b.lookAt(a).play(victims.includes(p) ? 'shiver' : 'idle').face(victims.includes(p) ? 'shock' : 'happy'); }); a.lookAt(null).play('scrub').face('smug'); }
   /** out, round the back, and up behind the victim's sack. ms in total */
@@ -45,7 +45,7 @@ export class Heist extends Floor {
   /** close on the hand in the sack */
   peek(victim) { this.close(V(this.base(victim).x - 0.3, 0, -0.2), { d: 4.9, h: 1.9, y: 1.1, ms: 360 }); this.jolt.set(victim, 1); }
   grab(thief, victim) {
-    const a = this.actor(thief), v = this.actor(victim), at = this.base(victim); this.w.cue('lights'); this.carrier = thief; if (a) a.react('catch').face('happy'); this.w.bump(0.12); this.confetti(V(at.x, 1.3, at.z + 0.3), 30, ['#ffc931', '#fff0b0']); this.stars(V(at.x, 1.2, 0.4), 0.5);
+    const a = this.actor(thief), v = this.actor(victim), at = this.base(victim); this.w.cue('lights'); this.carrier = thief; if (a) a.react('catch').face('happy'); this.w.bump(0.12); this.confetti(V(at.x, 1.3, at.z + 0.3), 30, ['#daa63e', '#edd3a0']); this.stars(V(at.x, 1.2, 0.4), 0.5);
     if (v) { this.jolt.set(victim, 1); v.lookAt(null).face('shock').play('panic'); const h = this.home(victim); h.x -= 0.26; this.move(victim, h, 380, { arc: 0.4 }); }
   }
   /** back home, loot over the shoulder */

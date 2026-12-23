@@ -6,4 +6,4 @@ export async function loadBanks() {
   BANKS.push(...[].concat(...mods));
   if (!BANKS.some((q) => q.type === 'mc')) BANKS.push(...(await import('./sample.js')).default);
 }
-export const CATS = { world: 'Around the world', food: 'Food & drink', animals: 'Creatures', screen: 'Stage & screen', science: 'Science', everyday: 'Everyday life', history: 'The olden days', words: 'Words & books', music: 'Music', sport: 'Sport & games' };
+export const CATS = { world: 'Around the world', food: 'Food & drink', animals: 'Animals', screen: 'Stage & screen', science: 'Science', everyday: 'Everyday life', history: 'History', words: 'Words & books', music: 'Music', sport: 'Sport & games' };

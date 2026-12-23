@@ -1,36 +1,40 @@
-/* The test page. Same language as the game: Gabarito, flat colour, slanted slabs. */
-@font-face{font-family:Gabarito;font-weight:800;src:url(../assets/fonts/gabarito-latin-800-normal.woff2) format("woff2")}
-@font-face{font-family:Gabarito;font-weight:900;src:url(../assets/fonts/gabarito-latin-900-normal.woff2) format("woff2")}
-:root{--slab:#210b3b;--deep:#14052a;--lift:#3f1f6e;--hi:#ffd23e;--hot:#ff3d8b;--soft:#cdbbe8}
+/* The test page. Same language as the game: Archivo, dark neutral ground, one brass accent. */
+@font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;src:url(../assets/fonts/archivo-latin-standard-normal.woff2) format("woff2");font-display:swap}
+:root{--slab:#17191d;--deep:#0e0f12;--lift:#2a2d33;--hi:#dcb978;--hot:#dcb978;--soft:#b8b3a8;--ink:#14161a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
-html,body{margin:0;background:var(--slab);color:#fff;font:800 17px/1.35 Gabarito,"Trebuchet MS",sans-serif;-webkit-text-size-adjust:100%}
+html,body{margin:0;background:var(--slab);color:#f4f0e8;font:500 16px/1.4 Archivo,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:3px}
-h1,h2,h3,p{margin:0}h1{font-weight:900;font-size:clamp(28px,6vw,46px);line-height:1.05}h2{font-weight:900;font-size:24px;margin:30px 0 12px}
+h1,h2,h3,p{margin:0}h1{font-weight:800;font-stretch:115%;font-size:clamp(26px,5vw,40px);line-height:1.1}h2{font-weight:700;font-size:22px;margin:30px 0 12px}
 #menu{max-width:1180px;margin:0 auto;padding:calc(22px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
 header p{color:var(--soft);margin-top:8px;max-width:56ch}
-#tabs{display:flex;gap:10px;margin:22px 0 4px;flex-wrap:wrap}#tabs button{padding:0 18px;min-height:48px;background:var(--lift)}#tabs button[aria-selected=true]{background:var(--hi);color:var(--slab)}
+#tabs{display:flex;gap:10px;margin:22px 0 4px;flex-wrap:wrap}#tabs button{padding:0 18px;min-height:46px;border-radius:6px;background:var(--lift);font-weight:600}#tabs button[aria-selected=true]{background:var(--hi);color:var(--slab)}
 #opts{display:flex;flex-wrap:wrap;gap:12px 22px;margin-top:16px}#opts label{display:flex;align-items:center;gap:10px;color:var(--soft)}
-select{font:inherit;color:#fff;background:var(--deep);border:0;border-radius:0;min-height:44px;padding:0 12px}
+select{font:inherit;color:#fff;background:var(--deep);border:0;border-radius:6px;min-height:44px;padding:0 12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px 16px}
-.game{display:block;text-align:left;padding:0;width:100%}.game .pic{display:block;aspect-ratio:16/9;background:var(--lift) center/cover;}.game b{display:block;font-weight:900;font-size:20px;margin-top:8px}.game span{display:block;color:var(--soft);font-size:16px;line-height:1.3}
-.game.new b::after{content:"New";margin-left:10px;padding:1px 9px;background:var(--hot);font-size:14px;display:inline-block;transform:skewX(-9deg)}
+.game{display:block;text-align:left;padding:0;width:100%}.game .pic{display:block;aspect-ratio:16/9;border-radius:6px;background:var(--lift) center/cover;}.game b{display:block;font-weight:700;font-size:18px;margin-top:8px}.game span{display:block;color:var(--soft);font-size:15px;line-height:1.35}
+.game.new b::after{content:"New";margin-left:10px;padding:1px 8px;border-radius:4px;background:var(--hot);color:var(--ink);font-size:13px;display:inline-block}
 @media(hover:hover){.game:hover b,.line:hover b{color:var(--hi)}}
 .sub{color:var(--soft);margin:-6px 0 14px;max-width:60ch}
 .lines{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:2px 22px}
-.line{display:flex;gap:12px;align-items:center;text-align:left;min-height:52px;padding:7px 0;width:100%;line-height:1.25}.line i{flex:none;width:34px;height:34px;background:var(--lift) no-repeat center/15px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 0l9 5-9 5z' fill='%23fff'/%3E%3C/svg%3E")}.line.on i{background-color:var(--hot)}.line[disabled]{color:var(--soft);cursor:default}.line[disabled] i{background-image:none}
-.faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px}.faces button{padding:0;text-align:center}.faces .ball{display:block;aspect-ratio:1;overflow:hidden}.faces .ball svg{width:100%;height:100%}.faces button[aria-pressed=true]{color:var(--hi)}
-.go{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;background:var(--hot);margin:18px 12px 0 0;font-weight:900}.go.alt{background:var(--lift)}
+.line{display:flex;gap:12px;align-items:center;text-align:left;min-height:52px;padding:7px 0;width:100%;line-height:1.25}.line i{flex:none;width:34px;height:34px;border-radius:50%;background:var(--lift) no-repeat center/15px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 0l9 5-9 5z' fill='%23fff'/%3E%3C/svg%3E")}.line.on i{background-color:var(--hot)}.line[disabled]{color:var(--soft);cursor:default}.line[disabled] i{background-image:none}
+.faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px}.faces button{padding:0;text-align:center}.faces .ball{display:block;aspect-ratio:1;overflow:hidden;border-radius:8px}.faces .ball svg{width:100%;height:100%}.faces button[aria-pressed=true]{color:var(--hi)}
+.go{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;border-radius:6px;background:var(--hot);color:var(--ink);margin:18px 12px 0 0;font-weight:700}.go.alt{background:var(--lift);color:inherit}
 /* playing: TV on top and phone below, or side by side when there is room. The frames stay alive behind the menu. */
 #play{position:fixed;inset:0;background:var(--deep);display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 body[data-view=menu] #play{left:-200vw;right:auto;width:100vw;visibility:hidden}body[data-view=play]{overflow:hidden}body[data-view=play] #menu{display:none}
-#bar{display:flex;align-items:center;gap:8px;padding:6px 8px;flex:none}#bar b{flex:1;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}#bar button{min-height:44px;padding:0 12px;background:var(--lift);white-space:nowrap}
+#bar{display:flex;align-items:center;gap:8px;padding:6px 8px;flex:none}#bar b{flex:1;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}#bar button{min-height:44px;padding:0 14px;border-radius:6px;font-weight:600;background:var(--lift);white-space:nowrap}
 iframe{border:0;display:block;width:100%;height:100%}#tvbox{position:relative;flex:none;width:100%;aspect-ratio:16/9;max-height:46vh;background:#000}#tv{pointer-events:none}#phonebox{flex:1;min-height:0;position:relative}.keys{display:none}
-#over{position:absolute;inset:auto 0 0 0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:12px;background:var(--slab)}#over button{min-height:48px;padding:0 20px;background:var(--hot)}#over button+button{background:var(--lift)}#over p{width:100%;text-align:center}
+#over{position:absolute;inset:auto 0 0 0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:12px;background:var(--slab)}#over button{min-height:48px;padding:0 20px;border-radius:6px;font-weight:700;color:var(--ink);background:var(--hot)}#over button+button{background:var(--lift);color:inherit}#over p{width:100%;text-align:center}
 @media(min-aspect-ratio:1/1){#play{display:grid;grid-template-columns:1fr min(390px,34vw);grid-template-rows:auto 1fr}#bar{grid-column:1/3}#tvbox{max-height:none;height:100%;aspect-ratio:auto}#phonebox{display:flex;flex-direction:column}#phonebox iframe{flex:1;min-height:0;max-height:780px}}
 @media(min-aspect-ratio:1/1) and (hover:hover){.keys{display:block;color:var(--soft);font-size:15px;padding:10px 14px}}
 
-#join{display:flex;gap:18px;align-items:center;margin-top:20px;min-height:132px}#join .qr{flex:none;width:132px;height:132px;background:#fff;padding:6px}#join .qr svg{display:block;width:100%;height:100%}#join h2{margin:0 0 4px}#join p{color:var(--soft);max-width:44ch}#join strong{display:block;font-weight:900;font-size:34px;letter-spacing:.08em;color:var(--hi)}#join .go{margin-top:8px}
+#join{display:flex;gap:18px;align-items:center;margin-top:20px;min-height:132px}#join .qr{flex:none;width:132px;height:132px;background:#fff;padding:6px}#join .qr svg{display:block;width:100%;height:100%}#join h2{margin:0 0 4px}#join p{color:var(--soft);max-width:44ch}#join strong{display:block;font-weight:800;font-size:32px;letter-spacing:.08em;color:var(--hi)}#join .go{margin-top:8px}
 /* a real phone is the controller: the TV gets all the room */
 .remote #phonebox{display:none}.remote #tvbox{flex:1;max-height:none;aspect-ratio:auto}
 @media(min-aspect-ratio:1/1){.remote #play{grid-template-columns:1fr}.remote #bar{grid-column:1}}
 @media(max-width:620px){#join .qr{width:104px;height:104px}#join{align-items:flex-start}}
+/* walking games: the controller lies on its side, across the full width under the picture */
+.side #phonebox{display:flex;align-items:flex-end;justify-content:center}.side #phonebox iframe{flex:none;width:100%;height:min(100%,78vw)}
+@media(min-aspect-ratio:1/1){.side:not(.remote) #play{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto}.side #bar{grid-column:1}.side #phonebox{flex-direction:column;align-items:center;padding:12px 0 6px}.side #phonebox iframe{width:min(96vw,calc(clamp(200px,33vh,340px)*2.1));height:clamp(200px,33vh,340px);max-height:none;border-radius:22px;overflow:hidden}.side .keys{padding:8px 14px 4px}}
+/* a phone on its side: the picture in the middle, the controls over it */
+@media(min-aspect-ratio:1/1){body.glass:not(.remote) #play{grid-template-rows:auto minmax(0,1fr)}.glass #tvbox{grid-area:2/1}.glass #phonebox{grid-area:2/1;z-index:2;padding:0;margin:0 calc(env(safe-area-inset-right)*-1) 0 calc(env(safe-area-inset-left)*-1)}.glass #phonebox iframe{width:100%;height:100%;border-radius:0;background:none}.glass .keys{display:none}.glass #over{z-index:3}.glass #bar button{min-height:38px}}

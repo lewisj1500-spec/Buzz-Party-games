@@ -1,11 +1,11 @@
 // Stampede: five buttoned velvet sofas with teeth, one behind each contestant, galloping down a rolling track.
 import { T, V, Floor, ease } from './_floor.js';
 import { Prop, Puppets, soft, tufted, tube, lathe } from './_prop.js';
-const K = 1.5, SEAT = 0.53, TEAL = '#1cc9b0', RED = '#f0243c';
+const K = 1.5, SEAT = 0.53, TEAL = '#398a7e', RED = '#cf2f42';
 /** one sofa, a metre wide, facing us. The seat cushion is the upper jaw */
 export function sofa(low) {
-  const body = new Prop(low), jaw = new Prop(low), eyes = new Prop(low), lids = new Prop(low), v = '#c9c9c9', deep = '#7d7d7d', hi = '#ffffff', gold = '#ffc64a', camel = (x) => 0.13 * Math.cos(x * 1.5) + 0.03, sg = low ? 2 : 4;
-  body.put('velvet', soft(0.98, 0.2, 0.72, 0.07, sg), [deep, v], [0, 0.25, 0]).put('matte', new T.BoxGeometry(0.64, 0.02, 0.6), '#3d0416', [0, 0.352, 0.02]);
+  const body = new Prop(low), jaw = new Prop(low), eyes = new Prop(low), lids = new Prop(low), v = '#c9c9c9', deep = '#7d7d7d', hi = '#ffffff', gold = '#deaf51', camel = (x) => 0.13 * Math.cos(x * 1.5) + 0.03, sg = low ? 2 : 4;
+  body.put('velvet', soft(0.98, 0.2, 0.72, 0.07, sg), [deep, v], [0, 0.25, 0]).put('matte', new T.BoxGeometry(0.64, 0.02, 0.6), '#280c0e', [0, 0.352, 0.02]);
   // the back: padding in front, a plain panel behind, brass piping along the top
   const t = tufted(0.96, 0.62, 4, 2, 0.12, camel, low ? 3 : 6); body.put('velvet', t.geo, [v, hi], [0, 0.78, -0.26], [-0.13, 0, 0]).put('velvet', soft(0.95, 0.66, 0.12, 0.05, sg), deep, [0, 0.77, -0.335], [-0.13, 0, 0]);
   for (const b of t.buttons) body.ball('brass', gold, [b[0], 0.78 + b[1], -0.26 + b[2] - b[1] * 0.13], [0.021, 0.021, 0.014], low ? 6 : 10);
@@ -18,20 +18,20 @@ export function sofa(low) {
   }
   // fringe, tongue, and rather a lot of teeth
   if (!low) for (let i = 0; i < 27; i++) body.put('brass', new T.ConeGeometry(0.014, 0.075, 6), gold, [(i - 13) * 0.0355, 0.115, 0.362], [Math.PI, 0, 0]); body.put('brass', soft(0.96, 0.02, 0.02, 0.009, 2), gold, [0, 0.158, 0.362]);
-  body.put('gloss', new T.SphereGeometry(1, 20, 12), ['#c81d4e', '#ff6f91'], [0, 0.365, 0.12], [0.1, 0, 0], [0.17, 0.05, 0.24]); for (let i = 0; i < 6; i++) body.put('gloss', soft(0.075, 0.09, 0.05, 0.02, 2), '#fffbea', [(i - 2.5) * 0.098, 0.385, 0.31], [-0.08, 0, 0]);
-  const c = tufted(0.68, 0.6, 3, 2, 0.05, undefined, low ? 2 : 4); jaw.put('velvet', soft(0.7, 0.15, 0.62, 0.06, sg), [v, '#ffffff'], [0, 0.03, 0.33]).put('velvet', c.geo, '#ffffff', [0, 0.075, 0.33], [-Math.PI / 2, 0, 0]); for (let i = 0; i < 5; i++) jaw.put('gloss', soft(0.08, 0.1, 0.05, 0.02, 2), '#fffbea', [(i - 2) * 0.105, -0.055, 0.59], [0.08, 0, 0]); jaw.put('brass', tube([[-0.34, -0.03, 0.63], [0, -0.03, 0.645], [0.34, -0.03, 0.63]], 0.012, 12, 6), gold);
-  for (const s of [-1, 1]) { body.ball('gloss', '#fffdf6', [s * 0.2, 0.93, -0.16], [0.13, 0.15, 0.09]); eyes.ball('gloss', '#ffb021', [s * 0.19, 0.92, -0.093], [0.062, 0.072, 0.03]).ball('gloss', '#140a24', [s * 0.188, 0.92, -0.075], [0.034, 0.044, 0.02]).ball('gloss', '#ffffff', [s * 0.188 + 0.022, 0.95, -0.058], 0.013, 8); lids.put('velvet', new T.SphereGeometry(1, low ? 10 : 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), [v, hi], [s * 0.2, 0.935, -0.16], [0.35, 0, s * 0.33], [0.145, 0.165, 0.112]); }
+  body.put('gloss', new T.SphereGeometry(1, 20, 12), ['#863137', '#d64f58'], [0, 0.365, 0.12], [0.1, 0, 0], [0.17, 0.05, 0.24]); for (let i = 0; i < 6; i++) body.put('gloss', soft(0.075, 0.09, 0.05, 0.02, 2), '#fbf8ee', [(i - 2.5) * 0.098, 0.385, 0.31], [-0.08, 0, 0]);
+  const c = tufted(0.68, 0.6, 3, 2, 0.05, undefined, low ? 2 : 4); jaw.put('velvet', soft(0.7, 0.15, 0.62, 0.06, sg), [v, '#ffffff'], [0, 0.03, 0.33]).put('velvet', c.geo, '#ffffff', [0, 0.075, 0.33], [-Math.PI / 2, 0, 0]); for (let i = 0; i < 5; i++) jaw.put('gloss', soft(0.08, 0.1, 0.05, 0.02, 2), '#fbf8ee', [(i - 2) * 0.105, -0.055, 0.59], [0.08, 0, 0]); jaw.put('brass', tube([[-0.34, -0.03, 0.63], [0, -0.03, 0.645], [0.34, -0.03, 0.63]], 0.012, 12, 6), gold);
+  for (const s of [-1, 1]) { body.ball('gloss', '#fdfcf8', [s * 0.2, 0.93, -0.16], [0.13, 0.15, 0.09]); eyes.ball('gloss', '#d8a031', [s * 0.19, 0.92, -0.093], [0.062, 0.072, 0.03]).ball('gloss', '#0f151f', [s * 0.188, 0.92, -0.075], [0.034, 0.044, 0.02]).ball('gloss', '#ffffff', [s * 0.188 + 0.022, 0.95, -0.058], 0.013, 8); lids.put('velvet', new T.SphereGeometry(1, low ? 10 : 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), [v, hi], [s * 0.2, 0.935, -0.16], [0.35, 0, s * 0.33], [0.145, 0.165, 0.112]); }
   return { body, jaw, eyes, lids };
 }
 /** a rolling carpet lane in somebody's colour */
 function lane(color, w) {
-  const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d'), col = new T.Color(color), dark = '#' + col.clone().lerp(new T.Color('#12062e'), 0.55).getHexString(); g.fillStyle = dark; g.fillRect(0, 0, 128, 128); g.fillStyle = color; g.beginPath(); g.moveTo(8, 12); g.lineTo(64, 62); g.lineTo(120, 12); g.lineTo(120, 48); g.lineTo(64, 98); g.lineTo(8, 48); g.fill(); g.fillStyle = '#ffc64a'; g.fillRect(0, 0, 5, 128); g.fillRect(123, 0, 5, 128);
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d'), col = new T.Color(color), dark = '#' + col.clone().lerp(new T.Color('#0e1726'), 0.55).getHexString(); g.fillStyle = dark; g.fillRect(0, 0, 128, 128); g.fillStyle = color; g.beginPath(); g.moveTo(8, 12); g.lineTo(64, 62); g.lineTo(120, 12); g.lineTo(120, 48); g.lineTo(64, 98); g.lineTo(8, 48); g.fill(); g.fillStyle = '#deaf51'; g.fillRect(0, 0, 5, 128); g.fillRect(123, 0, 5, 128);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapT = T.RepeatWrapping; t.repeat.set(1, 10); t.anisotropy = 4; const m = new T.Mesh(new T.PlaneGeometry(w, 13), new T.MeshStandardMaterial({ map: t, roughness: 0.4 })); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.02, -3); m.receiveShadow = true; return m;
 }
 export class Herd extends Floor {
   constructor(ctx) {
     super(ctx); const w = ctx.world; this.speed = 5; this.herd = new Puppets(w, 5, sofa(this.low)); for (let i = 0; i < 5; i++) this.herd.tint(i, 'velvet', TEAL); this.st = this.herd.items.map((_, i) => ({ i, z: -9, ph: i * 1.7, x: 0, bite: 0, mad: 0, eat: null, y: 0, boo: 0 })); this.lanes = new Map();
-    const f = new Prop(this.low); for (let i = 0; i < 40; i++) for (let j = 0; j < 2; j++) f.put('paper', new T.BoxGeometry(0.2, 0.014, 0.2), (i + j) % 2 ? '#fffaf0' : '#15102e', [(i - 19.5) * 0.2, 0, j * 0.2]); this.finish = f.group({ cast: false }); this.finish.position.set(0, 0.035, 1.35); w.add(this.finish);
+    const f = new Prop(this.low); for (let i = 0; i < 40; i++) for (let j = 0; j < 2; j++) f.put('paper', new T.BoxGeometry(0.2, 0.014, 0.2), (i + j) % 2 ? '#fcf9f3' : '#161d28', [(i - 19.5) * 0.2, 0, j * 0.2]); this.finish = f.group({ cast: false }); this.finish.position.set(0, 0.035, 1.35); w.add(this.finish);
     let off = 0; this.every((dt, t) => {
       off = (off + dt * this.speed * 10 / 13) % 1; for (const [p, m] of this.lanes) if (!ctx.players.includes(p)) { w.remove(m); this.lanes.delete(p); }
       this.st.forEach((s, i) => {
@@ -62,8 +62,8 @@ export class Herd extends Floor {
   /** they are flat, but not quiet */
   heckle(p) { const s = this.idx(p); if (s && s.eat === 'flat') s.boo = 1; }
   /** the last one standing, carried round by their own tamed sofa */
-  glory(p) { const s = this.idx(p), a = this.actor(p); if (!s || !a) return; this.still(p); this.stop(s.job); s.mad = 0; a.face('happy'); s.job = this.back(s, 0.1, 380); this.later(260, () => { const b = this.actor(p); if (!b) return; s.eat = 'ride'; b.play('sit').face('happy'); this.confetti(V(b.root.position.x, 1.8, 0.8), 70, [p.color, '#ffd12e', '#ffffff']); }); this.close(p, { d: 5, h: 1.6, y: 1.25, ms: 380 }); }
-  cross(p, z = 1.1) { const a = this.actor(p); if (!a) return; this.move(p, this.home(p, z), 360, { e: ease.in, end: () => { const b = this.actor(p); if (b) b.play('cheer').face('happy'); this.confetti(V(this.home(p, z).x, 1, z), 26, [p.color, '#ffd12e', '#ffffff']); } }); }
+  glory(p) { const s = this.idx(p), a = this.actor(p); if (!s || !a) return; this.still(p); this.stop(s.job); s.mad = 0; a.face('happy'); s.job = this.back(s, 0.1, 380); this.later(260, () => { const b = this.actor(p); if (!b) return; s.eat = 'ride'; b.play('sit').face('happy'); this.confetti(V(b.root.position.x, 1.8, 0.8), 70, [p.color, '#daa53b', '#ffffff']); }); this.close(p, { d: 5, h: 1.6, y: 1.25, ms: 380 }); }
+  cross(p, z = 1.1) { const a = this.actor(p); if (!a) return; this.move(p, this.home(p, z), 360, { e: ease.in, end: () => { const b = this.actor(p); if (b) b.play('cheer').face('happy'); this.confetti(V(this.home(p, z).x, 1, z), 26, [p.color, '#daa53b', '#ffffff']); } }); }
   /** caught. ride: carried off sitting down. Otherwise swallowed head first */
   caught(p, how, delay = 0) {
     const s = this.idx(p), a = this.actor(p); if (!s || !a) return; this.still(p); a.face('shock'); const z0 = s.z;

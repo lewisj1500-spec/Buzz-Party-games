@@ -115,6 +115,33 @@ const DEFS = {
     B.low(0, ch, [[0, 'r', 0.7], [1, '8', 0.4], [2, '5', 0.7], [3, 'r', 0.4]], 'bass', 0.38).comp(0, ch, [0.5, 1.5, 2.5, 3.5], 'organ', 0.075, { d: 0.22 });
     B.beat(0, 16, { kick: ['x.x.', 0.45], snare: ['.x.x', 0.2], hat: ['x.xxx.xx', 0.06], wood: ['x..x..x.', 0.08] }); [7, 15].forEach((b) => honks(B, b, 0.32)); return B;
   },
+  // Music for one game each. It starts bare and gains a layer whenever the level goes up (0 to 3): players going out, time running short.
+  brawl() { // a stomping, swaggering scrap in D minor
+    const B = new Bed({ bpm: 126, bars: 16, swing: 0.58 }), up = (n) => (s) => (s.level === undefined ? 3 : s.level) >= n, ch = 'Dm | Dm | Gm | A7 | Dm | F | Bb | A7 | Dm | Dm | Bb | F | Gm | Dm | E7 | A7';
+    B.low(0, ch, [[0, 'r', 0.6], [0.75, 'r', 0.2], [1.5, '8', 0.4], [2, 'r', 0.6], [3, '5', 0.4], [3.5, '8', 0.3]], 'bass', 0.42).beat(0, 16, { kick: ['X...x.x.', 0.42], clap: ['..X...X.', 0.2] });
+    B.mel(0, 'D4:.5 D4 F4 D4 G#4:1 A4 | D4:.5 D4 F4 D4 A3:1 -:1 | G4:.5 G4 Bb4 G4 C#5:1 D5 | C#5:.5 A4 G4 E4 C#4:1 -:1 | D4:.5 D4 F4 D4 G#4:1 A4 | C5:.5 A4 F4 A4 C5:1 -:1 | D5:.5 C5 Bb4 A4 G4 F4 E4 D4 | E4:.5 A4 C#5 E5 A4:1 -:1', 'reed', 0.3, { gate: 0.72 });
+    B.mel(8, 'A5:1.5 G#5:.5 A5:1 F5 | D5:1.5 E5:.5 F5:2 | F5:1.5 G5:.5 F5:1 D5 | C5:1.5 D5:.5 C5:1 A4 | Bb4:.5 D5 G5 D5 Bb5:1 G5 | A5:.5 F5 D5 F5 A5:1 -:1 | G#5:.5 E5 B4 E5 G#5 B5 D6 B5 | C#6:.5 A5 G5 E5 C#5 E5 G5 A5', 'brass', 0.22, { gate: 0.8 });
+    B.comp(0, ch, [0.5, 1.5, 2.5, 3.5], 'organ', 0.07, { d: 0.2, when: up(1) }).beat(0, 16, { hat: ['x.xxx.xx', 0.07], wood: ['..x..x.x', 0.1] }, { when: up(1) });
+    B.beat(0, 16, { tom: ['x..x..xx', 0.24], snare: ['..x...x.', 0.16] }, { when: up(2) }).mel(0, 'D5:4 | F5:4 | G5:4 | A5:4 | D5:4 | F5:4 | Bb5:4 | A5:4', 'strings', 0.12, { when: up(2) });
+    B.beat(0, 16, { snare: ['x.xxx.xxx.xxxxxx', 0.1], cym: ['x.......', 0.12] }, { when: up(3) }).mel(0, 'D6:.5 - D6 - F6 - D6 - | D6:.5 - D6 - A5 - D6 - | G5:.5 - D6 - G6 - D6 - | E6:.5 - C#6 - A5 - E6 - | D6:.5 - D6 - F6 - D6 - | F6:.5 - C6 - A5 - C6 - | F6:.5 - D6 - Bb5 - D6 - | E6:.5 - C#6 - A5 - G5 -', 'xylo', 0.2, { when: up(3) }); return B;
+  },
+  painter() { // skipping and cheerful, off-beat all the way, in G
+    const B = new Bed({ bpm: 138, bars: 16 }), up = (n) => (s) => (s.level === undefined ? 3 : s.level) >= n, ch = 'G | Em | Am7 | D7 | G | G7 | C | D7 | C | Cm | G | E7 | A7 | A7 | D7 | D7';
+    B.low(0, ch, [[0, 'r', 0.6], [1, '5', 0.4], [2, '8', 0.6], [3, '5', 0.4]], 'bass', 0.4).comp(0, ch, [0.5, 1.5, 2.5, 3.5], 'pluck', 0.13, { d: 0.2 }).beat(0, 16, { kick: ['x.x.', 0.36], snap: ['.x.x', 0.2] });
+    B.mel(0, 'B4:.5 D5 G5 D5 B5:1 G5 | G5:.5 F#5 E5 D5 B4:1 -:1 | C5:.5 E5 A5 E5 C6:1 A5 | A5:.5 G5 F#5 E5 D5:1 -:1 | B4:.5 D5 G5 D5 B5:1 D6 | F6:.5 D6 B5 G5 F5:1 -:1 | E5:.5 G5 C6 G5 E6:1 C6 | A5:.5 F#5 D5 E5 F#5 G5 A5 C6', 'flute', 0.34, { gate: 0.75 });
+    B.mel(8, 'E5:1.5 G5:.5 C6:1 G5 | Eb5:1.5 G5:.5 C6:2 | D5:1.5 G5:.5 B5:1 D6 | G#5:.5 B5 E6 B5 D6:1 -:1 | C#5:.5 E5 A5 E5 G5:1 E5 | A5:.5 C#6 E6 C#6 G6:1 -:1 | F#5:.5 A5 C6 A5 F#6:1 D6 | C6:.5 B5 A5 G5 F#5 E5 D5 C5', 'organ', 0.24, { gate: 0.82 });
+    B.beat(0, 16, { hat: ['x.xxx.xx', 0.06], wood: ['x..x..x.', 0.1] }, { when: up(1) }).beat(0, 16, { snare: ['.x.x.xxx', 0.13], tom: ['......xx', 0.2] }, { when: up(2) });
+    B.mel(0, 'G5:.5 B5 D6 B5 G6 D6 B5 D6 | E5:.5 G5 B5 G5 E6 B5 G5 B5 | A5:.5 C6 E6 C6 A6 E6 C6 E6 | F#5:.5 A5 C6 A5 D6 C6 A5 F#5 | G5:.5 B5 D6 B5 G6 D6 B5 D6 | G5:.5 B5 D6 F6 G6 F6 D6 B5 | C6:.5 E6 G6 E6 C6 G5 E5 G5 | D6:.5 C6 A5 F#5 A5 C6 D6 F#6', 'glock', 0.13, { when: up(2) });
+    B.beat(0, 16, { snare: ['xxxxxxxxxxxxxxxx', 0.07], cym: ['x...x...', 0.1], clap: ['.X.X', 0.18] }, { when: up(3) }); return B;
+  },
+  stampeder() { // a breathless gallop in E minor
+    const B = new Bed({ bpm: 168, bars: 16 }), up = (n) => (s) => (s.level === undefined ? 3 : s.level) >= n, ch = 'Em | Em | Am | B7 | Em | G | C | B7 | C | G | Am | Em | C | Am | F#7 | B7';
+    B.low(0, ch, [[0, 'r', 0.4], [0.75, 'r', 0.2], [1, '8', 0.4], [1.75, '8', 0.2], [2, 'r', 0.4], [2.75, 'r', 0.2], [3, '5', 0.4], [3.5, '8', 0.3]], 'bass', 0.36).beat(0, 16, { kick: ['xxxx', 0.36], wood: ['x.xxx.xxx.xxx.xx', 0.13] });
+    B.mel(0, 'E5:.5 E5 D#5 E5 G5:1 B5 | A5:.5 G5 F#5 G5 E5:1 -:1 | C5:.5 E5 A5 C6 B5:1 A5 | B5:.5 A5 F#5 D#5 B4:1 -:1 | E5:.5 E5 D#5 E5 G5:1 B5 | D6:.5 C6 B5 A5 G5:1 -:1 | E5:.5 G5 C6 E6 D6:1 C6 | B5:.5 D#6 F#6 D#6 B5:1 -:1', 'xylo', 0.34);
+    B.mel(8, 'E5:1.5 F#5:.5 G5:1 C6 | B5:1.5 A5:.5 G5:1 D5 | C5:1.5 E5:.5 A5:1 C6 | B5:1.5 G5:.5 E5:2 | E6:1 C6 G5 E5 | A5:1 C6 E6 C6 | F#5:.5 A#5 C#6 E6 C#6:1 A#5 | B5:.5 F#5 D#5 F#5 A5 B5 C#6 D#6', 'brass', 0.22, { gate: 0.8 });
+    B.comp(0, ch, [0.5, 1.5, 2.5, 3.5], 'pluck', 0.09, { when: up(1) }).beat(0, 16, { snare: ['.x.x', 0.18], hat: ['.x.x.x.x', 0.08] }, { when: up(1) }).beat(0, 16, { tom: ['x.xxx.xx', 0.18] }, { when: up(2) });
+    B.mel(0, 'E4:1 E4 E4 E4 | E4:1 E4 E4 E4 | A4:1 A4 A4 A4 | B4:1 A4 F#4 D#4 | E4:1 E4 E4 E4 | G4:1 G4 G4 G4 | C5:1 C5 C5 C5 | B4:1 B4 A4 F#4', 'brass', 0.17, { gate: 0.5, when: up(2) }).beat(0, 16, { snare: ['x.xxx.xxx.xxx.xx', 0.12], cym: ['x...', 0.12] }, { when: up(3) }); return B;
+  },
   // A slinky tango for risking your points.
   wager() {
     const B = new Bed({ bpm: 104, bars: 8 }), ch = 'Dm | Dm | A7 | Dm | Gm | Dm | E7 | A7';
@@ -158,8 +185,8 @@ const DEFS = {
   },
 };
 // Loudness trims, dB. From tools/audio-check.mjs.
-const TRIM = { lobby: -6.8, sting: -0.5, think: -5.5, buzzwait: -5.0, mini1: -5.9, mini2: -7.1, wager: -9.2, finale: -3.9, scores: -3.3, winner: -2.4, quiet: -8.7 };
+const TRIM = { lobby: -6.8, sting: -0.5, think: -5.5, buzzwait: -5.0, mini1: -5.9, mini2: -7.1, brawl: -6.5, painter: -6.5, stampeder: -6.2, wager: -9.2, finale: -3.9, scores: -3.3, winner: -2.4, quiet: -8.7 };
 const made = {};
 export const bed = (name) => made[name] || (made[name] = Object.assign(DEFS[name]().done(), { name, db: TRIM[name] }));
 /** 'mini' takes mini1 and mini2 in turn; 'tense' is think with its last-seconds layer on. */
-export const BED_NAMES = ['lobby', 'sting', 'think', 'tense', 'buzzwait', 'mini', 'mini1', 'mini2', 'wager', 'finale', 'scores', 'winner', 'quiet'];
+export const BED_NAMES = ['lobby', 'sting', 'think', 'tense', 'buzzwait', 'mini', 'mini1', 'mini2', 'brawl', 'painter', 'stampeder', 'wager', 'finale', 'scores', 'winner', 'quiet'];

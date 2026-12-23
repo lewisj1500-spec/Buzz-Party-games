@@ -2,8 +2,12 @@
 import { Clock, AbortError } from './clock.js';
 import { RoundCtx } from './ctx.js';
 import { HostSession } from '../net/session.js';
-import { ROUNDS, buildShow } from './rounds/index.js';
-import { cleanName, shuffle, pick, store, clamp } from '../shared/util.js';
+import { Running, roundOf, SPINNER } from './rounds/index.js';
+import { carry } from '../scene/hall.js';
+import { winner, due, LEVY } from './prizes.js';
+import { NEW_HOST } from '../content/lines.js';
+import { opening, greet, spin, offer, away, home, intro } from '../tv/show.js';
+import { cleanName, pick, store } from '../shared/util.js';
 import { PLAYER_LOOKS, MAX_PLAYERS, SHOW } from '../shared/brand.js';
 
 const BOT_NAMES = ['Biscuit', 'Turnip', 'Wellington', 'Pickle', 'Gravy', 'Noodle', 'Crumpet', 'Sprocket', 'Marmot', 'Trifle', 'Bobbin', 'Kipper'];
@@ -18,7 +22,7 @@ export class Game {
       hello: (cid, m) => this._hello(cid, m), input: (cid, m, t) => this._input(cid, m, t), fast: (cid, m) => this._fast(cid, m),
       cmd: (cid, c, a) => this._cmd(cid, c, a), link: (cid, up) => this._link(cid, up),
     });
-    host.game = this; this._wake = null;
+    host.game = this; this._wake = null; this.spinner = SPINNER;
   }
   byId(id) { return this.players.find((p) => p.id === id); }
   byCid(cid) { return this.players.find((p) => p.cid === cid); }
@@ -103,7 +107,7 @@ export class Game {
     else if (c === 'unbot' && this.phase === 'lobby') this._removeBot();
     else if (c === 'set' && this.phase === 'lobby' && a && a.k in this.settings) { this.settings[a.k] = a.v; store.set('settings', this.settings); this.host.enabled = this.settings.voice; this._lobbyAll(); }
     else if (c === 'pause') this.clock.paused ? this.resume() : this.pause('Paused');
-    else if (c === 'skip' && this.ctx) { if (this.clock.paused) this.resume(); this.ctx.end(); }
+    else if (c === 'skip' && this.ctx && (a !== 'soft' || this.ctx.round.soft)) { if (this.clock.paused) this.resume(); this.ctx.end(); }
     else if (c === 'again' && this.phase === 'end') this._again && this._again();
     else if (c === 'quit' && this.phase !== 'lobby') { this.quit = true; if (this.clock.paused) this.resume(); if (this.ctx) this.ctx.end(); this._again && this._again(); }
   }
@@ -119,36 +123,51 @@ export class Game {
     this.phase = 'show'; this.quit = false; this._again = null;
     for (const p of this.players) { p.score = 0; p.stats = { right: 0, asked: 0, fastest: Infinity, streak: 0, best: 0 }; }
     try { if (navigator.wakeLock) this._wake = await navigator.wakeLock.request('screen'); } catch { /* not available */ }
-    this.tv.showtime(this.players);
-    const only = this.params.get('round');
-    const show = only ? only.split(',').map((id) => ROUNDS.find((r) => r.id === id)).filter(Boolean) : buildShow(this.settings, this.players.length);
-    this.tv.world.next(show[0]); this.host.ahead([`intro_${show[0].id}`]);
-    if (!only) await this._segment({ id: 'open' }, (c) => this.host.opening(c));
-    for (let i = 0; i < show.length && !this.quit; i++) {
-      const r = show[i]; if (this.players.filter((p) => !p.gone).length < (r.min || 1)) continue;
-      this.index = i; this.total = show.length;
-      const done = await this._segment(r, async (c) => {
-        c.music('sting'); c.look(r.name); c.line(`intro_${r.id}`, {}, { wait: false });
-        await this.tv.titleCard(c, r, i, show.length);
-        await r.play(c);
-      });
-      if (this.quit) break;
-      this.tv.world.next(show[i + 1]); this.host.ahead(show[i + 1] ? [`intro_${show[i + 1].id}`, 'leader', 'last', i === show.length - 2 ? 'beforefinale' : 'halfway'] : ['winner', 'tie', 'goodbye']);
-      if (i < show.length - 1) await this._segment({ id: 'scores' }, (c) => { this._gossip(c, show.length - i - 1); return this.tv.scoreboard(c, this.standings(), done && done.gains, show.length - i - 1); });
+    this.tv.showtime(this.players); for (const p of this.players) { p.prize = null; p.spun = 0; } this.log = new Map();
+    const only = this.params.get('round'), live = () => this.players.filter((p) => !p.gone), asked = only ? only.split(',').map(roundOf).filter(Boolean).map((round) => ({ key: round.key || round.id, sort: round.kind === 'mini' ? 'jungle' : 'game', name: round.name, round })) : null;
+    const plan = asked ? null : new Running(this.settings, live().length), total = (this.total = asked ? asked.length : plan.total); let x = asked ? asked[0] : plan.next(0);
+    if (x) { this.tv.world.next(x.round); this.host.ahead([`intro_${x.round.id}`]); }
+    if (!asked) await this._segment({ id: 'open', soft: true }, async (c) => { const known = this.tv._seen.has('opening'); if (!NEW_HOST) c.line('open', {}, { wait: false }); this.host.ahead(['right', 'wrong', 'allright', 'allwrong', 'out', 'outwho', 'lasttwo', 'spare', 'minigood', 'minibad']); await opening(this.tv, c, live); if (NEW_HOST) await greet(this.tv, c, this.host, known); });
+    for (let i = 0; i < total && !this.quit; i++) {
+      this.index = i; x = asked ? asked[i] : plan.next(i);
+      if (!x) { // the wheel decides
+        const fields = plan.fields(i), who = this._whoSpins(); if (!fields.length) break; let got = null; if (who) who.spun = i;
+        if (who) await this._segment({ id: 'wheel' }, async (c) => { got = await spin(this.tv, c, fields, who, i, total); }); if (this.quit) break; x = got || fields[Math.floor(Math.random() * fields.length)];
+      }
+      if (plan) plan.take(x); if (live().length < (x.round.min || 1)) continue; const jungle = x.round.kind === 'mini', r = x.final ? { ...x.round, final: true, play: x.round.play } : x.round, last = i === total - 1;
+      this.tv.world.next(r); this.host.ahead([`intro_${r.id}`, 'leader', 'last', last ? 'winner' : 'halfway']);
+      await this._segment({ id: 'intro', soft: true }, (c) => (jungle ? away(this.tv, c, { ...x, round: r }, i, total) : intro(this.tv, c, x, i, total))); if (this.quit) break; if (this.tv.world.name !== (jungle ? 'jungle' : 'studio')) { this.tv.root.dataset.skin = jungle ? 'jungle' : 'studio'; await this.tv.world.use(jungle ? 'jungle' : 'studio'); }
+      const done = await this._segment(r, async (c) => { if (jungle) c.line(`intro_${r.id}`, {}, { wait: false, bare: true }); if (jungle) carry(this.tv.world); await r.play(c); }); if (this.quit) break;
+      const top = Math.max(0, ...done.gains.values()), won = live().filter((p) => top > 0 && done.gains.get(p) === top); for (const p of won) { const l = this._of(p); if (jungle) l.jungle = (l.jungle || 0) + 1; } for (const [p, pts] of done.gains) { const l = this._of(p); if (pts > 0 && (!l.best || pts > l.best.pts)) l.best = { name: x.name, pts }; }
+      if (last) { if (jungle) await this._segment({ id: 'back', soft: true }, (c) => home(this.tv, c, won, r)); break; }
+      if (!jungle) this._levy(done, x); if (jungle) await this._segment({ id: 'back', soft: true }, (c) => home(this.tv, c, won, r));
+      let prize = null; if (!asked && !this.quit) { const p = winner(done.gains, live()); if (p) { const d = due({ jungle, more: plan.junglesToCome, last: i === total - 2, solo: live().length < 2, only: plan.mode === 'mix' ? '' : plan.mode }); let id = Array.isArray(d) ? null : d; if (!id) await this._segment({ id: 'prize', soft: true }, async (c) => { id = await offer(this.tv, c, p, d); }); id = id || d[0]; p.prize = id; prize = { p, id }; } }
+      if (this.quit) break; this.tv.seats(this.players); if (i === total - 2 && !asked) for (const p of live()) if (p.prize) p.prize = 'head'; // whatever nobody used is worth a step in the finale
+      await this._segment({ id: 'scores', soft: true }, (c) => { this._gossip(c, total - i - 1); return this.tv.scoreboard(c, this.standings(), { gains: done.gains, notes: done.notes, name: x.name, i, n: total, prize }); }); this.tv.seats(this.players);
     }
-    if (!this.quit) { this.phase = 'end'; await this._segment({ id: 'podium' }, (c) => { const s = this.standings(), tie = s[1] && s[1].score === s[0].score; c.line(tie ? 'tie' : 'winner', { p: s[0] }, { wait: false }); return this.tv.podium(c, s); }); }
-    if (!this.quit) this.host.line('goodbye', {}, { wait: false, polite: true });
+    if (!this.quit) { this.phase = 'end'; await this._segment({ id: 'podium' }, (c) => { const s = this.standings(), tie = s[1] && s[1].score === s[0].score; c.line(tie ? 'tie' : 'winner', { p: s[0] }, { wait: false }); return this.tv.podium(c, s, this.log); }); }
+    if (!this.quit) { this.audio.music('credits'); this.host.line('goodbye', {}, { wait: false, polite: true }); }
     if (!this.quit) await new Promise((r) => { this._again = r; this.players.forEach((p) => { p.view = { w: 'end', vid: 0, p: { rank: 1 + this.standings().findIndex((x) => x === p), name: p.name } }; this._send(p); }); });
     this._again = null; this.phase = 'lobby'; this.players = this.players.filter((p) => !p.gone); this.handles.clear();
     if (this._wake) { this._wake.release().catch(() => {}); this._wake = null; }
     this.tv.world.clear(); this.tv.world.line(); this.audio.music('lobby'); this.tv.toLobby(this); this._lobbyAll();
+  }
+  _of(p) { let l = this.log.get(p); if (!l) this.log.set(p, (l = {})); return l; }
+  /** whoever is behind (or in front, see SPINNER in rounds/index.js); on a tie, whoever has waited longest for the wheel */
+  _whoSpins() { const s = this.players.filter((p) => !p.gone && (p.up || p.bot)), k = this.spinner === 'leader' ? -1 : 1; return s.sort((a, b) => k * (a.score - b.score) || (a.spun || 0) - (b.spun || 0) || Math.random() - 0.5)[0] || null; }
+  /** the prize called Levy: at the end of a studio round its holder takes from whoever scored most in it */
+  _levy(done, x) {
+    for (const p of this.players) if (!p.gone && p.prize === 'levy' && x.round.id !== 'finale') {
+      const v = this.players.filter((q) => q !== p && !q.gone && q.score > 0).sort((a, b) => (done.gains.get(b) || 0) - (done.gains.get(a) || 0) || b.score - a.score)[0]; if (!v) continue; const n = Math.min(LEVY, v.score);
+      v.score -= n; p.score += n; done.gains.set(v, (done.gains.get(v) || 0) - n); done.gains.set(p, (done.gains.get(p) || 0) + n); done.spend(p, `Levy: ${n} from ${v.name}`); done.note(v, `Levy: ${n} to ${p.name}`); this.fx(v, 'robbed'); this.fx(p, 'good'); this.tv.scored(p, n); this.tv.scored(v, -n);
+    }
   }
   _gossip(c, left) { const s = this.standings(), last = s[s.length - 1], r = Math.random(); if (left === 1) c.line('beforefinale', {}, { wait: false }); else if (s.length > 2 && r < 0.3 && last.score < s[0].score) c.line('last', { p: last }, { wait: false }); else if (r < 0.75 && s[0].score) c.line('leader', { p: s[0] }, { wait: false }); else if (this.index === Math.floor(this.total / 2)) c.line('halfway', {}, { wait: false }); }
   /** Run one part of the show. A crash or a skip in one part never ends the evening. */
   async _segment(r, fn) {
     const c = (this.ctx = new RoundCtx(this, r));
     try { await fn(c); } catch (e) { if (!(e instanceof AbortError) && e.name !== 'AbortError') { console.error(`[${r.id}]`, e); (window.__errors = window.__errors || []).push(`${r.id}: ${e.stack || e}`); } }
-    finally { c.end(); if (r.id !== 'podium') { this.tv.world.clear(); this.tv.world.line(); } /* the winner keeps celebrating until the next show */ this.ctx = null; this.tv.clearTimer(); this.handles.clear(); }
+    finally { c.end(); this.tv.world.film = null; this.tv.overlay.hidden = true; if (r.id !== 'podium' && !(this.tv.world.hall && this.tv.world.hall.keep)) { this.tv.world.clear(); this.tv.world.line(); } /* the winner keeps celebrating until the next show */ this.ctx = null; this.tv.clearTimer(); this.handles.clear(); }
     return c;
   }
 }

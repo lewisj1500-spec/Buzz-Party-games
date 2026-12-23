@@ -1,0 +1,92 @@
+/* The rest of the phone in the look of phone-skin.css: joining, the lobby, waiting, the wheel, typing and choosing, the end, and the notices.
+   Three materials do it all, so another direction only has to change this first rule: a plate (dark glass in a frame), the frame alone, and a lit face that takes a colour (--tint). */
+#phone[data-skin]{--plate:url(../assets/phone/a-bar.webp);--frame:url(../assets/phone/a-frame.webp);--face:url(../assets/phone/a-barlit.webp);--slats:url(../assets/phone/a-slats.webp);--ring-y:calc(max(123.08vw,62vh)*.573);--ring-r:calc(max(100vw,50.4vh)*.415);--panel:url(../assets/phone/a-desk.webp);--glow:0 0 2px #fff3d6,0 0 12px rgba(255,186,92,.95),0 0 34px rgba(255,140,44,.7),0 3px 0 #6b3412}
+#phone[data-skin] .big,#phone[data-skin] .quiet,#phone[data-skin] .field,#phone[data-skin] .seg,#phone[data-skin] .ty-field,#phone[data-skin] .ty-go,#phone[data-skin] .pk-list .pk,#phone[data-skin] .spinner .nudge{position:relative;z-index:0;border:0;border-radius:15px;background:none;box-shadow:none;font-family:Gabarito,Archivo,sans-serif}
+#phone[data-skin] .big::before,#phone[data-skin] .quiet::before,#phone[data-skin] .field-box::before,#phone[data-skin] .seg::before,#phone[data-skin] .ty-field::before,#phone[data-skin] .ty-go::before,#phone[data-skin] .pk-list .pk::before,#phone[data-skin] .spinner .nudge::before{content:"";position:absolute;z-index:-1;inset:-5px;border:22px solid transparent;border-image:var(--plate) 66 fill/22px stretch;pointer-events:none}
+/* a lit face in its frame */
+#phone[data-skin] .big:not(.quiet),#phone[data-skin] .ty-go,#phone[data-skin] .ty-field,#phone[data-skin] .pk-list .pk[data-s=on],#phone[data-skin] .spinner .nudge,#phone[data-skin=a] .bar[data-s=picked],#phone[data-skin=a] .bar[data-s=right]{background:var(--face) center/108% 124%,var(--tint,var(--me));background-blend-mode:multiply}
+#phone[data-skin] .big:not(.quiet)::before,#phone[data-skin] .ty-go::before,#phone[data-skin] .ty-field::before,#phone[data-skin] .pk-list .pk[data-s=on]::before,#phone[data-skin] .spinner .nudge::before{border-image:var(--frame) 66/22px stretch}
+#phone[data-skin=a] .bar[data-s=picked]::before,#phone[data-skin=a] .bar[data-s=right]::before,#phone[data-skin=a] .bar.is-down::before{display:block;inset:-5px;border-image:var(--frame) 66/22px stretch}
+#phone[data-skin] .big{min-height:64px;font-size:25px;font-weight:900}#phone[data-skin] .quiet,#phone[data-skin] .big.quiet{min-height:54px;font-size:19px;font-weight:800;color:var(--cream)}
+#phone[data-skin] .big:active,#phone[data-skin] .quiet:active{filter:none;transform:translateY(2px) scale(.985)}
+/* what stands behind: the ring of lamps only where there is room for it, otherwise the panel of the podium */
+#phone[data-scene=lobby] .sk-nook,#phone[data-scene=lobby] .sk-name,#phone[data-scene=type] .sk-nook,#phone[data-scene=type] .sk-name,#phone[data-scene=pick] .sk-nook,#phone[data-scene=pick] .sk-name,#phone[data-scene=spin] .sk-nook,#phone[data-scene=spin] .sk-name,#phone[data-scene=join] .sk-nook,#phone[data-scene=join] .sk-name,#phone[data-scene=none] .sk-nook,#phone[data-scene=none] .sk-name{display:none!important}
+#phone[data-skin=a] .sk-desk{height:auto;bottom:0;background:linear-gradient(rgba(16,8,5,0) 320px,rgba(16,8,5,.6) 500px),var(--panel) top center/max(100%,390px) 520px no-repeat,var(--slats) center 500px/max(100%,390px) auto repeat-y}#phone[data-skin=a][data-stick="1"] .sk-desk{display:none}
+#phone[data-skin=a][data-scene=lobby] .sk-wall,#phone[data-skin=a][data-scene=type] .sk-wall,#phone[data-skin=a][data-scene=pick] .sk-wall{display:none}
+#phone[data-skin=a][data-scene=lobby] .sk-desk,#phone[data-skin=a][data-scene=type] .sk-desk,#phone[data-skin=a][data-scene=pick] .sk-desk{display:block;top:calc(70px + var(--sat))}
+#phone[data-skin=a][data-scene=join] .sk-desk,#phone[data-skin=a][data-scene=spin] .sk-desk{display:block;top:calc(var(--ring-y) + var(--ring-r) - 6px)}#phone[data-skin=a][data-scene=none] .sk-desk{display:none}
+#phone[data-skin=a][data-scene=join]{--ring-y:calc(max(123.08vw,62vh)*.573 - 62px)}#phone[data-skin=a][data-scene=join] .sk-wall{top:-62px}
+#phone[data-scene=type] .sk-beam,#phone[data-scene=pick] .sk-beam,#phone[data-scene=lobby] .sk-beam{height:46%;opacity:.42}
+
+/* ---- join ---- */
+#phone[data-scene=join]{--me:#ffcf7d;--me-ink:#2a1606}#phone[data-scene=join] .sk-beam{opacity:.16}
+#phone[data-skin] .join{position:relative;z-index:1;margin:0 auto;height:100%;justify-content:flex-start;padding-top:0;gap:16px}
+#phone[data-skin] .logo{position:relative;flex:none;height:calc(var(--ring-y) + var(--ring-r) + 44px);margin:0 -24px;padding-bottom:calc(var(--ring-r) - var(--ring-y) + 44px);display:flex;align-items:center;justify-content:center;font:900 min(15.5vw,64px)/1 Gabarito,sans-serif;font-stretch:100%;letter-spacing:-.025em;color:#ffe9bf;text-shadow:var(--glow)}
+#phone[data-skin] .join label{position:relative;font-size:18px;color:var(--cream);text-shadow:0 1px 4px #000}
+#phone[data-skin] .field{height:64px;padding:0 20px;font-size:25px;font-weight:800;color:#2a1606;caret-color:#8a3b12;background:var(--face) center/100% 100%,#ffe2ad;background-blend-mode:multiply;border:1px solid transparent;border-image:var(--frame) 66/22px/4px stretch;box-shadow:none}
+#phone[data-skin] .field:focus{box-shadow:0 0 34px rgba(255,190,96,.75)}#phone[data-skin] .field::placeholder{color:#8a6433;font-weight:800}
+#phone[data-skin] .err{min-height:20px;color:#ffc9a8;font-size:17px;margin:-4px 0}
+
+/* ---- lobby ---- */
+#phone[data-skin] .waiting{position:relative;z-index:1;margin-top:46px;padding-top:16px}
+#phone[data-skin] .waiting h2{font-size:27px;font-weight:900;text-align:center;margin-bottom:14px;color:#ffe9bf;text-shadow:0 2px 8px #000}
+#phone[data-skin] .looks{gap:8px;padding-bottom:32px}#phone[data-skin] .ball{border-radius:0;transition:transform .16s cubic-bezier(.2,.9,.3,1)}#phone[data-skin] .ball svg{display:none}
+#phone[data-skin] .looks .key:nth-child(1) .ball{background:url(../assets/phone/badge0-s.webp) center/112% 112% no-repeat}
+#phone[data-skin] .looks .key:nth-child(2) .ball{background:url(../assets/phone/badge1-s.webp) center/112% 112% no-repeat}
+#phone[data-skin] .looks .key:nth-child(3) .ball{background:url(../assets/phone/badge2-s.webp) center/112% 112% no-repeat}
+#phone[data-skin] .looks .key:nth-child(4) .ball{background:url(../assets/phone/badge3-s.webp) center/112% 112% no-repeat}
+#phone[data-skin] .looks .key:nth-child(5) .ball{background:url(../assets/phone/badge4-s.webp) center/112% 112% no-repeat}
+#phone[data-skin] .looks .key[aria-pressed=true] .ball{box-shadow:none;transform:scale(1.22)}#phone[data-skin] .looks .key:not([aria-pressed=true]) .ball{opacity:.78;transform:scale(.92)}
+#phone[data-skin] .looks .key[aria-pressed=true]::before{content:"";position:absolute;inset:-34%;background:radial-gradient(circle,rgba(255,196,104,.75),rgba(255,160,60,.2) 48%,transparent 68%)}
+#phone[data-skin] .looks small{font-size:16px;font-weight:800;color:#d9c7a4;text-shadow:0 1px 3px #000}#phone[data-skin] .looks .key[aria-pressed=true] small{color:#fff0cc}
+#phone[data-skin] .looks .key[aria-disabled=true]{opacity:1}#phone[data-skin] .looks .key[aria-disabled=true] .ball{opacity:.2}
+#phone[data-skin] .vip{margin-top:8px}
+#phone[data-skin] .seg{margin:0 0 14px;padding:5px;display:flex;flex-wrap:wrap;gap:0}#phone[data-skin] .seg legend{float:left;flex:0 0 100%;width:100%;height:28px;padding:0 2px;margin-top:-4px;font-size:17px;font-weight:800;color:var(--cream);text-shadow:0 1px 4px #000}
+#phone[data-skin] .seg::before{top:21px;bottom:-3px;left:-4px;right:-4px}#phone[data-skin] .seg .key{flex:1 1 26%;min-height:46px;position:relative;z-index:1;border-radius:11px;background:none;font-size:17.5px;font-weight:800;color:#d5d9ea}#phone[data-skin] .seg legend+.key,#phone[data-skin] .seg .key:last-child{border-radius:11px}
+#phone[data-skin] .seg .key[aria-pressed=true]{color:#2a1606;background:var(--face) center/106% 122%,#ffcf7d;background-blend-mode:multiply;box-shadow:0 0 16px rgba(255,190,96,.35)}
+#phone[data-skin] .note{color:var(--cream);text-align:center;font-size:19px;text-shadow:0 1px 4px #000}
+#phone[data-skin] .start{background:linear-gradient(rgba(20,10,6,0),#140a06 34%)}
+
+/* ---- waiting: nothing to choose, so the four plates step back and the ring is the picture ---- */
+#phone[data-scene=look] .bar[data-s=toy] .bar-text:empty{display:none}
+
+/* ---- the end: the podium again, and your place on it ---- */
+#phone[data-scene=end] .sk-desk{display:none!important}#phone[data-skin=a][data-scene=end] .sk-pod{display:block}
+#phone[data-skin][data-scene=end] .bars,#phone[data-skin][data-scene=end] .sign strong{display:none}#phone[data-skin=a][data-scene=end] .sk-name{margin-top:-6px}#phone[data-skin=a][data-scene=end] .set,#phone[data-skin=a][data-scene=end] .dome-well{position:static}
+#phone[data-skin=a][data-scene=end] .set .dome{position:absolute;left:50%;bottom:calc(var(--pod)*.235);width:calc(var(--pod)*.72);height:calc(var(--pod)*.72);max-height:none;margin-left:calc(var(--pod)*-.36)}
+#phone[data-skin=a][data-scene=end] .set .dome-label{font-size:min(13vw,48px);max-width:46%;line-height:.86;margin:0 auto}
+#phone[data-skin=a][data-scene=end] .set .dome[data-s=dark]{opacity:1!important}#phone[data-skin=a][data-scene=end] .dome[data-s=dark] .dome-cap::before{opacity:0}#phone[data-skin=a][data-scene=end] .dome[data-s=dark] .dome-cap::after{opacity:.55}
+#phone[data-skin=a][data-scene=end] .sign:not([data-good=true]){margin:4px 0 0;padding:0 26px}#phone[data-skin=a][data-scene=end] .sign:not([data-good=true])::before{content:"";position:absolute;z-index:-1;inset:0;border:22px solid transparent;border-image:var(--plate) 66 fill/22px stretch}
+
+/* ---- the wheel hangs in the ring of lamps ---- */
+#phone[data-skin=a] .spinner{position:static;background:none;padding:0 22px calc(26px + var(--sab));color:var(--cream)}
+#phone[data-skin=a] .spinner .dial{position:absolute;left:50%;top:calc(max(123.08vw,62vh)*.573);width:calc(max(100vw,50.4vh)*.715);height:calc(max(100vw,50.4vh)*.715);transform:translate(-50%,-50%);filter:none;z-index:1}
+#phone[data-skin=a] .w-spin{position:static}#phone[data-scene=spin] .main{position:static}
+#phone[data-skin=a] .spinner .line{position:absolute;left:22px;right:22px;top:calc(max(123.08vw,62vh)*.573 + max(100vw,50.4vh)*.415 + 74px);margin:0;font:900 36px/1.1 Gabarito,sans-serif;font-stretch:100%;color:#ffe9bf;text-shadow:var(--glow);z-index:1}
+#phone[data-skin=a] .spinner[data-phase=nudge] .line{top:calc(max(123.08vw,62vh)*.573);transform:translateY(-50%);left:18%;right:18%;font-size:44px}
+#phone[data-skin=a] .spinner .nudge{position:absolute;left:18px;right:18px;top:calc(max(123.08vw,62vh)*.573 + max(100vw,50.4vh)*.415 + 68px);width:auto;max-width:none;min-height:150px;--tint:#ffd48a;color:#2a1606;z-index:1}#phone[data-skin=a] .spinner .nudge b{font-size:36px;font-weight:900}#phone[data-skin=a] .spinner .nudge small{font-size:20px}
+
+/* ---- typing and choosing: the plate you write on is lit, the rest is glass ---- */
+#phone[data-skin] .w-type,#phone[data-skin] .w-pick{position:relative;z-index:1;background:none}
+#phone[data-skin] .ty{padding-top:64px;gap:14px}#phone[data-skin] .ty-clock{left:18px;right:18px;top:12px;height:8px;border-radius:4px;background:rgba(0,0,0,.6)}#phone[data-skin] .ty-clock i{background:var(--gold);border-radius:4px}
+#phone[data-skin] .ty-q{font-weight:900;text-shadow:0 2px 6px rgba(0,0,0,.7)}#phone[data-skin] .ty-row{color:#ecd3a4;font-size:18px}#phone[data-skin] .ty-told{color:var(--cream)}
+#phone[data-skin] .ty-field{--tint:#ffe2ad;min-height:76px;max-height:190px}#phone[data-skin] .ty-field:focus-within{box-shadow:0 0 30px rgba(255,190,96,.55)}#phone[data-skin] .ty-in{font-family:Gabarito,sans-serif;font-weight:800;color:#2a1606}
+#phone[data-skin] .ty-hint{font-weight:800;color:#6a4820}#phone[data-skin] .ty[data-s=sent] .ty-field{--tint:var(--me)}#phone[data-skin] .ty[data-s=sent] .ty-echo{background:none;font-weight:900;font-size:36px}
+#phone[data-skin] .ty-go{min-height:66px}#phone[data-skin] .ty-list b{background:rgba(9,14,38,.85);box-shadow:inset 0 0 0 1.5px #a57a3c;font-size:17px;font-weight:800}
+#phone[data-skin] .ty.open{padding-top:28px}#phone[data-skin=a][data-open="1"] .sk-desk{top:-50px}
+#phone[data-skin] .pk-list .pk{min-height:50px;font-weight:800;color:var(--cream);font-size:24px;gap:12px;padding-left:12px}#phone[data-skin] .pk-list .pk>i{align-self:center;width:40px;height:40px;border-radius:9px;font-size:23px;color:#2a1606;background:linear-gradient(#ffe7ae,#c79a55 60%,#96682f);box-shadow:inset 0 1px 0 #fff3cf,0 2px 5px rgba(0,0,0,.5)}
+#phone[data-skin] .pk-list .pk[data-s=on]{color:var(--me-ink)}#phone[data-skin] .pk-list .pk[data-s=on]>i{color:#2a1606}
+
+/* ---- notices, the menu, out of a jungle game ---- */
+#phone[data-skin] .cover{justify-content:flex-start;padding:calc(var(--ring-y) + var(--ring-r) + 66px) 26px 0;color:var(--cream);background:#0a0b14}#phone[data-skin=a] .cover{background:var(--panel) center calc(var(--ring-y) + var(--ring-r) - 6px)/max(100%,390px) 520px no-repeat,url(../assets/phone/a-set.webp) top center/max(100vw,50.4vh) auto no-repeat,var(--slats) center bottom/max(100%,390px) auto repeat-y}
+#phone[data-skin] .cover>div:not(.searching){position:absolute;left:22%;right:22%;top:var(--ring-y);transform:translateY(-50%);font:900 36px/1.05 Gabarito,sans-serif;color:#ffe9bf;text-shadow:var(--glow)}#phone[data-skin] .cover p{font-weight:800;font-size:19px;color:var(--cream);text-shadow:0 2px 6px #000}#phone[data-scene=none] .cover{--me:#ffcf7d;--me-ink:#2a1606}
+/* looking for the TV: a light runs round the ring */
+#phone[data-skin] .searching{position:absolute;left:50%;top:var(--ring-y);width:calc(var(--ring-r)*2.3);height:calc(var(--ring-r)*2.3);margin:calc(var(--ring-r)*-1.15) 0 0 calc(var(--ring-r)*-1.15);border:0;border-radius:50%;background:conic-gradient(rgba(255,170,70,0) 0 55%,rgba(255,196,110,.85) 96%,rgba(255,170,70,0));-webkit-mask-image:radial-gradient(circle closest-side,transparent 76%,#000 81% 92%,transparent 98%);mask-image:radial-gradient(circle closest-side,transparent 76%,#000 81% 92%,transparent 98%);animation:turn 1.5s linear infinite}
+#phone[data-skin] .sheet{background:rgba(6,5,8,.72)}#phone[data-skin] .sheet>div{background:var(--panel) top center/max(100%,390px) 520px,#140a06;border-radius:0;padding-top:68px;gap:12px}
+#phone[data-skin] .st-cue{background:#0a0f0d}#phone[data-skin] .st-cue b{font-weight:900}#phone[data-skin] .st-say strong{font-weight:900;font-size:76px;color:#ffe9bf;text-shadow:var(--glow)}#phone[data-skin] .st-say p{font-weight:800;text-shadow:0 2px 8px #000,0 0 3px #000}#phone[data-skin] .st-say::before{display:none}
+#phone[data-skin=a] .st-say{left:50%;right:auto;top:auto;bottom:12%;transform:translateX(-50%);padding:10px 34px 12px;z-index:0;white-space:nowrap}#phone[data-skin=a] .st-say::after{content:"";position:absolute;z-index:-1;inset:0;border:22px solid transparent;border-image:var(--plate) 66 fill/22px stretch}#phone[data-skin=a] .st-say strong{font-size:44px;line-height:1;text-shadow:none;color:var(--gold)}#phone[data-skin=a] .st-say p{text-shadow:none;font-size:24px}
+@media(max-height:700px) and (orientation:portrait){#phone[data-skin=a][data-scene=join]{--ring-y:calc(max(123.08vw,62vh)*.573 - 124px)}#phone[data-skin=a][data-scene=join] .sk-wall{top:-124px}#phone[data-skin] .join{gap:10px}#phone[data-skin] .field{height:56px}#phone[data-skin] .logo{margin-bottom:4px}
+#phone[data-skin=a][data-scene=spin]{--ring-y:calc(max(123.08vw,62vh)*.573 - 34px)}#phone[data-skin=a] .spinner .dial{top:var(--ring-y)}#phone[data-skin=a] .spinner .line{top:calc(var(--ring-y) + var(--ring-r) + 66px)}#phone[data-skin=a] .spinner[data-phase=nudge] .line{top:var(--ring-y)}#phone[data-skin=a] .spinner .nudge{top:calc(var(--ring-y) + var(--ring-r) + 58px);min-height:116px}#phone[data-skin] .ty:not(.open){padding-top:66px;gap:10px}}
+/* one line on the sign stands on its own small plate, so it never fights the lamps behind it */
+#phone[data-skin=a] .sign:not([data-good=true]):not([data-good=false]) p:not(:empty){position:relative;z-index:0;padding:9px 22px 10px}#phone[data-skin=a] .sign:not([data-good=true]):not([data-good=false]) p:not(:empty)::before{content:"";position:absolute;z-index:-1;inset:0;border:22px solid transparent;border-image:var(--plate) 66 fill/18px stretch}
+#phone[data-skin=a][data-scene=end] .sign p:not(:empty)::before{display:none}

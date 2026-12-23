@@ -1,14 +1,15 @@
-// The Last Lift: the Grand Fanfare Hotel by night, a roof terrace with the trophy, and a tub of whipped cream under every lift. Three ways to look:
-// 'race' the hotel on the right, clear of the answers, everybody at their real height · 'focus' one or two people large · 'roof' the win.
-// Everything is built from a few repeated pieces, one draw call each. Metres; a floor of the hotel is 1 m.
+// The Last Lift, in our own studio: brass and glass tubes grow out of the stage beside the big screen, one for each contestant, and the house lights go down until only they are lit.
+// 'open' the camera sweeps up with them · 'race' the tubes on the right, clear of the answers, everybody at their real height · 'focus' one or two people large · the win: the winner's glass sinks away, then the whole hall.
+// Everything is built from a few repeated pieces, one draw call each. Metres.
 import { T } from '../world.js';
 import { Stations, tint, slabs } from './brass.js';
 import { part, melt, dice } from '../sets/studio-geo.js';
 import { bulbs } from '../sets/studio-wall.js';
 import { confetti } from '../sets/studio-lights.js';
+import { bigScreen } from '../bigscreen.js';
 
-const FLOORS = 5, BASE = 0.3, ROOF = BASE + FLOORS, U = 1.36, K = 1.05, WALL = -1.35, CAR = 2.3, DIP = 0.62; // U: metres between lifts; DIP: feet height when the lift touches the cream
-const GOLD = '#ffb524', PINK = '#ff2f98', V2 = (a) => a.map(([x, y]) => new T.Vector2(x, y)), PI = Math.PI;
+const BASE = 0.44, DIP = 0.5, TOP = 5.36, HEAD = 2.02, RAD = 0.53, FAR = 12, PX = 134, MID = 3; // BASE: top of the plinth; DIP: feet above it when the lift touches the cream; TOP: end of the glass; FAR: camera distance; PX: pixels per metre in the race; MID: middle of the row
+const BRASS = '#c8924a', PALE = '#f0c67c', WOOD = '#4a2c18', NAVY = '#14264a', V2 = (a) => a.map(([x, y]) => new T.Vector2(x, y)), PI = Math.PI;
 const mesh = (list) => { const g = melt(list); g.userData.shared = false; return g; }, box = (w, h, d) => new T.BoxGeometry(w, h, d);
 /** glossy painted surface; the aEm attribute lets parts glow a little by themselves */
 function paint(o) {
@@ -17,180 +18,125 @@ function paint(o) {
   return m;
 }
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
-
-// ---- pieces of the hotel ----
-/** one window with its awning and bowed balcony; origin on the balcony floor, against the wall */
-function bay() {
-  const L = [], half = (r0, r1, h, y, col, em) => L.push(part(new T.CylinderGeometry(r0, r1, h, 12, 1, true, -PI / 2, PI), col, { p: [0, y, 0], s: [1, 1, 0.92], em }));
-  half(0.4, 0.4, 0.24, 0.13, '#e0187e', 0.16); half(0.4, 0.1, 0.17, -0.085, '#7a1fd0', 0.12); L.push(part(new T.CircleGeometry(0.4, 12, 0, PI), '#3a1290', { p: [0, 0.015, 0], r: [-PI / 2, 0, PI], s: [1, 0.92, 1] }));
-  for (let i = 0; i < 6; i++) L.push(part(new T.PlaneGeometry(0.12, 0.3), i % 2 ? '#fff4e2' : PINK, { p: [(i - 2.5) * 0.12, 0.86, 0.13], r: [-0.95, 0, 0], em: 0.14 }), part(new T.CircleGeometry(0.06, 5, PI, PI), i % 2 ? '#fff4e2' : PINK, { p: [(i - 2.5) * 0.12, 0.772, 0.252], em: 0.14 }));
-  return mesh(L);
-}
-function bayGold() {
-  const L = [], g = (w, h, d, x, y, z) => L.push(part(box(w, h, d), GOLD, { p: [x, y, z], em: 0.1 })), band = (r, y, h) => L.push(part(new T.CylinderGeometry(r, r, h, 12, 1, true, -PI / 2, PI), GOLD, { p: [0, y, 0], s: [1, 1, 0.92], em: 0.16 }));
-  band(0.42, 0.262, 0.045); band(0.415, 0.02, 0.04); for (const s of [-1, 1]) g(0.045, 0.62, 0.07, s * 0.26, 0.4, 0.03); g(0.02, 0.6, 0.03, 0, 0.42, 0.02); g(0.5, 0.02, 0.03, 0, 0.5, 0.02); g(0.6, 0.04, 0.05, 0, 0.725, 0.025);
-  // little fan on the front of the bowl
-  for (const a of [-0.7, 0, 0.7]) L.push(part(new T.PlaneGeometry(0.035, 0.17), '#ffe08a', { p: [Math.sin(a) * 0.08, 0.12 + Math.cos(a) * 0.02, 0.385], r: [0, 0, -a], em: 0.3 })); return mesh(L);
-}
-const pane = () => new T.PlaneGeometry(0.5, 0.62);
-/** top of a column of windows: stepped cornice */
-const cornice = () => mesh([part(box(1, 0.1, 0.62), GOLD, { p: [0, 0.05, 0.05], em: 0.12 }), part(box(1, 0.16, 0.5), '#8a2be2', { p: [0, 0.18, 0], em: 0.12 }), part(box(0.72, 0.16, 0.42), '#c81f8e', { p: [0, 0.34, 0], em: 0.12 }), part(box(0.76, 0.045, 0.46), GOLD, { p: [0, 0.44, 0], em: 0.16 }), part(new T.OctahedronGeometry(0.13, 1), '#ffe08a', { p: [0, 0.6, 0], em: 0.5 })]);
-/** one metre of lift track */
-const track = () => mesh([part(box(0.05, 1, 0.07), GOLD, { p: [-0.2, 0.5, 0], em: 0.08 }), part(box(0.05, 1, 0.07), GOLD, { p: [0.2, 0.5, 0], em: 0.08 }), part(box(0.38, 0.035, 0.03), '#c9a0ff', { p: [0, 0.25, -0.02] }), part(box(0.38, 0.035, 0.03), '#c9a0ff', { p: [0, 0.75, -0.02] })]);
-// ---- a lift car, half a metre in radius, feet at 0 ----
-const carBody = (S) => mesh([part(new T.LatheGeometry(V2([[0.3, -0.2], [0.48, -0.17], [0.53, -0.09], [0.5, -0.02], [0.001, -0.015]]), S), '#ffffff', { em: 0.12 }), part(new T.LatheGeometry(V2([[0.55, CAR], [0.54, CAR + 0.07], [0.42, CAR + 0.17], [0.2, CAR + 0.23], [0.001, CAR + 0.24]]), S), '#ffffff', { em: 0.16 })]);
-const carGold = (S) => { const ring = (r, y, h) => part(new T.LatheGeometry(V2([[r, y - h], [r + 0.022, y], [r, y + h]]), S), GOLD, { em: 0.12 }), L = [ring(0.525, -0.02, 0.028), ring(0.55, CAR, 0.035), part(new T.LatheGeometry(V2([[0.001, -0.42], [0.06, -0.38], [0.12, -0.27], [0.3, -0.2]]), S), GOLD, { em: 0.08 }), part(new T.OctahedronGeometry(0.075, 1), GOLD, { p: [0, CAR + 0.29, 0], em: 0.2 })]; for (const a of [0.95, 2.2, -0.95, -2.2]) L.push(part(new T.CylinderGeometry(0.018, 0.018, CAR, 5, 1, true), GOLD, { p: [Math.sin(a) * 0.5, CAR / 2, Math.cos(a) * 0.5], em: 0.1 })); return mesh(L); };
-function trophy() {
-  const L = [part(box(1.15, 0.22, 1.15), '#5b1fe0', { p: [0, 0.11, 0], em: 0.15 }), part(box(0.92, 0.5, 0.92), '#d21f8c', { p: [0, 0.47, 0], em: 0.15 }), part(box(1, 0.06, 1), GOLD, { p: [0, 0.75, 0], em: 0.2 }), part(box(1.2, 0.04, 1.2), GOLD, { p: [0, 0.23, 0], em: 0.2 })];
-  L.push(part(new T.LatheGeometry(V2([[0.3, 0.78], [0.3, 0.86], [0.13, 0.95], [0.08, 1.12], [0.13, 1.2], [0.36, 1.38], [0.5, 1.7], [0.52, 2.06], [0.56, 2.1], [0.5, 2.1], [0.42, 1.75], [0.001, 1.5]]), 22), '#ffc52e', { em: 0.2 }));
-  for (const s of [-1, 1]) L.push(part(new T.TorusGeometry(0.24, 0.045, 6, 12, PI * 1.25), '#ffc52e', { p: [s * 0.52, 1.72, 0], r: [0, 0, s > 0 ? -PI * 0.62 : PI * 0.37], em: 0.2 }));
-  const star = new T.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.1 : 0.23, a = i * PI / 5; star[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } L.push(part(new T.ExtrudeGeometry(star, { depth: 0.07, bevelEnabled: false }), '#fff3b0', { p: [0, 1.76, 0.5], em: 0.7 })); return mesh(L);
-}
-/** the great fan on the roof, in the studio's own colours */
-function fan() {
-  const L = [], col = [PINK, '#7a2bff', '#ffb31a', '#18bfff']; for (let i = 0; i < 17; i++) { const a = (i - 8) * PI / 17, r = i % 2 ? 3.7 : 3.2, g = new T.CylinderGeometry(0.34 * r / 3.2, 0.12, r - 1.1, 4, 1, false); L.push(part(g, col[(i + 1) % 4], { p: [Math.sin(a) * (r + 1.1) / 2, Math.cos(a) * (r + 1.1) / 2, 0], r: [0, 0, -a], s: [1, 1, 0.35], em: 0.38 }), part(box(0.5 * r / 3.2, 0.07, 0.2), GOLD, { p: [Math.sin(a) * r, Math.cos(a) * r, 0.02], r: [0, 0, -a], em: 0.3 })); }
-  L.push(part(new T.TorusGeometry(1.2, 0.09, 6, 24, PI), GOLD, { p: [0, 0, 0.1], em: 0.25 }), part(new T.CircleGeometry(1.2, 24, 0, PI), '#5a16c0', { p: [0, 0, 0.08], em: 0.4 })); return mesh(L);
-}
-/** rockets over the roof, all in the vertex shader */
-function fireworks(n) {
-  const rnd = dice(41), p = [], d = [], c = [], w = [], col = ['#ffd23a', '#ff3fa4', '#35d8ff', '#8cff6a', '#ff7a2a', '#d08bff'].map((h) => new T.Color(h).convertLinearToSRGB()), at = [[-4.9, 2.5], [4.6, 2.7], [-3.4, 3.6], [3.2, 3.7], [-6.2, 1.4], [6.4, 1.6], [0.4, 4.1]];
-  at.forEach(([x, y], b) => { for (let i = 0; i < n; i++) { const z = rnd() * 2 - 1, a = rnd() * 6.283, r = Math.sqrt(1 - z * z), k = i % 3 ? 1 : 0.6, q = col[(b + (i % 3 ? 0 : 1)) % 6]; p.push(x, y, -7 - (b % 3)); d.push(Math.cos(a) * r * k, z * k, Math.sin(a) * r * k); c.push(q.r, q.g, q.b); w.push(b * 0.37 % 1, 0.7 + rnd() * 0.5); } });
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('aDir', new T.Float32BufferAttribute(d, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setAttribute('aW', new T.Float32BufferAttribute(w, 2));
-  const u = { uT: { value: 0 }, uPx: { value: 540 } }, m = new T.Points(g, new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: 'attribute vec3 aDir, color; attribute vec2 aW; uniform float uT, uPx; varying vec4 c; void main(){ float q = uT * 0.62 - aW.x, a = fract(q); float e = 1.0 - exp(-4.5 * a); vec3 p = position + aDir * 2.1 * e; p.y -= 0.9 * a * a; float f = q < 0.0 ? 0.0 : (1.0 - a * a); c = vec4(mix(vec3(1.0), color, smoothstep(0.0, 0.25, a)), f * (0.75 + 0.25 * sin(a * 60.0 + aW.y * 40.0))); vec4 v = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * v; gl_PointSize = uPx * projectionMatrix[1][1] * 0.42 * aW.y * (0.6 + 0.6 * f) / -v.z; }', fragmentShader: 'varying vec4 c; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float k = smoothstep(1.0, 0.0, d); gl_FragColor = vec4(c.rgb * c.a * (k * k * 1.3), 1.0); }' }));
-  m.frustumCulled = false; m.visible = false; return { m, u };
-}
-function sky(s) {
-  const R = dice(9), dome = new T.Mesh(new T.PlaneGeometry(92, 52), new T.MeshBasicMaterial({ toneMapped: false, fog: false, depthWrite: false, map: canvas(1024, 580, (g) => {
-    const v = g.createLinearGradient(0, 0, 0, 580); v.addColorStop(0, '#12063f'); v.addColorStop(0.42, '#3b1392'); v.addColorStop(0.7, '#a32a9c'); v.addColorStop(0.86, '#ff6f91'); v.addColorStop(1, '#ffb36a'); g.fillStyle = v; g.fillRect(0, 0, 1024, 580);
-    for (let i = 0; i < 240; i++) { g.globalAlpha = 0.3 + R() * 0.7; g.fillStyle = '#fff6e0'; const q = 0.6 + R() * 1.3; g.beginPath(); g.arc(R() * 1024, R() * 330, q, 0, 7); g.fill(); } g.globalAlpha = 1;
-    const m = g.createRadialGradient(690, 150, 20, 690, 150, 130); m.addColorStop(0, 'rgba(255,240,200,.75)'); m.addColorStop(1, 'rgba(255,200,240,0)'); g.fillStyle = m; g.fillRect(540, 0, 300, 300); g.fillStyle = '#fff3cf'; g.beginPath(); g.arc(690, 150, 40, 0, 7); g.fill(); g.fillStyle = 'rgba(240,200,170,.55)'; for (const [x, y, r] of [[676, 140, 9], [704, 160, 6], [694, 128, 5]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
-  }) })); dome.position.z = -34; dome.renderOrder = -10;
-  const win = canvas(64, 128, (g) => { g.fillStyle = '#6a55a8'; g.fillRect(0, 0, 64, 128); for (let y = 0; y < 16; y++) for (let x = 0; x < 6; x++) { const q = R(); g.fillStyle = q > 0.62 ? '#ffe09a' : q > 0.52 ? '#8ff0ff' : '#33206e'; g.fillRect(4 + x * 10, 3 + y * 8, 6, 5); } });
-  const city = new T.InstancedMesh(box(1, 1, 1), new T.MeshBasicMaterial({ map: win }), 46), M = new T.Matrix4(), c = new T.Color(); for (let i = 0; i < 46; i++) { const back = i % 2, w = 1.6 + R() * 1.8, h = (back ? 8 : 5) + R() * 5.5, x = (i - 23) * 0.98 + R(); M.makeScale(w, h, 1.5).setPosition(x, h / 2 - 1, back ? -18 : -12.5); city.setMatrixAt(i, M); city.setColorAt(i, c.set(back ? '#8a5ad8' : '#6b46c8')); } city.frustumCulled = false;
-  const puff = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ color: '#ffc4ea', emissive: '#7a3ac0', emissiveIntensity: 0.55, roughness: 1 }), 40), P = new T.Vector3(), I = new T.Quaternion(), S = new T.Vector3(), list = []; for (let i = 0; i < 10; i++) { const x = (i - 4.5) * 2.7 + R() * 1.4, y = 2.5 + (i * 3.7) % 9.4, z = -7.5 - R() * 3; for (let j = 0; j < 4; j++) list.push([x + (j - 1.5) * 0.62, y + (j % 2) * 0.24, z + R() * 0.3, 0.5 + (j === 1 || j === 2 ? 0.28 : 0) + R() * 0.1]); } puff.frustumCulled = false;
-  s.add(dome, city, puff);
-  return (t, cy) => { dome.position.y = cy * 0.8 + 3.5; list.forEach((q, i) => { M.compose(P.set(q[0] + Math.sin(t * 0.13 + Math.floor(i / 4)) * 0.6, q[1], q[2]), I, S.set(q[3] * 1.25, q[3] * 0.72, q[3])); puff.setMatrixAt(i, M); }); puff.instanceMatrix.needsUpdate = true; };
-}
 export function crownMesh() {
-  const m = new T.MeshStandardMaterial({ vertexColors: true, emissive: 0xa86400, emissiveIntensity: 0.4, roughness: 0.25, metalness: 0.3, side: T.DoubleSide }), L = [part(new T.CylinderGeometry(0.25, 0.23, 0.12, 16, 1, true), '#ffc81f')];
-  for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; L.push(part(new T.ConeGeometry(0.075, 0.2, 5), '#ffc81f', { p: [Math.cos(a) * 0.23, 0.14, Math.sin(a) * 0.23] }), part(new T.OctahedronGeometry(0.045), '#ff3f7a', { p: [Math.cos(a) * 0.23, 0.26, Math.sin(a) * 0.23] })); } return new T.Mesh(mesh(L), m);
+  const m = new T.MeshStandardMaterial({ vertexColors: true, emissive: 0xa86400, emissiveIntensity: 0.4, roughness: 0.25, metalness: 0.3, side: T.DoubleSide }), L = [part(new T.CylinderGeometry(0.25, 0.23, 0.12, 16, 1, true), '#d7a030')];
+  for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; L.push(part(new T.ConeGeometry(0.075, 0.2, 5), '#d7a030', { p: [Math.cos(a) * 0.23, 0.14, Math.sin(a) * 0.23] }), part(new T.OctahedronGeometry(0.045), '#ce303b', { p: [Math.cos(a) * 0.23, 0.26, Math.sin(a) * 0.23] })); } return new T.Mesh(mesh(L), m);
 }
 
-/** a tub of whipped cream, r 0.6, brim at 0.42 */
-const tub = () => mesh([part(new T.CylinderGeometry(0.62, 0.5, 0.42, 20, 1, true), '#ffffff', { p: [0, 0.21, 0], em: 0.1 }), ...[0, 1, 2, 3, 4, 5, 6].map((i) => part(box(0.07, 0.34, 0.03), '#ffe08a', { p: [Math.sin(i * PI / 3.5) * 0.575, 0.2, Math.cos(i * PI / 3.5) * 0.575], r: [0, i * PI / 3.5, 0], em: 0.1 }))]);
-function cream() { const L = [], R = dice(3); for (let i = 0; i < 9; i++) { const a = i * 0.7, r = i < 6 ? 0.4 : 0.18; L.push(part(new T.SphereGeometry(0.2 + R() * 0.06, 10, 7), '#fff8ec', { p: [Math.sin(a) * r, 0.4 + (i < 6 ? 0 : 0.07), Math.cos(a) * r], s: [1.15, 0.72, 1.15], em: 0.12 })); } return mesh(L); }
+function cream() { const L = [], R = dice(3); for (let i = 0; i < 9; i++) { const a = i * 0.7, r = i < 6 ? 0.4 : 0.18; L.push(part(new T.SphereGeometry(0.2 + R() * 0.06, 18, 12), '#fbf7f0', { p: [Math.sin(a) * r, 0.4 + (i < 6 ? 0 : 0.07), Math.cos(a) * r], s: [1.15, 0.72, 1.15], em: 0.12 })); } return mesh(L); }
 /** what you wear after a dip: a swirl of cream with a cherry */
-function meringue() { const L = []; for (let i = 0; i < 4; i++) L.push(part(new T.TorusGeometry(0.25 - i * 0.06, 0.09 - i * 0.012, 7, 16), '#fff8ec', { p: [0, i * 0.11, 0], r: [PI / 2, 0, 0], em: 0.12 })); L.push(part(new T.SphereGeometry(0.08, 10, 8), '#ff2f5a', { p: [0, 0.47, 0], em: 0.2 })); return new T.Mesh(mesh(L), paint({ roughness: 0.5 })); }
-/** what falls on you for a wrong answer: a one-ton pudding weight */
-function weight() {
-  const L = [part(new T.LatheGeometry(V2([[0.001, 0], [0.5, 0], [0.54, 0.06], [0.4, 0.62], [0.32, 0.7], [0.001, 0.7]]), 20), '#3b2a6e', { em: 0.12 }), part(new T.TorusGeometry(0.17, 0.05, 6, 14), GOLD, { p: [0, 0.82, 0], em: 0.2 })];
-  for (const [r, y] of [[0.53, 0.09], [0.42, 0.6]]) L.push(part(new T.TorusGeometry(r, 0.035, 5, 22), GOLD, { p: [0, y, 0], r: [PI / 2, 0, 0], em: 0.2 })); for (const x of [-0.14, 0.14]) L.push(part(new T.SphereGeometry(0.07, 8, 6), '#ffffff', { p: [x, 0.4, 0.44], em: 0.5 }), part(new T.SphereGeometry(0.035, 6, 5), '#12032c', { p: [x, 0.38, 0.505] })); L.push(part(new T.TorusGeometry(0.1, 0.022, 5, 8, PI), PINK, { p: [0, 0.2, 0.5], r: [-0.2, 0, PI], em: 0.4 })); return mesh(L);
+function meringue() { const L = []; for (let i = 0; i < 4; i++) L.push(part(new T.TorusGeometry(0.25 - i * 0.06, 0.09 - i * 0.012, 12, 28), '#fbf7f0', { p: [0, i * 0.11, 0], r: [PI / 2, 0, 0], em: 0.12 })); L.push(part(new T.SphereGeometry(0.08, 16, 12), '#de375a', { p: [0, 0.47, 0], em: 0.2 })); return new T.Mesh(mesh(L), paint({ roughness: 0.5 })); }
+
+// ---- pieces ----
+const ring = (r, y, h, q = 0.03) => part(new T.LatheGeometry(V2([[r, y - h], [r + q, y - h * 0.6], [r + q, y + h * 0.6], [r, y + h]]), 40), BRASS, { em: 0.05 });
+/** the basin a tube stands in: walnut staves between brass hoops. The enamel band in the player's colour is a piece of its own */
+function basin() {
+  const L = [part(new T.CylinderGeometry(0.66, 0.6, 0.4, 40, 1, true), WOOD, { p: [0, 0.2, 0], em: 0.05 })]; for (let i = 0; i < 20; i++) { const a = i * PI / 10; L.push(part(box(0.012, 0.38, 0.012), '#241309', { p: [Math.sin(a) * 0.632, 0.2, Math.cos(a) * 0.632], r: [0, a, 0] })); }
+  L.push(ring(0.6, 0.03, 0.03), ring(0.655, 0.4, 0.035, 0.035)); return mesh(L);
 }
+const band = () => mesh([part(new T.CylinderGeometry(0.652, 0.64, 0.13, 40, 1, true), '#ffffff', { p: [0, 0.24, 0], em: 0.35 })]);
+/** what holds the glass: two rails at the back and a hoop every 0.6 m */
+const rails = () => mesh([-0.75, 0.75].map((a) => part(new T.CylinderGeometry(0.022, 0.022, 1, 10, 1, true), BRASS, { p: [Math.sin(a + PI) * RAD, 0.5, Math.cos(a + PI) * RAD], em: 0.05 })));
+const hoop = () => mesh([ring(RAD, 0, 0.022, 0.022)]);
+/** the lid: a brass dome with a glass lantern on it */
+const lid = () => mesh([ring(RAD, 0.02, 0.05, 0.05), part(new T.LatheGeometry(V2([[0.57, 0.06], [0.52, 0.15], [0.36, 0.24], [0.16, 0.29], [0.1, 0.33], [0.1, 0.36], [0.001, 0.36]]), 40), BRASS, { em: 0.06 })]);
+/** what you stand on: a thick brass plate with a lit edge, on a piston */
+const plate = () => mesh([part(new T.LatheGeometry(V2([[0.001, 0], [0.45, 0], [0.485, -0.02], [0.485, -0.07], [0.44, -0.1], [0.2, -0.15], [0.12, -0.24], [0.001, -0.24]]), 40), BRASS, { em: 0.06 }), part(new T.CircleGeometry(0.4, 40), NAVY, { p: [0, 0.004, 0], r: [-PI / 2, 0, 0], em: 0.3 })]);
+/** what falls on you for a wrong answer: a one-ton weight in dark iron */
+const weight = () => mesh([part(new T.LatheGeometry(V2([[0.001, 0], [0.36, 0], [0.4, 0.05], [0.3, 0.5], [0.24, 0.56], [0.001, 0.56]]), 28), '#2a303c', { em: 0.12 }), part(new T.TorusGeometry(0.13, 0.04, 8, 20), BRASS, { p: [0, 0.66, 0], em: 0.12 }), part(new T.TorusGeometry(0.385, 0.025, 6, 32), BRASS, { p: [0, 0.08, 0], r: [PI / 2, 0, 0], em: 0.12 }), part(new T.CircleGeometry(0.11, 24), PALE, { p: [0, 0.29, 0.352], r: [-0.21, 0, 0], em: 0.3 })]);
+/** light standing in the tube behind its passenger, so that faces and shoulders read when the hall is dark */
+function shaft() { const t = canvas(64, 256, (g) => { const v = g.createLinearGradient(0, 256, 0, 0); v.addColorStop(0, 'rgba(255,255,255,.95)'); v.addColorStop(0.35, 'rgba(255,255,255,.42)'); v.addColorStop(1, 'rgba(255,255,255,.12)'); g.fillStyle = v; g.fillRect(0, 0, 64, 256); g.globalCompositeOperation = 'destination-in'; const h = g.createLinearGradient(0, 0, 64, 0); h.addColorStop(0, 'rgba(0,0,0,.25)'); h.addColorStop(0.5, 'rgba(0,0,0,1)'); h.addColorStop(1, 'rgba(0,0,0,.25)'); g.fillStyle = h; g.fillRect(0, 0, 64, 256); }); return new T.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.34, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }); }
+/** the shine on the glass: two soft vertical streaks */
+function shine() { const t = canvas(128, 8, (g) => { for (const [x, w, a] of [[14, 9, 0.9], [27, 3, 0.4], [110, 12, 0.55], [122, 4, 0.9], [4, 4, 0.8]]) { const v = g.createLinearGradient(x - w, 0, x + w, 0); v.addColorStop(0, 'rgba(255,255,255,0)'); v.addColorStop(0.5, `rgba(255,255,255,${a})`); v.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = v; g.fillRect(x - w, 0, w * 2, 8); } }); return new T.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.3, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }); }
 
 export function lifts(ctx) {
-  const w = ctx.world, set = w.set || {}, home = set.root, low = w.low, SEG = low ? 12 : 20, MAX = 5; w.busyLine = true; if (set.seat) set.seat([]);
-  const s = new Stations(ctx, () => ({ goal: 0.5, y: 0.5, glow: 0, shake: 0, sq: 1, sv: 0, free: false, out: false, low: false, wt: -1, x: 0, at: 0 })), hotel = new T.Group(); w.add(hotel);
-  const front = []; /* the hotel steps back into the shade when people should stand out */ const still = (g, m, n) => { if (!front.includes(m)) front.push(m); const b = s.bunch(g, m, n); b.m.castShadow = false; b.m.receiveShadow = !low && !m.transparent && !m.isMeshBasicMaterial; return b; }, neon = (o) => new T.MeshBasicMaterial({ toneMapped: false, ...o });
-  const gloss = paint({ roughness: 0.22, metalness: 0.08 }), gilt = paint({ roughness: 0.24, metalness: 0.62 }), far = paint({ roughness: 0.3, metalness: 0.08 }), farGilt = paint({ roughness: 0.28, metalness: 0.6 });
-  // the front of the building
-  const wall = still(box(1, 1, 0.7), new T.MeshStandardMaterial({ roughness: 0.38, metalness: 0.05, emissive: '#2a0a66', emissiveIntensity: 0.55 }), 90), bays = still(bay(), far, 90), trims = still(bayGold(), farGilt, 90), panes = still(pane(), neon({}), 90), bands = still(box(1, 0.06, 0.12), new T.MeshStandardMaterial({ color: GOLD, emissive: '#8a4a00', emissiveIntensity: 0.35, roughness: 0.25, metalness: 0.6 }), 100), tops = still(cornice(), farGilt, 14), rails = still(track(), farGilt, 40);
-  // lift cars
-  const body = s.bunch(carBody(SEG), gloss, MAX), trim = s.bunch(carGold(SEG), gilt, MAX), glass = s.bunch(new T.CylinderGeometry(0.5, 0.5, 1, 20, 1, true, PI * 0.3, PI * 1.4), new T.MeshStandardMaterial({ color: '#bfeaff', transparent: true, opacity: 0.17, roughness: 0.04, metalness: 0.1, side: T.DoubleSide, depthWrite: false }), MAX), ring = s.bunch(new T.TorusGeometry(0.5, 0.028, 5, 28), neon({}), MAX * 4), tube = s.bunch(box(1, 1, 1), neon({}), MAX * 2), ton = s.bunch(weight(), gilt, MAX), tubs = s.bunch(tub(), gloss, MAX), swirl = s.bunch(cream(), paint({ roughness: 0.5 }), MAX), brim = s.bunch(new T.TorusGeometry(0.62, 0.05, 6, 24), gilt, MAX); body.m.castShadow = trim.m.castShadow = false;
-  const spark = s.bunch(new T.OctahedronGeometry(0.07, 1), neon({}), 170), bits = [], C = (h) => new T.Color(h), gold = C('#ffc52a'), hot = C('#ff3fa4'), white = C('#ffffff'), GLOW = ['#ffcf6a', '#ffcf6a', '#ffb04a', '#6fe6ff', '#ff8ad0', '#33186e', '#4a2290'].map(C), STONE = ['#5a22b8', '#4a1a9e'].map(C);
-  const air = w.on ? sky(hotel) : null, dome = hotel.children[0], NIGHT = [C('#ffffff'), C('#6fa8ff'), C('#ff8a5a'), C('#5a5a9a')], street = new T.Mesh(new T.PlaneGeometry(40, 12), new T.MeshStandardMaterial({ color: '#3a1290', roughness: 0.2, metalness: 0.3 })); street.rotation.x = -PI / 2; hotel.add(street);
-  const roof = new T.Group(); roof.position.y = ROOF; hotel.add(roof); const slab = new T.Mesh(mesh([part(box(9, 0.3, 5.4), '#4a1a9e', { p: [0, -0.16, -4] }), part(new T.CircleGeometry(2.1, 28), '#e0187e', { p: [0, 0.004, -2.9], r: [-PI / 2, 0, 0], em: 0.12 }), part(new T.RingGeometry(2.1, 2.28, 28), GOLD, { p: [0, 0.006, -2.9], r: [-PI / 2, 0, 0], em: 0.3 }), part(new T.RingGeometry(1.1, 1.2, 24), GOLD, { p: [0, 0.008, -2.9], r: [-PI / 2, 0, 0], em: 0.3 })]), gloss), cup = new T.Mesh(trophy(), gilt), rays = new T.Mesh(fan(), gloss); slab.receiveShadow = true; cup.position.set(0, 0, -3.7); rays.position.set(0, 0.15, -6.1); roof.add(slab, cup, rays);
-  const UN = {}; for (const k of ['uT', 'uUp', 'uCalm']) UN[k] = { value: 0 }; UN.uDim = { value: 1 }; UN.uPx = { value: 540 }; { const B = []; for (let i = 0; i <= 26; i++) { const a = -PI / 2 + PI * i / 26; B.push([Math.sin(a) * 1.2, 0.15 + Math.cos(a) * 1.2, -5.88, 0.3, '#ffe2a0', i * 0.9, 5]); } for (let i = 0; i < 17; i++) { const a = (i - 8) * PI / 17, r = i % 2 ? 3.85 : 3.35; B.push([Math.sin(a) * r, 0.15 + Math.cos(a) * r, -5.9, 0.5, i % 2 ? '#ff9ad2' : '#ffd060', i * 0.7, 4]); } roof.add(bulbs(B, UN)); }
-  const rockets = fireworks(low ? 34 : 90); roof.add(rockets.m); const paper = confetti(low ? 120 : 520, [[-3.6, 0.2, -2, 0.28, -0.05], [3.6, 0.2, -2, -0.28, -0.05]]); roof.add(paper.root);
-  const stand = new T.Group(), names = slabs(ctx); hotel.add(stand);
-  // hotel guests: the studio audience on their night off, one to a balcony, borrowed with their own wardrobe
-  const folk = []; if (home) home.traverse((o) => { if (!o.isInstancedMesh || !o.geometry.attributes.aWho || folk.length > 2) return; const m = new T.InstancedMesh(o.geometry, o.material, Math.min(24, o.instanceMatrix.count)), c = new T.Color(); if (o.instanceColor) for (let i = 0; i < m.instanceMatrix.count; i++) { o.getColorAt(i, c); m.setColorAt(i, c); } m.frustumCulled = false; m.count = 0; folk.push(m); }); for (const m of folk) hotel.add(m);
+  const w = ctx.world, set = w.set || {}, home = set.root, low = w.low, MAX = 5; w.busyLine = true; if (set.seat) set.seat([]);
+  const s = new Stations(ctx, () => ({ goal: 0.5, y: 0.5, glow: 0, shake: 0, sq: 1, sv: 0, out: false, low: false, wt: -1, x: 0, at: 0, open: 0 })), hall = new T.Group(); w.add(hall);
+  const brass = paint({ roughness: 0.24, metalness: 0.85, envMapIntensity: 1.3 }), wood = paint({ roughness: 0.42, metalness: 0.35 }), neon = (o) => new T.MeshBasicMaterial({ toneMapped: false, ...o }), soft = (b) => { b.m.castShadow = b.m.receiveShadow = false; return b; };
+  const tubs = s.bunch(basin(), wood, MAX), bands = s.bunch(band(), paint({ roughness: 0.2, metalness: 0.1 }), MAX), swirl = s.bunch(cream(), paint({ roughness: 0.5 }), MAX), bars = soft(s.bunch(rails(), brass, MAX)), hoops = soft(s.bunch(hoop(), brass, MAX * 9)), lids = s.bunch(lid(), brass, MAX), plates = s.bunch(plate(), brass, MAX), ton = s.bunch(weight(), wood, MAX);
+  const lamp = soft(s.bunch(new T.SphereGeometry(0.1, 16, 12), neon({}), MAX)), edge = soft(s.bunch(new T.TorusGeometry(0.487, 0.02, 6, 40), neon({}), MAX * 2)), piston = soft(s.bunch(new T.CylinderGeometry(0.07, 0.07, 1, 16, 1, true), neon({}), MAX)), light = soft(s.bunch(new T.PlaneGeometry(1, 1), shaft(), MAX));
+  const glass = soft(s.bunch(new T.CylinderGeometry(RAD, RAD, 1, 40, 1, true), new T.MeshStandardMaterial({ color: '#a9c8f0', transparent: true, opacity: 0.1, roughness: 0.03, metalness: 0.2, envMapIntensity: 1.6, depthWrite: false }), MAX)), gleam = soft(s.bunch(new T.PlaneGeometry(RAD * 2, 1), shine(), MAX)); glass.m.renderOrder = 3; gleam.m.renderOrder = 4; light.m.renderOrder = 1;
+  const spark = soft(s.bunch(new T.SphereGeometry(0.04, 12, 8), neon({}), 300)), bits = [], C = (h) => new T.Color(h), gold = C('#ffd790'), hot = C('#ff5a3c'), white = C('#fff4dc'), dark = C('#3a2c1c'), col = new T.Color();
+  const names = slabs(ctx), stand = new T.Group(); hall.add(stand); const paper = confetti(low ? 160 : 620, [[-1.4, 0.4, 0.8, 0.22, -0.05], [7, 0.4, 0.8, -0.24, -0.05]]); hall.add(paper.root);
+  const UN = {}; for (const k of ['uT', 'uUp', 'uCalm']) UN[k] = { value: 0 }; UN.uDim = { value: 1 }; UN.uPx = { value: 540 };
 
-  // ---- layout, redone when somebody leaves or joins ----
-  let plan = null, lights = null; const M = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(), X = (i) => (i - (ctx.players.length - 1) / 2) * U;
-  const draw = (n) => {
-    // windows between the lifts, narrower ones where no lift runs
-    const cols = [], R = dice(23 + n), c0 = -n / 2 * U; for (let h = -16; h <= 24; h++) { const x = c0 + h * U / 2, lane = h % 2 !== 0; if (Math.abs(x) > 5.2) continue; const shaft = lane && h > 0 && h < n * 2, d = Math.abs(x); cols.push({ x, top: FLOORS - (d > 4.7 ? 2 : d > 3.9 ? 1 : 0), k: shaft ? 0 : lane ? 0.92 : 1.12 }); }
-    const cells = []; for (const c of cols) for (let f = 0; f < c.top; f++) cells.push({ x: c.x, f, k: c.k, y: BASE + f - 0.02, g: Math.floor(R() * GLOW.length), r: R() });
-    if (lights) { hotel.remove(lights); lights.geometry.dispose(); } const B = []; for (const c of cols) { for (let f = 1; f <= c.top; f++) for (const q of [-0.25, 0.25]) B.push([c.x + q * U / 2, BASE + f - 0.03, WALL + 0.44, 0.2, f % 2 ? '#ffe2a0' : '#ffd0f0', (c.x + q) * 2.4 + f, 4]); if (c.top < FLOORS) B.push([c.x, BASE + c.top + 0.58, WALL + 0.35, 0.7, '#ffd060', c.x, 2]); } lights = bulbs(B, UN); hotel.add(lights);
-    // who watches from where; the roof has the best seats
-    const seats = cells.filter((c) => c.k && c.f && c.r > 0.55).map((c) => [c.x, c.y, WALL + 0.5, 0.7]); for (let i = 0; i < 12; i++) { const k = Math.floor(i / 2), q = i % 2 ? 1 : -1; seats.unshift([q * (2.25 + k % 3 * 0.72 + (k > 2 ? 0.3 : 0)), ROOF, k > 2 ? -5.5 : -4.9, 0.86]); }
-    for (let i = 0; i < 12; i++) seats.unshift([-9.4 + (i % 6) * 0.92 + (i > 5 ? 0.4 : 0), i > 5 ? 0.35 : 0, i > 5 ? -3.1 : -2.3, 0.95]); /* and a queue on the pavement */ const count = folk.map(() => 0); seats.forEach((q, i) => { const k = i % 3, m = folk[k]; if (!m || count[k] >= m.instanceMatrix.count) return; m.setMatrixAt(count[k]++, M.compose(P.set(q[0], q[1] - 11, q[2]), Q, S.setScalar(q[3]))); }); folk.forEach((m, k) => { m.position.y = 11; m.count = count[k]; m.instanceMatrix.needsUpdate = true; }); // their shader brightens whoever sits low, so tell it they do
-    plan = { n, cols, cells };
+  // ---- layout, redone when somebody leaves ----
+  let plan = 0, dressed = null, U = 1.24; const X = (i) => MID + (i - (ctx.players.length - 1) / 2) * U;
+  const draw = (n) => { // the plinth under them: navy lacquer, brass lip, a row of bulbs
+    plan = n; U = n > 4 ? 1.24 : n > 3 ? 1.36 : 1.6; if (dressed) { hall.remove(dressed); dressed.traverse((o) => o.geometry && o.geometry.dispose()); } dressed = new T.Group(); hall.add(dressed); const W = Math.max(2.6, (n - 1) * U + 1.7), slab = (x, h, y, d, c, e) => part(box(x, h, d), c, { p: [MID, y, 0], em: e });
+    const m = new T.Mesh(mesh([slab(W, 0.36, 0.2, 1.7, NAVY, 0.18), slab(W + 0.1, 0.05, 0.41, 1.8, BRASS, 0.05), slab(W + 0.1, 0.05, 0.03, 1.8, BRASS, 0.05)]), wood); m.receiveShadow = true; dressed.add(m);
+    const B = [], k = Math.round(W / 0.24); for (let i = 0; i <= k; i++) B.push([MID - W / 2 + 0.08 + (W - 0.16) * i / k, 0.22, 0.88, 0.32, '#ffd9a0', i * 0.7, 4]); dressed.add(bulbs(B, UN));
+    const H = []; for (let i = 0; i < n; i++) for (let j = 0; j < 9; j++) { const a = (j / 8 - 0.5) * PI; H.push([X(i) + Math.sin(a) * 0.6, 0.04, Math.cos(a) * 0.6, 0.22, '#ffd9a0', i * 1.3 + j * 0.7, 5]); } const top = bulbs(H, UN); dressed.add(top); dressed.userData.top = top;
   };
-
-  // ---- the studio steps out while we are at the hotel ----
-  const hidden = [], lamps = home ? home.children.filter((o) => o.isLight && !o.isHemisphereLight) : [], lampY = lamps.map((o) => [o.position.y, o.target ? o.target.position.y : 0]), staff = [set.host, set.bongo].filter(Boolean);
-  const away = (on) => {
-    if (!home || on === !!hidden.length) return;
-    if (on) { for (const a of staff) stand.add(a.root); for (const o of home.children) if (o.visible && !o.isLight && !lamps.some((l) => l.target === o)) { o.visible = false; hidden.push(o); } }
-    else { for (const o of hidden) o.visible = true; hidden.length = 0; for (const a of staff) home.add(a.root); lamps.forEach((l, i) => { l.position.y = lampY[i][0]; if (l.target) l.target.position.y = lampY[i][1]; }); }
-  };
-  away(true); ctx.signal.addEventListener('abort', () => away(false), { once: true });
+  const host = set.host; if (host) stand.add(host.root); ctx.signal.addEventListener('abort', () => { if (host && home) home.add(host.root); const b = bigScreen(w); if (b) b.off(); }, { once: true });
 
   // ---- camera ----
-  let shade = 1, mode = 'race', stage = 1, flash = 0, next = 3, who = [], snap = true, won = null; const cam = { x: 0, y: 2.6, px: 140 };
-  /** fewer people: closer. room: how far up the hotel the lifts can go and still be in the picture */
-  const zoom = () => { const n = ctx.players.length; return n < 3 ? 170 : n < 4 ? 156 : 140; }, room = () => 768 / zoom() - CAR - 0.35 - DIP;
+  let mode = 'race', stage = 1, who = [], snap = true, won = null, free = false, grown = 1, burst = 0; const cam = { x: 0, y: BASE - 0.1 + 460 / PX, px: PX };
+  const ROOM = TOP - HEAD - BASE - DIP, rise = (k) => k * k * (3 - 2 * k);
   const aim = () => {
-    const live = mode === 'focus' ? who.filter((p) => ctx.players.includes(p)) : []; if (live.length) { const wet = live.every((p) => s.of(p).out); const xs = live.map((p) => s.of(p).x), a = Math.min(...xs), b = Math.max(...xs), px = Math.min(wet ? 390 : 330, 1500 / (b - a + 1.6)), y = live.reduce((q, p) => q + s.of(p).at, 0) / live.length; return { x: (a + b) / 2, y: wet ? 350 / px : y + 0.93 - 80 / px, px }; }
-    const px = zoom(); return { x: -470 / px, y: 366 / px, px };
+    const live = mode === 'focus' ? who.filter((p) => ctx.players.includes(p)) : []; if (live.length) { const xs = live.map((p) => s.of(p).x), a = Math.min(...xs), b = Math.max(...xs), px = Math.min(330, 1500 / (b - a + 1.6)), y = live.reduce((q, p) => q + s.of(p).at, 0) / live.length; return { x: (a + b) / 2, y: Math.max(y + 0.95 - 60 / px, 540 / px), px }; }
+    return { x: 0, y: BASE - 0.14 + 460 / PX, px: PX };
   };
-  const shoot = () => { const d = 11 * Math.pow(215 / cam.px, 0.6); w.pan = null; w.cam.pos.set(cam.x, cam.y, d); w.cam.look.set(cam.x, cam.y, 0); w.cam.fov = 2 * Math.atan(540 / (cam.px * d)) * 180 / PI; };
-  const bdX = (x) => 960 + (x - cam.x) * cam.px, bdY = (y) => 540 + (w._fr ? w._fr[1] : 0) - (y - cam.y) * cam.px; // on the screen, wherever the lead has moved the picture
+  /** the lead moves the picture down under a question; the tubes need the full height, so that is taken back */
+  const shoot = () => { const y = cam.y - (w._fr ? w._fr[1] : 0) / cam.px; w.pan = null; w.cam.pos.set(cam.x, y, FAR); w.cam.look.set(cam.x, y, 0); w.cam.fov = 2 * Math.atan(540 / (cam.px * FAR)) * 180 / PI; };
+  const bdX = (x) => 960 + (x - cam.x) * cam.px, bdY = (y) => 540 - (y - cam.y) * cam.px; // on the screen
+  const lineTo = (a, b) => (e) => ({ pos: a.pos.map((v, k) => v + (b.pos[k] - v) * e), look: a.look.map((v, k) => v + (b.look[k] - v) * e), fov: a.fov + (b.fov - a.fov) * e });
+  /** the whole hall: the big screen on the left, the tubes on the right, people around */
+  const WIDE = { pos: [-3.6, 1.15, 10.6], look: [1.05, 3.0, 0], fov: 37 };
 
   w.tick((dt, t) => {
-    const n = ctx.players.length; if (!n) return; if (!plan || plan.n !== n) draw(n); const { cols, cells } = plan;
-    UN.uT.value = t % 3600; UN.uPx.value = 540 * (w.scale || 1); UN.uUp.value = Math.min(1, stage * 0.3);
-    if (!won) { const to = aim(), k = snap ? 1 : Math.min(1, dt * 7); snap = false; for (const q in cam) cam[q] += (to[q] - cam[q]) * k; shoot(); }
-    { const to = mode === 'focus' ? 0.5 : 0.62; shade += (to - shade) * Math.min(1, dt * 5); for (const m of front) { m.color.set(m.userData.hex || (m.userData.hex = '#' + m.color.getHexString())).multiplyScalar(shade); if (m.emissive) { if (m.userData.em === undefined) m.userData.em = m.emissiveIntensity; m.emissiveIntensity = m.userData.em * shade; } } }
-    lamps.forEach((l, i) => { const up = (won ? ROOF + 0.6 : cam.y) - 1.5; l.position.y = lampY[i][0] + up; if (l.target) l.target.position.y = lampY[i][1] + up; }); if (air) air(t, cam.y);
-    // the weather turns with the game: clear night, thunder, red alert
-    if (stage === 2) { next -= dt; if (next < 0) { next = 2.5 + Math.random() * 4; flash = 1; } } flash *= Math.exp(-7 * dt); if (dome && dome.material) { dome.material.color.lerp(NIGHT[stage - 1], Math.min(1, dt * 2)); if (flash > 0.05) dome.material.color.lerp(white, flash * 0.6); }
-    const half = 560 / (won ? 125 : cam.px), see = won ? [ROOF - 2.2, ROOF + 1] : [cam.y - half, cam.y + half];
-    for (const c of cells) { if (c.y + 1 < see[0] || c.y > see[1]) continue; wall.put(c.x, c.y + 0.5, WALL - 0.35, { sx: U / 2, c: STONE[c.f % 2] }); bands.put(c.x, c.y - 0.01, WALL + 0.04, { sx: U / 2 }); if (!c.k) continue; const o = { sx: c.k, sz: 1 }; bays.put(c.x, c.y, WALL, o); trims.put(c.x, c.y, WALL, o); const blink = stage === 3 ? Math.sin(t * 5 + c.f * 1.3 + c.x) > 0 : c.r > 0.9 && Math.sin(t * 3 + c.r * 90) > 0; panes.put(c.x, c.y + 0.41, WALL + 0.012, { sx: c.k, c: stage === 3 ? (blink ? gold : hot) : flash > 0.4 ? white : GLOW[blink ? 0 : stage === 2 && c.g < 3 ? 3 : c.g] }); }
-    for (const c of cols) if (BASE + c.top > see[0]) { bands.put(c.x, BASE + c.top - 0.03, WALL + 0.04, { sx: U / 2 }); if (c.top < FLOORS) tops.put(c.x, BASE + c.top, WALL - 0.28, { sx: U / 2 }); }
-    for (let i = 0; i < n; i++) for (let f = Math.max(0, Math.floor(see[0])); f < Math.min(FLOORS, see[1]); f++) rails.put(X(i), BASE + f - 0.3, -0.62);
-    // Gloria and Bongo on the pavement under the answers; on the roof for the win
-    const g = set.host; stand.scale.setScalar(won ? 0.92 : 0.95); if (g) { const k = stand.scale.x, r = g.root.position; stand.position.set((won ? 2.55 : cam.x + (520 - 960) / cam.px) - r.x * k, (won ? ROOF : 0) - r.y * k, (won ? -2.7 : 0.3) - r.z * k); stand.visible = !!won || mode === 'race'; }
-    names.tidy(); if (!won) for (const p of ctx.players) { const st = s.of(p); names.place(p, bdX(st.x), bdY(0.3)); }
-    if (rockets.m.visible) { rockets.u.uT.value += dt; rockets.u.uPx.value = UN.uPx.value; } paper.update(dt);
+    const n = ctx.players.length; if (!n) return; if (plan !== n) draw(n);
+    UN.uT.value = t % 3600; UN.uPx.value = 540 * (w.scale || 1); UN.uUp.value = won ? 1 : Math.min(1, stage * 0.25); if (grown < 1) grown = Math.min(1, grown + dt / 2.1);
+    if (set.cue && !won) set.cue('spot', { x: MID, z: 0, ms: 1500 }); // the house lights stay down until somebody has won
+    if (!free) { const to = aim(), k = snap ? 1 : Math.min(1, dt * 7); snap = false; for (const q in cam) cam[q] += (to[q] - cam[q]) * k; shoot(); } const b = bigScreen(w); if (b) b.update(dt);
+    dressed.userData.top.position.y = tall() + 0.02;
+    // the host on the stage under the answers
+    if (host) { const r = host.root.position; stand.scale.setScalar(0.95); stand.position.set((free ? -3 : cam.x + (520 - 960) / PX) - r.x * 0.95, 0.3 - r.y * 0.95, 0.3 - r.z * 0.95); stand.visible = free || mode === 'race'; }
+    names.tidy(); if (!free) for (const p of ctx.players) names.place(p, bdX(s.of(p).x), Math.min(1014, bdY(0.12))); paper.update(dt);
+    if (burst > 0) { burst -= dt; for (const x of [MID - plan * U / 2 - 0.35, MID + plan * U / 2 + 0.35]) for (let i = 0; i < (low ? 2 : 4) && bits.length < 290; i++) bits.push({ t: 0, len: 0.8 + Math.random() * 0.6, x, y: BASE, z: 0.5, s: 0.5 + Math.random() * 0.6, vx: (Math.random() - 0.5) * 1.5, vy: 6 + Math.random() * 3.4, c: i % 2 ? gold : white }); }
     for (let i = bits.length - 1; i >= 0; i--) { const o = bits[i]; o.t += dt; if (o.t > o.len) { bits.splice(i, 1); continue; } spark.put(o.x + o.vx * o.t, o.y + o.vy * o.t - 4 * o.t * o.t, o.z, { s: (1 - o.t / o.len) * o.s, rx: o.t * 9, ry: o.t * 7, c: o.c }); }
   });
-  const pop = (st, col, n = 12, up = 0, big = 1.5) => { for (let i = 0; i < n && bits.length < 160; i++) { const a = Math.random() * 6.3; bits.push({ t: 0, len: 0.6 + Math.random() * 0.5, x: st.x, y: st.at + up, z: 0.7, s: big * (0.7 + Math.random() * 0.6), vx: Math.cos(a) * (0.8 + Math.random() * 1.3), vy: 1.2 + Math.random() * 2.4, c: col }); } };
+  const tall = () => BASE + 0.4 + (TOP - BASE - 0.4) * rise(grown);
+  const pop = (st, c, n = 12, up = 0, big = 1.5) => { for (let i = 0; i < n && bits.length < 280; i++) { const a = Math.random() * 6.3; bits.push({ t: 0, len: 0.6 + Math.random() * 0.5, x: st.x, y: st.at + up, z: 0.6, s: big * (0.7 + Math.random() * 0.6), vx: Math.cos(a) * (0.8 + Math.random() * 1.3), vy: 1.2 + Math.random() * 2.4, c }); } };
   s.each((p, a, st, i, dt, t) => {
-    if (!st.col) { st.col = tint(p, 0); st.lit = tint(p, 0.12); st.neon = tint(p, 0.05); }
-    const x = X(i), k = K; st.x = x; if (won) return; tubs.put(x, 0, 0, { c: st.col }); swirl.put(x, 0.02, 0); brim.put(x, 0.42, 0, { rx: PI / 2 });
+    if (!st.col) { st.col = tint(p, 0); st.lit = tint(p, 0.3); } const x = X(i), end = tall(), first = won && won.includes(p); st.x = x; st.open += ((first ? 1 : 0) - st.open) * Math.min(1, dt * 2.6);
+    const pale = won && !first ? 0.25 : 1; // the others step back into the dark
+    tubs.put(x, BASE, 0); bands.put(x, BASE, 0, { c: col.copy(st.col).multiplyScalar(pale) }); swirl.put(x, BASE + 0.02, 0);
+    // the tube. The winner's glass sinks into the basin
+    const y0 = BASE + 0.4, len = Math.max(0.02, (end - y0) * (1 - st.open)), up = end + st.open * 1.1; glass.put(x, y0 + len / 2, 0, { sy: len }); gleam.put(x, y0 + len / 2, RAD * 0.8, { sy: len }); if (st.open < 0.5) bars.put(x, y0, 0, { sy: end - y0 }); for (let k = 1; k < 8; k++) { const y = y0 + k * 0.6; if (y < y0 + len - 0.1) hoops.put(x, y, 0); } if (st.open < 0.6) { lids.put(x, up, 0, { s: 1 - st.open }); lamp.put(x, up + 0.42, 0, { s: 1 - st.open, c: st.out ? dark : st.lit }); }
     if (st.wt < 0 || st.wt > 0.3) st.y += (st.goal - st.y) * Math.min(1, dt * (st.goal > st.y ? 3.2 : 7));
     st.shake *= Math.exp(-4 * dt); st.glow *= Math.exp(-2.5 * dt); st.sv += ((1 - st.sq) * 160 - st.sv * 9) * dt; st.sq = Math.max(0.45, Math.min(1.3, st.sq + st.sv * dt));
     if (st.out) { // up to the chest in it, bobbing
-      st.t = (st.t || 0) + dt; st.at = 0.62 * Math.max(0, 1 - st.t * 4) - 0.42 + Math.sin(t * 2.2 + i) * 0.03 + 0.5 * Math.max(0, Math.sin(Math.min(1, st.t * 1.6) * PI)); a.root.position.set(x, st.at, 0); a.root.rotation.y = 0; a.root.scale.setScalar(1); return;
+      st.t = (st.t || 0) + dt; st.at = BASE + 0.5 * Math.max(0, 1 - st.t * 4) - 0.42 + Math.sin(t * 2.2 + i) * 0.03 + 0.5 * Math.max(0, Math.sin(Math.min(1, st.t * 1.6) * PI)); a.root.position.set(x, st.at, 0); a.root.rotation.y = 0; a.root.scale.setScalar(1); return;
     }
-    const danger = st.low && Math.sin(t * 13) > 0, jx = Math.sin(t * 60) * st.shake * 0.07 + (st.low ? Math.sin(t * 34) * 0.012 : 0), y = DIP + st.y, rising = st.goal - st.y > 0.05; st.at = y;
-    a.root.position.set(x + jx, y, 0); a.root.rotation.y = 0; a.root.scale.set(2 - st.sq, st.sq, 2 - st.sq);
-    if (st.wt >= 0) { const was = st.wt; st.wt += dt; const e = st.wt; if (was < 0.3 && e >= 0.3) { st.sq = 0.6; st.shake = 1; pop(st, gold, 12, CAR); w.bump(0.2); } if (e > 1.7) st.wt = -1; else { const off = Math.max(0, e - 1); ton.put(x + off * 0.5, y + CAR + 0.2 + (e < 0.3 ? (1 - e / 0.3) * 4 : 0) - off * off * 12 + off * 2.4, 0.1 + off * 2.2, { rx: off * 6 }); } }
-    const rc = danger ? hot : rising || st.glow > 0.15 ? white : st.lit; body.put(x + jx, y, 0, { c: st.col, sx: k, sz: k, sy: 1 }); trim.put(x + jx, y, 0, { sx: k, sz: k, sy: 1 }); glass.put(x + jx, y + CAR / 2, 0, { sx: k, sz: k, sy: CAR }); ring.put(x + jx, y + CAR - 0.06, 0, { rx: PI / 2, sx: k * 0.94, sy: k * 0.94, c: rc }); ring.put(x + jx, y - 0.1, 0, { rx: PI / 2, sx: k * 1.08, sy: k * 1.08, c: rc });
-    if (y - 0.3 > 0.4) tube.put(x, (y + 0.1) / 2, -0.6, { sx: rising ? 0.14 : 0.1, sy: y - 0.5, sz: 0.05, c: danger ? hot : st.neon }); if (ROOF - y - CAR - 0.3 > 0) tube.put(x, (ROOF + y + CAR + 0.3) / 2, -0.3, { sx: 0.022, sy: ROOF - y - CAR - 0.3, sz: 0.02, c: gold });
+    const danger = st.low && Math.sin(t * 13) > 0, jx = Math.sin(t * 60) * st.shake * 0.05 + (st.low ? Math.sin(t * 34) * 0.01 : 0), y = BASE + DIP + st.y * rise(grown), rising = st.goal - st.y > 0.05; st.at = y;
+    a.root.position.set(x + jx, y, 0); a.root.rotation.y = first ? a.root.rotation.y * 0.9 : 0; a.root.scale.set(2 - st.sq, st.sq, 2 - st.sq);
+    if (st.wt >= 0) { const was = st.wt; st.wt += dt; const e = st.wt; if (was < 0.3 && e >= 0.3) { st.sq = 0.62; st.shake = 1; pop(st, gold, 12, HEAD); w.bump(0.2); } if (e > 1.1) st.wt = -1; else ton.put(x, y + 1.85 * st.sq + (e < 0.3 ? (1 - e / 0.3) * Math.max(0.2, end - y - 2) : 0) + Math.max(0, e - 0.75) * 6, 0, { s: 0.9, ry: e }); }
+    const c = danger ? hot : rising || st.glow > 0.15 ? white : st.lit; plates.put(x + jx, y, 0); edge.put(x + jx, y - 0.045, 0, { rx: PI / 2, c }); piston.put(x, (y0 + y - 0.24) / 2, 0, { sy: Math.max(0.01, y - 0.24 - y0), sx: rising ? 1.5 : 1, sz: rising ? 1.5 : 1, c: danger ? hot : st.lit });
+    light.put(x, y0 + (end - y0) / 2, -RAD * 0.75, { sx: RAD * 1.9, sy: end - y0, c: col.copy(danger ? hot : st.lit).lerp(white, 0.35 + 0.4 * Math.min(1, st.glow)).multiplyScalar(pale) });
     if (rising && Math.random() < dt * 18) pop(st, st.lit, 1, -0.3);
   });
   return {
     dom: names.dom,
-    race() { mode = 'race'; snap = true; }, /** push in on one or a few people */ focus(ps, cut) { mode = 'focus'; who = ps; snap = !!cut; }, stage(k) { if (k !== stage) flash = 1; stage = k; },
+    /** the tubes grow out of the stage and carry everybody up with them */
+    open(ms) { const wh = home && home.getObjectByName('wheel'); if (wh) wh.visible = false; /* its work is done, and it stands in the way of the last tubes */ mode = 'open'; free = true; grown = 0; ctx.tv.pods.hidden = true; names.show(false); if (set.cue) set.cue('blackout'); const a = { pos: [-2.2, 0.9, 7.2], look: [2.5, 1.5, 0], fov: 44 }; w.shot(a, 0); w.fly(lineTo(a, WIDE), ms || 2600, (k) => k * k * (3 - 2 * k)); },
+    race() { if (free) { free = false; grown = 1; names.show(true); ctx.tv.pods.hidden = false; const b = bigScreen(w); if (b) b.blank(); /* the tubes stand in front of the words */ } mode = 'race'; snap = true; }, /** push in on one or a few people */ focus(ps, cut) { free = false; mode = 'focus'; who = ps; snap = !!cut; }, stage(k) { stage = k; },
     /** h: 0 in the cream, 1 as high as it goes. low: about to get wet */
-    height(p, h, low2) { const st = s.of(p); if (!st.set) { st.set = true; st.y = h * room(); } st.goal = h * room(); st.low = !!low2; },
-    up(p) { const st = s.of(p); st.glow = 1; pop(st, st.lit || white, 10, 0.2); }, press(p) { const st = s.of(p); st.glow = 1; st.sv = -1.6; pop(st, st.lit || white, 6, 1.1); },
-    /** a one-ton weight lands on somebody's lift */
+    height(p, h, low2) { const st = s.of(p); if (!st.set) { st.set = true; st.y = h * ROOM; } st.goal = h * ROOM; st.low = !!low2; },
+    up(p) { const st = s.of(p); st.glow = 1; pop(st, st.lit || white, 10, 0.2); }, press(p) { const st = s.of(p); st.glow = 1; st.sv = -1.2; pop(st, st.lit || white, 6, 1.1); },
+    /** a one-ton weight lands on somebody */
     squash(p) { s.of(p).wt = 0; },
     /** somebody in the cream flicks some of it about */
     heckle(p) { const st = s.of(p); if (!st.out || won) return; st.t = 0.3; pop(st, white, 6, 0.7, 2); },
     /** into the cream, and up again wearing some */
-    splash(p) { const st = s.of(p); if (st.out) return; st.out = true; st.t = 0; const a = w.actor(p); pop(st, white, 34, 0.1, 3); w.bump(0.25); if (a) { const c = meringue(); c.position.y = 0.46; a.hold(c, 'head'); } },
-    /** the roof: winners hop out to the trophy, the others come up to clap, and the sky goes off */
+    splash(p) { const st = s.of(p); if (st.out) return; st.out = true; st.t = 0; const a = w.actor(p); pop(st, white, 34, 0.3, 3); w.bump(0.25); if (a) { const c = meringue(); c.position.y = 0.46; a.hold(c, 'head'); } },
+    /** dark, one light, one person; then the glass sinks, a crown comes down, and the hall goes up around them */
     win(ps) {
-      won = ps; names.show(false); stage = 4; const k = ps.length, gap = Math.min(1.25, 4.6 / k), rest = ctx.players.filter((p) => !ps.includes(p)), spots = [-1.95, -2.65, 3.75, -3.3]; cup.position.x = k === 1 ? 0.95 : 0; if (k > 1) { cup.position.z = -4.1; cup.position.y = 0.3; }
-      w.shot({ pos: [0.35, ROOF + 2.1, 6.2], look: [0.35, ROOF + 1.3, -2.4], fov: 40 }, 0); if (k === 1) w.shot({ pos: [0.2, ROOF + 1.5, 3.1], look: [0.25, ROOF + 0.95, -2.4], fov: 40 }, 4200);
-      rest.forEach((p, i) => { s.of(p).out = false; const a = w.actor(p), x = k > 1 && i < 2 ? (i ? 3.6 : -3.6) : spots[i % 4]; if (a) { a.root.scale.setScalar(0.95); a.put(new T.Vector3(x, ROOF, -3.5 - (i % 2) * 0.3), x < 0 ? 0.45 : -0.45); } });
-      ps.forEach((p, i) => { const a = w.actor(p), st = s.of(p); st.free = true; if (!a) return; const x = k === 1 ? -0.75 : (i - (k - 1) / 2) * gap; a.root.scale.setScalar(1); a.put(new T.Vector3(x + (x < 0 ? -1.2 : 1.2), ROOF + 0.6, 0.2), 0); a.go(new T.Vector3(x, ROOF, k === 1 ? -2.3 : -2.1), 800, { arc: 0.9 }); const c = crownMesh(); a.hold(c, 'head'); let q = 0; w.tick((dt) => { q = Math.min(1, q + dt * 1.1); c.position.y = 0.62 + (1 - q) * (1 - q) * 2.6; c.rotation.y = (1 - q) * 9; }); });
-      rockets.u.uT.value = 0; rockets.m.visible = true; paper.fire();
+      won = ps; ctx.tv.pods.hidden = true; names.show(false); stage = 4; const one = s.of(ps[0]), b = bigScreen(w), x = one.x || MID, y = one.at || 3; if (set.cue) set.cue('win', { player: ps[0], players: ps });
+      if (b) b.show({ name: ps.map((p) => p.name).join(' & '), small: 'The last one up', high: false });
+      free = true; const near = { pos: [x - 1.7, y + 0.5, 5.4], look: [x - 0.55, y + 1.05, 0], fov: 34 }; w.shot(near, 0); w.fly(lineTo(near, WIDE), 3600, (k) => { const q = Math.max(0, (k - 0.3) / 0.7); return q * q * (3 - 2 * q); });
+      for (const p of ps) { const a = w.actor(p); if (!a) continue; a.root.scale.setScalar(1); const c = crownMesh(); a.hold(c, 'head'); let q = 0; w.tick((dt) => { q = Math.min(1, q + dt * 1.1); c.position.y = 0.62 + (1 - q) * (1 - q) * 2.6; c.rotation.y = (1 - q) * 9; }); }
+      let q = 0; w.tick((dt) => { const was = q; q += dt; if (was < 0.7 && q >= 0.7) { burst = 2.6; paper.fire(); } });
     },
   };
 }

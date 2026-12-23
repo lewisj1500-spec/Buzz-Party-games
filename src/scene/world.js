@@ -10,36 +10,36 @@ export class World {
   constructor(canvas, clock, params) {
     this.canvas = canvas; this.clock = clock; this.actors = new Map(); this.sets = {}; this.set = null; this.name = ''; this.ticks = new Set(); this.extras = new Set(); this.guests = new Set(); this.time = 0; this.ahead = new Ahead(this); this.bodies = new Map(); this.onbody = null; this._gone = new Set();
     const g = params.get('gfx'), tv = /SMART-TV|SmartTV|Tizen|Web0S|webOS|BRAVIA|AFT[A-Z]|CrKey|HbbTV|VIDAA|NetCast|Android|iPhone|iPad/i.test(navigator.userAgent); this.low = g === 'low' || (g !== 'high' && tv); this.on = g !== 'off'; this.speed = +params.get('speed') || 1;
-    this.camera = new T.PerspectiveCamera(30, 1920 / 1080, 0.1, 200); this.cam = { pos: new T.Vector3(0, 2, 10), look: new T.Vector3(0, 1, 0), fov: 30 }; this.shake = 0; this.scene = new T.Scene(); this.busy = Promise.resolve();
+    this.camera = new T.PerspectiveCamera(30, 1920 / 1080, 0.1, 200); this.cam = { pos: new T.Vector3(0, 2, 10), look: new T.Vector3(0, 1, 0), fov: 30 }; this.shake = 0; this.scene = new T.Scene(); this.busy = Promise.resolve(); /** something drawn over the scene instead of it: src/scene/passage.js */ this.film = null; this.coming = Promise.resolve();
     if (this.on) try { this.r = new T.WebGLRenderer({ canvas, antialias: !this.low, powerPreference: 'high-performance' }); this.r.outputColorSpace = T.SRGBColorSpace; this.r.toneMapping = T.ACESFilmicToneMapping; this.r.shadowMap.enabled = !this.low; this.r.shadowMap.type = T.PCFSoftShadowMap; this.scale = +params.get('res') || (this.low ? 0.6 : 1); this.r.setPixelRatio(1); this.fixed = params.has('res'); this._size(); window.addEventListener('resize', () => this._size()); } catch (e) { console.warn('no 3D here:', e.message); this.on = false; }
     canvas.style.display = this.on ? '' : 'none'; this._place(); this._last = performance.now(); this._loop = this._loop.bind(this); this._n = 0; this._slow = 0; requestAnimationFrame(this._loop);
   }
   /** 'studio' | 'jungle'. Swaps scenery and everybody's body. */
   use(name) { this.busy = this.busy.then(() => this._use(name)).catch((e) => console.error('set', name, e)); return this.busy; }
   async _use(name) {
-    if (this.name === name) return; const A = this.ahead; if (this.set) A.hurry++; // the doors are shut: be quick rather than smooth
+    if (this.name === name) return; const A = this.ahead, quick = this.set && !this.film; if (quick) A.hurry++; // the doors are shut: be quick rather than smooth. In the passage everything keeps moving, so there it is the other way round
     try {
       await this._build(name); for (;;) { const a = [...this.actors.values()].find((x) => !this.kept(name, x.p)); if (!a || !this.on) break; await this._make(name, a.p); await A.warm(this.kept(name, a.p).root, name); }
       if (!this.set) await A.ready(4000);
       this.clear(); const was = this.name; this.set = this.sets[name]; this.name = name; if (was) A.hall(was); this.scene.add(this.set.root); this.scene.background = this.set.background || null; this.scene.fog = this.set.fog || null; this.scene.environment = this.set.environment || null; if (this.r) this.r.toneMappingExposure = this.set.exposure || 1; this._shade(); this._fresh = true;
-      for (const a of this.actors.values()) { const b = this.kept(name, a.p) || placeholderBody(a.p.look, a.p.color); if (b.thin && this.strain) b.thin(this.strain); a.setBody(b); } this.shot('wide', 0); this.line(); if (this.r) await A.ready(1200);
-    } finally { if (A.hurry) A.hurry = 0; }
+      for (const a of this.actors.values()) { const b = this.kept(name, a.p) || placeholderBody(a.p.look, a.p.color); if (b.thin && this.strain) b.thin(this.strain); a.setBody(b); } this.shot('wide', 0); this.line(); if (this.r) await A.ready(1200, !quick);
+    } finally { if (quick) A.hurry = 0; }
   }
   /** makes a set once; the lobby asks for the other one early so the doors never wait for it */
   _build(name) {
-    const b = this._built || (this._built = {}); return b[name] || (b[name] = (name === 'studio' && this.on ? load('./cast/people-skin.js').then((m) => m && m.readyTiles(() => this.breathe())) : Promise.resolve()).then(() => load(`./sets/${name}.js`)).then((m) => (m ? m.build(this) : this._plain())).catch((e) => { console.error('set', name, e); return this._plain(); }).then(async (s) => {
+    const b = this._built || (this._built = {}); return b[name] || (b[name] = (name === 'studio' && this.on ? load('./cast/hosts.js').then((m) => m && m.prepare()).catch((e) => console.warn('hosts', e.message)) : Promise.resolve()).then(() => load(`./sets/${name}.js`)).then((m) => (m ? m.build(this) : this._plain())).catch((e) => { console.error('set', name, e); return this._plain(); }).then(async (s) => {
       this.sets[name] = s; if (this.r) try { await this.ahead.warm(s.root, name); } catch (e) { console.warn('compile', e.message); } return s;
     }));
   }
   /** builders of scenery: `await world.breathe()` between two steps, so that building never holds up the picture */
   breathe() { return this.on ? this.ahead.breathe() : undefined; }
   /** the round that comes next: get its place and shaders ready while the scores or the title are up */
-  next(r) { if (this.on) this.ahead.next(r); }
+  next(r) { return (this.coming = this.on ? this.ahead.next(r) : Promise.resolve()); }
   _plain() { const root = new T.Group(); root.add(new T.HemisphereLight(0xffffff, 0x445577, 2)); const f = new T.Mesh(new T.CircleGeometry(14, 40), new T.MeshStandardMaterial({ color: 0x334a7a })); f.rotation.x = -Math.PI / 2; root.add(f); return { root, background: new T.Color(0x182244), shots: {} }; }
   /** Everybody has two bodies, one for each place. Both are made once, early, and kept for as long as the player stays. */
   kept(kind, p) { const m = this.bodies.get(p), e = m && m[kind]; return e && e.look === p.look && e.color === p.color ? e.b : null; }
   async _make(kind, p) {
-    const m = this.on ? await load(kind === 'jungle' ? './cast/tribe.js' : './cast/contestants.js') : null, has = this.kept(kind, p); if (has) return has; if (m && m.prepare && !this.ahead.hurry) { await m.prepare(p.look, () => this.ahead.breathe()); const b = this.kept(kind, p); if (b) return b; } let b = null;
+    const m = this.on ? await load(kind === 'jungle' ? './cast/monkey.js' : './cast/contestants.js') : null, has = this.kept(kind, p); if (has) return has; if (m && m.prepare && (kind === 'studio' || !this.ahead.hurry)) { await m.prepare(p.look, () => this.ahead.breathe()); const b = this.kept(kind, p); if (b) return b; } let b = null;
     try { if (m) b = m.body(p.look, p, this.strain); } catch (e) { console.error(e); } if (!b) b = placeholderBody(p.look, p.color); if (!this.on) return b;
     let all = this.bodies.get(p); if (!all) this.bodies.set(p, (all = {})); if (all[kind]) this._drop(all[kind].b); b._bin = b._bin || b.dispose || (() => {}); b.dispose = () => {}; all[kind] = { look: p.look, color: p.color, b }; return b;
   }
@@ -61,7 +61,7 @@ export class World {
     if (!this.on) return; const A = this.ahead, first = !this._other; this._other = true; if (first) A.job(async () => { for (let i = 0; !this.set && i < 200; i++) await new Promise((r) => setTimeout(r, 100)); await this._build('jungle'); }, 1200); // the lobby first
     for (const p of this.players) { const k = p.look + '|' + p.color; if (p._ready === k) continue; p._ready = k; A.job(async () => { const kind = this.name === 'jungle' ? 'studio' : 'jungle'; if (!this.actors.has(p) || this.kept(kind, p)) return; const b = await this._make(kind, p); await A.warm(b.root, kind); A.job(() => (!A.hurry && !b.root.parent && this.kept(kind, p) === b ? this._picture(kind, p, b) : null), 0, 2); }, 60); }
     if (first) A.job(async () => { const h = await load('./cast/hosts.js'); if (!h) return; const g = h.gloria({ jungle: true }); await A.warm(g.root, 'jungle'); g.dispose(); await A.palette('jungle'); await A.palette('studio'); }, 100);
-    if (first && !this.low) for (let look = 0; look < 12; look++) A.job(async () => { if (this.busyLine || !this.bright) return; const m = await load('./cast/tribe.js'); if (m && m.prepare) await m.prepare(look, () => this.breathe()); }, 500, 3); // an empty lobby has time: whoever joins later finds their animal already sculpted
+    if (first && !this.low) for (let look = 0; look < 5; look++) A.job(async () => { if (this.busyLine || !this.bright) return; const m = await load('./cast/monkey.js'); if (m && m.prepare) await m.prepare(look, () => this.breathe()); }, 500, 3); // an empty lobby has time: whoever joins later finds their animal already sculpted
   }
   actor(p) { return this.actors.get(p); }
   /** someone who isn't a player: host, giant beast. body as for Actor. Removed at the end of the round unless keep */
@@ -86,6 +86,8 @@ export class World {
   slotX(i, n) { const w = Math.min(340, Math.floor(1860 / n) - 10) + 10; return 960 + (i - (n - 1) / 2) * w; }
   /** camera. A named shot of the set, or {pos:[x,y,z], look:[x,y,z], fov}. ms of show time */
   shot(s, ms = 900) { const d = typeof s === 'string' ? (this.set && this.set.shots && this.set.shots[s]) || { pos: [0, 2.4, 11], look: [0, 1.7, 0], fov: 30 } : s; const to = { pos: new T.Vector3(...d.pos), look: new T.Vector3(...d.look), fov: d.fov || 30 }; if (!ms || !this.on) { this.cam = to; this.pan = null; this._place(); } else this.pan = { a: { pos: this.cam.pos.clone(), look: this.cam.look.clone(), fov: this.cam.fov }, b: to, t: 0, ms }; return this; }
+  /** a camera move along a path of its own: path(e) → {pos:[x,y,z], look:[x,y,z], fov} for e from 0 to 1. ease(k) optional. Ends exactly at path(1) */
+  fly(path, ms = 1200, ease) { const v = (d) => ({ pos: new T.Vector3(...d.pos), look: new T.Vector3(...d.look), fov: d.fov || 30 }), b = v(path(1)); if (!ms || !this.on) { this.cam = b; this.pan = null; this._place(); return this; } this.pan = { a: { pos: this.cam.pos.clone(), look: this.cam.look.clone(), fov: this.cam.fov }, b, t: 0, ms, path, ease }; return this; }
   /** slide and scale the whole picture behind the panels: screen pixel = k * board pixel + (x, y). point() keeps speaking board pixels, project() gives real screen pixels */
   frame(x = 0, y = 0, k = 1) { const f = this._fr || [0, 0, 1]; if (f[0] === x && f[1] === y && f[2] === k) return this; this._fr = x || y || k !== 1 ? [x, y, k] : null; if (!this._fr) this.camera.clearViewOffset(); this._place(); return this; }
   _place(extra) { const c = this.camera; c.position.copy(this.cam.pos); if (this.shake > 0.001) c.position.add(new T.Vector3((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake, 0)); c.fov = this.cam.fov; c.lookAt(this.cam.look); if (this._fr) { const [x, y, k] = this._fr; c.setViewOffset(1920, 1080, -x / k, -y / k, 1920 / k, 1080 / k); } c.updateProjectionMatrix(); c.updateMatrixWorld(); }
@@ -106,9 +108,9 @@ export class World {
     requestAnimationFrame(this._loop); const late = now - this._last, real = Math.min(0.1, late / 1000); this._last = now; if (this.clock.paused) return; const dt = real * this.speed, t = (this.time += dt);
     for (const f of [...this.ticks]) try { f(dt, t); } catch (e) { console.error(e); this.ticks.delete(f); }
     if (!this.on) return;
-    if (this.pan) { const p = this.pan; p.t += dt * 1000; const k = Math.min(1, p.t / p.ms), e = k * k * (3 - 2 * k); this.cam.pos.lerpVectors(p.a.pos, p.b.pos, e); this.cam.look.lerpVectors(p.a.look, p.b.look, e); this.cam.fov = p.a.fov + (p.b.fov - p.a.fov) * e; if (k >= 1) this.pan = null; }
+    if (this.pan) { const p = this.pan; p.t += dt * 1000; const k = Math.min(1, p.t / p.ms), e = p.ease ? p.ease(k) : k * k * (3 - 2 * k); if (p.path) { const d = p.path(e); this.cam.pos.set(...d.pos); this.cam.look.set(...d.look); this.cam.fov = d.fov || 30; } else this.cam.pos.lerpVectors(p.a.pos, p.b.pos, e); if (!p.path) { this.cam.look.lerpVectors(p.a.look, p.b.look, e); this.cam.fov = p.a.fov + (p.b.fov - p.a.fov) * e; } if (k >= 1) this.pan = null; }
     this.shake *= Math.exp(-6 * dt); this._place(); for (const a of this.actors.values()) a.update(dt, t); for (const a of this.guests) a.update(dt, t); if (this.set && this.set.update) this.set.update(dt, t);
-    this.ahead.settle(); const still = this._fresh && this.r.shadowMap; if (still) { this._fresh = false; still.autoUpdate = false; } this.r.render(this.scene, this.camera); if (still) still.autoUpdate = !(this.strain > 2); // the first picture of a place goes without shadows: three.js would compile them for the lamps of the place before
+    this.ahead.settle(); const still = this._fresh && this.r.shadowMap; if (still) { this._fresh = false; still.autoUpdate = false; } const film = this.film; if (film) film.update(dt); if (!film || film.sees()) this.r.render(this.scene, this.camera); if (film) film.draw(this.r); if (still) still.autoUpdate = !(this.strain > 2); // the first picture of a place goes without shadows: three.js would compile them for the lamps of the place before
     if (!document.hidden) this._strained(late);
   }
   /** struggling TV: draw fewer pixels rather than fewer frames. A second and a half of slow frames (under 25 a second) is enough; one long pause is not */

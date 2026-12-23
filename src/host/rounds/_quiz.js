@@ -1,5 +1,5 @@
 // Shared steps for quiz rounds: put a question up, collect answers, reveal and score. Rounds add their own twist around these.
-import { questionBoard } from '../../tv/kit.js';
+import { questionBoard, el, token } from '../../tv/kit.js';
 import { clamp } from '../../shared/util.js';
 import { deal } from '../questions.js';
 
@@ -16,7 +16,16 @@ export async function ask(ctx, o) {
   const got = await ctx.ask({ w: 'pad', to: o.to, p: (pl) => ({ dome: (o.dome && o.dome(pl)) || undefined, bars: [0, 1, 2, 3].map((i) => (options[i] === undefined ? null : { text: options[i] })), note: typeof o.note === 'function' ? o.note(pl) : o.note }), ms, until: o.until, timer: o.timer, ok: (p, d) => (d === 'dome' ? !!(o.dome && o.dome(p)) : d >= 0 && d < options.length),
     onAnswer: (p, a, map) => { ctx.tv.mark(p, 'in'); ctx.sfx('lock', { player: p.look }); if (o.onAnswer) o.onAnswer(p, a, map); },
     bot: (p) => (o.bot && o.bot(p)) || ({ after: 1200 + Math.random() * ms * (0.75 - p.skill * 0.4), d: knows(p, o.q.d) ? right : (right + 1 + Math.floor(Math.random() * (options.length - 1))) % options.length }) });
+  if (!o.until) await second(ctx, { board, options, right, got, d: o.q.d });
   return { board, options, right, got };
+}
+/** 'Second chance', won in the jungle: whoever holds it and got it wrong may choose again from what is left, without the bonus for speed */
+async function second(ctx, { board, options, right, got, d }) {
+  const who = ctx.players.filter((p) => ctx.prize(p) === 'second' && got.has(p) && got.get(p).d !== right); if (!who.length) return; const LIMIT = 5000;
+  ctx.sfx('steal'); const card = el('div.qfact', el('div.chip', { style: { background: 'none', boxShadow: 'none', margin: 0 } }, token(who[0]), who.map((p) => p.name).join(' & ')), 'Not that one. Second chance.'); board.node.append(card); for (const p of who) { ctx.spend(p, 'Second chance'); ctx.fx(p, 'turn'); }
+  const was = new Map(who.map((p) => [p, got.get(p).d])), again = await ctx.ask({ w: 'pad', to: who, ms: LIMIT, p: (p) => ({ bars: options.map((text, i) => ({ text, off: i === was.get(p) })), note: 'Not that one. Choose again' }), ok: (p, x) => x >= 0 && x < options.length && x !== was.get(p), onAnswer: (p) => { ctx.tv.mark(p, 'in'); ctx.sfx('lock', { player: p.look }); },
+    bot: (p) => ({ after: 900 + Math.random() * 2000, d: knows(p, d) ? right : options.map((_, i) => i).filter((i) => i !== was.get(p))[Math.floor(Math.random() * (options.length - 1))] }) });
+  for (const [p, a] of again) got.set(p, { d: a.d, ms: 60000 }); card.remove();
 }
 /** Show the answer. score(player, answer|undefined, good) → points to award. Returns the players who got it right, fastest first. */
 export async function reveal(ctx, a, { q, score, to, hold = 2200, streaks = true, keepMusic } = {}) {

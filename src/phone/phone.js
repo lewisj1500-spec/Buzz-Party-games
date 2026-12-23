@@ -3,9 +3,9 @@ import { el, store, cleanName, now } from '../shared/util.js';
 import { ClientSession, clientId } from '../net/session.js';
 import { connectPhone } from '../net/connect.js';
 import { PLAYER_LOOKS } from '../shared/brand.js';
-import { characterSvg } from '../shared/characters.js';
-import { installPrint, logoSvg, favicon } from '../shared/print.js';
+import { installPrint, favicon } from '../shared/print.js';
 import { portrait } from './handset.js';
+import { dress } from './skin.js';
 import { buzz, blip, unlockAudio, moment, burn, snuff } from './feel.js';
 
 const root = document.getElementById('phone');
@@ -17,17 +17,18 @@ const loaded = {};
 export function parseCode() { const h = location.hash.slice(1).split('.'); return { code: (h[0] || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), key: h[1] || '' }; }
 
 function joinScreen(msg) {
+  root.dataset.stick = root.dataset.solo = '';
   const known = parseCode(); const name = store.get('name', '');
   const nameIn = el('input.field', { id: 'name', value: name, maxLength: 12, placeholder: 'Your name', autocomplete: 'off', autocapitalize: 'words', enterKeyHint: 'go', spellcheck: false });
   const codeIn = known.code ? null : el('input.field.code', { id: 'code', maxLength: 6, placeholder: 'Code on the TV', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, value: store.get('code', '') });
   const err = el('p.err', { role: 'alert' }, msg || '');
   const go = (e) => {
     e.preventDefault(); const n = cleanName(nameIn.value); const c = known.code || codeIn.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (!n) { err.textContent = 'Pop your name in first.'; nameIn.focus(); return; }
+    if (!n) { err.textContent = 'Type your name first.'; nameIn.focus(); return; }
     if (c.length < 4) { err.textContent = 'The code is on the TV screen.'; codeIn && codeIn.focus(); return; }
     unlockAudio(); store.set('name', n); if (codeIn) store.set('code', c); start(c, known.key, n);
   };
-  root.replaceChildren(el('form.join', { onsubmit: go }, el('h1.logo', { html: logoSvg() }), codeIn && el('label', 'Room code', codeIn), el('label', 'Your name', nameIn), err, el('button.big', { type: 'submit' }, 'Join the game')));
+  root.replaceChildren(el('form.join', { onsubmit: go }, el('h1.logo', 'Kerfuffle!'), codeIn && el('label', 'Room code', codeIn), el('label', 'Your name', nameIn), err, el('button.big', { type: 'submit' }, 'Join the game')));
 }
 
 function start(c, key, name) {
@@ -58,6 +59,7 @@ async function onView(v) {
   me = v.me; root.style.setProperty('--me', PLAYER_LOOKS[me.look].color); root.style.setProperty('--me-ink', PLAYER_LOOKS[me.look].ink);
   top.hidden = false; top.replaceChildren(el('b', me.name), v.phase === 'lobby' ? '' : el('span.score', me.score.toLocaleString('en-GB')), v.vip && v.phase === 'show' ? el('button.menu', { type: 'button', onclick: menu, ariaLabel: 'Game controls', html: v.paused ? ICON.play : ICON.pause }) : '');
   root.dataset.paused = v.paused ? 1 : '';
+  dress(me);
   const same = last && last.w === v.w && last.vid === v.vid && cur; last = v;
   if (same && cur.update) { cur.update(v.p, v); return; }
   if (same && !cur.update && v.w !== 'look') return;
@@ -85,4 +87,4 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 const auto = new URLSearchParams(location.search).get('auto');
-if (auto && parseCode().code) start(parseCode().code, parseCode().key, auto); else joinScreen();
+dress(); if (auto && parseCode().code) start(parseCode().code, parseCode().key, auto); else joinScreen();

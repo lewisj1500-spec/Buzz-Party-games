@@ -1,6 +1,8 @@
 // The API every round is written against. See docs/ROUND-API.md.
 import { AbortError } from './clock.js';
-import { clamp, now, el } from '../shared/util.js';
+import { clamp, now, el, fmt } from '../shared/util.js';
+import { address } from '../tv/show.js';
+import { PRIZES, DOUBLE_MAX, TOP_UP } from './prizes.js';
 
 let VID = 1;
 
@@ -9,7 +11,8 @@ export class RoundCtx {
     this.game = game; this.round = round; this.opts = opts;
     this.clock = game.clock; this.audio = game.audio; this.questions = game.questions;
     this.ac = new AbortController(); this.signal = this.ac.signal;
-    this.handles = new Set(); this.gains = new Map();
+    this.handles = new Set(); this.gains = new Map(); this.notes = new Map();
+    this.side = !!round.side; // phones stay sideways for the whole round, see _walk.js
   }
   /** players taking part, live objects: {id,name,color,avatar,score,up,bot} */
   get players() { return this.game.players.filter((p) => !p.gone); }
@@ -32,9 +35,10 @@ export class RoundCtx {
   canvas() { const c = el('canvas.fill', { width: 1920, height: 1080 }); this.screen(c); return c.getContext('2d'); }
 
   /** Show something on phones without expecting input. to: player | array | undefined = everyone */
-  view(w, p, to) { for (const pl of this._to(to)) this.game.setView(pl, { w, p: typeof p === 'function' ? p(pl) : p || {}, vid: 0 }); }
+  view(w, p, to) { if (this.side && w === 'look') { const q = p; w = 'stick'; p = (pl) => ({ ...(typeof q === 'function' ? q(pl) : q), off: true }); }
+    for (const pl of this._to(to)) this.game.setView(pl, { w, p: typeof p === 'function' ? p(pl) : p || {}, vid: 0 }); }
   /** "Look at the TV" screen */
-  look(text, to) { this.view('look', { text }, to); }
+  look(text, to) { if (/^Read/.test(text || '')) this.host.hold('read'); this.view('look', { text }, to); }
   fx(pl, k, o) { this.game.fx(pl, k, o); }
 
   _to(to) { return to === undefined ? this.players : Array.isArray(to) ? to : [to]; }
@@ -45,7 +49,7 @@ export class RoundCtx {
    * `ms` is when the press happened on the phone, in show time since open (already latency-compensated).
    */
   open(o) {
-    this.check();
+    this.check(); this.host.free('read'); if (this.tv._address) this.address(null); // whatever is asked now comes first
     const vid = VID++, who = new Set(this._to(o.to)), t0 = this.clock.t(), k0 = this.k;
     const ac = new AbortController();
     const h = {
@@ -102,32 +106,53 @@ export class RoundCtx {
         if (enough()) this.clock.after(o.until === 'first' ? (o.grace === undefined ? 180 : o.grace) : 120, finish);
       },
     });
+    this.host.hold('answer', limit + 1000);
     const bar = o.timer === false ? null : this.game.tv.timer(real, this.clock);
     // people who leave mid-question must not hold everyone up
     const poll = setInterval(() => { if (h.who.size && enough() && got.size) finish(); }, 1000);
     try {
       await Promise.race([done, this.clock.wait(real + (o.grace === undefined ? 350 : o.grace), this.signal)]);
       this.check();
-    } finally { clearInterval(poll); if (bar) bar.stop(); h.close(); }
+    } finally { this.host.free('answer'); clearInterval(poll); if (bar) bar.stop(); h.close(); }
     return new Map([...got].sort((a, b) => a[1].ms - b[1].ms));
   }
 
   /** Give (or take) points. Scores never go below zero. Returns the change actually applied. */
   award(pl, pts, why = '') {
-    pts = Math.round(pts); const before = pl.score; pl.score = Math.max(0, pl.score + pts); const d = pl.score - before;
+    pts = Math.round(pts * (pts > 0 && this.round.final ? 2 : 1)); /* a jungle show ends on a game that counts double */
+    if (pts >= 100 && this.prize(pl) === 'double') { const more = Math.min(pts, DOUBLE_MAX); pts += more; this.spend(pl, `Double +${fmt(more)}`); }
+    const before = pl.score; pl.score = Math.max(0, pl.score + pts); const d = pl.score - before;
     this.gains.set(pl, (this.gains.get(pl) || 0) + d); this.game.scored(pl, d, why); return d;
   }
   /** Mini-game payout from best to worst. groups: array of arrays (ties share a place). */
   payout(groups, table = [2000, 1600, 1300, 1100, 950, 850, 750, 700, 650, 600, 550, 500]) {
-    let i = 0; for (const g of groups) { const pts = table[Math.min(i, table.length - 1)]; for (const p of g) this.award(p, pts); i += g.length; }
+    let i = 0; for (const g of groups) { const pts = table[Math.min(i, table.length - 1)]; for (const p of g) { const up = this.prize(p) === 'life'; if (up) this.spend(p, 'One place up'); this.award(p, up ? (i ? table[Math.min(i, table.length) - 1] : pts + TOP_UP) : pts); } i += g.length; }
   }
+  /** the prize this player can use in this round, or null: 'double' 'second' 'levy' (studio rounds, not the finale), 'life' (jungle), 'head' (finale). See prizes.js */
+  prize(pl) { const x = pl && pl.prize && PRIZES[pl.prize]; return x && x.kind === (this.round.id === 'finale' ? 'finale' : this.round.kind) ? pl.prize : null; }
+  /** it has been used: a word on the panel, and a line on the scoreboard */
+  spend(pl, text) { pl.prize = null; this.note(pl, text); this.tv.spent(pl, text); }
+  /** a reason for points, for the scoreboard */
+  note(pl, text) { const l = this.notes.get(pl); if (l) l.push(text); else this.notes.set(pl, [text]); }
   /** Points for a correct answer: 700 flat plus up to 300 for speed (full bonus inside the first 2 s). */
   speedPoints(ms, limit, max = 1000) { return Math.round((max * 0.7 + max * 0.3 * clamp(1 - (ms - 2000) / (limit - 2000), 0, 1)) / 10) * 10; }
 
   say(text, o) { return this.game.host.say(text, { signal: this.signal, ...o }); }
   line(key, vars, o) { return this.game.host.line(key, vars, { signal: this.signal, ...o }); }
-  sfx(name, o) { this.audio.sfx(name, o); }
-  music(bed, o) { this.audio.music(bed, o); }
+  /** who the host is talking to, while they talk: { to: 'one' | 'all' | 'self', p, by }, then null. See tv/show.js */
+  address(o) { if (!o || !this.signal.aborted) address(this.tv, this, o || null); }
+  sfx(name, o) { if (name === 'drumroll') this.quiet(4000); else if (name === 'reveal') this.host.free('beat'); this.audio.sfx(name, o); }
+  music(bed, o) { if (bed === 'buzzwait') this.quiet(20000); else this.host.free('beat'); this.audio.music(bed, o); }
 
-  end() { this.ac.abort(); for (const h of [...this.handles]) h.close(); }
+  // ---------- the host's manners: see director.js. He also keeps quiet by himself after look('Read…'), during ask() and under a drumroll ----------
+  /** decides when the host speaks */
+  get host() { return this.game.host.director; }
+  /** a decisive moment is coming: the host says nothing for so long, or until the reveal sound or other music */
+  quiet(ms = 4000) { this.host.hold('beat', ms); }
+  /** call just before a knockout: by = the rival who did it, or null for nobody but p. The host's next line about p being out fits */
+  blame(by, p) { this.host.blame(by, p); }
+  /** resolves when he has finished his sentence, after ms at the latest. Before leaving a screen he is talking about */
+  landed(ms = 2500) { return this.game.host.finished(ms); }
+
+  end() { if (this.round.kind && !this.told) { this.told = true; this.host.round(this.players); } this.host.free(); this.address(null); this.ac.abort(); for (const h of [...this.handles]) h.close(); }
 }

@@ -1,99 +1,35 @@
-// The show's presenters. gloria({jungle}): Gloria Fanfare, gold sequins (khaki ones on expedition) under an enormous lilac beehive.
-// bongo(): her floor manager, a small fussy robot with a clapperboard for a head. Both are bodies for Actor, with talk(on) for speech.
-import { Kit, SURF, TEX, LR, head, fluff, hands, legs, top } from './people-parts.js';
-import { star, oval, smooth, LOW } from './people-kit.js';
+// The one who runs the show. gloria(): Vic Fanfare, the presenter (the function keeps the name of the first one): in his fifties, twice divorced, chat show cancelled, the good suit, a salesman's grin that drops without warning.
+// A body for Actor with talk(on) for speech. How it is made and moved: people.js. The film rig it was made on needs a credit: see CREDITS.md.
+import { person, fetchPerson } from './people.js';
 
-const s = Math.sin, LILAC = '#b98cff', PALE = '#dcc4ff', DEEP = '#7a45d6', PINK = '#ff3f94', GOLD = '#ffb81c';
-const beat = (t) => Math.max(0, s(t * 3.1)) * (0.6 + 0.4 * s(t * 1.27)); // the rhythm of someone explaining something
+const s = Math.sin, clamp = (x) => Math.max(0, Math.min(1, x)), ease = (x) => { const k = clamp(x) - 1; return 1 + 2.4 * k * k * k + 1.4 * k * k; }; // arrives a little too far and comes back
 
-function gloriaStance(t, P, talking) {
-  const w = s(t * 1.1), b = talking ? beat(t) : 0, c = talking ? beat(t + 1.9) : 0;
-  P('hips', 0, 0.12, 0.09); P.move('hips', 0.03 * w, 0, 0); P('spine', -0.05, 0, -0.1); P('chest', -0.1, -0.08 + 0.08 * b, -0.03 * w); P('head', -0.05 - 0.1 * b + 0.08 * c, 0.1 * w + 0.16 * (b - c), 0.07 * w + 0.07 * b); P('legL', -0.12, 0, 0.1); P('shinL', 0.12);
-  P('armR', -0.42 - 0.1 * c, 0, 0.02); P('foreR', -1.3, 0, 0.3); P('handR', 0.15, 0, 0); // microphone hand
-  if (talking) { P('armL', -0.55 - 0.75 * b, 0, 0.28 + 0.4 * b); P('foreL', -0.8 + 0.35 * b, 0, 0.35 + 0.2 * b); P('handL', 0.3 - 0.5 * b, 0, 0.45); } else { P('armL', 0.5, 0, 0.42); P('foreL', 0.35, 0, -1.65); P('handL', 0, 0, 0.5); }
-}
-
-// Sculpting takes a moment, so whoever leaves the stage is kept for the next time. Guests of a round are only taken off the scene, never disposed
-const made = { gold: [], safari: [], bongo: [] }, off = (o) => { while (o.parent) o = o.parent; return !o.isScene; };
-function again(list, build, guest) { let b = list.find((q) => (q.free && !q.root.parent) || (guest && off(q.root))); if (b) { b.free = false; b.root.removeFromParent(); b.face('idle'); b.talk(false); } else { b = build(); list.push(b); } return b; }
-export const gloria = ({ jungle = false } = {}) => again(jungle ? made.safari : made.gold, () => sculptGloria(jungle), jungle);
-export const bongo = () => again(made.bongo, sculptBongo);
-
-function sculptGloria(jungle) {
-  const k = new Kit({ leg: 0.36, sh: 0.262, arm: 0.295, hipw: 0.12, spine: 0.24, neck: 0.215, headY: 0.055, big: 1.12, thrift: jungle ? 1.3 : 1.15 }), sk = '#c98458', main = jungle ? '#b99a4e' : GOLD, trim = jungle ? '#3f8f4f' : LILAC, seq = SURF.sequin;
-  // legs: flares and platforms on stage, breeches and boots in the jungle
-  if (jungle) legs(k, main, { ...TEX.sequin, r: [0.125, 0.1, 0.085], hip: [0.225, 0.13, 0.185], surf: seq, end: 0.12 }); else legs(k, main, { ...TEX.sequin, r: [0.12, 0.085, 0.145], hip: [0.222, 0.13, 0.182], surf: seq, end: 0.075 });
-  LR((S, x) => { const j = 'foot' + S, bc = jungle ? '#7a4a22' : DEEP; k.sculpt([k.ell(j, [0, 0.02, 0.03], [0.08, 0.066, 0.12]), k.ell(j, [x * 0.01, 0.01, 0.12], [0.086, 0.058, 0.075], { k: 0.04 }), k.rod(j, [0, 0, -0.02], [0, jungle ? 0.24 : 0.09, -0.01], 0.072, jungle ? 0.1 : 0.08)], { color: bc, surf: SURF.gloss, h: 0.032, to: [j, 'shin' + S] }); k.lathe(j, [[0.001, -0.075], [0.09, -0.075], [0.094, -0.07], [0.094, -0.034], [0.088, -0.026], [0.001, -0.024]], { at: [x * 0.008, 0, 0.055], sz: 1.55, seg: 18, color: jungle ? '#3a2414' : main, surf: jungle ? SURF.satin : SURF.metal }); if (jungle) k.band(j, [0, 0.235, -0.01], 0.1, 0.1, 0.022, { tall: 1.5, seg: LOW ? 13 : 20, to: 'shin' + S, color: '#a86a32', surf: SURF.satin }); });
-  // the jacket: nipped waist, power shoulders, peplum
-  const t = top(k, main, { ...TEX.sequin, chest: [0.235, 0.175, 0.185], belly: [0.185, 0.18, 0.155], hem: [0.23, 0.1, 0.185], sleeve: [0.088, 0.074, 0.078], neck: 0, surf: seq, h: 0.042, lite: 0.0115, color2: jungle ? '#fff0d0' : '#fff6fb', more: [k.ell('chest', [0.1, 0.02, 0.09], [0.12, 0.11, 0.11], { k: 0.06 }), k.ell('chest', [-0.1, 0.02, 0.09], [0.12, 0.11, 0.11], { k: 0.06 }), k.drum('hips', [0, -0.025, 0], 0.32, 0.17, 0.115, { sz: 0.82, r: 0.025, k: 0.06 })], pat: (x, y, z) => { const c = k.chestY || (k.chestY = k.pt('chest', [0, 0, 0]).y); return z > 0 ? Math.min((y - c + 0.1) * 0.5, 0.125) - Math.abs(x) : -1; } });
-  k.sculpt([k.rod('chest', [0, 0.08, 0.0], [0, 0.25, -0.005], 0.12, 0.075), k.ell('chest', [0, 0.1, 0.06], [0.13, 0.07, 0.1])], { color: sk, surf: SURF.skin, h: 0.036, to: 'chest' });
-  LR((S, x) => {
-    if (!jungle) k.sculpt([k.ell('arm' + S, [x * 0.02, 0.035, 0], [0.115, 0.075, 0.115]), k.ell('arm' + S, [x * 0.075, 0.075, 0], [0.06, 0.045, 0.085], { k: 0.05 })], { color: main, surf: seq, ...TEX.sequin, h: 0.036, to: () => [['arm' + S, 0.6], ['chest', 0.4]] });
-    else k.sculpt([k.ell('arm' + S, [x * -0.01, 0.075, 0], [0.095, 0.024, 0.055], { rot: [0, 0, x * -0.35] })], { color: '#e8cf7a', surf: SURF.cloth, h: 0.028, to: () => [['arm' + S, 0.5], ['chest', 0.5]] });
-    // lapels that arrive a second before she does
-    const lap = [[0.02, -0.1], [0.075, -0.02], [0.185, 0.045], [0.155, 0.08], [0.19, 0.125], [0.135, 0.2], [0.1, 0.16], [0.07, 0.08]].map(([a, b]) => [x * a, b]); k.print(t, 'chest', lap, [x * 0.115, 0.085], { color: trim, surf: jungle ? SURF.cloth : SURF.satin, lift: 0.024, rings: 4 }); if (!LOW) k.stroke(t, 'chest', lap, 0.0085, { color: jungle ? '#8fd07a' : PALE, surf: SURF.satin, seg: 26, rad: 4, closed: true, lift: 0.022 });
-    const j = 'fore' + S, cy = -0.245; if (!jungle) { const q = [k.ring(j, [0, cy, 0], 0.075, 0.075, 0.042)]; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; q.push(k.ell(j, [Math.cos(a) * 0.1, cy - 0.012 + 0.02 * s(i * 2.3), Math.sin(a) * 0.1], [0.055, 0.045, 0.055], { k: 0.02 })); } fluff(k, q, { color: '#b79af0', color2: '#f4ecff', to: j }, 3, 0.026); } else { k.band(j, [0, cy + 0.01, 0], 0.082, 0.082, 0.022, { tall: 1.6, color: '#e8cf7a', surf: SURF.satin }); if (!LOW) k.print(t, 'chest', [[-0.045, -0.13], [0.045, -0.13], [0.045, -0.045], [-0.045, -0.045]].map(([a, b]) => [a + x * 0.135, b]), [x * 0.135, -0.088], { color: '#d9bd74', surf: SURF.cloth, lift: 0.012 }); if (!LOW) k.ball('chest', [x * 0.135, -0.068, k.front(t, 'chest', x * 0.135, -0.068) + 0.012], 0.014, '#fff0c0', SURF.gloss, { seg: 7, seg2: 5 }); }
-  });
-  k.band('spine', [0, 0, 0], 0.18, 0.15, 0.024, { tall: 1.6, color: jungle ? '#6b4220' : DEEP, surf: SURF.gloss, seg: LOW ? 22 : 26, to: ['hips', 'spine'] }); k.badge('spine', [0, 0.0, 0.158], star(0, 0, 0.068), 0.02, { color: '#ffe27a', surf: SURF.metal });
-  // jewels
-  for (let i = 0; i < 9; i += LOW ? 2 : 1) { const a = Math.PI * (0.06 + i * 0.11), R = 0.118; k.ball('chest', [Math.cos(a) * R, 0.215 - s(a) * 0.06, s(a) * R * 0.95 + 0.015], i === 4 ? 0.034 : LOW ? 0.029 : 0.022, jungle ? (i % 2 ? '#ff7a3f' : '#ffe08a') : i === 4 ? PINK : '#fffaf0', SURF.gloss, { seg: 8, seg2: 6 }); }
-  if (jungle) { k.sculpt([k.ring('chest', [0, 0.17, 0.02], 0.14, 0.13, 0.035, { rot: [0.25, 0, 0] }), k.ell('chest', [0.05, 0.1, 0.17], [0.045, 0.035, 0.035]), k.lock('chest', [[0.05, 0.1, 0.18], [0.12, 0.03, 0.2]], [0.02, 0.04])], { color: LILAC, surf: SURF.cloth, h: 0.034, to: 'chest' }); }
-  hands(k, sk, { size: 1.16, grip: 'R' }); LR((S) => k.ball('hand' + S, [S === 'L' ? 0.036 : -0.036, -0.105, -0.045], 0.026, S === 'L' ? PINK : '#7fe0ff', SURF.gloss, { seg: 7, seg2: 5 }));
-
-  // the face of the show
-  const g = head(k, { skin: sk, skull: [0.246, 0.25, 0.236], jaw: [0.175, 0.16, 0.18], jy: 0.125, cheek: 0.098, cx: 0.13, cy: 0.18, cz: 0.135, nose: [0.042, 0.04, 0.054], nz: 0.268, bridge: 0.1, ear: 0.055, ex: 0.246, chin: [[0, 0.0, 0.135], [0.062, 0.05, 0.05]], neck: 0.078, h: 0.034 }); 
-  k.face(g, { skin: sk, eye: { iris: '#25a89a', x: 0.106, y: 0.3, r: [0.092, 0.112, 0.064], lash: 1, droop: 0.1, lid: '#9a5cf0', line: '#2a1040' }, brow: { color: '#6b3a96', t: 0.016, w: 0.076, y: 0.124, arch: 0.03, max: 0.012, lift: 0.085 }, mouth: { y: 0.078, w: 0.122, lip: '#e0125f', r: 0.02, full: 1.15 } });
-  k.ball('head', [-0.098, 0.128, k.front(g, 'head', -0.098, 0.128)], 0.0095, '#3a1a20', SURF.satin, { seg: 6, seg2: 4 });
-
-  // the beehive: a whipped tower with a ribbon of pearls winding up it, wobbling half a beat behind
-  k.bone('hair', 'head', [0, 0.44, -0.05], { spring: { len: 0.55, max: 0.4, k: 70, c: 4.2 } }); const y0 = k.pt('head', [0, 0.42, 0]).y, y1 = k.pt('head', [0, 0.9, 0]).y, w = (p) => { const q = smooth(y0, y1, p.y); return [['hair', q], ['head', 1 - q]]; };
-  const cz = -0.055, R = (v) => 0.315 * Math.pow(Math.max(0, 1 - Math.pow(Math.max(0, v - 0.12) / 0.92, 2.6)), 0.5) * (0.9 + 0.1 * Math.min(1, v * 5)), Y = (v) => 0.4 + v * 0.74, hx = (v, off = 0, ph = 0) => { const a = v * 6.283 * 3.6 + ph; return [s(a) * (R(v) + off), Y(v), cz + Math.cos(a) * (R(v) + off) * 0.92]; };
-  const H = [k.ell('head', [0, 0.38, -0.06], [0.275, 0.235, 0.232]), k.ell('head', [0, 0.215, 0.285], [0.232, 0.272, 0.255], { cut: true, k: 0.025 }), ...k.lock('head', [0.05, 0.2, 0.35, 0.5, 0.65, 0.78, 0.9].map((v) => [0, Y(v), cz]), [0.05, 0.2, 0.35, 0.5, 0.65, 0.78, 0.9].map((v) => R(v) - 0.03), { k: 0.05 })]; for (let i = 0; i < 34; i++) { const a = i / 34 * 0.985, b = (i + 1) / 34 * 0.985, q = (v) => 0.094 * (1 - 0.35 * v); H.push(k.rod('head', hx(a, -0.045), hx(b, -0.045), q(a), q(b), { k: 0.03 })); }
-  H.push(...k.lock('head', [[0.2, 0.42, 0.13], [0.08, 0.475, 0.2], [-0.08, 0.5, 0.19], [-0.2, 0.44, 0.12], [-0.27, 0.33, 0.04]], [0.05, 0.07, 0.075, 0.066, 0.05], { k: 0.03 }), ...k.lock('head', [[0.16, 0.45, 0.13], [0.25, 0.4, 0.06], [0.275, 0.3, 0.0]], [0.06, 0.06, 0.045], { k: 0.03 }));
-  k.sculpt(H, { color: LILAC, color2: '#d9beff', pat: LOW ? null : (x, y, z) => { const v = (y - k.pt('head', [0, 0.4, 0]).y) / 0.74, a = Math.atan2(x, (z - cz) / 0.92) - v * 22.62 - 0.45, d = Math.atan2(s(a), Math.cos(a)); return Math.min((0.5 - Math.abs(d)) * 0.16 * (1 - 0.5 * v), (v - 0.14) * 0.5); }, surf: SURF.hair, h: 0.041, lite: LOW ? 0.0125 : 0.0075, to: w });
-  LR((S, x) => k.tube([[x * 0.262, 0.33, 0.045], [x * 0.285, 0.2, 0.05], [x * 0.275, 0.09, 0.055], [x * 0.31, 0.035, 0.06], [x * 0.352, 0.065, 0.06], [x * 0.335, 0.105, 0.06]], [0.042, 0.04, 0.034, 0.028, 0.02, 0.004], { to: 'head', color: LILAC, surf: SURF.hair, seg: LOW ? 13 : 16, rad: LOW ? 6 : 7 }));
-  if (!jungle) {
-    for (let i = 0; i < 26; i += LOW ? 3 : 1) { const v = 0.075 + i * 0.0335, p = hx(v, -0.004, 3.14); k.ball('head', p, LOW ? 0.027 : 0.0175, '#fff8e6', SURF.gloss, { seg: 6, seg2: 4, to: w, on: 'head' }); }
-    [[0.3, 0.06, 0.072], [0.55, -0.16, 0.055], [0.7, 0.13, 0.045]].forEach(([v, x, q]) => k.badge('head', [x, Y(v), cz + Math.sqrt(Math.max(0, (R(v) + 0.04) ** 2 - x * x)) * 0.92 - 0.004], star(0, 0, q), 0.014, { rot: [-0.1, x * 3, x], color: '#ffe27a', surf: SURF.metal, to: w, on: 'head' }));
-    k.bone('topper', 'hair', [0, 0.72, 0], {}); k.tube([[0, 1.1, cz], [0, 1.2, cz]], 0.012, { to: () => [['hair', 1]], on: 'head', color: '#ffe27a', surf: SURF.metal, seg: 2 }); k.badge('topper', [0, 0.1, -0.012], star(0, 0, 0.105), 0.028, { color: '#ffd84a', surf: [0.25, 0.3, 0.45] });
-  } else {
-    [[0.2, 0.12, PINK], [0.36, -0.13, '#ff8a1f'], [0.13, -0.2, '#ffd23c'], [0.55, 0.08, '#ff8a1f']].forEach(([v, x, c], i) => { const z = cz + Math.sqrt(Math.max(0, (R(v) + 0.045) ** 2 - x * x)) * 0.92, n = 'bl' + i; k.bone(n, 'head', [x, Y(v), z], { rot: [-0.15, x * 3.2, 0] }); const q = []; for (let m = 0; m < 5; m++) q.push(k.ell(n, [Math.cos(m * 1.257 + i) * 0.05, s(m * 1.257 + i) * 0.05, 0], [0.043, 0.043, 0.02], { k: 0.006 })); k.sculpt(q, { color: c, surf: SURF.satin, h: 0.024, to: w }); k.ball(n, [0, 0, 0.022], 0.024, '#fff2b8', SURF.satin, { seg: 7, seg2: 5, to: w, on: n }); });
-    for (let i = 0; i < 8; i += LOW ? 2 : 1) { const v = 0.09 + (i % 4) * 0.13, a = i * 1.9 + 0.5, r0 = R(v), A = [s(a) * r0, Y(v), cz + Math.cos(a) * r0 * 0.92], q = [s(a) * (r0 + 0.13), Y(v) + 0.1, cz + Math.cos(a) * (r0 + 0.13)]; k.tube([A, [(A[0] + q[0]) / 2, Y(v) + 0.085, (A[2] + q[2]) / 2], q], [0.012, 0.036, 0.002], { to: w, on: 'head', color: i % 2 ? '#4fae4a' : '#2f8f4a', surf: SURF.satin, seg: 6, rad: 5 }); }
-    k.bone('bird', 'hair', [0, 0.69, 0], { spring: { len: 0.15, max: 0.5, k: 120, c: 5 } }); k.sculpt([k.ell('bird', [0, 0.05, 0], [0.075, 0.07, 0.09]), k.ell('bird', [0, 0.13, 0.04], [0.058, 0.055, 0.056], { k: 0.03 }), k.rod('bird', [0, 0.05, -0.06], [0, 0.03, -0.19], 0.035, 0.02)], { color: '#ff5a4a', surf: SURF.hair, h: 0.027, to: 'bird' }); k.spike('bird', [[0, 0.13, 0.085], [0, 0.125, 0.13], [0, 0.1, 0.15]], [0.026, 0.02], { color: '#ffd23c' }); LR((S, x) => { k.ball('bird', [x * 0.036, 0.148, 0.078], 0.02, '#ffffff', SURF.eye, { seg: 8, seg2: 6 }); k.ball('bird', [x * 0.04, 0.15, 0.093], 0.01, '#0b0714', SURF.eye, { seg: 6, seg2: 5 }); });
+// What a presenter does with a sentence. L, R: where the wrists go, measured from the middle of the chest (x out to that side, y up, z towards the audience); hand: turn of the wrist; curl: fist 1, open 0; body: [hips, spine, chest, head pitch, head roll, sideways]; face: how it looks when nobody ordered a mood
+const TURNS = {
+  open: { L: [0.36, -0.06, 0.34], R: [0.36, -0.06, 0.34], hand: [0.3, 0.9, 0.3], curl: 0.08, body: [0, -0.04, -0.06, -0.04, 0.04, 0], face: { smile: 0.9, shock: 0.12 } },
+  you: { L: [0.30, -0.36, 0.05], R: [0.06, 0.06, 0.54], hand: [0, 0, 0], curl: 0.8, point: [0, 1], body: [0.03, 0.10, 0.10, -0.16, -0.08, 0.02], face: { smug: 0.8, smile: 0.4 } },
+  shrug: { L: [0.46, 0.05, 0.20], R: [0.46, 0.05, 0.20], hand: [0.2, 1.3, 0.5], curl: 0.05, body: [0, -0.06, -0.08, 0.05, 0.22, 0], face: { sad: 0.35, smug: 0.5 } },
+  outrage: { L: [0.52, 0.18, 0.16], R: [-0.03, 0.0, 0.20], hand: [0, 0.3, 0.2], curl: 0.1, body: [-0.04, -0.14, -0.16, -0.10, -0.12, -0.03], face: { shock: 0.85 } },
+  secret: { L: [0.30, -0.36, 0.05], R: [0.10, 0.19, 0.27], hand: [-0.3, 0.6, 0], curl: 0.12, body: [0.10, 0.16, 0.16, -0.24, 0.14, 0.05], face: { think: 0.55, smile: 0.5 } },
+  huge: { L: [0.52, 0.34, 0.16], R: [0.52, 0.34, 0.16], hand: [-0.2, 0.3, 0.1], curl: 0.02, body: [0, -0.08, -0.12, -0.12, 0, 0], face: { laugh: 0.75 } },
+};
+const ORDER = ['open', 'you', 'huge', 'shrug', 'open', 'secret', 'outrage', 'you', 'shrug', 'huge', 'secret', 'open', 'outrage'], BEAT = 2.3;
+/** the turn of this moment, the one before, and how far from one to the other */
+function moment(t) { const n = Math.floor(t / BEAT), u = t / BEAT - n; return [TURNS[ORDER[(n + 12) % 13]], TURNS[ORDER[n % 13]], ease(u * BEAT / 0.42)]; }
+const mix = (a, b, k) => a + (b - a) * k;
+function present(t, P, talking) {
+  const w = s(t * 0.9), b = s(t * 7.4) * 0.5 + s(t * 4.1) * 0.5;
+  if (!talking) { // all the weight on one leg, chest out, chin up, one hand in the pocket, the other on the lapel
+    P.move('hips', 0.062 + 0.006 * w); P('hips', 0.02, 0.12, -0.10); P('spine', -0.05, 0, 0.07); P('chest', -0.09 + 0.012 * s(t * 1.5), -0.16, 0.05); P('head', 0.0, 0.10 + 0.12 * s(t * 0.5), -0.07 + 0.03 * w); P('legR', -0.26, -0.30, -0.09); P('shinR', 0.34 + 0.05 * Math.max(0, s(t * 3.1)) * (s(t * 0.4) > 0.3 ? 1 : 0)); P('footR', -0.06, -0.25); P('legL', 0, 0.08, 0.16); return;
   }
-  // chandelier earrings
-  LR((S, x) => { const n = 'ear' + S + 'g', X = x * 0.275; k.bone(n, 'head', [X, 0.19, 0.02], { spring: { len: -0.15, max: 0.9, k: 110, c: 2.4 } }); if (jungle) k.band(n, [0, -0.07, 0], 0.052, 0.052, 0.013, { rot: [1.57, 0, 0], color: '#e8a24a', surf: SURF.satin }); else { k.ball(n, [0, -0.015, 0], 0.022, '#ffe27a', SURF.metal, { seg: 7, seg2: 5 }); k.badge(n, [0, -0.085, -0.008], star(0, 0, 0.058), 0.013, { color: '#ffe27a', surf: SURF.metal }); k.ball(n, [0, -0.165, 0], [0.018, 0.028, 0.018], PINK, SURF.gloss, { seg: 7, seg2: 5 }); } });
-  // golden microphone, always
-  k.bone('mic', 'handR', [0.052, -0.085, 0.03], { rot: [0.12, 0, 0] }); k.lathe('mic', [[0.001, -0.11], [0.019, -0.11], [0.022, -0.09], [0.029, 0.1], [0.034, 0.105], [0.034, 0.118], [0.001, 0.125]], { rot: [1.571, 0, 0], seg: 12, color: jungle ? '#7a4a22' : DEEP, surf: SURF.gloss }); k.ball('mic', [0, 0, 0.165], 0.06, GOLD, seq, { seg: 14, seg2: 10 });
-  const b = k.finish({ stance: gloriaStance, update(dt, t2, B) { const q = B.list[B.bones.topper]; if (q) q.rotation.y = s(t2 * 1.3) * 0.7; } }); b.root.scale.setScalar(1.1); return b;
+  P.move('hips', -0.05); P('hips', 0, 0.08, 0.09); P('spine', -0.03, 0, -0.05); P('legL', -0.22, 0.16, 0.10); P('shinL', 0.24); P('footL', -0.02, 0.3); P('legR', 0, -0.08, -0.15); P('armR', 0.04, 0, -0.12); P('foreR', -0.35); P('armL', 0.04, 0, 0.1); P('foreL', -0.3);
+  const [x, y, k] = moment(t), g = (i) => mix(x.body[i], y.body[i], k); P('hips', g(0)); P('spine', g(1)); P('chest', g(2) + 0.02 * b, 0.10 * w); P('head', g(3) + 0.05 * b, 0.10 * w, g(4)); P.move('hips', g(5));
 }
-
-function bongoStance(t, P, talking) {
-  const f = s(t * 7), n = Math.pow(Math.max(0, s(t * 0.9)), 6); // taps a foot, checks the clipboard, checks you, checks it again
-  P('armL', -0.45, 0, 0.12); P('foreL', -1.15, 0, -0.1); P('head', 0.16 - 0.34 * n, -0.2 + 0.55 * n, 0.05 * s(t * 1.7)); P('footR', -0.22 * Math.max(0, f)); P('chest', 0.05);
-  if (talking) { P('armR', -1.3 - 0.35 * f, 0, -0.1); P('foreR', -0.65 + 0.3 * f); P.move('hips', 0, 0.018 * Math.abs(s(t * 9)), 0); } else { P('armR', -0.75, 0, 0.3); P('foreR', -0.85 + 0.08 * f, 0, 0.55); }
-}
-
-function sculptBongo() {
-  const k = new Kit({ leg: 0.13, sh: 0.235, arm: 0.19, hipw: 0.11, spine: 0.14, neck: 0.17, headY: 0.05, shY: 0.07, big: 1.15 }), shell = '#24b5a8', cream = '#fff0d2', or = '#ff7a1f', dark = '#262c4a', steel = '#c9d3ea', slate = '#333c66';
-  // boots and concertina legs
-  LR((S, x) => { const j = 'foot' + S; k.sculpt([k.ell(j, [x * 0.01, 0.015, 0.035], [0.088, 0.07, 0.125])], { color: or, surf: SURF.gloss, h: 0.034, to: j }); k.lathe(j, [[0.001, -0.066], [0.098, -0.066], [0.102, -0.058], [0.102, -0.036], [0.094, -0.028], [0.001, -0.026]], { at: [x * 0.01, 0, 0.04], sz: 1.35, seg: 16, color: dark, surf: SURF.satin }); for (let i = 0; i < 4; i++) k.band(i < 2 ? 'leg' + S : 'shin' + S, [0, i % 2 ? -0.1 : -0.035, 0], 0.038, 0.038, 0.026, { seg: 12, color: steel, surf: SURF.metal });
-    for (let i = 0; i < 5; i++) k.band(i < 3 ? 'arm' + S : 'fore' + S, [0, i < 3 ? -0.04 - i * 0.056 : -0.045 - (i - 3) * 0.06, 0], 0.03, 0.03, 0.024, { seg: 11, color: steel, surf: SURF.metal }); k.ball('arm' + S, [0, 0, 0], 0.066, or, SURF.gloss, { seg: 12, seg2: 8 }); });
-  // a biscuit-tin body with a bib, dials and a stopwatch
-  const t = k.sculpt([k.ell('spine', [0, 0.09, 0], [0.24, 0.215, 0.19]), k.ell('hips', [0, 0.03, 0], [0.2, 0.09, 0.165], { k: 0.09 }), k.ell('chest', [0, 0.08, 0], [0.205, 0.1, 0.165], { k: 0.09 })], { color: shell, color2: cream, pat: (x, y, z) => { const c = k.pt('spine', [0, 0.09, 0]).y; return z > 0 ? 1 - Math.hypot(x / 0.155, (y - c) / 0.145) > 0 ? 0.14 * (1 - Math.hypot(x / 0.155, (y - c) / 0.145)) : 0.14 * (1 - Math.hypot(x / 0.155, (y - c) / 0.145)) : -1; }, surf: SURF.gloss, h: 0.038, lite: 0.004, to: ['hips', 'spine', 'chest'] });
-  k.band('spine', [0, -0.065, 0], 0.212, 0.172, 0.024, { tall: 1.5, color: dark, surf: SURF.satin }); k.print(t, 'spine', oval(-0.045, 0.12, 0.048), [-0.045, 0.12], { color: dark, lift: 0.004, rings: 2 }); k.bone('needle', 'spine', [-0.045, 0.12, 0.2]); k.tube([[0, -0.01, 0], [0, 0.036, 0]], 0.0065, { to: 'needle', color: or, surf: SURF.light, seg: 2, rad: 5 }); [['#ff4f6d', 0.045, 0.145], ['#ffd23c', 0.09, 0.12], ['#5fe08a', 0.05, 0.095]].forEach(([c, x, y]) => k.ball('spine', [x, y, k.front(t, 'spine', x, y)], 0.02, c, [0.2, 0, 0.5], { seg: 8, seg2: 6 })); k.stroke(t, 'spine', [[-0.07, 0.035], [0, 0.02], [0.07, 0.035]], 0.007, { color: '#c9b48a', surf: SURF.satin, seg: 6 });
-  k.band('chest', [0, 0.155, 0], 0.075, 0.075, 0.032, { color: steel, surf: SURF.metal }); k.sculpt([k.rod('chest', [0, 0.14, 0], [0, 0.26, 0], 0.045, 0.045)], { color: steel, surf: SURF.metal, h: 0.036, to: 'chest' });
-  hands(k, cream, { size: 1.08, surf: SURF.cloth, tex: TEX.cotton, cuff: or });
-  // the head is a clapperboard: slate below, striped sticks above that snap when he talks
-  const g = k.sculpt([k.box('head', [0, 0.25, 0], [0.29, 0.215, 0.115], { r: 0.055 })], { color: slate, surf: SURF.satin, h: LOW ? 0.042 : 0.032, lite: 0.002, to: 'head', ...k.opens(0.105, 0.082) }); k.sculpt([k.box('head', [0, 0.25, -0.03], [0.318, 0.243, 0.1], { r: 0.05 })], { color: shell, surf: SURF.gloss, h: 0.044, lite: 0.002, to: 'head' });
-  k.face(g, { skin: slate, eye: { iris: '#ff8a1f', x: 0.115, y: 0.285, r: [0.1, 0.112, 0.06], sink: 0.02, lid: '#20a599', line: '#11162c' }, brow: { color: or, t: 0.02, w: 0.068, y: 0.148, arch: 0.012, lift: 0.014 }, mouth: { y: 0.105, w: 0.082, on: g, lip: cream, r: 0.011 } });
-  const stick = (n, y) => { const L = 0.64, m = 6, w = L / m, sh = 0.035; k.sculpt([k.box(n, [0, y, 0], [0.335, 0.052, 0.1], { r: 0.022 })], { color: '#fffaf0', surf: SURF.gloss, h: 0.038, lite: 0.0015, to: n }); for (let i = 0; i < m; i++) { const x = -L / 2 + i * w + 0.008; k.badge(n, [x, y - 0.044, 0.093], [[0, 0], [w * 0.52, 0], [w * 0.52 + sh, 0.088], [sh, 0.088]], 0.012, { color: dark, surf: SURF.gloss }); } };
-  k.bone('clapA', 'head', [0, 0.5, 0]); stick('clapA', 0.035); k.bone('hinge', 'head', [-0.3, 0.6, 0]); k.bone('clapB', 'hinge', [0.3, 0, 0]); stick('clapB', 0.045); k.ball('head', [-0.3, 0.59, 0.1], [0.036, 0.036, 0.022], or, SURF.metal);
-  // headset with a boom microphone, and an aerial for worrying with
-  LR((S, x) => { k.lathe('head', [[0.001, -0.05], [0.075, -0.05], [0.088, -0.035], [0.088, 0.02], [0.07, 0.045], [0.001, 0.05]], { at: [x * 0.345, 0.25, -0.02], rot: [0, 0, -x * 1.571], seg: 16, color: dark, surf: SURF.satin }); k.ball('head', [x * 0.395, 0.25, -0.02], [0.02, 0.05, 0.05], or, SURF.gloss, { seg: 10, seg2: 6 }); }); k.tube([[0.37, 0.21, 0.02], [0.36, 0.09, 0.13], [0.24, 0.03, 0.2], [0.15, 0.045, 0.205]], 0.0115, { to: 'head', color: steel, surf: SURF.metal, seg: 12 }); k.ball('head', [0.13, 0.048, 0.205], [0.042, 0.032, 0.032], or, SURF.matte);
-  k.bone('aerial', 'head', [0.37, 0.33, -0.03], { spring: { len: 0.3, max: 1, k: 60, c: 1.8 } }); k.tube([[0, 0, 0], [0.02, 0.2, 0], [0.01, 0.42, 0]], [0.012, 0.008, 0.007], { to: 'aerial', color: steel, surf: SURF.metal, seg: 6, rad: 5 }); k.ball('aerial', [0.01, 0.44, 0], 0.034, '#ff4f6d', [0.2, 0, 0.7], { seg: 9, seg2: 7 });
-  // clipboard: the running order, already wrong
-  k.bone('clip', 'handL', [-0.04, -0.12, 0.06], { rot: [1.75, -0.3, 0.1], scale: [1.25, 1.25, 1.25] }); k.badge('clip', [-0.105, -0.05, 0], [[0, 0], [0.21, 0], [0.21, 0.27], [0, 0.27]], 0.012, { color: '#b5713a', surf: SURF.satin }); k.badge('clip', [-0.09, -0.035, 0.013], [[0, 0], [0.18, 0], [0.18, 0.225], [0, 0.225]], 0.004, { color: '#fffdf4', surf: SURF.cloth }); k.badge('clip', [-0.04, 0.19, 0.015], [[0, 0], [0.08, 0], [0.065, 0.045], [0.015, 0.045]], 0.012, { color: steel, surf: SURF.metal }); for (let i = 0; i < 4; i++) k.badge('clip', [-0.07, 0.145 - i * 0.042, 0.022], [[0, 0], [i % 2 ? 0.1 : 0.135, 0], [i % 2 ? 0.1 : 0.135, 0.011], [0, 0.011]], 0.002, { color: i === 1 ? '#e5322d' : '#5a6488', surf: SURF.cloth });
-  let open = 0.12; const hin = k.list[k.b.hinge], nee = k.list[k.b.needle];
-  const b = k.finish({ stance: bongoStance, update(dt, t2, B) { const want = B.talking ? Math.max(0, s(t2 * 17 + s(t2 * 5) * 2)) * 0.42 : 0.1 + 0.05 * s(t2 * 2); open += (want - open) * (1 - Math.exp(-dt * 26)); hin.rotation.z = open; nee.rotation.z = s(t2 * 3.1) * 0.6 + s(t2 * 11) * 0.18; } }); b.root.scale.setScalar(0.92); return b;
-}
+const wrist = (d, x, y, k, b) => { const A = d > 0 ? x.L : x.R, B = d > 0 ? y.L : y.R; return { on: 'chest', at: [d * mix(A[0], B[0], k), mix(A[1], B[1], k) + 0.022 * b, mix(A[2], B[2], k)], hand: [mix(x.hand[0], y.hand[0], k), -d * mix(x.hand[1], y.hand[1], k), d * mix(x.hand[2], y.hand[2], k)], curl: mix(x.curl, y.curl, clamp(k)), point: y.point ? y.point[d > 0 ? 0 : 1] : 0 }; };
+const hands = (t, J, talking) => { if (!talking) return { L: { on: 'chest', at: [0.185, 0.0, 0.155], hand: [0, 0, -0.35], curl: 0.85 }, R: { at: [-0.122, 0.055, 0.055], hand: [0, 0, 0.3], curl: 0.6, pocket: true } }; const [x, y, k] = moment(t), b = s(t * 7.4); return { L: wrist(1, x, y, k, b), R: wrist(-1, x, y, k, s(t * 6.6 + 1)) }; };
+// between sentences: the grin for the cameras, and what is left of it when he thinks nobody looks. One eyebrow lives its own life
+const GRIN = { smile: 1, laugh: 0.3 }, DEAD = { smug: 0.7, smile: 0.12 }, brow = (t) => 0.5 * Math.max(0, s(t * 1.3)) * Math.max(0, s(t * 0.37 + 1));
+const act = (t, talking) => { const f = talking ? moment(t)[1].face : t % 7.4 < 4.6 ? GRIN : DEAD, o = Object.assign({}, f); o.think = (o.think || 0) + brow(t); return o; };
+/** fetch the file before the lights go up */
+export async function prepare() { await fetchPerson('host'); }
+export function gloria() { return person('host', { idle: present, hands, act, mood: { smile: 0.75, smug: 0.35 }, tone: { spine: 1, chest: 1, head: 0.9 } }); }

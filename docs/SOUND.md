@@ -1,0 +1,116 @@
+# Sound
+
+Music and effects are rendered from scores in `src/audio/make/` with CC0 instrument samples (sources: `assets/audio/SOURCES.md`), delivered as mp3 in `assets/audio/`, and mixed live by `src/audio/audio.js`.
+If a file cannot be fetched, the old live synthesiser plays something close, so a round never has to care. Everything is original; do not add tunes from elsewhere.
+
+`node tools/audio-check.mjs [beds|sfx|mix|behaviour|old] [names]` measures it · `node tools/clip-sound.mjs <round> out.mp4` films a round with its sound.
+
+## Using it
+In a round: `ctx.music(bed, opts)`, `ctx.sfx(name, opts)`; everything else is on `ctx.audio`.
+
+| Call | What it does |
+|---|---|
+| `music(bed, { level, side, key, restart })` | Starts a bed, or changes the one that is playing (same name: it carries on, layers move on the next half bar). Bed to bed changes on the next beat. A `sting` hands over exactly where it lands. `null` fades out. |
+| `level` 0 to 3 | 0 the ground layer · 1 more percussion or bass · 2 the tune · 3 everything. Without a level all layers play, except `think`, `sink` and `finale`, which climb by themselves, one step each time round. |
+| `side` −1 to 1 | Only `duel`: 1 = the runners are ahead (woodwind), −1 = the chaser is (low brass), 0 = both quietly. |
+| `end('win')`, `end('lose')` | The running bed's own ending, in its key, on its next beat. Returns the seconds it takes. A `music(null)` after it lets it ring; a new bed cuts in. Beds with endings are marked **E**. |
+| `hush(true)`, `hush(false)` | Sudden silence and a soft return, for the moment the cat stirs. The bed keeps its place. |
+| `place(name, { vol })` | What the room sounds like, very low, made of random overlapping stretches so it never repeats: `studio` (audience murmur), `day`, `dusk` (crickets), `night` (frogs), `water`, `ravine` (wind). `null` stops. `vol: 0.4` in the studio is an audience holding its breath. |
+| `loop('buzz', { vol, pitch })` | The insects. Returns `{ set({ vol, pitch }), stop() }`; both 0 to 1, pitch is how angry they are. Call `stop()` when the round ends (put it in `finally`). Safe before there is sound, and safe to stop twice. |
+| `preload(['heist', 'heist-win'])` | Decode ahead, for a start without a gap. Otherwise the first start of a bed takes 0.1 to 0.5 s, and the old bed goes on until then. |
+| `speech(true)`, `speech(false)` | **The host starts, the host stops.** Music goes down 10 to 11 dB in about 0.1 s with a dent around 2 kHz, small effects 6 dB, big ones 3 dB; it comes back over about a second after a short breath. `duck()` is the same call. |
+| `speak(clip)` | Plays a recording at −16 LUFS whatever its own level, and does the ducking by itself. Returns `stop()`. Only call `speech()` when speech comes from somewhere else, or to keep the music down between two sentences. |
+| `pause(true)`, `setVolume(music, fx)`, `tune(…)` | As before. |
+
+`sfx(name, { player, pitch, vol, delay, n, dur, down })`: `player` is a look (0 to 4) or a player · `pitch` a ratio · `delay` seconds.
+**One leading sound at a time**: sounds marked **L** push the music and all small sounds down for a moment, and a second one pushes the first aside. Small sounds that keep coming sink back by up to 6 dB, and three at once is the most you hear. So call them freely, but do not send two leading ones for the same event.
+
+## Music
+Studio (hook in D minor, resolving to F). Length of the loop in seconds.
+
+| Name | s | For |
+|---|---|---|
+| `titles` | 13 | curtain-up, plays once: a run, the hook twice, a climb, three chords |
+| `lobby` | 167 (4 × 42) | electric piano, brushes, bass; the tune drops in every other time round, so it can run for an hour |
+| `sting` | 4 + ring | "here comes…": two bars that land on the one |
+| `roundintro` | 6 + ring | the host at the camera, the round's name behind: muted trumpet, then room to talk |
+| `tojungle` | 8 + ring | the band hands over to drums, marimba and flute |
+| `tostudio` | 6 + ring | leaves, then lights, the hook in the major |
+| `outro` | 4 + ring | round over, down the stairs to a warm chord |
+| `think` | 16 | the question: pizzicato clockwork, climbs by itself; level 3 (or `tense: true`) is the last seconds |
+| `buzzwait` | 18 | who dares to press: bass, clarinet looking over its shoulder |
+| `wager` | 19 | how sure are you: a slow tango |
+| `sink` **E** | 25 | the slow reveal: the bass goes down a step at a time |
+| `duel` **E** | 15 | one against the rest, two-sided (`side`) |
+| `wheel` | 8 | the wheel turns: one chord that climbs on the spot |
+| `scores` | 18 | standings, hands in pockets |
+| `finale` | 16 | last round, four layers |
+| `winner` | 17 | fanfare (once), then the hook with everything lit |
+| `credits` | 23 | everybody home: the hook on tenor saxophone |
+| `quiet` | 24 | rules and reading: chords, not much else |
+
+Jungle. All have endings (**E**).
+
+| Name | beats a minute | For |
+|---|---|---|
+| `painter` | 106 | Paint Job: cheeky and funky, bass and marimba, flute on top |
+| `brawl` | 100 | Off You Go: big drums, a stomp, low brass |
+| `hornets` | 124, up to 146 | passing the nest: itchy mbira, buzzing violas; **gets faster** with the level |
+| `heist` | 96, swung | stealing bananas: dry, on tiptoe, plenty of air |
+| `creep` | 72 | past the sleeping cat: level 0 a breath and a drop of kalimba, 1 tiptoe pizzicato, 2 heartbeat, 3 nerves. Use with `hush()` |
+| `stampeder` | 164, up to 175 | the chase: gallop, marimba feet, horn call |
+| `mini` | 118 or 112 | any other jungle game; takes turns between `mini1` (kalimba, A dorian) and `mini2` (sunny, F major) |
+
+## Effects
+Studio and quiz. `join` a player is in (with their buzzer behind it) · `lock` answer in, a note per player · `lockin` **L** the big one, locked for good · `buzz` **L** five buzzers: brass, bell, saxophone, xylophone, electric piano · `reveal` **L** · `right` **L** · `wrong` **L** · `tick`, `tock` · `clock` the last five seconds in one piece · `timeup` **L** · `points` (`n` steps) · `steal` · `drumroll` **L** (`dur`, ends in a hit) · `rollhit` **L** only that hit · `cymbal` · `gong` **L** · `winner` **L** · `heart` one heartbeat · `roundin` the round's name appears · `rise` something is coming.
+Wheel and journey. `wheelspin` · `wheeltick` (= `peg`) · `wheelland` (= `wheelstop`) **L** · `gate` **L** · `passage`.
+Interface. `tap` · `select` (= `chat`) · `back` · `pop`.
+Audience. `applause` (`dur`; swells, holds, dies, never the same stretch twice) · `applausesmall` · `applausebig` · `cheer` · `laugh` · `chuckle` · `aww` · `ooh` · `gasp` · `murmur`.
+Monkeys, each of the five players with a voice of their own (`player`): `chatter` (= `monkey`) · `effort` a short grunt · `ouch` · `triumph` · `sulk`. Red is low and breathy, then blue, yellow, green, and white highest.
+Bodies and things. `step`, `stepstone` · `swoosh` small, `whoosh` large · `hit` shoulder into fur · `thump` **L** something heavy lands · `splat` · `splash` · `crash` **L** · `clang` · `boing` a hop · `pickup` (raise `pitch` with the load) · `drop` · `bank` fruit into the basket · `slip` · `twig` · `bubble` · `sizzle` · `whistle` (`down` falls) · `slide` (`down` falls) · `honk` · `quack` · `squeak` · `burp` **L** · `snore`.
+Animals. `growl` **L** · `roar` **L** · `burst` **L** the nest goes · `stung` · loop `buzz`.
+
+## Levels
+Host −16 LUFS. Beds −24 with all layers on, about −28 when a round begins (level 0), −35 under speech. Leading effects about −17 (loudest 0.4 s), everyday ones −20 to −26, places −39. True peak never above −1.5 dB; in practice −4.
+Every bed keeps its tune between 300 Hz and 3 kHz; nothing you need is only below 120 Hz.
+
+## Measured
+Through the real mixer (`tools/audio-check.mjs`), 23 December 2026. LUFS with all layers and by level; true peak in dB; seam = sharpest corner where the loop closes against the sharpest elsewhere in the music (over 1.1 would be a click); endings as LUFS / true peak.
+
+| Bed | LUFS | level 0 | 1 | 2 | peak | seam | win | lose |
+|---|---|---|---|---|---|---|---|---|
+| painter | -24.1 | -27.9 | -27.1 | -24.7 | -8.7 | 0.66 | -21 / -6.9 | -21 / -8.5 |
+| brawl | -24 | -29.7 | -27.4 | -25.5 | -9.7 | 0.59 | -21 / -6 | -21.4 / -6.1 |
+| hornets | -23.9 | -28.6 | -26.3 | -23.9 | -9.2 | 0.33 | -20.6 / -7.9 | -20.4 / -8.3 |
+| heist | -24.2 | -29.9 | -27.9 | -25.2 | -7.4 | 0.41 | -20.9 / -7.4 | -20.9 / -7 |
+| creep | -27.9 | -38.7 | -31.1 | -30 | -10.6 | 0.19 | -25.4 / -8.2 | -25.5 / -10.9 |
+| stampeder | -24 | -29.1 | -27.5 | -25.4 | -11.5 | 0.05 | -21.1 / -7.1 | -21.1 / -8.3 |
+| mini1 | -24 | -26.5 | -26.5 | -24 | -8.6 | 0.57 | -20.9 / -6.1 | -21.2 / -7.7 |
+| mini2 | -24.1 | -27.5 | -27.5 | -24.1 | -11.9 | 0.22 | -21.5 / -6.8 | -21.3 / -8.4 |
+| titles | -19.4 |  |  |  | -7.5 |  |  |  |
+| lobby | -23.8 |  |  |  | -10.7 | 0.84 |  |  |
+| sting | -19.9 |  |  |  | -8.6 |  |  |  |
+| outro | -19.9 |  |  |  | -8.4 |  |  |  |
+| tojungle | -20 |  |  |  | -6 |  |  |  |
+| tostudio | -19.9 |  |  |  | -7.7 |  |  |  |
+| roundintro | -21.8 |  |  |  | -8.3 |  |  |  |
+| think | -23.9 | -29.2 | -27.7 | -25.5 | -11.4 | 0.18 |  |  |
+| buzzwait | -26 |  |  |  | -6 | 0.07 |  |  |
+| wager | -24 |  |  |  | -12.6 | 0.08 |  |  |
+| sink | -24.9 | -27.9 | -26.8 | -24.7 | -9.2 | 0.14 | -22.2 / -10.6 | -21.9 / -6.3 |
+| duel | -25.2 | -26.5 | -25.2 | -25.2 | -13.7 | 0.08 | -21.1 / -8.9 | -21.1 / -8.4 |
+| wheel | -22.9 |  |  |  | -9 | 1.01 |  |  |
+| scores | -24 |  |  |  | -10.7 | 0.77 |  |  |
+| finale | -22.4 | -30.1 | -28 | -24.7 | -7.9 | 0.04 |  |  |
+| winner | -20.4 |  |  |  | -8.3 | 0.03 |  |  |
+| credits | -22 |  |  |  | -7.9 | 0.29 |  |  |
+| quiet | -27.9 |  |  |  | -15.5 | 0.12 |  |  |
+
+Effects, loudest 0.4 s in LUFS (short ones measure low by nature): join -20.3 · lock -22.7 · buzz0 -16.3 · buzz1 -16.2 · buzz2 -15.6 · buzz3 -16.5 · buzz4 -15.5 · reveal -16.4 · right -16.9 · wrong -16.6 · tick -30.6 · tock -31 · timeup -16.6 · swoosh -25 · pop -27.2 · points -19.3 · steal -19.1 · splat -21.8 · boing -21 · burp -20.7 · honk -20.8 · whistle -22.7 · drumroll -15.4 · cymbal -19.4 · crash -18 · clang -21.3 · sizzle -23.6 · bubble -22.9 · snore -20.6 · cheer -19.3 · aww -21.4 · laugh -21.9 · applause -20.5 · gong -17.2 · quack -22.2 · squeak -32.4 · slide -21.6 · step -28.8 · winner -15.1 · chat -25.7 · lockin -15.4 · clock -20.4 · rollhit -15.4 · wheelstop -17.2 · peg -27.8 · wheelspin -21.9 · gate -18.8 · passage -21.5 · roundin -19.9 · heart -19.8 · tap -32.9 · select -25.7 · back -27.1 · whoosh -22.2 · rise -21 · stepstone -31.7 · hit -23.5 · thump -18.1 · bank -20.8 · pickup -25.9 · drop -22.1 · slip -20.1 · twig -27.8 · splash -21.6 · growl -19.1 · roar -14.4 · burst -16 · stung -21.6 · slideup -21.6 · slidedown -21.4 · chatter0 -22.8 · chatter1 -21.7 · chatter2 -22.3 · chatter3 -22.4 · chatter4 -22 · effort0 -26.6 · effort1 -26.6 · effort2 -26.8 · effort3 -26.8 · effort4 -26.9 · ouch0 -22.2 · ouch1 -22.7 · ouch2 -22.7 · ouch3 -23 · ouch4 -22.6 · triumph0 -20.4 · triumph1 -20.9 · triumph2 -19.9 · triumph3 -20.6 · triumph4 -21.1 · sulk0 -23.2 · sulk1 -22.8 · sulk2 -22.7 · sulk3 -22.4 · sulk4 -23.4 · applausebig -20.4 · applausesmall -23.7 · chuckle -24.6 · ooh -22.8 · gasp -22.5 · murmur -28.9 · monkey -21.2 · wheeltick -28 · wheelland -17.2. Highest true peak −5.0 dB (`thump`).
+
+Host −15.5 to −16.1 LUFS, true peak −4.7. Under speech the music drops 10.4 dB (`painter`) and 11.1 dB (`think`), 12 dB at 2 kHz, and is back 1.5 s after the last word. Places −37 to −39. Everything at once: −17.1 LUFS, true peak −4.6.
+Processor: 25 to 50 ms per second of sound on a busy 4-core machine, about a tenth of what the live synthesiser needed. Size: music 6.1 MB, effects, audience and places 1.8 MB.
+
+## Changing it
+The scores are text: a bed is a dozen lines in `src/audio/make/jungle.py` or `studio.py`, an effect is one line in `sfx.py`. `python build.py render <names>` then `python build.py pack` writes the files and `src/audio/tracks.js`. It needs numpy, scipy, soundfile, numba, ffmpeg, and the samples listed in SOURCES.md (`KIT`, `FSD` say where). Loudness is set in `PLAY` (build.py) for beds and in the `@sfx(name, loudness)` line for effects.
+Files are fetched after the first press, one at a time, and decoded only when used; the last few beds stay in memory. On a weak television they are decoded at half the rate.

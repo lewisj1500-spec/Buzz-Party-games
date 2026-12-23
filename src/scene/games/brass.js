@@ -26,7 +26,7 @@ export function gap(ctx) { const p = ctx.players, a = p[0] && ctx.world.actor(p[
 /** a name slab per player at any screen point, in place of the plates (which come back at the end of the round). place(p, x, y, text) every frame; show(false) brings the plates back early */
 export function slabs(ctx) {
   const dom = document.createElement('div'), tags = new Map(), plates = ctx.tv.pods, div = (css, ...kids) => { const d = document.createElement('div'); d.style.cssText = css; d.append(...kids); return d; }; dom.style.cssText = 'position:absolute;left:0;top:0'; plates.style.visibility = 'hidden'; ctx.signal.addEventListener('abort', () => { plates.style.visibility = ''; }, { once: true });
-  const make = (p) => { const back = div(`position:absolute;left:0;right:0;top:0;bottom:0;background:${p.color};border-radius:10px;transform:skewX(-9deg);box-shadow:0 7px 0 rgba(20,4,40,.42)`), text = div('position:relative', p.name), root = div('position:absolute;left:-200px;top:0;width:400px;text-align:center;white-space:nowrap', div(`position:relative;display:inline-block;height:52px;line-height:49px;padding:0 20px;font-size:${p.name.length > 8 ? 28 : 34}px;color:${p.ink}`, back, text)); dom.append(root); const o = { root, text }; tags.set(p, o); return o; };
+  const make = (p) => { const back = div(`position:absolute;left:0;right:0;top:0;bottom:0;background:${p.color};border-radius:6px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.28),0 5px 16px rgba(1,5,14,.5)`), text = div('position:relative', p.name), root = div('position:absolute;left:-200px;top:0;width:400px;text-align:center;white-space:nowrap', div(`position:relative;display:inline-block;height:52px;line-height:49px;padding:0 20px;font-size:${p.name.length > 8 ? 30 : 34}px;color:${p.ink}`, back, text)); dom.append(root); const o = { root, text }; tags.set(p, o); return o; };
   return { dom, place(p, x, y, t) { const o = tags.get(p) || make(p); o.root.style.visibility = x > 30 && x < 1890 && y < 1070 ? '' : 'hidden'; o.root.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; if (t && o.text.textContent !== t) o.text.textContent = t; }, tidy() { for (const [p, o] of tags) if (!ctx.players.includes(p)) { o.root.remove(); tags.delete(p); } }, show(on) { dom.style.visibility = on ? '' : 'hidden'; plates.style.visibility = on ? 'hidden' : ''; for (const o of tags.values()) if (!on) o.root.style.visibility = 'hidden'; } };
 }
 /** a player's colour, a little lifted so dark ones still glow */
@@ -39,18 +39,19 @@ export function table(ctx) {
   const gold = new T.MeshStandardMaterial({ color: 0xffc21f, emissive: 0x9a5a00, emissiveIntensity: 0.9, roughness: 0.28, metalness: 0.35 });
   const silver = new T.MeshStandardMaterial({ color: 0xe6edf7, emissive: 0x3a4660, emissiveIntensity: 0.5, roughness: 0.18, metalness: 0.45 });
   const pts = [[0.36, 0], [0.38, 0.02], [0.345, 0.05], [0.33, 0.16], [0.27, 0.28], [0.16, 0.36], [0.05, 0.39], [0.04, 0.42], [0.075, 0.45], [0.07, 0.5], [0, 0.52]].map(([x, y]) => new T.Vector2(x, y));
-  const coin = s.bunch(new T.CylinderGeometry(0.2, 0.2, TH * 0.8, 16), gold, 5 * 24), lid = s.bunch(new T.LatheGeometry(pts, 24), silver, 5);
+  const coin = s.bunch(new T.CylinderGeometry(0.2, 0.2, TH * 0.8, 16), gold, 5 * 24), lid = s.bunch(new T.LatheGeometry(pts, 24), silver, 5), tray = s.bunch(new T.CylinderGeometry(0.34, 0.3, 0.025, 40), silver, 5); // a waiter's tray on each slim podium
   coin.m.castShadow = false;
   s.each((p, a, st, i, dt) => {
     // everything stands on the top of the podium: the coins in little piles round the front of the buzzer, well under the owner's face
-    const b = a.root.position, k = 0.6, x = b.x * 0.945, z = b.z + 0.6, y = 0.71 + b.y;
+    const b = a.root.position, k = 0.44, x = b.x * 0.948, z = b.z + 0.5, y = 0.945 + b.y;
     st.t += dt; st.lid += (st.lidTo - st.lid) * Math.min(1, dt * (st.lidTo === 1 ? 14 : 3));
     // lid: 0 waiting up in the lights, 1 on the podium, 2 flying off over their head
-    if (st.lid > 0.02 && st.lid < 1.95) { const up = st.lidTo === 2 ? (st.lid - 1) * 4 : (1 - st.lid) * 1.6; lid.put(x + (st.lidTo === 2 ? up * 0.12 : 0), y + up, z - (st.lidTo === 2 ? up * 0.6 : 0), { rz: st.lidTo === 2 ? -up * 1.3 : 0, s: 1.12 * (st.lidTo === 2 ? Math.max(0.01, 1 - up * 0.2) : 1) }); }
+    if (st.lid > 0.02 && st.lid < 1.95) { const up = st.lidTo === 2 ? (st.lid - 1) * 4 : (1 - st.lid) * 1.6; lid.put(x + (st.lidTo === 2 ? up * 0.12 : 0), y + up, z - (st.lidTo === 2 ? up * 0.6 : 0), { rz: st.lidTo === 2 ? -up * 1.3 : 0, s: 0.86 * (st.lidTo === 2 ? Math.max(0.01, 1 - up * 0.2) : 1) }); }
+    if (st.mode !== 'none' || (st.lid > 0.6 && st.lid < 1.95)) tray.put(x, y - 0.014, z, {});
     if (st.mode === 'none') return;
     const n = st.mode === 'win' ? st.coins * 2 : st.coins, cols = Math.ceil(n / 4);
     for (let j = 0; j < n; j++) {
-      const old = j < st.coins, c = Math.floor(j / 4), an = (c - (cols - 1) / 2) * 0.62, jx = x + Math.sin(an) * 0.43, jy = y + TH * k * (j % 4 + 0.5), jz = z + Math.cos(an) * 0.4;
+      const old = j < st.coins, c = Math.floor(j / 4), an = (c - (cols - 1) / 2) * 0.62, jx = x + Math.sin(an) * 0.25, jy = y + TH * k * (j % 4 + 0.5), jz = z + Math.cos(an) * 0.22;
       if (st.mode === 'lose') { const e = Math.max(0, st.t - (n - j) * 0.05), h = e * e * 9; if (h < 5) coin.put(jx + Math.sin(e * 14 + j) * 0.3 * Math.min(1, e * 3), jy + h, jz, { rx: e * 9, rz: e * 7, s: k }); continue; }
       const e = (old && st.mode === 'win') ? 1 : Math.min(1, Math.max(0, st.t - (j - (st.mode === 'win' ? st.coins : 0)) * 0.05) / 0.45);
       if (e > 0) coin.put(jx, jy + (1 - bounce(e)) * 1.4, jz, { ry: j, s: k });

@@ -4,16 +4,16 @@ import { Stations, tint, gap, qpoint } from './brass.js';
 
 function gramophone() {
   const g = new T.Group(), horn = new T.Group(), brass = new T.MeshStandardMaterial({ color: 0xffb930, emissive: 0x8a4a00, emissiveIntensity: 0.45, roughness: 0.3, metalness: 0.3, side: T.DoubleSide });
-  const box = new T.Mesh(new T.BoxGeometry(1.1, 0.42, 0.8), new T.MeshStandardMaterial({ color: 0x7a2bd6, roughness: 0.4 })), disc = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 0.04, 28), new T.MeshStandardMaterial({ color: 0x1c1030, roughness: 0.3 })), label = new T.Mesh(new T.BoxGeometry(0.3, 0.05, 0.16), new T.MeshStandardMaterial({ color: 0xff4fa0 }));
-  box.position.y = 0.21; disc.position.y = 0.45; label.position.y = 0.46; disc.add(label); label.position.set(0.1, 0.01, 0); const post = new T.Mesh(new T.CylinderGeometry(0.3, 0.42, 2.2, 20), new T.MeshStandardMaterial({ color: 0xff3fa0, roughness: 0.35 })); post.position.y = -1.1; g.add(box, disc, horn, post);
+  const box = new T.Mesh(new T.BoxGeometry(1.1, 0.42, 0.8), new T.MeshStandardMaterial({ color: 0x5a3820, roughness: 0.4 })), disc = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 0.04, 28), new T.MeshStandardMaterial({ color: 0x14161c, roughness: 0.3 })), label = new T.Mesh(new T.BoxGeometry(0.3, 0.05, 0.16), new T.MeshStandardMaterial({ color: 0xb98442 }));
+  box.position.y = 0.21; disc.position.y = 0.45; label.position.y = 0.46; disc.add(label); label.position.set(0.1, 0.01, 0); const post = new T.Mesh(new T.CylinderGeometry(0.3, 0.42, 2.2, 20), new T.MeshStandardMaterial({ color: 0x3a2618, roughness: 0.35 })); post.position.y = -1.1; g.add(box, disc, horn, post);
   const pts = [[0.05, 0], [0.06, 0.3], [0.11, 0.55], [0.22, 0.78], [0.42, 0.95], [0.62, 1.02]].map(([x, y]) => new T.Vector2(x, y)), h = new T.Mesh(new T.LatheGeometry(pts, 12), brass); h.rotation.set(0.95, 0, 0.25); horn.position.set(-0.05, 0.5, -0.3); horn.add(h); g.add(horn);
   return { g, disc, horn };
 }
 export function floor(ctx) {
-  const w = ctx.world, s = new Stations(ctx, () => ({ hop: 0 })), col = s.bunch(new T.BoxGeometry(0.1, 1, 0.1), new T.MeshBasicMaterial({ toneMapped: false }), 20), dark = new T.Color(0x3a1d8a);
+  const w = ctx.world, s = new Stations(ctx, () => ({ hop: 0 })), col = s.bunch(new T.BoxGeometry(0.1, 1, 0.1), new T.MeshBasicMaterial({ toneMapped: false }), 20), dark = new T.Color(0x16305e);
   // a crotchet as one flat shape
   const sh = new T.Shape(); sh.absellipse(0, 0, 0.13, 0.095, 0, Math.PI * 2, false, 0.35); const head = new T.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false, curveSegments: 8 }), stem = new T.BoxGeometry(0.035, 0.42, 0.05), flag = new T.BoxGeometry(0.17, 0.06, 0.05);
-  const nm = new T.MeshStandardMaterial({ roughness: 0.4, emissive: 0xffffff, emissiveIntensity: 0.25 }), parts = [s.bunch(head, nm, 60), s.bunch(stem, nm, 60), s.bunch(flag, nm, 60)], COL = [0xff4f6d, 0x35d0c8, 0xffd23a, 0xff9de0].map((c) => new T.Color(c));
+  const nm = new T.MeshStandardMaterial({ roughness: 0.4, emissive: 0xffffff, emissiveIntensity: 0.25 }), parts = [s.bunch(head, nm, 60), s.bunch(stem, nm, 60), s.bunch(flag, nm, 60)], COL = [0xffe2a4, 0xf4f0e8, 0xf0c67c, 0xd3a55f].map((c) => new T.Color(c));
   const box = gramophone(); s.root.add(box.g); let kick = 0, spin = false, pitch = 0.5; const notes = [];
   w.tick((dt) => { kick *= Math.exp(-9 * dt); if (spin) box.disc.rotation.y -= dt * 4; box.horn.scale.setScalar(1 + kick * 0.18); box.g.rotation.z = kick * 0.05 * Math.sin(pitch * 20); });
   s.each((p, a, st, i, dt, t) => {

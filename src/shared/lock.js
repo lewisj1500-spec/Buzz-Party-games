@@ -4,14 +4,13 @@ const SALT = '46d733d6989d54054b2cc5dc36a5ae01', HASH = '301afc5d2f04d23d749eda9
 const hex = (buf) => Array.from(new Uint8Array(buf), (b) => (b < 16 ? '0' : '') + b.toString(16)).join(''), bytes = (s) => new TextEncoder().encode(s);
 const slow = async (pw) => hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(SALT), iterations: ROUNDS }, await crypto.subtle.importKey('raw', bytes(pw), 'PBKDF2', false, ['deriveBits']), 256));
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
-let here = null; // for browsers that keep nothing
 
-/** What the private relay checks before it spends anything; never the password itself. */
-export const pass = () => { const k = read() || here; return k && k.s === SALT ? k.t : ''; };
+// The private host has already checked the password on its server and says so with a cookie.
+const known = () => /(^|;\s*)pq_in=1/.test(document.cookie) || ((k) => !!k && k.s === SALT)(read());
 
 /** Resolves once this device may see the page. */
 export async function unlock() {
-  if (pass() || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !/[?&]lock\b/.test(location.search))) return;
+  if (known() || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !/[?&]lock\b/.test(location.search))) return;
   const css = document.createElement('style'); css.textContent = `
 @font-face{font-family:Gabarito;font-weight:800;src:url(assets/fonts/gabarito-latin-800-normal.woff2) format("woff2");font-display:swap}
 #lock{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:#12161f;color:#f3efe6;font:500 clamp(16px,1.7vmax,30px)/1.45 system-ui,sans-serif;padding:1.2em}
@@ -35,7 +34,7 @@ export async function unlock() {
   await new Promise((done) => { form.onsubmit = async (e) => {
     e.preventDefault(); const pw = field.value.trim(); if (!pw || go.disabled) return; go.disabled = true; go.textContent = 'Checking'; no.textContent = '';
     try {
-      if (await slow(pw) === HASH) { here = { s: SALT, t: hex(await crypto.subtle.digest('SHA-256', bytes('kerfuffle relay ' + SALT + ' ' + pw))) }; try { localStorage.setItem(KEY, JSON.stringify(here)); } catch (x) { /* asks again next time */ } done(); return; }
+      if (await slow(pw) === HASH) { try { localStorage.setItem(KEY, JSON.stringify({ s: SALT })); } catch (x) { /* asks again next time */ } done(); return; }
       no.textContent = 'That password is not right. Capital letters matter.';
     } catch (x) { no.textContent = 'This browser cannot check the password. Open the https address.'; }
     go.disabled = false; go.textContent = 'Open the game'; field.select();

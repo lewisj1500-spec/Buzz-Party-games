@@ -2,7 +2,7 @@
 
 **A game has 1 to 5 players. `docs/FIVE.md` overrides anything below about 12 players, layouts and game design.**
 
-**World.** *Kerfuffle!* is a loud, glossy TV game show with a live audience, plus a jungle party with its own animal tribe. Host: Gloria Fanfare. The look, cast and 3D stage are in `docs/STAGE.md`: read it too.
+**World.** *Kerfuffle!* is a loud, glossy TV game show with a live audience, plus a jungle party with its own animal tribe. Host: Vic Fanfare (he). The look, cast and 3D stage are in `docs/STAGE.md`: read it too.
 Original game: never copy names, characters, round names, questions, art or tunes from existing games or shows.
 
 **Shape.** No build step, no dependencies, plain ES modules. The TV page (`index.html`) is the authority and runs the show; phones (`play.html`)
@@ -49,7 +49,7 @@ Never put secrets (the right answer, someone's hidden role) in props before the 
 ## The handset (binding, asked for by the client)
 During the show a phone is ALWAYS the same handset: one big buzzer dome on top, four full-width answer bars stacked below it, in a fixed colour and shape order
 that exactly matches the TV (top to bottom on the phone = first to fourth on the TV). Nothing moves between rounds, so people can play without looking down.
-Unused controls stay in place but go dark. No sliders, drawing, dragging, tilting, typing or custom layouts in any round or mini-game.
+Unused controls stay in place but go dark. No sliders, drawing, dragging, tilting, typing or custom layouts in any round or mini-game (exceptions: walking games, below, and typed answers).
 The look is our own: our own housing, our own four colours, dome in the player's colour, no imitation of any real product.
 One widget, `pad`, covers everything: `ctx.ask/open({w:'pad', p:{dome: false|{label}, bars: [null|{text, off?}, x4], note?, picked?: [indexes], multi?: bool, hold?: bool}})`.
 Inputs: `ask` pads send `a` with 0-3 for a bar or `'dome'` for the buzzer (first press locks unless `multi`). With `multi:true` every press is sent as `press` with the same data; with `hold:true` also `release`
@@ -58,8 +58,24 @@ Inputs: `ask` pads send `a` with 0-3 for a bar or `'dome'` for the buzzer (first
 How rounds use five controls: ordering = press the colours in order; estimates = bars are −big / −small / +small / +big and the dome locks it in; stealing = four candidate victims on the bars;
 betting = four stakes; buzz-in = dome first, then bars; minis = hold, release, mash or time the dome, and pick or repeat colours.
 
+## Walking games: the sideways phone
+For games where people walk about. The phone is held sideways: thumb stick left (`stick` widget, analogue, appears under the thumb), one button right in the player's colour. It draws itself sideways even when the page stays upright, so rotation lock does not matter.
+Give the round `side: true` (then `ctx.look()` and results stay sideways too) and use `Walk` from `src/host/rounds/_walk.js`; its header lists everything, `src/host/rounds/stroll.js` is the example to copy.
+- `const w = new Walk(ctx, {verb: 'Shove', hint, cool: 900, speed: 5.6, radius: 0.5, bounds: {r} or {w, d}, solids: [{x, z, r} | {x, z, w, d}], press(p, body)})`, then `ctx.raf((dt) => { w.step(dt); … })` and draw everybody at `body.sx, body.sz`, `rotation.y = body.sa`. `w.close()` in `finally`.
+- `w.get(p)` → `{x, y, mag}` (right = +x, down the screen = +y = +z in the scene) · `w.live = false` freezes everybody · `w.out(p)` `w.back(p, x, z)` `w.phone(p, {verb, hint})` `w.cool(p, ms)` · `body.knock(dx, dz, force, stunMs)` slides about force ÷ 5 metres.
+- Robots: `w.bot(p, (p, body) => ({x, y, press}))`, asked a few times a second; reaction time and slips are added for you.
+- Lesson: `await stickLesson(ctx, m, w, {show, begin, word, go})` in `_lesson.js`. It shows the phone with moving thumbs, lets everybody try, and counts in. No `verb` (`verb: false`) = no button, the whole phone is the stick.
+- Physics run in fixed steps of 1/120 s: full speed in 0.12 s, stopped in 0.075 s. Characters are about 1.3 m tall, floors 20 m wide or more.
+
+## The show around a round
+- Order: `Running` in `src/host/rounds/index.js` (opener, wheel, finale; `SPINNER = 'last'` or `'leader'`; `FRESH` jungle games). The spin itself is `src/host/spin.js`, all pictures are in `src/tv/show.js`.
+- Prizes (`src/host/prizes.js`): `ctx.prize(p)` gives the id of a prize that counts in this round, `ctx.spend(p, 'Second chance')` uses it up, `ctx.note(p, 'All four right')` puts a reason on the scoreboard.
+- Who the host talks to: `ctx.address({to: 'one' | 'all' | 'self' | 'crew', p})` when a line starts, `ctx.address(null)` when it ends.
+- Graphics never stand in front of a contestant or a podium. In the wide picture faces start at y 750: keep panels above 660. Nothing under 30 px. Boards that hide the big screen carry the class `m-stage`, then the screen behind them is empty.
+- Looking at it: `node tools/stills.mjs --dir out --round a,b --when "expression" --from ms --every ms --count n`.
+
 ## Rules of thumb (from docs/research)
-Question ≤110 characters, readable at 3 m: ≥56px questions, ≥40px answers, ≥28px anything else. Colour is never the only cue. Rules in ≤10 words. Rounds ≤3 min, minis 20–45 s.
+Question ≤110 characters, readable at 3 m: ≥56px questions, ≥40px answers, ≥30px anything else. Colour is never the only cue. Rules in ≤10 words. Rounds ≤3 min, minis 20–45 s.
 2–12 players and every seat always has something to do. Timing windows ≥400 ms. Nobody goes below zero. Every round must work with only bots and one human, with 12 players, and when someone drops out mid-round.
 
 ## Test

@@ -21,7 +21,7 @@ const MOUTH = 'float lineAt(float u){ return uM.w + uM.z*u*u + uM2.x*u; }\n';
 const WARP = U + MOUTH + `vec3 warp(vec3 p){ vec3 l=(p-uHead.xyz)/uHead.w; if(l.y<-.16||l.y>.62||l.z<0.) return p;
  float f=smoothstep(.03,.15,l.z), u=l.x/uM.x, ln=lineAt(clamp(u,-1.2,1.2)), side=pow(max(0.,1.-u*u*.36),.7), below=smoothstep(ln+.002,ln-.016,l.y), fall=1.-.55*smoothstep(ln-.03,ln-.17,l.y);
  float J=uM.y*below*side*f*fall; vec3 q=l; q.y-=J; q.z-=J*.2;
- for(int i=0;i<2;i++){ float d=i==0?1.:-1.; vec3 c=l-vec3(.17*d,.135,.16); float k=exp(-dot(c,c)/.0075)*(uM2.y+uM2.x*d*4.); q+=k*vec3(.016*d,.026,.03); vec3 b=l-vec3(.137*d,.43,.18); q.y+=exp(-dot(b,b)/.008)*(i==0?uM2.z:uM2.w)*.55; }
+ for(int i=0;i<2;i++){ float d=i==0?1.:-1.; vec3 c=l-vec3(.1*d,.15,.17); float k=.6*exp(-dot(c,c)/.005)*(uM2.y+uM2.x*d*4.); q+=k*vec3(.016*d,.026,.03); vec3 b=l-vec3(.08*d,.37,.17); q.y+=.5*exp(-dot(b,b)/.004)*(i==0?uM2.z:uM2.w)*.55; }
  return q*uHead.w+uHead.xyz; }
 `;
 const HOLE = `{ float u=vFace.x/uM.x; if(uM.y>.004 && vFace.z>.05 && abs(u)<1.){ float s=1.-u*u, ln=lineAt(u); if(vFace.y<ln+uM.y*.1*sqrt(s) && vFace.y>ln-uM.y*pow(s,.6)) discard; } }
