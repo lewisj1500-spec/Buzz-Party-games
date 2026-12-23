@@ -70,7 +70,7 @@ export class ClientSession {
     this.cid = cid; this.info = info; this.on = on; this.nets = []; this.boot = uid(6);
     this.n = 0; this.q = []; this.rev = -1; this.lastRx = 0; this.offset = 0; this.synced = false; this.samples = []; this.fastS = 0;
     this.state = 'down'; this.stopped = false;
-    this.timer = setInterval(() => this._tick(), 250); this.lastPing = 0;
+    this.timer = setInterval(() => this._tick(), 80); this.lastPing = 0;
     const wake = () => { if (document.visibilityState === 'visible') { this.nets.forEach((n) => n.kick && n.kick()); this.hello(); } };
     document.addEventListener('visibilitychange', wake); addEventListener('pageshow', wake); addEventListener('online', wake);
   }
@@ -80,7 +80,7 @@ export class ClientSession {
   _all(m) { for (const n of this.nets) if (n.ok !== false) n.send(m); }
   hello() { if (!this.stopped) this._all({ t: 'hello', v: PROTO, boot: this.boot, ...this.info }); }
   hostNow() { return now() + this.offset; }
-  input(vid, k, d) { const m = { t: 'in', n: ++this.n, vid, k, d, at: this.synced ? Math.round(this.hostNow()) : 0 }; this.q.push({ m, at: now() }); this._all(m); }
+  input(vid, k, d) { const m = { t: 'in', n: ++this.n, vid, k, d, at: this.synced ? Math.round(this.hostNow()) : 0 }; for (const x of this.q) { x.at = now(); this._all(x.m); } /* anything still unconfirmed goes again first, so a lost press never holds up the next */ this.q.push({ m, at: now() }); this._all(m); }
   fast(vid, d) {
     const b = this.best; if (!b) return; const gap = (b.slow || 0) - (now() - (this.fastAt || 0));
     this.fastNext = { t: 'fast', vid, d };
@@ -119,7 +119,7 @@ export class ClientSession {
       if (this.rev < 0) this.hello();
       this._all({ t: 'ping', c: t, rev: this.rev, rtt: Math.round(this.rtt || 0) });
     }
-    for (const x of this.q) if (t - x.at > 500) { x.at = t; this._all(x.m); }
+    const again = Math.min(500, Math.max(110, (this.rtt || 0) * 1.5 + 50)); for (const x of this.q) if (t - x.at > again) { x.at = t; this._all(x.m); }
     if (this.state === 'up' && t - this.lastRx > 5000) { this.state = 'down'; this.on.status('down'); this.nets.forEach((n) => n.kick && n.kick()); }
   }
   leave() { this._all({ t: 'bye' }); this.stopped = true; }

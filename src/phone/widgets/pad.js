@@ -16,7 +16,7 @@ export function mount(box, p, api) {
     const picked = mine !== null ? [mine] : props.picked || [], locked = !props.multi && picked.length > 0;
     const state = (id) => (picked.includes(id) ? 'picked' : !usable(id) ? (id !== 'dome' && bar(id) ? 'off' : 'dark') : props.locked ? 'off' : locked ? 'dim' : 'lit');
     draw({
-      look: api.me.look, press, release,
+      look: api.me.look, press, release, hold: !!props.hold, solo: !!props.dome && ![0, 1, 2, 3].some((i) => bar(i)),
       sign: { text: props.note || (locked ? 'Locked in' : ''), big: props.big },
       dome: { s: state('dome'), label: props.dome ? props.dome.label || 'Hit it!' : '' },
       bars: [0, 1, 2, 3].map((i) => { const b = bar(i), at = picked.indexOf(i); return { s: state(i), text: b ? b.text : '', tag: b && b.tag !== undefined ? b.tag : props.multi && at >= 0 ? at + 1 : undefined }; }),

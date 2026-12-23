@@ -95,6 +95,13 @@ h1,h2,h3,p{margin:0;font-weight:inherit}svg{display:block}
 .set.test .bar:nth-child(1)::after{animation-delay:.2s}.set.test .bar:nth-child(2)::after{animation-delay:.42s}.set.test .bar:nth-child(3)::after{animation-delay:.64s}.set.test .bar:nth-child(4)::after{animation-delay:.86s}
 @keyframes lit{0%{background:#fff;opacity:.8}100%{background:var(--slab);opacity:.3}}
 
+/* only the buzzer counts: it fills the phone, and a press anywhere is a press. The bars wait as a strip of colour */
+.set.solo{touch-action:none}.solo .dome{max-height:min(98vw,600px)}.solo .bars{flex-direction:row;gap:8px;padding:12px 4px 4px;pointer-events:none}.solo .bar{flex:1;min-height:0;height:16px;padding:0;border-radius:6px;box-shadow:none}.solo .bar>*{display:none}.solo .bar::after{bottom:0;border-radius:6px}
+/* the whole phone turns your colour and carries your character: no doubt which one on the TV is yours */
+#phone[data-solo="1"]{touch-action:none;background:var(--me)}#phone[data-solo="1"] .sign{color:var(--me-ink)}#phone[data-solo="1"] .sign[data-good]{color:var(--ink)}
+.dome-face{display:none}.solo .dome-face{display:block;position:absolute;left:50%;top:13%;width:34%;height:34%;transform:translateX(-50%);border-radius:50%;overflow:hidden}.dome-face img,.dome-face svg{width:100%;height:100%;object-fit:cover;display:block}
+.solo .dome{background:var(--slab)}.solo .dome-label:not(.face){padding-top:34%}.solo .dome-label:empty{padding:0}
+
 /* ---- join, lobby, menu ---- */
 .big{display:block;width:100%;min-height:62px;padding:6px 18px 8px;font-size:29px;font-weight:900;line-height:1.05;color:var(--ink);border-radius:14px;margin-bottom:9px;background:var(--hi);box-shadow:0 9px 0 #b98200}
 .big:active{transform:translateY(8px);box-shadow:0 1px 0 #b98200}
@@ -143,5 +150,5 @@ h1,h2,h3,p{margin:0;font-weight:inherit}svg{display:block}
 @media (max-height:700px){.top{height:calc(42px + var(--sat))}.sign{height:46px}.sign p{font-size:22px}.sign strong{font-size:32px}.bars{gap:14px;padding-top:9px}.shape{font-size:34px}.bar-text{font-size:24px}.dome-label{font-size:min(15vw,60px)}.dome-label.mid{font-size:min(11vw,42px)}.dome-label.long{font-size:min(8.6vw,32px)}}
 @media (max-height:600px){.dome-label{font-size:36px}.dome-label.mid{font-size:28px}.dome-label.long{font-size:22px}.dome-ring,.dome-ring::after{border-width:6px}.dome-ring::after{inset:-6px}}
 @media (min-aspect-ratio:1/1) and (max-height:520px){/* phone on its side: dome left, bars right */
-  .set{display:grid;max-width:none;grid-template:44px minmax(0,1fr)/46% 1fr;gap:4px 18px}.sign{grid-column:1/-1;justify-self:center}.bars{min-height:0;padding-top:0}.bar{height:auto;flex:1;min-height:34px}.shape{font-size:30px}.dome-well{min-height:0}.dome{max-height:43vw}.dome-label{font-size:40px}.dome-label.mid{font-size:32px}.dome-label.long{font-size:26px}}
+  .set{display:grid;max-width:none;grid-template:44px minmax(0,1fr)/46% 1fr;gap:4px 18px}.sign{grid-column:1/-1;justify-self:center}.bars{min-height:0;padding-top:0}.bar{height:auto;flex:1;min-height:34px}.shape{font-size:30px}.dome-well{min-height:0}.dome{max-height:43vw}.set.solo{display:flex}.solo .dome{max-height:86vw}.solo .bars{padding-top:4px}.solo .bar{height:10px;flex:1}.dome-label{font-size:40px}.dome-label.mid{font-size:32px}.dome-label.long{font-size:26px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important}}

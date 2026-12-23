@@ -8,20 +8,33 @@ import { clipId } from '../host/voice.js';
 import { SAMPLES } from './samples.js';
 
 const $ = (id) => document.getElementById(id), tv = $('tv'), ph = $('ph'), list = $('list'), over = $('over');
-const NEW = [['chase', 'Run For It', 'Sprint from the boulder. Buzzer jumps the logs. Leave the beehives alone.'], ['vines', 'Look Out Below', 'One runs along the log, the others swing above and drop fruit. The buzzer turns you round, or drops.'], ['shove', 'Off You Go', 'Seen from above. Hold to stop the arrow and wind up, let go to charge. Knock them in the swamp.']];
+const NEW = [['chase', 'Run For It', 'Sprint from the boulder. Buzzer jumps the logs. Leave the beehives alone.'], ['vines', 'Look Out Below', 'One runs along the log, the others swing above and drop fruit. The buzzer turns you round, or drops.'], ['shove', 'Off You Go', 'Press to charge the way your arrow points. Knock them in the swamp. Out? Lob coconuts and win your place back.']];
 const OLD = [['bridge', 'Wobbly Bridges', 'Jump off before the fullest bridge snaps.'], ['timber', 'Topple', 'Knock out the bottom block that matches.'], ['summit', 'Summit Scramble', 'Climb with your colours, hold on in the wind.'], ['swan', 'Abandon Raft', 'Jump last without sinking.'], ['yak', 'Yak Spa', 'Scrub, and freeze when the yak looks.'], ['photo', 'Say Cheese', 'Dance, and hold still for the flash.'], ['quickdraw', 'Pardon Me', 'Buzz when the Duchess burps.'], ['baby', 'Hold the Baby', 'Throw it on before it pops.'], ['sandwich', 'Feed the Flytrap', 'Copy the order.'], ['butler', 'High Tea', 'Press the corner where the toucan lands.'], ['zap', 'Bad Hair Day', 'Buzz first, pick a victim.'], ['windows', 'Something Moved', 'Spot what changed.']];
 const QUIZ = [['warmup', 'Warm-Up', 'Everybody answers, faster is worth more.'], ['dibs', 'Dibs!', 'First to buzz gets the question.'], ['stampede', 'Stampede', 'Wrong or slowest gets flattened.'], ['fingers', 'Sticky Fingers', 'Buzz right, then rob somebody.'], ['pies', 'Just Desserts', 'First right answer throws a pie.'], ['pudding', 'Hot Pudding', 'Wrong or slowest gets the pudding.'], ['inline', 'In Order', 'Put four things in order.'], ['nearenough', 'Near Enough', 'Stop the pointer at your number.'], ['heights', 'Head Room', 'Right answers bounce the others up.'], ['tune', 'Tune In', 'Name that tune.'], ['brass', 'All In', 'Stake points in secret.'], ['finale', 'The Last Lift', 'Everyone sinks, right answers lift you.']];
 const opt = { bots: 3, skill: 'mid', level: 'mixed', ...store.get('testopts', {}) }, SKILL = { low: 0.2, mid: 0.5, high: 0.85 }; let now = null, turn = 0, look = store.get('look', 0) || 0, tab = 'new';
-const code = 'T' + Math.random().toString(36).slice(2, 7).toUpperCase().replace(/[01OIL]/g, 'X'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let kept = ''; try { kept = sessionStorage.getItem('testcode') || ''; } catch { /* private window */ } const q0 = new URLSearchParams(location.search), extra = q0.get('relay') ? '&relay=' + encodeURIComponent(q0.get('relay')) : '';
+const code = kept || 'T' + Array.from(crypto.getRandomValues(new Uint32Array(4)), (x) => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[x % 31]).join(''), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const T = () => tv.contentWindow, G = () => T().game, until = async (f, ms = 60000) => { for (const end = Date.now() + ms; Date.now() < end;) { let v = false; try { v = f(); } catch { /* still loading */ } if (v) return v; await sleep(60); } throw new Error('took too long'); };
+
+try { sessionStorage.setItem('testcode', code); } catch { /* fine */ } // a refresh keeps the room, so a real phone slides straight back in
+let mineCid = null; const guest = () => { try { return G().players.find((p) => !p.bot && p.up && p.cid !== mineCid); } catch { return null; } };
 
 // ---------- the two frames ----------
 const ready = (async () => {
-  tv.src = `index.html?net=bc&code=${code}`; await until(() => G() && G().tv.join && T().rounds.length);
+  tv.src = `index.html?net=page&tv&code=${code}${extra}`; await until(() => G() && G().tv.join && T().rounds.length);
   T().rounds.push(toy('toy-studio', 'Studio', 'quiz'), toy('toy-jungle', 'Jungle', 'mini')); G().settings.voice = true; G().settings.mode = 'mix';
-  ph.src = `play.html?net=bc&p=test&auto=You#${code}`; await until(() => G().players.some((p) => !p.bot && p.up)); if (document.body.dataset.view === 'menu') G().audio.pause(true);
-  for (const w of [window, T(), ph.contentWindow]) { w.addEventListener('keydown', (e) => keys(e, 'pointerdown'), true); w.addEventListener('keyup', (e) => keys(e, 'pointerup'), true); }
+  await here(); if (document.body.dataset.view === 'menu') G().audio.pause(true);
+  ph.addEventListener('load', () => wire(ph.contentWindow)); for (const w of [window, T(), ph.contentWindow]) wire(w); drawJoin();
 })(); ready.catch((e) => console.error(e));
+function wire(w) {
+  w.addEventListener('keydown', (e) => keys(e, 'pointerdown'), true); w.addEventListener('keyup', (e) => keys(e, 'pointerup'), true);
+  for (const ev of ['pointerup', 'touchend', 'click']) w.addEventListener(ev, () => { if (document.body.dataset.view === 'play') G().audio.unlock(); }, true); // sound needs a real press, and the TV itself is never pressed here
+}
+async function here() { ph.src = 'about:blank'; await sleep(30); ph.src = `play.html?net=page&p=test&auto=You#${code}`; const me = await until(() => G().players.find((p) => p.name.startsWith('You') && !p.bot && p.up)); mineCid = me.cid; remote(); }
+/** a real phone joined: it takes over, and the drawn controller steps aside */
+let was; function remote() { const g = guest(), k = g ? g.name : ''; if (k === was) return; was = k; document.body.classList.toggle('remote', !!g); if (g) { const me = G().byCid(mineCid); if (me && !me.gone) G().remove(me); } drawJoin(); }
+setInterval(() => { try { if (mineCid) remote(); } catch { /* loading */ } }, 500);
+function drawJoin() { const box = $('join'), j = G() && G().tv.join; if (!box || !j) return; const g = guest(); box.replaceChildren(el('div.qr', { html: j.qr }), el('div', el('h2', g ? `${g.name} is connected` : 'Use your real phone'), el('p', g ? 'Pick a game below. It starts on this screen and your phone is the controller.' : 'Point the camera at this square, or open ' + j.url + ' on the phone and type'), g ? el('button.go.alt', { type: 'button', onclick: () => { G().remove(g); mineCid = null; was = undefined; here(); } }, 'Use the controller on this page') : el('strong', code))); }
 /** no game at all: every button makes your character do its thing */
 function toy(id, name, kind) { return { id, name, kind, min: 1, secs: 60, shown: true, how: [], async play(c) { const act = ['Wave', 'Jump', 'Dance', 'Laugh']; c.world.shot('wide', 0); const h = c.open({ w: 'pad', p: { multi: true, dome: { label: 'Press!' }, bars: act.map((text) => ({ text })) }, input: (p, k, d) => k === 'press' && setTimeout(() => c.world.toy(p, d), 0), bot: async (p, emit, wait) => { for (;;) { await wait(1500 + Math.random() * 5000); emit('press', Math.floor(Math.random() * 4)); } } }); try { for (;;) await c.wait(1000); } finally { h.close(); } } }; }
 function keys(e, type) {
@@ -34,7 +47,7 @@ async function start(id, name) {
   try { G().audio.unlock(); G().audio.pause(false); } catch { /* sound comes with the next press */ }
   try {
     await ready; const g = await toLobby(); if (mine !== turn) return; g.audio.unlock(); g.audio.pause(false);
-    const me = g.players.find((p) => !p.bot); if (me && me.look !== look) { const thief = g.players.find((p) => p.bot && p.look === look); if (thief) g.remove(thief); g._cmd(me.cid, 'look', look); }
+    const me = g.byCid(mineCid); if (me && !me.gone && me.look !== look) { const thief = g.players.find((p) => p.bot && p.look === look); if (thief) g.remove(thief); g._cmd(me.cid, 'look', look); }
     const need = Math.max(opt.bots, (T().rounds.find((r) => r.id === id).min || 1) - 1), bots = () => g.players.filter((p) => p.bot); while (bots().length > need) g._removeBot(); while (bots().length < need) g.addBot(); for (const b of bots()) b.skill = Math.min(0.95, SKILL[opt.skill] + Math.random() * 0.12);
     g.settings.level = opt.level; g.params.set('round', id); await sleep(80); if (mine !== turn) return; g.control('start'); show('');
     await until(() => mine !== turn || g.phase === 'end' || (g.ctx && g.ctx.round.id === 'podium'), 1e9); if (mine === turn && !id.startsWith('toy')) finished();

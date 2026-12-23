@@ -43,7 +43,7 @@ let loud = store.get('sound', true) !== false;
 const session = () => { try { if (navigator.audioSession) navigator.audioSession.type = loud ? 'playback' : 'auto'; } catch { /* ignore */ } };
 export const sound = { get on() { return loud; }, set(v) { loud = !!v; store.set('sound', loud); session(); if (loud) { unlockAudio(); blip('turn'); } } };
 export function unlockAudio() { if (!loud) return; session(); try { ac = ac || new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); ac.resume(); } catch { /* silent phone */ } }
-addEventListener('pointerdown', () => { if (ac && ac.state !== 'running') ac.resume().catch(() => {}); }, true); // a call or the lock screen stops it
+for (const ev of ['pointerdown', 'pointerup', 'touchend']) addEventListener(ev, () => { if (!ac) unlockAudio(); else if (ac.state !== 'running') ac.resume().catch(() => {}); }, true); // a call or the lock screen stops it
 // [from Hz, to Hz, start s, length s, loudness]; 0 Hz = a knock of noise
 const TONES = {
   tap: [[0, 0, 0, 0.018, 0.5], [230, 85, 0, 0.09, 0.9]], tick: [[0, 0, 0, 0.012, 0.35], [320, 180, 0, 0.04, 0.4]],

@@ -28,3 +28,9 @@ iframe{border:0;display:block;width:100%;height:100%}#tvbox{position:relative;fl
 #over{position:absolute;inset:auto 0 0 0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:12px;background:var(--slab)}#over button{min-height:48px;padding:0 20px;background:var(--hot)}#over button+button{background:var(--lift)}#over p{width:100%;text-align:center}
 @media(min-aspect-ratio:1/1){#play{display:grid;grid-template-columns:1fr min(390px,34vw);grid-template-rows:auto 1fr}#bar{grid-column:1/3}#tvbox{max-height:none;height:100%;aspect-ratio:auto}#phonebox{display:flex;flex-direction:column}#phonebox iframe{flex:1;min-height:0;max-height:780px}}
 @media(min-aspect-ratio:1/1) and (hover:hover){.keys{display:block;color:var(--soft);font-size:15px;padding:10px 14px}}
+
+#join{display:flex;gap:18px;align-items:center;margin-top:20px;min-height:132px}#join .qr{flex:none;width:132px;height:132px;background:#fff;padding:6px}#join .qr svg{display:block;width:100%;height:100%}#join h2{margin:0 0 4px}#join p{color:var(--soft);max-width:44ch}#join strong{display:block;font-weight:900;font-size:34px;letter-spacing:.08em;color:var(--hi)}#join .go{margin-top:8px}
+/* a real phone is the controller: the TV gets all the room */
+.remote #phonebox{display:none}.remote #tvbox{flex:1;max-height:none;aspect-ratio:auto}
+@media(min-aspect-ratio:1/1){.remote #play{grid-template-columns:1fr}.remote #bar{grid-column:1}}
+@media(max-width:620px){#join .qr{width:104px;height:104px}#join{align-items:flex-start}}

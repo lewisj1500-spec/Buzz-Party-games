@@ -43,7 +43,12 @@ function start(c, key, name) {
   connectPhone(ses, { code: c, key, status: (t) => { if (ses && ses.state !== 'up') setCover(t); } });
   keepAwake();
 }
+let lost = 0;
 function setCover(t) {
+  clearTimeout(lost); if (t) lost = setTimeout(() => { // never leave anybody staring at a dead end
+    cover.hidden = false; cover.replaceChildren(el('div', me ? 'Lost the TV' : 'Can’t find that TV'), el('p', `Is the game still open on the TV, with the code ${code}? The code changes when the TV page has been closed.`),
+      el('button.big', { type: 'button', onclick: () => location.reload() }, 'Try again'), el('button.big.quiet', { type: 'button', onclick: () => { history.replaceState(null, '', location.pathname); location.reload(); } }, 'Type a different code'));
+  }, 14000);
   cover.hidden = !t; if (!t) { cover.replaceChildren(); return; }
   cover.replaceChildren(el('div.searching', el('i')), el('div', t), el('p', me ? 'Your seat and score are safe.' : 'Keep the TV page open and stay on the same Wi-Fi if you can.'));
 }
@@ -59,7 +64,7 @@ async function onView(v) {
   const turn = ++mounting;
   let mod; try { mod = loaded[v.w] || (loaded[v.w] = await import(`./widgets/${v.w}.js`)); } catch (e) { console.error(e); delete loaded[v.w]; mod = await import('./widgets/look.js'); }
   if (turn !== mounting) return; // a newer view arrived while loading
-  if (cur && cur.destroy) cur.destroy();
+  if (cur && cur.destroy) cur.destroy(); root.dataset.solo = '';
   const box = el('div.widget.w-' + v.w); main.replaceChildren(box);
   const vid = v.vid;
   cur = mod.mount(box, v.p, {
