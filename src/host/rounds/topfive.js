@@ -23,7 +23,7 @@ async function board(ctx, b, nth, times, start) {
   const line = ctx.players.slice(), turn = line.slice(start % line.length).concat(line.slice(0, start % line.length));
   const mult = new Map(), discs = () => { for (const p of ctx.players) { if (!p.pod) continue; let d = mult.get(p); if (!d) mult.set(p, (d = el('div.h5-mult'))); d.textContent = '×' + x(p); d.classList.toggle('one', x(p) === 1); d.hidden = out.has(p); if (d.parentNode !== p.pod) p.pod.append(d); } }; // on everybody's own place, not in a table
   const says = (p, small, text, misses, state) => { card.style.setProperty('--c', p.color); card.style.setProperty('--k', p.ink); card.dataset.s = state || ''; card.replaceChildren(el('div.top', face(p, 100), el('b', { style: { fontSize: size(p.name, 330, 54, 34) } }, p.name)), el('div.said', { style: { fontSize: size(text || '', 440, 66, 24) } }, text || ''), el('div.foot', el('small', small), el('div.miss', [0, 1].map((k) => el('i', { className: k < misses ? 'on' : '' }))))); };
-  tv.clearMarks(); tv.say(''); calm(ctx); ctx.screen(root); world.shot('question', nth ? 0 : 500); discs(); ctx.sfx('swoosh'); ctx.look('Read the board on the TV'); await ctx.wait(900 + b.q.length * 38);
+  tv.clearMarks(); tv.say(''); calm(ctx); ctx.screen(root); world.shot('low', nth ? 0 : 500); discs(); ctx.sfx('swoosh'); ctx.look('Read the board on the TV'); await ctx.wait(900 + b.q.length * 38);
 
   const open = () => found.some((f) => !f), inn = () => turn.filter((p) => !out.has(p) && !p.gone); let at = 0;
   try { while (open() && inn().length) {

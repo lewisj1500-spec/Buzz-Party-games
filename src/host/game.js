@@ -10,7 +10,7 @@ import { opening, greet, spin, offer, away, home, intro } from '../tv/show.js';
 import { cleanName, pick, store } from '../shared/util.js';
 import { PLAYER_LOOKS, MAX_PLAYERS, SHOW } from '../shared/brand.js';
 
-const BOT_NAMES = ['Biscuit', 'Turnip', 'Wellington', 'Pickle', 'Gravy', 'Noodle', 'Crumpet', 'Sprocket', 'Marmot', 'Trifle', 'Bobbin', 'Kipper'];
+const BOT_NAMES = [1, 2, 3, 4, 5].map((n) => 'Robot ' + n); // never something that could pass for a person's name
 
 export class Game {
   constructor({ clock, tv, host, audio, questions, params }) {
@@ -56,7 +56,7 @@ export class Game {
   addBot() {
     const live = this.players.filter((p) => !p.gone); if (live.length >= MAX_PLAYERS) return;
     const used = new Set(live.map((p) => p.look)); const look = PLAYER_LOOKS.findIndex((_, i) => !used.has(i));
-    const name = pick(BOT_NAMES.filter((n) => !live.some((p) => p.name === n)));
+    const name = BOT_NAMES.find((n) => !live.some((p) => p.name === n)) || 'Robot';
     const p = this._seat({ bot: true, cid: 'bot' + Math.random(), name, look, skill: 0.35 + Math.random() * 0.4 });
     this.tv.joined(p); this.audio.sfx('join', { player: p.look }); this._lobbyAll();
   }

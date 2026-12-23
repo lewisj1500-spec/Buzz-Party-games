@@ -2,7 +2,7 @@
 // A body for Actor with talk(on) for speech. How it is made and moved: people.js. The film rig it was made on needs a credit: see CREDITS.md.
 import { person, fetchPerson } from './people.js';
 
-const s = Math.sin, clamp = (x) => Math.max(0, Math.min(1, x)), ease = (x) => { const k = clamp(x) - 1; return 1 + 2.4 * k * k * k + 1.4 * k * k; }; // arrives a little too far and comes back
+const s = Math.sin, clamp = (x) => Math.max(0, Math.min(1, x)), ease = (x) => { const k = clamp(x), q = Math.pow(k, 1.5); return k >= 1 ? 1 : 1 - Math.pow(1 - q, 2.6) + 0.35 * q * q * (1 - q); }; // sets off gently, arrives a little too far and comes back
 
 // What a presenter does with a sentence. L, R: where the wrists go, measured from the middle of the chest (x out to that side, y up, z towards the audience); hand: turn of the wrist; curl: fist 1, open 0; body: [hips, spine, chest, head pitch, head roll, sideways]; face: how it looks when nobody ordered a mood
 const TURNS = {
@@ -15,7 +15,7 @@ const TURNS = {
 };
 const ORDER = ['open', 'you', 'huge', 'shrug', 'open', 'secret', 'outrage', 'you', 'shrug', 'huge', 'secret', 'open', 'outrage'], BEAT = 2.3;
 /** the turn of this moment, the one before, and how far from one to the other */
-function moment(t) { const n = Math.floor(t / BEAT), u = t / BEAT - n; return [TURNS[ORDER[(n + 12) % 13]], TURNS[ORDER[n % 13]], ease(u * BEAT / 0.42)]; }
+function moment(t) { const n = Math.floor(t / BEAT), u = t / BEAT - n; return [TURNS[ORDER[(n + 12) % 13]], TURNS[ORDER[n % 13]], ease(u * BEAT / 0.6)]; }
 const mix = (a, b, k) => a + (b - a) * k;
 function present(t, P, talking) {
   const w = s(t * 0.9), b = s(t * 7.4) * 0.5 + s(t * 4.1) * 0.5;

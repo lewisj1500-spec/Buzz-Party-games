@@ -10,6 +10,8 @@ export function clipId(text) { let h = 0x811c9dc5; for (let i = 0; i < text.leng
 const who = (p) => PLAYER_LOOKS[p.look % PLAYER_LOOKS.length].name, KEEP = 60, PATIENCE = 5000; // PATIENCE: how long a line that has to be said waits for a decisive moment to pass
 /** the words for this player: a colour can be recorded, a typed name can not */
 export const fill = (t, p) => (p ? t.replace(/\{(who|colour)\}/g, who(p)).replace(/\{name\}/g, p.name) : t);
+/** the caption calls a player by their own name, whatever colour the recording says */
+const named = (t, p) => (p ? t.replace(new RegExp(`\\b${who(p)}\\b`), () => p.name) : t);
 const caption = (text) => Math.max(1400, 700 + text.length * 48);
 
 export class Host {
@@ -48,7 +50,7 @@ export class Host {
     if (buf && !clock.paused) { const stop = this.audio.speak(buf); if (stop) { this.stop = stop; talks = true; long = ms + 250; this.audio.duck(true); } }
     if (o.bare && !talks) { if (this.told) this.hush(); return; } // nothing to hear, and the screen says it anyway
     if (this._done) this._done(); const over = new Promise((r) => { this._done = r; }); this._over = over; if (o.began) o.began(long);
-    this.tv.say(o.bare ? '' : text, o.mood); this._mouth(true); this._address({ to: o.to || 'all', p: o.p || null });
+    this.tv.say(o.bare ? '' : named(text, o.p), o.mood); this._mouth(true); this._address({ to: o.to || 'all', p: o.p || null });
     const wait = (t) => (o.signal ? clock.wait(this.game.speed ? t / this.game.speed : t, o.signal) : new Promise((r) => clock.after(t, r)));
     const end = (async () => { try { await wait(long); } finally { if (mine === this.n) this.hush(); } })();
     if (o.wait === false) { end.catch(() => {}); return; }
@@ -65,11 +67,11 @@ export class Host {
     const end = go().finally(() => { if (this.near === end) this.near = null; }); this.near = end; if (o.wait === false) { end.catch(() => {}); return Promise.resolve(true); } return end.then(() => true);
   }
   /**
-   * The start of the show: the host's opening jokes, one after the other, to the room and to three players by colour (each with its own address(), so the picture can follow). Resolves after the last word.
+   * The start of the show: the host's welcome, one beat after the other. Resolves after the last word.
    * c: the RoundCtx of the opening. o: { short: they have seen it, laugh(beat, i): the audience, called as a joke lands, gap: ms between jokes }
    */
   async monologue(c, o = {}) {
-    this._evening(); const d = this.director, beats = compose(c.players, d.mem, o); d._save(); if (this.voiced) beats.forEach((b) => { const id = clipId(fill(b.line, b.p)); if (CLIPS[id]) this._clip(id); });
+    this._evening(); const d = this.director, beats = compose(c.players, d.mem, { ...o, mode: this.game.settings.mode }); d._save(); if (this.voiced) beats.forEach((b) => { const id = clipId(fill(b.line, b.p)); if (CLIPS[id]) this._clip(id); });
     for (let i = 0; i < beats.length; i++) { const b = beats[i], text = fill(b.line, b.p); if (i) await c.wait(o.gap === undefined ? 450 : o.gap); await this.say(text, { signal: c.signal, to: b.to, p: b.p, mood: b.mood, began: (ms) => d.began({ key: 'open', line: b.line, text, to: b.to, p: b.p, rank: 3 }, ms) }); if (o.laugh && i < beats.length - 1) o.laugh(b, i); }
   }
   /** resolves when he has finished what he is saying (or is about to say), or after ms: a part of the show may give him that long to land the joke. If he is still at it then, he stops: the next thing has the screen */

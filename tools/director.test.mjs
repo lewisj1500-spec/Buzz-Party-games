@@ -1,6 +1,6 @@
 // node --test tools/director.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Director, themeOf, cueOf } from '../src/host/director.js'; import { SCRIPT } from '../src/content/script.js'; import { LINES, toOf } from '../src/content/lines.js'; import { JABS, OPENINGS, allBeats, compose } from '../src/content/openings.js'; import { MOODS } from './delivery.mjs';
+import { Director, themeOf, cueOf } from '../src/host/director.js'; import { SCRIPT } from '../src/content/script.js'; import { LINES, toOf } from '../src/content/lines.js'; import { OPENINGS, allBeats, compose } from '../src/content/openings.js'; import { MOODS } from './delivery.mjs';
 const NEW = Object.fromEntries(Object.entries(SCRIPT).map(([k, l]) => [k, l.map((x) => x[0])])), fill = (t, p) => (p ? t.replace(/\{(who|colour)\}/g, p.id) : t), memory = () => { const m = {}; return { get: (k, d) => (k in m ? JSON.parse(m[k]) : d), set: (k, v) => { m[k] = JSON.stringify(v); }, m }; };
 const make = (o = {}) => { const c = { now: 1e6 }, d = new Director({ lines: NEW, to: toOf, fill, t: () => c.now, keep: memory(), ...o }); d.begin(); d.at = c; return d; };
 const P = (n) => ['Red', 'Blue', 'Yellow', 'Green', 'White'].slice(0, n).map((id) => ({ id, score: 0 })), speak = (d, c) => { const ms = d.secs(c.text); d.began(c, ms); d.at.now += ms; d.ended(); return c; };
@@ -47,12 +47,16 @@ test('two dozen shows: no line twice in a show or in the next two, no theme twic
     }
     go('winner', { p: ps[0] }); before.push(show);
   }
-  const share = said / asked; console.log(`suggested ${asked}, said ${said} (${Math.round(share * 100)}%), ${one} to one player, ${story} pieces of the story in 24 shows`); assert.ok(share > 0.2 && share < 0.55, 'share ' + share); assert.ok(story > 17);
+  const share = said / asked; console.log(`suggested ${asked}, said ${said} (${Math.round(share * 100)}%), ${one} to one player, ${story} pieces of the story in 24 shows`); assert.ok(share > 0.2 && share < 0.55, 'share ' + share); assert.equal(story, 0);
 });
-test('while some takes of a bank can be heard, the others wait', () => { const d = make({ spoken: (t) => t === NEW.out[3] }); for (let i = 0; i < 9; i++) { d.mem.said = {}; assert.equal(d.pick('out', P(1)[0]), NEW.out[3]); } });
-test('the opening: right number of people, a different one every time, three different players', () => {
-  const mem = {}, first = []; for (let i = 0; i < 12; i++) { const ps = P(1 + (i % 5)), l = compose(ps, mem), j = l.filter((x) => x.to === 'one'); first.push(l[0].line); assert.equal(j.length, Math.min(3, ps.length)); assert.equal(new Set(j.map((x) => x.p)).size, j.length); assert.match(l[l.length - 1].line, /let's play Kerfuffle!$/i); assert.ok(l.every((x) => x.to !== 'one' || x.p)); }
-  assert.equal(new Set(first.slice(0, 4)).size, Object.keys(OPENINGS).length); assert.equal(compose(P(5), mem, { short: true }).length, 3); assert.ok(JABS.length > 8);
+test('while some takes of a bank can be heard, the others wait', () => { const d = make({ spoken: (t) => t === NEW.out[2] }); for (let i = 0; i < 9; i++) { d.mem.said = {}; assert.equal(d.pick('out', P(1)[0]), NEW.out[2]); } });
+test('the opening: right number of people, a different one every time, nobody picked on', () => {
+  const mem = {}, first = []; for (let i = 0; i < 12; i++) { const ps = P(1 + (i % 5)), l = compose(ps, mem); first.push(l[0].line); assert.equal(l.length, 4); assert.ok(l.every((x) => x.to !== 'one')); assert.match(l[l.length - 1].line, /let's play Kerfuffle!$/i); }
+  assert.equal(new Set(first.slice(0, 3)).size, Object.keys(OPENINGS).length); assert.equal(compose(P(5), mem, { short: true }).length, 2);
+});
+test('the caption calls a player by the name they typed, the recording by colour', async () => {
+  const { Host } = await import('../src/host/voice.js'), { Clock } = await import('../src/host/clock.js'), said = [], h = new Host({ say: (t) => t && said.push(t), address() {} }, { duck() {}, load: async () => null, speak: () => null }), p = { id: 'x', look: 0, name: 'Priya' };
+  h.game = { clock: new Clock(), settings: { voice: true }, speed: 50, players: [p], log: new Map(), ctx: null }; await h.line('winner', { p }); assert.equal(said.length, 1); assert.match(said[0], /^Priya/); assert.ok(!/\bRed\b/.test(said[0]));
 });
 test('the performance: address() as the voice starts and ends, caption for as long as it takes, silence when somebody goes on', async () => {
   const { Host } = await import('../src/host/voice.js'), { Clock } = await import('../src/host/clock.js'), log = [], tv = { say: (t) => log.push(t ? 'caption' : 'clear'), address: (a) => log.push(a ? a.to : 'end') }, audio = { duck() {}, load: async () => null, speak: () => null }, h = new Host(tv, audio), p = { id: 'x', look: 0, name: 'Bo' };
@@ -65,9 +69,9 @@ test('the rounds: quiet from "Read the question" until the answers are in, and t
   const d = make(), ps = P(3), nil = () => {}, g = { clock: { t: () => 0 }, audio: { sfx: nil, music: nil }, host: { director: d, finished: async () => {}, hush: nil }, players: ps, tv: { world: {}, spokenTo: nil }, setView: nil, handles: new Map() }, c = new RoundCtx(g, { id: 'x', kind: 'studio' });
   c.look('Read the question'); assert.ok(d.held); d.free('read'); c.music('buzzwait'); assert.ok(d.held); c.sfx('reveal'); assert.ok(!d.held); c.quiet(100); c.blame(ps[1], ps[0]); c.end(); assert.ok(!d.held); assert.equal(d.past.length, 1); assert.equal(d.hit.by, ps[1]);
 });
-test('the opening performed: every joke in order, addressed, laughed at, and over at once when somebody skips', async () => {
+test('the opening performed: every beat in order, addressed, and over at once when somebody skips', async () => {
   const { Host } = await import('../src/host/voice.js'), { Clock } = await import('../src/host/clock.js'), to = [], tv = { say() {}, address: (a) => a && to.push(a) }, h = new Host(tv, { duck() {}, load: async () => null, speak: () => null }), ps = [0, 1, 2, 3].map((look) => ({ id: 'p' + look, look, name: 'x' }));
-  h.game = { clock: new Clock(), settings: { voice: true }, speed: 200, players: ps, log: new Map(), ctx: null }; const ac = new AbortController(), c = { players: ps, signal: ac.signal, wait: (ms) => h.game.clock.wait(ms / 200, ac.signal) }; let laughs = 0;
-  await h.monologue(c, { laugh: () => laughs++ }); assert.ok(to.length >= 8); assert.equal(to.filter((a) => a.to === 'one').length, 3); assert.ok(to.filter((a) => a.to === 'one').every((a) => ps.includes(a.p))); assert.equal(laughs, to.length - 1);
+  h.game = { clock: new Clock(), settings: { voice: true }, speed: 200, players: ps, log: new Map(), ctx: null }; const ac = new AbortController(), c = { players: ps, signal: ac.signal, wait: (ms) => h.game.clock.wait(ms / 200, ac.signal) }; 
+  await h.monologue(c); assert.equal(to.length, 4);
   h.game.speed = 1; const n = to.length, run = h.monologue(c).catch((e) => e); await new Promise((r) => setTimeout(r, 50)); assert.equal(h.talking, true); ac.abort(); const t0 = Date.now(); await run; assert.ok(Date.now() - t0 < 300); assert.equal(h.talking, false); assert.ok(to.length <= n + 1);
 });

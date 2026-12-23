@@ -15,7 +15,7 @@ export default {
 async function tale(ctx, b, nth) {
   const { tv, world } = ctx, ps = ctx.players.slice(), truth = matcher([{ name: b.a, also: b.also }]), k = ctx.k, line = b.q.replace('___', '_____'), wrote = new Map();
   const dots = new Map(ps.map((p) => [p, face(p, 110, ' wait')])), note = el('p', 'Write an ending that is not true but could be.'), root = el('div.fill.m-stage.tt', prompt(line, `Tale ${nth + 1}`), el('div.tt-wait.m-panel', note, el('div', [...dots.values()])));
-  tv.clearMarks(); tv.say(''); calm(ctx); ctx.screen(root); world.shot('question', nth ? 0 : 500); ctx.sfx('swoosh'); ctx.look('Read it on the TV'); await ctx.wait(900 + b.q.length * 38);
+  tv.clearMarks(); tv.say(''); calm(ctx); ctx.screen(root); world.shot('low', nth ? 0 : 500); ctx.sfx('swoosh'); ctx.look('Read it on the TV'); await ctx.wait(900 + b.q.length * 38);
 
   // ---- writing. Somebody who stumbles on the truth is told so, and writes something else
   ctx.music('think'); const t0 = ctx.t(), left = () => Math.max(0, RULES.write - (ctx.t() - t0)), tries = new Map(), view = (p) => { const x = tries.get(p) || { n: 1 }; return { q: line, n: x.n, s: wrote.has(p) ? 'sent' : 'type', said: wrote.get(p), tag: x.hint || 'Fill the gap with a lie', of: RULES.write / k, left: left() / k }; }; for (const p of ps) act(ctx, p, 'think', 'think');

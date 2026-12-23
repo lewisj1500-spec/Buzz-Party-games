@@ -23,7 +23,12 @@ export class TV {
     root.append(world.canvas, this.doors, this.lobbyEl, this.stage, this.pods, this.timerEl, this.overlay, this.bubble, this.pauseEl);
     const size = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); root.style.transform = `translate(${(innerWidth - 1920 * k) / 2}px,${(innerHeight - 1080 * k) / 2}px) scale(${k})`; }; size(); addEventListener('resize', size); this.where('lobby');
     // the podiums carry name and score themselves: while people stand behind them the panels leave only what a podium cannot say
-    setInterval(() => { const w = this.world, d = w.on && w.name === 'studio' && w.set && w.set.deskTop && !w.busyLine && !this.pods.classList.contains('is-lobby') ? '1' : ''; if (this.root.dataset.desks !== d) this.root.dataset.desks = d; }, 120);
+    setInterval(() => { const w = this.world, d = w.on && w.name === 'studio' && w.set && w.set.deskTop && !w.busyLine && !this.pods.classList.contains('is-lobby') ? '1' : ''; if (this.root.dataset.desks !== d) this.root.dataset.desks = d; this._above(); }, 120);
+  }
+  /** what is left of the panels (points, prizes, a word) hangs over the podium itself, wherever the camera shows it */
+  _above() {
+    const w = this.world, on = this.root.dataset.desks === '1', l = (this._list || []).filter((p) => p.pod && !p.gone); if (!on && !this._over) return; this._over = on;
+    l.forEach((p, i) => { const a = on && w.actor(p), x = a ? Math.max(130, Math.min(1790, w.project(a.root.position).x)) - w.slotX(i, l.length) : 0; p.pod.style.left = Math.round(x) + 'px'; });
   }
   /** which screen is up: decides where the host's caption goes */
   where(s) { this.root.dataset.at = s; if (s === 'lobby' || WHOLE.includes(s)) { const b = bigScreen(this.world); if (b) b.off(); } /* a round's name stays up behind it and goes with it */ this.world.frame(...FRAME[s === 'lobby' ? 'lobby' : WHOLE.includes(s) ? 'full' : this.root.dataset.skin]); }
@@ -84,7 +89,7 @@ export class TV {
     if (!p.pod) return; const out = p.pod.children[3], to = p.score, from = to - (d || 0); for (const x of this._list) if (x.pod) this._strip(x);
     if (!d) { out.textContent = fmt(to); return; }
     pop(out); p._count = (p._count || 0) + 1; const id = p._count, t0 = performance.now(), run = (t) => { if (id !== p._count) return; const k = Math.min(1, Math.max(0, (t - t0) / 700)); out.textContent = fmt(from + (to - from) * k); if (k < 1) requestAnimationFrame(run); }; requestAnimationFrame(run);
-    const n = el('div.fly', { className: 'fly' + (d < 0 ? ' minus' : '') }, (d > 0 ? '+' : '−') + fmt(Math.abs(d))); p.pod.append(n); setTimeout(() => n.remove(), 1800);
+    const n = el('div.fly', { className: 'fly' + (d < 0 ? ' minus' : '') }, (d > 0 ? '+' : '−') + fmt(Math.abs(d))); this._above(); p.pod.append(n); setTimeout(() => n.remove(), 1800);
   }
   /** small state on a podium: 'in' (locked), 'good', 'bad', 'out', 'hot', '' */
   mark(p, state) { if (p.pod) { this._mark(p, state); this.world.mark(p, state); } }

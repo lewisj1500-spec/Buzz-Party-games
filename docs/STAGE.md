@@ -52,7 +52,7 @@ The studio is one connected room; numbers live in `src/scene/sets/studio-areas.j
 - `gate(k)`, 0 shut to 1 open: the big screen splits in the middle and slides apart; behind it a dark passage with leaves and warm green light, z -10 to -18, 7 m wide. Hide a board picture first.
 - `say(text)`: big calm words on the big screen; `say()` puts the show's name back. A picture at z -9.55 covers it.
 - The contestants stand on a lit step, 0.3 m up: `step` is the group, a contestant's root sits at y 0.3 and `deskTop` (1.22) is the height of the podium tops, at about 0.46 m in front of them. `world.clear()` hides step and podiums and puts everybody at y 0.
-- Shots: `wide` (low, from the side, contestants tall in the picture; `areas.podiums` is a little closer), `front`, `question` (straight on, free sky on top for the question), `host` (chest up, on the left, the big screen on the right), `title`, `winner`, and the quick turns `buzz`, `right`, `wrong`.
+- Shots: `wide` (low, from the side, contestants tall in the picture; `areas.podiums` is a little closer), `front`, `question` (straight on, free sky on top for the question), `low` (the same, contestants smaller and lower, for rounds with a tall board), `host` (chest up, on the left, the big screen on the right), `title`, `winner`, and the quick turns `buzz`, `right`, `wrong`. Podiums keep one spacing for every camera (`GAP`): move the camera, never the people.
 - `focus(area)`: light favours that area and the rest of the room falls back; `focus()` is even light again. `reset()` (end of every round) shuts the gate and evens the light.
 
 ## Testing

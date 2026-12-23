@@ -1,6 +1,7 @@
 // How grown-ups move. clips.js was written for monkeys (short legs, big heads, always bouncing); these are the same names for the people of the studio, and only they use them (people.js).
 // Every move is a table of moments. A person arrives at a moment, stays there, and goes on to the next one: the holding still is what gives it weight.
 // Wrists are places, not angles: [out to that side, up, towards the audience] from the middle of the shoulders, in arm's lengths. The feet stay where they are (people.js puts them there); only the hips are said here.
+import { CLIPS } from '../clips.js';
 const s = Math.sin, PI = Math.PI, mix = (a, b, k) => a + (b - a) * k, soft = (u) => u * u * u * (u * (6 * u - 15) + 10);
 /** a moment: m(seconds, left wrist, right wrist, {hx: weight to the left, up: height of the hips, roll, bow, turn, tilt of the chest, nod, look, cock of the head, c: fists [L, R], w: turn of the wrists [L, R], v: wrists bent outwards, so that the palms meet, aim: index finger}) */
 const KEYS = ['hx', 'up', 'roll', 'bow', 'turn', 'tilt', 'nod', 'look', 'cock'], m = (t, L, R, b = {}) => ({ t, L, R, b: KEYS.map((k) => b[k] || 0), c: b.c || [0.3, 0.3], w: b.w || [0, 0], v: b.v || 0, aim: b.aim || 0 });
@@ -61,6 +62,8 @@ const PRESS = [m(0, two(0.5, -0.6, 0.2), two(0.3, -0.1, 0.55), { bow: 0, c: [0.4
 const fit = (o, f) => { const n = o.tab.find((k) => Math.abs(k.t - o.from) < 0.001); if (o.from !== undefined && !n) throw new Error('moves: a loop starts between two moments, ' + f); return o; };
 CHEER.forEach((o) => fit(o, 'cheer')); SAD.forEach((o) => fit(o, 'sad'));
 
+// it moved: up on the toes, ready to go, a quick look over the shoulder at what is coming, and the brow wiped once it is over
+const FLEE = [m(0, two(0.45, -0.45, 0.4), two(0.45, -0.45, 0.4), { up: -0.05, bow: 0.2, nod: -0.1, c: F }), m(0.16, two(0.45, -0.3, 0.45), two(0.45, -0.3, 0.45), { up: 0.03, bow: 0.12, nod: -0.12, c: F }), m(0.32, two(0.46, -0.4, 0.42), two(0.46, -0.4, 0.42), { hx: 0.02, up: -0.05, bow: 0.2, nod: -0.08, turn: -0.15, look: -0.35, c: F }), m(0.5, two(0.45, -0.3, 0.45), two(0.45, -0.34, 0.42), { up: 0.025, bow: 0.12, turn: -0.42, look: -0.95, nod: -0.04, c: F }), m(0.85, two(0.46, -0.38, 0.42), two(0.46, -0.4, 0.4), { hx: -0.03, up: -0.05, bow: 0.16, turn: -0.45, look: -1, nod: 0, c: F }), m(1.35, two(0.46, -0.6, 0.3), two(0.22, 0.42, 0.36), { hx: 0.03, up: -0.03, bow: -0.02, turn: 0.05, look: 0.1, nod: -0.1, c: [0.4, 0.2], w: [0, 0.8] }), m(1.8, two(0.46, -0.62, 0.3), two(0.42, 0.38, 0.28), { hx: 0.035, up: -0.02, bow: -0.06, look: -0.1, nod: -0.14, c: [0.4, 0.2], w: [0, 0.8] }), m(2.4, HIP, two(0.5, -0.6, 0.3), { hx: 0.035, up: -0.03, bow: 0.12, nod: 0.06, c: [0.4, 0.3] }), m(3.2, HIP, two(0.5, -0.62, 0.3), { hx: 0.035, up: -0.03, bow: 0.02, turn: -0.2, look: -0.7, c: [0.4, 0.3] }), m(4, HIP, two(0.5, -0.6, 0.3), { hx: 0.035, up: -0.03, bow: 0.12, nod: 0.06, c: [0.4, 0.3] })];
 /** the clips of one person. k: 0-4 the contestants in the order of PLAYER_LOOKS, 5 the presenter */
 export function moves(k = 0) {
   const C = CHEER[k], S = SAD[k], H = THINK[k], jit = (t) => 0.006 * s(t * 21);
@@ -73,6 +76,8 @@ export function moves(k = 0) {
     laugh: { loop: true, len: 1.9, f: (t, P) => { play(P, LAUGH, t, 0); const q = s(t * 24); P('chest', 0.022 * q); P('spine', 0.012 * q); P.face('happy'); } },
     point: { len: 1.3, f: (t, P) => { play(P, POINT, t); } },
     tada: { len: 1.5, f: (t, P) => { play(P, TADA, t); P.face('happy'); } },
+    /** at a desk nobody runs on the spot: they would if they could. On the way somewhere it is a real run */
+    run: { loop: true, f: (t, P) => { if (P.going) { CLIPS.run.f(t, P); return; } play(P, FLEE, t, 2.4); P.face(t < 1.2 ? 'shock' : 'idle'); } },
     wave: { len: 1.5, f: (t, P) => { const k2 = Math.max(0, Math.min(1, (t - 0.2) / 0.25, (1.5 - t) / 0.3)); play(P, WAVE, t, undefined, { add: (Z, x) => (Z === 'R' ? [0.16 * k2 * s(x * 11), 0, 0] : [0, 0, 0]) }); P.face('happy'); } },
     press: { len: 1, f: (t, P) => play(P, PRESS, t, undefined, { late: 0 }) },
   };

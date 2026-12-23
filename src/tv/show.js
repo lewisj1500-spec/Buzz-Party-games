@@ -36,11 +36,11 @@ export async function opening(tv, c, players) {
   w.shot(crew(w, 1), 0); travel(w, 'podiums', { ms: 1700, style: 'dolly' }); w.cue('applause'); tv.pods.hidden = false; tv.stage.replaceChildren(); await c.wait(1300);
 }
 
-/** The host's jokes to open the evening: to camera, then at some of the players (address() moves the picture). known: this room has had a long one before, so it gets the short one. The first phone can go on at any time */
+/** The host's welcome, to camera. known: this room has had a long one before, so it gets the short one. The first phone can go on at any time */
 export async function greet(tv, c, host, known) {
   tv.where('free'); c.view('look', (p) => ({ text: `${SHOW.host.split(' ')[0]} is on the TV`, skip: c.game.vip === p }));
-  const w = tv.world, at = w.on ? atHost(w) : null, big = w.on && w.name === 'studio' ? bigScreen(w) : null; if (at) w.shot(at, 0); /* between two jokes the picture comes back here */ if (big) { big.blank(); /* his words stand in front of it */ c.signal.addEventListener('abort', () => big.off(), { once: true }); }
-  await host.monologue(c, { short: known, laugh: () => { tv.world.cue('laugh'); c.sfx('laugh', { vol: 0.5 }); } }); if (tv.world.on) tv.world.shot('podiums', 700); await c.wait(500);
+  const w = tv.world, at = w.on ? atHost(w) : null, big = w.on && w.name === 'studio' ? bigScreen(w) : null; if (at) w.shot(at, 0); /* the picture comes back here */ if (big) { big.blank(); /* his words stand in front of it */ c.signal.addEventListener('abort', () => big.off(), { once: true }); }
+  await host.monologue(c, { short: known }); if (tv.world.on) tv.world.shot('podiums', 700); await c.wait(500);
 }
 
 // ---------- the wheel ----------

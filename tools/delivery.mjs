@@ -1,7 +1,8 @@
 // How a line of src/content/script.js is performed, in words a voice can be directed with. script.mjs --direct puts the pieces together.
 /** the host. Described, never copied from anybody: no names of real people here, ever */
-export const VOICE = 'British man, fifty-two years old, a slightly worn showbusiness survivor, stand-up comedian hosting a television show, live to a full room, holding a microphone. Quick, dry, natural conversational delivery with attack, slightly exasperated, enjoying the jokes. Never sultry, never breathy, never an announcer. ';
+export const VOICE = 'British man in his fifties, an experienced television quiz presenter. Clear, warm, steady and unhurried, natural pitch, always the same distance from the microphone. ';
 export const MOODS = {
+  plain: 'Straight and clear, friendly, no joke voice, no big ups and downs.',
   dry: 'Light and quick through the set-up, a beat, then the last sentence flat and thrown away, as if it did not matter.',
   quick: 'Fast and light, almost no gap, the last sentence even quicker and out of the side of the mouth.',
   warm: 'Kind, sympathetic and sincere through the set-up, a beat, then the last sentence cheerfully cruel in the same kind voice.',

@@ -17,7 +17,7 @@ export async function closeUp(ctx, p, how, head, ms = 1300) { if (!ctx.players.i
 /** a number on the front of every podium, following it. text(p) → string | '' ; returns the node */
 export function over(ctx, text) {
   const root = el('div.fill'), tags = new Map(); for (const p of ctx.players) { const t = text(p); if (!t) continue; const n = el('div', { style: { position: 'absolute', left: '-130px', top: '0', width: '260px', textAlign: 'center', transform: 'translateX(-999px)' } }, el('div.plate', { style: { display: 'inline-block', padding: '0 24px', fontSize: '44px', fontWeight: 700, lineHeight: '64px', color: 'var(--paper)' } }, t)); root.append(n); tags.set(p, n); }
-  const off = ctx.raf(() => { if (root._seen && !root.isConnected) { off(); return; } root._seen = root._seen || root.isConnected; for (const [p, n] of tags) { const a = ctx.world.actor(p), q = a && ctx.world.project(a.root.position.clone().add({ x: 0, y: 0.5, z: 0.95 })); if (q) n.style.transform = `translate(${Math.round(q.x)}px,${Math.round(Math.min(920, q.y - 40))}px)`; } }); return root;
+  const off = ctx.raf(() => { if (root._seen && !root.isConnected) { off(); return; } root._seen = root._seen || root.isConnected; for (const [p, n] of tags) { const a = ctx.world.actor(p), q = a && ctx.world.project(a.root.position.clone().add({ x: 0, y: 0.42, z: 0.5 })); if (q) n.style.transform = `translate(${Math.round(q.x)}px,${Math.round(Math.min(920, q.y - 40))}px)`; } }); return root;
 }
 
 /** the answer, fast: board, sounds, statistics. No points and no host, for rounds where something bigger moves. Returns who was right, quickest first */
