@@ -70,6 +70,8 @@ export const CLIPS = {
   sit: { loop: true, f: (t, P) => { const w = s(t * 2); P.move('hips', 0, -0.29, 0); P('legL', -1.5 + 0.12 * Math.max(0, s(t * 3)), 0, 0.14); P('legR', -1.5 + 0.12 * Math.max(0, -s(t * 3)), 0, -0.14); P('shinL', 1.45); P('shinR', 1.45); P('chest', 0.08 + 0.03 * w); P('head', -0.06, 0.2 * s(t * 0.8), 0.06 * w); arms(P, -0.62, 0.12, -0.35); } },
   // Hand over hand, facing whatever is climbed (turn the actor with ry)
   climb: { loop: true, f: (t, P) => { const h = t * 7, a = s(h), b = c(h); P.move('hips', 0.03 * a, 0.05 * s(h * 2), 0); P('hips', 0, 0, 0.12 * a); P('chest', -0.05, 0, -0.18 * a); P('head', -0.45, 0.2 * a); P('armL', -2.55 - 0.5 * a, 0, 0.2); P('armR', -2.55 + 0.5 * a, 0, -0.2); P('foreL', -0.55 + 0.5 * a); P('foreR', -0.55 - 0.5 * a); P('legL', -0.95 + 0.6 * a, 0, 0.5); P('legR', -0.95 - 0.6 * a, 0, -0.5); P('shinL', 1.5 - 0.6 * a); P('shinR', 1.5 + 0.6 * a); P('footL', 0.1 * b); P('footR', -0.1 * b); } },
+  // on a liana, both hands on it, one above the other, something held between the feet
+  vine: { loop: true, f: (t, P) => { const w = s(t * 2.1), v = s(t * 2.1 - 0.9); P('hips', 0.1 + 0.05 * v, 0.1 * w, 0.05 * w); P('spine', -0.06, 0, 0.04 * w); P('chest', -0.04, 0, 0.06); P('head', 0.12, 0.2 * v, -0.08 * w); P('armL', -0.1, 0, 3.36); P('armR', -0.1, 0, -3.3); P('foreL', -0.12); P('foreR', -0.4); P('legL', -0.45 + 0.1 * w, 0, -0.02); P('legR', -0.45 - 0.1 * w, 0, 0.02); P('shinL', 0.7 - 0.1 * w); P('shinR', 0.7 + 0.1 * w); P('footL', 0.35); P('footR', 0.35); } },
   hang: { loop: true, f: (t, P) => { const w = s(t * 3.1), v = s(t * 3.1 - 0.9); P('hips', 0.12 * v, 0, 0.16 * w); P('spine', 0, 0, 0.06 * w); P('chest', 0, 0, -0.1 * w); P('head', -0.15, 0.15 * v, -0.14 * w); P('armL', -0.12, 0, 2.98 - 0.12 * w); P('armR', -0.12, 0, -2.98 - 0.12 * w); P('legL', -0.25 + 0.55 * s(t * 6.2), 0, 0.12 + 0.12 * v); P('legR', -0.25 - 0.55 * s(t * 6.2), 0, -0.12 + 0.12 * v); P('shinL', 0.75 - 0.4 * s(t * 6.2)); P('shinR', 0.75 + 0.4 * s(t * 6.2)); P('footL', 0.5); P('footR', 0.5); P.face('shock'); } },
   fall: { loop: true, f: (t, P) => { const h = t * 19; P('hips', 0.35 + 0.15 * s(t * 5), 0, 0.22 * s(t * 6)); P('chest', -0.3, 0.1 * s(h)); P('head', -0.3, 0.25 * s(t * 9)); P('armL', 0.7 * s(h), 0, 2 + 0.7 * c(h)); P('armR', 0.7 * c(h), 0, -2 + 0.7 * s(h)); P('foreL', 0, 0, 0.5 + 0.4 * s(h)); P('foreR', 0, 0, -0.5 - 0.4 * c(h)); P('legL', -0.6 + 0.7 * s(h), 0, 0.5); P('legR', -0.6 - 0.7 * s(h), 0, -0.5); P('shinL', 1 - 0.5 * s(h)); P('shinR', 1 + 0.5 * s(h)); P.face('shock'); } },
   // Front crawl along the way the actor faces
@@ -113,19 +115,19 @@ function aim(j, dir) { j.updateWorldMatrix(true, false); j.getWorldQuaternion(q1
  * Bend one arm so the wrist is at a world point. Call after actor.update(), or from a set's update().
  * body: actor.body, side 'L' | 'R', to: Vector3, w: 0-1. fingers: world direction the fingers point, laid flat (palm down). Arms stretch a little when the point is too far.
  */
-export function reach(body, side, to, w = 1, fingers = null) {
+export function reach(body, side, to, w = 1, fingers = null, flatW = w) {
   if (w <= 0.001) return; const J = body.joints, a = J['arm' + side], f = J['fore' + side], h = J['hand' + side], d = side === 'L' ? 1 : -1;
   h.updateWorldMatrix(true, false); a.getWorldPosition(B); f.getWorldPosition(C); h.getWorldPosition(D); let l1 = B.distanceTo(C), l2 = C.distanceTo(D); E.copy(to).lerp(D, 1 - w); F.subVectors(E, B); const full = F.length() || 1e-4; let len = full;
-  const far = len / ((l1 + l2) * 0.985); if (far > 1) { const k = Math.min(1.35, far); f.position.multiplyScalar(k); h.position.multiplyScalar(k); l1 *= k; l2 *= k; len = Math.min(len, (l1 + l2) * 0.985); }
+  const far = len / ((l1 + l2) * 0.985); if (far > 1) { const k = Math.min(body.stretch || 1.35, far); f.position.multiplyScalar(k); h.position.multiplyScalar(k); l1 *= k; l2 *= k; len = Math.min(len, (l1 + l2) * 0.985); }
   F.divideScalar(full); const x = (l1 * l1 - l2 * l2 + len * len) / (2 * len), y = Math.sqrt(Math.max(0, l1 * l1 - x * x));
   // the elbow goes out to the side and down
   body.root.getWorldQuaternion(q1); K.set(d, -0.55, -0.25).applyQuaternion(q1); K.addScaledVector(F, -K.dot(F)).normalize(); G.copy(B).addScaledVector(F, len); N.copy(F).multiplyScalar(x).addScaledVector(K, y).normalize();
   aim(a, N); f.updateWorldMatrix(true, false); f.getWorldPosition(C); aim(f, N.subVectors(G, C).normalize());
   if (fingers) {
     // palm normal in the hand's own space; of the two ways to lay it flat take the one with the thumb inside
-    const p = body.palm || [0.58 * d, 0, -0.81], back = new T.Vector3().copy(fingers).negate().normalize(), flat = new T.Vector3().copy(UP).addScaledVector(back, -back.y).normalize(), out = new T.Quaternion(); let best = -9; h.updateWorldMatrix(true, false); body.root.getWorldQuaternion(q1); N.set(-d, 0, 0).applyQuaternion(q1);
-    for (const g of [1, -1]) { K.set(p[0] * g, p[1] * g, p[2] * g).normalize(); M1.makeBasis(K, A.set(0, 1, 0), new T.Vector3().crossVectors(K, A)).transpose(); M2.makeBasis(flat, back, B.crossVectors(flat, back)).multiply(M1); const v = C.set(-d, 0, 0).transformDirection(M2).dot(N); if (v > best) { best = v; out.setFromRotationMatrix(M2); } }
-    h.parent.getWorldQuaternion(q3); h.quaternion.slerp(out.premultiply(q3.invert()), w);
+    const p = body.clips ? [body.palm[0] * d, body.palm[1], body.palm[2]] : body.palm || [0.58 * d, 0, -0.81], back = new T.Vector3().copy(fingers).negate().normalize(), flat = new T.Vector3().copy(UP).addScaledVector(back, -back.y).normalize(), out = new T.Quaternion(); let best = -9; h.updateWorldMatrix(true, false); body.root.getWorldQuaternion(q1); N.set(-d, 0, 0).applyQuaternion(q1);
+    for (const g of body.clips ? [-1] : [1, -1]) { K.set(p[0] * g, p[1] * g, p[2] * g).normalize(); M1.makeBasis(K, A.set(0, 1, 0), new T.Vector3().crossVectors(K, A)).transpose(); M2.makeBasis(flat, back, B.crossVectors(flat, back)).multiply(M1); const v = C.set(-d, 0, 0).transformDirection(M2).dot(N); if (v > best) { best = v; out.setFromRotationMatrix(M2); } }
+    h.parent.getWorldQuaternion(q3); h.quaternion.slerp(out.premultiply(q3.invert()), flatW);
   }
 }
 const PT = new T.Vector3(), FD = new T.Vector3(), PD = new T.Vector3();
@@ -135,6 +137,7 @@ const PT = new T.Vector3(), FD = new T.Vector3(), PD = new T.Vector3();
  * A body may set gesture = {L: true} or {R: true}: that hand is busy with its own idle habit and is left alone until a press.
  */
 export function podiumHands(actor, seat, dt) {
+  if (actor.body.clips) return slap(actor, seat, dt);
   const b = actor.base.name, sh = actor.shot, press = sh && sh.name === 'press', calm = b === 'idle' || b === 'think', rest = calm && (!sh || press), st = actor._rim || (actor._rim = { L: 0, R: 0 }), e = 1 - Math.exp(-dt * 14); const busy = (!sh && b === 'idle' && actor.body.gesture) || {}; st.L += ((rest && !busy.L ? 1 : 0) - st.L) * e; st.R += ((rest && !busy.R && (b === 'idle' || press) ? 1 : 0) - st.R) * e;
   const top = 0.735 * seat.kh, r = 0.4 * seat.k, sc = actor.root.scale.y, t = press ? sh.t : 9, up = press ? key(t, 0, 0.3, 0.05, 1, 0.12, 0) : 0, on = key(t, 0, 0, 0.05, 0.75, 0.12, 1, 0.3, 1, 0.46, 0);
   for (const s of ['L', 'R']) {
@@ -142,4 +145,16 @@ export function podiumHands(actor, seat, dt) {
     if (s === 'R' && press) { PD.set(seat.x - 0.02, (0.86 - 0.05 * key(t, 0.08, 0, 0.12, 1, 0.3, 0)) * seat.kh + 0.03 * sc, seat.z - 0.1 * sc); PT.lerp(PD, on); PT.y += 0.5 * up * sc; FD.set(-d * 0.45 * (1 - on), -0.12 + 0.9 * up, 1); w = Math.max(w, Math.min(1, t / 0.04) * (t > 0.4 && !calm ? Math.max(0, 1 - (t - 0.4) / 0.08) : 1)); }
     reach(actor.body, s, PT, w, FD);
   }
+}
+const HAND = new T.Vector3(), OVER = new T.Vector3();
+/** a grown-up at the button: the hand goes from wherever it was, up and over, is on the button at 0.12 s, stays there a while (the answer is mine) and comes away slowly */
+function slap(actor, seat, dt) {
+  const st = actor._slap || (actor._slap = { sh: null, t: 9, off: 9, from: new T.Vector3(), was: new T.Vector3(), seen: false, flat: 0, flat0: 0 }), h = actor.body.joints.handR, sh = actor.shot && actor.shot.name === 'press' ? actor.shot : null, sc = actor.root.scale.y;
+  if (sh && sh !== st.sh) { st.t = sh.t - dt; st.off = 9; st.flat0 = st.flat; h.getWorldPosition(HAND); st.from.copy(st.seen ? st.was : HAND).sub(actor.root.position); } if (sh !== st.sh) { st.sh = sh; if (!sh && st.t < 9) st.off = Math.min(st.off, Math.max(st.t, 0.3)); }
+  st.t += dt; const t = st.t, off = Math.min(st.off, 0.62);
+  if (t < off + 0.5) {
+    PD.set(seat.dome.x - 0.01, seat.dome.y + 0.028 - 0.03 * key(t, 0.08, 0, 0.12, 1, 0.3, 0), seat.dome.z - 0.085 * sc); const u = Math.min(1, t / 0.12), k = Math.pow(u, 1.35), w = 1 - key(t, off, 0, off + 0.5, 1);
+    if (u < 1) { HAND.copy(st.from).add(actor.root.position); OVER.lerpVectors(HAND, PD, 0.45); OVER.y = Math.max(HAND.y + 0.05, PD.y + 0.24 * sc); OVER.z = PD.z + 0.02; PT.copy(HAND).multiplyScalar((1 - k) * (1 - k)).addScaledVector(OVER, 2 * k * (1 - k)).addScaledVector(PD, k * k); } else { PT.copy(PD); PT.y += 0.09 * sc * key(t, off, 0, off + 0.25, 1); }
+    FD.set(0, -0.12, 1); st.flat = w * Math.max(st.flat0, k); reach(actor.body, 'R', PT, w, FD, st.flat);
+  } else st.flat = 0; h.getWorldPosition(st.was); st.seen = true;
 }

@@ -24,4 +24,4 @@ const TYPES = [
 ];
 /** fetch a contestant's file before anybody needs it */
 export async function prepare(look) { await fetchPerson(NAMES[look % NAMES.length]); }
-export function body(look) { return person(NAMES[look % NAMES.length], TYPES[look % TYPES.length]); }
+export function body(look) { return person(NAMES[look % NAMES.length], Object.assign({ kind: look % TYPES.length }, TYPES[look % TYPES.length])); }

@@ -32,4 +32,4 @@ const GRIN = { smile: 1, laugh: 0.3 }, DEAD = { smug: 0.7, smile: 0.12 }, brow =
 const act = (t, talking) => { const f = talking ? moment(t)[1].face : t % 7.4 < 4.6 ? GRIN : DEAD, o = Object.assign({}, f); o.think = (o.think || 0) + brow(t); return o; };
 /** fetch the file before the lights go up */
 export async function prepare() { await fetchPerson('host'); }
-export function gloria() { return person('host', { idle: present, hands, act, mood: { smile: 0.75, smug: 0.35 }, tone: { spine: 1, chest: 1, head: 0.9 } }); }
+export function gloria() { return person('host', { kind: 5, roams: true, idle: present, hands, act, mood: { smile: 0.75, smug: 0.35 }, tone: { spine: 1, chest: 1, head: 0.9 } }); }
