@@ -1,6 +1,7 @@
 // All In: everyone's stake waits under a silver dome, then the domes fly off and the gold is there for all to see.
 // Also home of `Stations`, the small helper that keeps one set of props beside each contestant for all five of these rounds.
 import { T } from '../world.js';
+import { STEP } from '../sets/studio-podium.js';
 import { squeeze } from '../../tv/kit.js';
 
 const M4 = new T.Matrix4(), Q = new T.Quaternion(), E3 = new T.Euler(), V = new T.Vector3(), S = new T.Vector3();
@@ -44,7 +45,7 @@ export function table(ctx) {
   coin.m.castShadow = false;
   s.each((p, a, st, i, dt) => {
     // everything stands on the top of the podium: the coins in little piles round the front of the buzzer, well under the owner's face
-    const b = a.root.position, k = 0.44, x = b.x * 0.948, z = b.z + 0.5, y = 0.945 + b.y;
+    const b = a.root.position, k = 0.44, x = b.x * 0.948, z = b.z + 0.5, y = 0.945 + STEP; // some contestants stand on a box, their podium doesn't
     st.t += dt; st.lid += (st.lidTo - st.lid) * Math.min(1, dt * (st.lidTo === 1 ? 14 : 3));
     // lid: 0 waiting up in the lights, 1 on the podium, 2 flying off over their head
     if (st.lid > 0.02 && st.lid < 1.95) { const up = st.lidTo === 2 ? (st.lid - 1) * 4 : (1 - st.lid) * 1.6; lid.put(x + (st.lidTo === 2 ? up * 0.12 : 0), y + up, z - (st.lidTo === 2 ? up * 0.6 : 0), { rz: st.lidTo === 2 ? -up * 1.3 : 0, s: 0.86 * (st.lidTo === 2 ? Math.max(0.01, 1 - up * 0.2) : 1) }); }

@@ -19,10 +19,13 @@ function paint(o) {
 }
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
 /** the crown comes down on somebody's hair, however high that is. wait: seconds before it shows */
+/** how high above the head joint the hair of a ends, right now. skip: something being worn that doesn't count */
+export function topOf(a, skip) {
+  const head = a.body.joints.head; try { a.root.updateMatrixWorld(true); const o = head.getWorldPosition(new T.Vector3()), k = head.getWorldScale(new T.Vector3()).y || 1, l = [0, 0.09, -0.09].map((x) => new T.Raycaster(new T.Vector3(o.x + x, o.y + 1.2, o.z), new T.Vector3(0, -1, 0), 0, 1.2).intersectObject(a.root, true).filter((h) => h.object.visible && !(skip && skip.getObjectById(h.object.id)))[0]).filter(Boolean); if (l.length) return Math.max(0.2, Math.min(0.62, (Math.max(...l.map((h) => h.point.y)) - o.y) / k + 0.015)); } catch (e) { /* most heads end here */ } return 0.5;
+}
 export function crownOn(w, a, wait = 0) {
-  const c = crownMesh(), head = a.body.joints.head; let q = -wait * 1.1, sit = 0.5; a.hold(c, 'head'); c.visible = false;
-  const feel = () => { try { a.root.updateMatrixWorld(true); const o = head.getWorldPosition(new T.Vector3()), k = head.getWorldScale(new T.Vector3()).y || 1; c.visible = false; const l = [0, 0.09, -0.09].map((x) => new T.Raycaster(new T.Vector3(o.x + x, o.y + 1.2, o.z), new T.Vector3(0, -1, 0), 0, 1.2).intersectObject(a.root, true).filter((h) => h.object.visible && !c.getObjectById(h.object.id))[0]).filter(Boolean); if (l.length) sit = Math.max(0.2, Math.min(0.62, (Math.max(...l.map((h) => h.point.y)) - o.y) / k + 0.015)); } catch (e) { /* stays where most heads end */ } };
-  let felt = false; w.tick((dt) => { q = Math.min(1, q + dt * 1.1); const k = Math.max(0, q); if (q > 0 && !felt) { felt = true; feel(); } c.visible = q > 0; c.position.y = sit + (1 - k) * (1 - k) * 2.6; c.rotation.y = (1 - k) * 9; }); return c;
+  const c = crownMesh(); let q = -wait * 1.1, sit = 0.5; a.hold(c, 'head'); c.visible = false;
+  let felt = false; w.tick((dt) => { q = Math.min(1, q + dt * 1.1); const k = Math.max(0, q); if (q > 0 && !felt) { felt = true; sit = topOf(a, c); } c.visible = q > 0; c.position.y = sit + (1 - k) * (1 - k) * 2.6; c.rotation.y = (1 - k) * 9; }); return c;
 }
 export function crownMesh() {
   const m = new T.MeshStandardMaterial({ vertexColors: true, emissive: 0xa86400, emissiveIntensity: 0.4, roughness: 0.25, metalness: 0.3, side: T.DoubleSide }), L = [part(new T.CylinderGeometry(0.25, 0.23, 0.12, 16, 1, true), '#d7a030')];
@@ -70,7 +73,7 @@ export function lifts(ctx) {
   let plan = 0, dressed = null, U = 1.24; const X = (i) => MID + (i - (ctx.players.length - 1) / 2) * U;
   const draw = (n) => { // the plinth under them: navy lacquer, brass lip, a row of bulbs
     plan = n; U = n > 4 ? 1.24 : n > 3 ? 1.36 : 1.6; if (dressed) { hall.remove(dressed); dressed.traverse((o) => o.geometry && o.geometry.dispose()); } dressed = new T.Group(); hall.add(dressed); const W = Math.max(2.6, (n - 1) * U + 1.7), slab = (x, h, y, d, c, e) => part(box(x, h, d), c, { p: [MID, y, 0], em: e });
-    const m = new T.Mesh(mesh([slab(W, 0.36, 0.2, 1.7, NAVY, 0.18), slab(W + 0.1, 0.05, 0.41, 1.8, BRASS, 0.05), slab(W + 0.1, 0.05, 0.03, 1.8, BRASS, 0.05)]), wood); m.receiveShadow = true; dressed.add(m);
+    const m = new T.Mesh(mesh([slab(W, 0.36, 0.2, 1.7, NAVY, 0.18), slab(W + 0.1, 0.05, 0.41, 1.8, BRASS, 0.05), slab(W, 0.04, 0.425, 1.7, NAVY, 0.1), slab(W + 0.1, 0.05, 0.03, 1.8, BRASS, 0.05)]), wood); m.receiveShadow = true; dressed.add(m);
     const B = [], k = Math.round(W / 0.24); for (let i = 0; i <= k; i++) B.push([MID - W / 2 + 0.08 + (W - 0.16) * i / k, 0.22, 0.88, 0.32, '#ffd9a0', i * 0.7, 4]); dressed.add(bulbs(B, UN));
     const H = []; for (let i = 0; i < n; i++) for (let j = 0; j < 9; j++) { const a = (j / 8 - 0.5) * PI; H.push([X(i) + Math.sin(a) * 0.6, 0.04, Math.cos(a) * 0.6, 0.22, '#ffd9a0', i * 1.3 + j * 0.7, 5]); } const top = bulbs(H, UN); dressed.add(top); dressed.userData.top = top;
   };

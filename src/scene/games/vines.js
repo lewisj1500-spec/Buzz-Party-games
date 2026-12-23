@@ -1,6 +1,7 @@
 // The crossing: a trunk over the river and lianas from the canopy, seen from the side. The place, the lianas and the fruit are made in Blender (tools/blender/arena_crossing.py). Everybody's fruit has their own colour.
 import { T, K, V, Show, ease } from './_craft.js';
 import { arena, CROSSING_SHOT as CAM } from '../sets/arena.js';
+import { Tags } from './_tags.js';
 import { glb } from '../glb.js';
 
 const TOP = 10.9, ROPE = 4.97, LONG = 5.75, REACH = 1.56, SIZE = 1.22, ARM = 0.235, WATER = -1.5, Z = 0.1, PI = Math.PI, KINDS = ['pome', 'plum', 'mango', 'melon', 'coco'], SPRAY = ['#e6f0e6', '#a9c4b8', '#7f9f94'];
@@ -41,7 +42,8 @@ export async function canopy(ctx, m) {
   const swing = (o) => { const ph = time * OM + o.i * 0.5; return { th: A0 * Math.sin(ph), v: A0 * OM * Math.cos(ph) }; }, grip = (o, sw) => V(o.x + Math.sin(sw.th) * ROPE, TOP - Math.cos(sw.th) * ROPE, 0), body = (o, sw) => { const g = grip(o, sw), l = REACH * SIZE; g.x += Math.sin(sw.th) * l; g.y -= Math.cos(sw.th) * l; return g; };
   const splash = (px, k = 1) => { s.sparks.burst({ at: V(px, WATER + 0.1, 1.2), n: Math.round(12 + 16 * k), v: [0, 2.2 + 2.6 * k, 0.5], s: 0.9 + k, color: SPRAY, size: 0.035 + 0.035 * k, life: 0.75 }); for (let i = 0; i < 2 + k; i++) s.later(i * 150, () => K.ripple(w, [px, WATER, 1.2], { size: (0.42 + 0.3 * k) * (1 + i * 0.35), c: 0x6f8f82, life: 1.1 })); };
   // the seconds of the runner, right above the head
-  const tag = s.word('', () => { const a = runner && actor(runner), r = a ? a.root.position : V(x, 0, 0); return V(r.x, r.y + 2.35, 0); }, { size: 46 }); tag.n.style.visibility = 'hidden'; tag.n.style.fontVariantNumeric = 'tabular-nums';
+  const tag = s.word('', () => { const a = runner && actor(runner), r = a ? a.root.position : V(x, 0, 0); return V(r.x, r.y + 2.72, 0); }, { size: 46 }); tag.n.style.visibility = 'hidden'; tag.n.style.fontVariantNumeric = 'tabular-nums';
+  new Tags(s, m.ps, (p, v) => { const a = actor(p), q = P.get(p); if (!a || p.gone || over || !a.root.visible || q.mode === 'dunk' || q.mode === 'under' || q.mode === 'climb') return false; const r = a.root.position; if (q.mode === 'swing' && p !== runner) { const o = slots[q.slot], g = grip(o, swing(o)); v.set(g.x, g.y + 0.35, Z); } else v.set(r.x, r.y + 1.62 * SIZE, r.z); return true; });
   // the hands follow the liana after the body has moved
   const holds = []; for (const [p, q] of P) { const a = s.actor(p), body = a && a.body; if (!body || !body.joints || !body.update) continue; const was = body.update; holds.push(() => { body.update = was; loose(body); }); q.grip = 1; body.update = (dt, t) => { was(dt, t); const on = p !== runner && (q.mode === 'swing' || (q.mode === 'climb' && q.t > 0.3)); q.grip = on ? Math.min(1, q.grip + dt * 9) : 0; if (!q.grip) { loose(body); return; } const o = slots[q.slot], sw = swing(o); clasp(body, (i, v) => { const l = ROPE + 0.02 + i * 0.17; v.set(o.x + Math.sin(sw.th) * l, TOP - Math.cos(sw.th) * l, 0.045); }, q.grip); }; }
   w.shot(CAM, 0);

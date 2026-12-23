@@ -1,6 +1,7 @@
 // The path through the forest: seen from the side, always on the move. The place, the logs, the nests and the rock come from Blender (tools/blender/arena_chase.py, see sets/arena.js); each depth is one long picture that slides by.
 import { T, K, V, Show } from './_craft.js';
 import { arena, CHASE_SHOT as CAM } from '../sets/arena.js';
+import { Tags } from './_tags.js';
 
 const SIDE = 1.12, SIZE = 1.2, PI = Math.PI, R = 2.55, DUST = ['#8f7a58', '#6d5a40', '#574630'];
 /** a soft dark patch where something heavy touches the ground */
@@ -35,6 +36,7 @@ export function trail(ctx, m) {
     }
     let k = 0; const M = new T.Matrix4(); for (const v of hives) for (let i = 0; i < 6; i++, k++) { const q = t * 6 + i * 1.7 + k; M.makeTranslation(v.position.x + Math.sin(q) * 0.7, v.visible ? 3 + Math.sin(q * 1.6) * 0.5 : -20, Math.cos(q * 0.8) * 2.4); bees.setMatrixAt(k, M); } bees.instanceMatrix.needsUpdate = true;
   });
+  new Tags(s, m.ps, (p, v) => { const a = s.actor(p), q = P.get(p); if (!a || p.gone || q.stuck || !a.root.visible) return false; const r = a.root.position; v.set(r.x, r.y + 1.72 * SIZE, r.z); return true; });
   return {
     x: (p) => { const q = P.get(p); return q.home - q.to; }, start() { for (const p of m.ps) { const a = s.actor(p); if (a) a.play('run', { speed: 1.1 }); } },
     run(v, dt) { at = v; dist = (dist + v * dt) % 64; if (place) place.roll(dist); },

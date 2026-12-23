@@ -98,7 +98,10 @@ export async function offer(tv, c, p, ids) {
 /** names over heads that follow them; returns off() */
 export function nameTags(tv, c, players) {
   const box = el('div.fill'), tags = players.map((p) => [p, el('div.nametag', { style: { '--c': p.color, '--k': p.ink } }, token(p), p.name)]); box.append(...tags.map((x) => x[1])); tv.stage.append(box); if (!tv.world.on) return () => box.remove();
-  const off = c.raf((dt) => { for (const [p, n] of tags) { const a = tv.world.actor(p); if (!a) continue; const q = a.peak(0.5); n._y = !(n._y > 130) || q.y < n._y ? q.y : n._y + (q.y - n._y) * (1 - Math.exp(-3 * (dt || 0.016))); q.y = n._y; /* up at once, down slowly */ n._w = n._w || n.offsetWidth; n.style.transform = `translate(${Math.round(q.x - n._w / 2)}px,${Math.round(Math.max(20, q.y - 60))}px)`; n.classList.toggle('on', q.y > 130); } }); return () => { off(); box.remove(); };
+  const off = c.raf((dt) => { const row = []; for (const [p, n] of tags) { const a = tv.world.actor(p); if (!a) continue; const q = a.peak(0.5); n._y = !(n._y > 130) || q.y < n._y ? q.y : n._y + (q.y - n._y) * (1 - Math.exp(-3 * (dt || 0.016))); q.y = n._y; /* up at once, down slowly */ n._w = n._w || n.offsetWidth; row.push({ n, x: q.x, y: Math.max(20, q.y - 60) }); n.classList.toggle('on', q.y > 130); }
+    // side by side, never one over another
+    row.sort((a, b) => a.x - b.x); for (let k = 0; k < 6; k++) for (let i = 1; i < row.length; i++) { const a = row[i - 1], b = row[i], d = (a.n._w + b.n._w) / 2 + 8 - (b.x - a.x); if (d > 0 && Math.abs(a.y - b.y) < 62) { a.x -= d / 2; b.x += d / 2; } }
+    for (const o of row) o.n.style.transform = `translate(${Math.round(o.x - o.n._w / 2)}px,${Math.round(o.y)}px)`; }); return () => { off(); box.remove(); };
 }
 /** what the air sounds like where a game is played */
 const AIR = { hornets: 'dusk', heist: 'day', creep: 'night', shove: 'water', paint: 'day', chase: 'ravine', vines: 'water' };
