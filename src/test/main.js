@@ -1,0 +1,74 @@
+// The test page: the real TV page and the real phone page side by side in one browser, started on whichever single round you pick.
+import { el, store } from '../shared/util.js';
+import { PLAYER_LOOKS } from '../shared/brand.js';
+import { characterSvg } from '../shared/characters.js';
+import { LINES } from '../content/lines.js';
+import { VOICED } from '../content/voiced.js';
+import { clipId } from '../host/voice.js';
+import { SAMPLES } from './samples.js';
+
+const $ = (id) => document.getElementById(id), tv = $('tv'), ph = $('ph'), list = $('list'), over = $('over');
+const NEW = [['chase', 'Run For It', 'Sprint from the boulder. Buzzer jumps the logs. Leave the beehives alone.'], ['vines', 'Look Out Below', 'One runs along the log, the others swing above and drop fruit. The buzzer turns you round, or drops.'], ['shove', 'Off You Go', 'Seen from above. Hold to stop the arrow and wind up, let go to charge. Knock them in the swamp.']];
+const OLD = [['bridge', 'Wobbly Bridges', 'Jump off before the fullest bridge snaps.'], ['timber', 'Topple', 'Knock out the bottom block that matches.'], ['summit', 'Summit Scramble', 'Climb with your colours, hold on in the wind.'], ['swan', 'Abandon Raft', 'Jump last without sinking.'], ['yak', 'Yak Spa', 'Scrub, and freeze when the yak looks.'], ['photo', 'Say Cheese', 'Dance, and hold still for the flash.'], ['quickdraw', 'Pardon Me', 'Buzz when the Duchess burps.'], ['baby', 'Hold the Baby', 'Throw it on before it pops.'], ['sandwich', 'Feed the Flytrap', 'Copy the order.'], ['butler', 'High Tea', 'Press the corner where the toucan lands.'], ['zap', 'Bad Hair Day', 'Buzz first, pick a victim.'], ['windows', 'Something Moved', 'Spot what changed.']];
+const QUIZ = [['warmup', 'Warm-Up', 'Everybody answers, faster is worth more.'], ['dibs', 'Dibs!', 'First to buzz gets the question.'], ['stampede', 'Stampede', 'Wrong or slowest gets flattened.'], ['fingers', 'Sticky Fingers', 'Buzz right, then rob somebody.'], ['pies', 'Just Desserts', 'First right answer throws a pie.'], ['pudding', 'Hot Pudding', 'Wrong or slowest gets the pudding.'], ['inline', 'In Order', 'Put four things in order.'], ['nearenough', 'Near Enough', 'Stop the pointer at your number.'], ['heights', 'Head Room', 'Right answers bounce the others up.'], ['tune', 'Tune In', 'Name that tune.'], ['brass', 'All In', 'Stake points in secret.'], ['finale', 'The Last Lift', 'Everyone sinks, right answers lift you.']];
+const opt = { bots: 3, skill: 'mid', level: 'mixed', ...store.get('testopts', {}) }, SKILL = { low: 0.2, mid: 0.5, high: 0.85 }; let now = null, turn = 0, look = store.get('look', 0) || 0, tab = 'new';
+const code = 'T' + Math.random().toString(36).slice(2, 7).toUpperCase().replace(/[01OIL]/g, 'X'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const T = () => tv.contentWindow, G = () => T().game, until = async (f, ms = 60000) => { for (const end = Date.now() + ms; Date.now() < end;) { let v = false; try { v = f(); } catch { /* still loading */ } if (v) return v; await sleep(60); } throw new Error('took too long'); };
+
+// ---------- the two frames ----------
+const ready = (async () => {
+  tv.src = `index.html?net=bc&code=${code}`; await until(() => G() && G().tv.join && T().rounds.length);
+  T().rounds.push(toy('toy-studio', 'Studio', 'quiz'), toy('toy-jungle', 'Jungle', 'mini')); G().settings.voice = true; G().settings.mode = 'mix';
+  ph.src = `play.html?net=bc&p=test&auto=You#${code}`; await until(() => G().players.some((p) => !p.bot && p.up)); if (document.body.dataset.view === 'menu') G().audio.pause(true);
+  for (const w of [window, T(), ph.contentWindow]) { w.addEventListener('keydown', (e) => keys(e, 'pointerdown'), true); w.addEventListener('keyup', (e) => keys(e, 'pointerup'), true); }
+})(); ready.catch((e) => console.error(e));
+/** no game at all: every button makes your character do its thing */
+function toy(id, name, kind) { return { id, name, kind, min: 1, secs: 60, shown: true, how: [], async play(c) { const act = ['Wave', 'Jump', 'Dance', 'Laugh']; c.world.shot('wide', 0); const h = c.open({ w: 'pad', p: { multi: true, dome: { label: 'Press!' }, bars: act.map((text) => ({ text })) }, input: (p, k, d) => k === 'press' && setTimeout(() => c.world.toy(p, d), 0), bot: async (p, emit, wait) => { for (;;) { await wait(1500 + Math.random() * 5000); emit('press', Math.floor(Math.random() * 4)); } } }); try { for (;;) await c.wait(1000); } finally { h.close(); } } }; }
+function keys(e, type) {
+  if (document.body.dataset.view !== 'play') return; const id = e.key === ' ' || e.key === 'Enter' ? 'dome' : '1234'.indexOf(e.key) >= 0 ? +e.key - 1 : null; if (id === null) return; if (e.key === 'Enter' && e.target.tagName === 'BUTTON') return;
+  e.preventDefault(); e.stopPropagation(); if (e.repeat) return; const w = ph.contentWindow, b = w.document.querySelector(id === 'dome' ? '.dome' : '.bar.b' + id); if (b) b.dispatchEvent(new w.PointerEvent(type, { bubbles: true, pointerId: 77 }));
+}
+async function toLobby() { const g = G(); if (g.phase !== 'lobby') { g.control('quit'); await until(() => g.phase === 'lobby', 15000); } return g; }
+async function start(id, name) {
+  const mine = ++turn; now = { id, name }; document.body.dataset.view = 'play'; $('play').removeAttribute('aria-hidden'); $('now').textContent = name; $('pause').textContent = 'Pause'; stopLine(); show('Getting ready…');
+  try { G().audio.unlock(); G().audio.pause(false); } catch { /* sound comes with the next press */ }
+  try {
+    await ready; const g = await toLobby(); if (mine !== turn) return; g.audio.unlock(); g.audio.pause(false);
+    const me = g.players.find((p) => !p.bot); if (me && me.look !== look) { const thief = g.players.find((p) => p.bot && p.look === look); if (thief) g.remove(thief); g._cmd(me.cid, 'look', look); }
+    const need = Math.max(opt.bots, (T().rounds.find((r) => r.id === id).min || 1) - 1), bots = () => g.players.filter((p) => p.bot); while (bots().length > need) g._removeBot(); while (bots().length < need) g.addBot(); for (const b of bots()) b.skill = Math.min(0.95, SKILL[opt.skill] + Math.random() * 0.12);
+    g.settings.level = opt.level; g.params.set('round', id); await sleep(80); if (mine !== turn) return; g.control('start'); show('');
+    await until(() => mine !== turn || g.phase === 'end' || (g.ctx && g.ctx.round.id === 'podium'), 1e9); if (mine === turn && !id.startsWith('toy')) finished();
+  } catch (e) { if (mine === turn) { console.error(e); show('That did not start. Press Start again.'); } }
+}
+function show(t) { over.hidden = !t; over.replaceChildren(el('p', t || '')); }
+function finished() { const all = [...NEW, ...OLD, ...QUIZ], i = all.findIndex((x) => x[0] === now.id), nx = all[(i + 1) % all.length]; over.hidden = false; over.replaceChildren(el('button', { type: 'button', onclick: () => start(now.id, now.name) }, 'Play it again'), el('button', { type: 'button', onclick: () => start(nx[0], nx[1]) }, 'Next: ' + nx[1])); }
+async function menu() { turn++; document.body.dataset.view = 'menu'; $('play').setAttribute('aria-hidden', 'true'); show(''); try { G().audio.pause(true); const t = turn; await toLobby(); if (t === turn) G().audio.pause(true); } catch { /* not loaded yet */ } }
+$('back').onclick = menu; $('again').onclick = () => now && start(now.id, now.name); $('pause').onclick = () => { const g = G(); if (g.phase !== 'show') return; g.control('pause'); $('pause').textContent = g.clock.paused ? 'Carry on' : 'Pause'; };
+
+// ---------- the menu ----------
+let voice = null, lit = null; function stopLine() { if (voice) voice.pause(); voice = null; if (lit) lit.classList.remove('on'); lit = null; }
+function say(src, b) { const same = lit === b; stopLine(); if (same) return; voice = new Audio(src); lit = b; b.classList.add('on'); voice.onended = stopLine; voice.play().catch(() => stopLine()); }
+const line = (text, src) => { const b = el('button.line', { type: 'button', disabled: !src, onclick: () => say(src, b) }, el('i'), el('b', text)); return b; };
+const card = ([id, name, text], fresh) => el('button.game' + (fresh ? '.new' : ''), { type: 'button', onclick: () => start(id, name) }, el('i.pic', { style: { backgroundImage: `url(assets/test/${id}.jpg)` } }), el('b', name), el('span', text));
+const choose = (label, k, l) => { const s = el('select', { onchange: () => { opt[k] = k === 'bots' ? +s.value : s.value; store.set('testopts', opt); } }, l.map(([v, t]) => el('option', { value: v, selected: String(opt[k]) === String(v) }, t))); return el('label', label, s); };
+const WHEN = { open: 'Opening the show', join: 'Somebody joins', right: 'Right answer', wrong: 'Wrong answer', allright: 'Everybody right', allwrong: 'Everybody wrong', streak: 'On a streak', leader: 'Who is leading', last: 'Who is last', halfway: 'Half way', beforefinale: 'Before the finale', tie: 'A tie', winner: 'The winner', goodbye: 'Goodbye', minigood: 'Well played', minibad: 'Badly played', out: 'Knocked out', outwho: 'Knocked out, by name', lasttwo: 'Last two', sinking: 'Sinking', spare: 'Nobody goes out' };
+const TABS = {
+  new: ['Jungle games', () => { list.append(el('h2', 'The three new ones'), el('div.grid', NEW.map((g) => card(g, true))), el('h2', 'The earlier ones'), el('p.sub', 'These are waiting to be replaced or rebuilt, once you are happy with the three above.'), el('div.grid', OLD.map((g) => card(g)))); }],
+  quiz: ['Quiz rounds', () => list.append(el('h2', 'Quiz rounds'), el('div.grid', QUIZ.map((g) => card(g))))],
+  voice: ['Host’s voice', () => {
+    if (SAMPLES.length) list.append(el('h2', 'New voice, for you to judge'), el('p.sub', 'Six moments from the show. Not in the game yet.'), el('div.lines', SAMPLES.map(([f, when, text]) => line(`${when}: “${text}”`, `voice/new/${f}.mp3`))));
+    list.append(el('h2', 'Every line in the game now'), el('p.sub', 'The current recordings. Lines about a player use Wallop as the example.'));
+    for (const k of Object.keys(LINES)) { const g = [...NEW, ...OLD, ...QUIZ].find((x) => 'intro_' + x[0] === k); list.append(el('h2', WHEN[k] || (g ? 'Introducing ' + g[1] : k)), el('div.lines', LINES[k].map((t) => { const x = t.replace(/\{who\}/g, 'Wallop'), id = clipId(x); return line(x, VOICED[id] ? `voice/${id}.mp3` : ''); }))); }
+  }],
+  cast: ['Characters and phone', () => {
+    list.append(el('h2', 'Pick a character, then try the phone'), el('p.sub', 'No game, just the controller. The buzzer and the four bars each make your character do something different.'));
+    const faces = el('div.faces'), draw = () => faces.replaceChildren(...PLAYER_LOOKS.map((l, i) => el('button', { type: 'button', ariaPressed: String(i === look), onclick: () => { look = i; store.set('look', i); draw(); } }, el('span.ball', { html: characterSvg(i, { mood: i === look ? 'happy' : 'idle' }) }), l.name))); draw();
+    list.append(faces, el('button.go', { type: 'button', onclick: () => start('toy-jungle', 'Jungle') }, 'Try it in the jungle'), el('button.go.alt', { type: 'button', onclick: () => start('toy-studio', 'Studio') }, 'Try it in the studio'));
+  }],
+};
+function open(k) {
+  stopLine(); tab = k; list.replaceChildren(); $('tabs').replaceChildren(...Object.keys(TABS).map((x) => el('button', { type: 'button', role: 'tab', ariaSelected: String(x === k), onclick: () => open(x) }, TABS[x][0])));
+  $('opts').hidden = k === 'voice'; $('opts').replaceChildren(choose('Robots', 'bots', [[0, 'None'], [1, '1'], [2, '2'], [3, '3'], [4, '4']]), choose('How good are they', 'skill', [['low', 'Hopeless'], ['mid', 'Decent'], ['high', 'Very good']]), k === 'quiz' ? choose('Questions', 'level', [['easy', 'Easy'], ['mixed', 'Pub quiz'], ['hard', 'Fiendish']]) : ''); TABS[k][1]();
+}
+open('new'); const want = new URLSearchParams(location.search).get('play'); if (want) { const g = [...NEW, ...OLD, ...QUIZ].find((x) => x[0] === want); if (g) start(g[0], g[1]); }
+window.__test = { start, menu, G, get now() { return now; } };

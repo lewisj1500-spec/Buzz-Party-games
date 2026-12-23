@@ -4,8 +4,8 @@
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.dirname(fileURLToPath(import.meta.url)), PORT = +(process.env.PORT || process.argv[2] || 8080);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
-const PUBLIC = /^\/(index\.html|play\.html|manifest\.webmanifest|(css|src|assets)\/[\w./-]+)$/;
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+const PUBLIC = /^\/(index\.html|play\.html|test\.html|feel\.html|manifest\.webmanifest|(css|src|assets|voice)\/[\w./-]+)$/;
 function lanIp() {
   const all = Object.entries(os.networkInterfaces()).flatMap(([n, a]) => (a || []).filter((x) => x.family === 'IPv4' && !x.internal).map((x) => ({ n, ip: x.address })));
   const rank = (x) => (/^(docker|veth|br-|vmnet|vEthernet|utun|tun|tap|wsl)/i.test(x.n) ? 9 : 0) + (/^192\.168\./.test(x.ip) ? 0 : /^10\./.test(x.ip) ? 1 : 2);

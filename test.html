@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Kerfuffle! test page</title>
+<link rel="stylesheet" href="css/test.css"></head>
+<body data-view="menu">
+<main id="menu">
+  <header><h1>Kerfuffle! test page</h1><p>Pick any part of the game and it starts straight away. You play, robots fill the other seats.</p></header>
+  <nav id="tabs" role="tablist"></nav>
+  <section id="opts"></section>
+  <section id="list"></section>
+</main>
+<div id="play" aria-hidden="true">
+  <div id="bar"><button id="back" type="button">All games</button><b id="now"></b><button id="pause" type="button">Pause</button><button id="again" type="button">Start again</button></div>
+  <div id="tvbox"><iframe id="tv" title="The TV" allow="autoplay; screen-wake-lock"></iframe><div id="over" hidden></div></div>
+  <div id="phonebox"><iframe id="ph" title="Your phone"></iframe><p class="keys">On a computer: Space is the buzzer, 1 to 4 are the coloured bars.</p></div>
+</div>
+<script type="module" src="src/test/main.js"></script>
+</body></html>

@@ -7,7 +7,7 @@ import { Questions } from '../host/questions.js';
 import { GameAudio } from '../audio/audio.js';
 import { connectHost } from '../net/connect.js';
 import { qrSvg } from '../shared/qr.js';
-import { loadRounds } from '../host/rounds/index.js';
+import { loadRounds, ROUNDS } from '../host/rounds/index.js';
 import { loadBanks } from '../content/index.js';
 import { store } from '../shared/util.js';
 
@@ -17,12 +17,12 @@ const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', rnd = (n, set) => Array.from(cryp
 let room = store.get('room', null);
 if (params.get('code')) room = { code: params.get('code').toUpperCase(), key: 'testkey', at: Date.now() };
 else if (!room || Date.now() - room.at > 6 * 3600e3) room = { code: rnd(5, abc), key: rnd(12, abc.toLowerCase()), at: Date.now() };
-store.set('room', { ...room, at: Date.now() });
+if (!params.get('code')) store.set('room', { ...room, at: Date.now() });
 
 const clock = new Clock(), canvas = document.createElement('canvas'); canvas.className = 'world';
 const world = new World(canvas, clock, params), tv = new TV(document.getElementById('tv'), world), audio = new GameAudio(), host = new Host(tv, audio);
 const game = new Game({ clock, tv, host, audio, questions: new Questions(), params });
-window.game = game; world.use('studio');
+window.game = game; window.rounds = ROUNDS; world.use('studio');
 tv.onTick = (s) => audio.sfx('tick', { pitch: s === 1 ? 1.5 : 1 }); tv.sound(audio.ready); audio.onstate = (ready) => tv.sound(ready);
 
 async function boot() {
