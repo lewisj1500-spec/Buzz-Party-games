@@ -1,5 +1,5 @@
-# How the people of the studio move: takes stretches out of recordings of real people, turns them onto our joints and packs them into assets/motion/people.bin (played by src/scene/cast/mocap.js).
-#   python -I tools/motion.py <folder with the recordings> [out.bin]
+# How the people of the studio move: takes stretches out of recordings of real people, turns them onto our joints and packs them into assets/motion/people.bin and drunk.bin (played by src/scene/cast/mocap.js).
+#   python -I tools/motion.py <folder with the recordings> [folder for the files] [people] [drunk]
 # Recordings: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), as the bare skeletons of huggingface.co/datasets/codepawl/cmu-mocap-glb, folder skeleton/, each saved as <subject>_<trial>.glb.
 # Credit, always: "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217." See CREDITS.md. Only numpy is needed.
 # The file: 'KMO1', length of the list, the list (JSON: fps, joints, one entry a stretch), then int16 numbers. A frame is hips x y z, then x y z of a quaternion (w >= 0) for each of JOINTS; stretches with `at` have more: see touch().
@@ -56,6 +56,15 @@ CLIPS = {
     'there2': ('138_37', 0.75, 2.4, dict(nod=0.0)),
     'hello': ('141_16', 0.0, 2.2, dict(nod=0.0, sway=0.4)),
     'both': ('79_69', 1.85, 3.7, dict(nod=-0.05)),
+}
+# the presenter's bad evening, in a file of its own (drunk.bin) that only that version of the show fetches. drunk: he really steps about, so where his feet are is kept as well (x, z of the left one, x, z of the right one), and nothing is straightened but the average
+DRUNK = {
+    'reelA': ('137_15', 3.6, 11.4, dict(drunk=1, nod=0.10, bow=0.05)),
+    'reelB': ('137_15', 15.2, 24.2, dict(drunk=1, nod=0.10, bow=0.05)),
+    'reelC': ('137_15', 30.2, 44.4, dict(drunk=1, nod=0.10, bow=0.06)),
+    'reelD': ('137_13', 13.2, 24.4, dict(drunk=1, nod=0.10, bow=0.06)),
+    'yawn': ('143_30', 0.0, 3.1, dict(nod=0.0, bow=0.0)),
+    'stretch': ('113_23', 0.2, 8.2, dict(nod=-0.05, bow=-0.06)),
 }
 
 def load(p):
@@ -150,10 +159,13 @@ def make(folder, rec, t0, t1, o):
     # hips over the feet, which stay where they are when it is played
     feet = np.median((P['lfoot'] + P['rfoot']) / 2, 0); leg = np.linalg.norm(O['ltibia']) + np.linalg.norm(O['lfoot']); h = (P['root'] - feet) / leg * 0.72; h[:, 1] -= np.percentile(h[:, 1], 90)
     mx = np.clip(np.median(h[:, 0]), -0.045, 0.045); h[:, 0] = mx + (h[:, 0] - np.median(h[:, 0])) * o.get('sway', 1); h[:, 2] -= h[:, 2].mean(); lim = 0.08; h[:, 0] = lim * np.tanh(h[:, 0] / lim); h[:, 2] = 0.08 * np.tanh(h[:, 2] / 0.08); h[:, 1] = np.clip(h[:, 1], -0.2, 0.03)
+    if o.get('drunk'):
+        mid = (P['lfoot'] + P['rfoot']) / 2; g = np.concatenate([np.repeat(mid[:1], 60, 0), mid, np.repeat(mid[-1:], 60, 0)]); k = np.exp(-0.5 * (np.arange(-60, 61) / 22) ** 2); g = np.stack([np.convolve(g[:, i], k / k.sum(), 'valid') for i in range(3)], 1); g = g.mean(0) + (g - g.mean(0)) * 0.85; at = lambda v: (v - g) / leg * 0.72; h2 = at(P['root']) # where he wanders off to, he comes back from; h[:, 0], h[:, 2] = h2[:, 0], h2[:, 2]
     cols = [np.round(h * 8192)]
     for k in JOINTS:
         q = quat(out[k]); q[q[:, 3] < 0] *= -1; cols.append(np.round(q[:, :3] * 32767))
     e = {'n': N}; L = np.linalg.norm(O['lradius']) + np.linalg.norm(O['lwrist']) + np.linalg.norm(O['lhand']); kind = o.get('at')
+    if o.get('drunk'): e['feet'] = 1; cols.append(np.round(np.concatenate([(at(P[k]) * 8192)[:, [0, 2]] for k in ('lfoot', 'rfoot')], 1)))
     if kind: e['at'] = kind; cols.append(np.round(touch(kind, wrist, shoulder, L, th, P, G, O) * 8192))
     return e, np.concatenate(cols, 1).astype('<i2')
 
@@ -172,8 +184,11 @@ def touch(kind, wrist, shoulder, L, th, P, G, O):
     return np.concatenate(r, 1)
 
 if __name__ == '__main__':
-    here = os.path.dirname(os.path.abspath(__file__)); folder = sys.argv[1]; to = sys.argv[2] if len(sys.argv) > 2 else os.path.join(here, '..', 'assets', 'motion', 'people.bin'); head, data, at = {}, [], 0
-    for k, (rec, a, b, o) in CLIPS.items():
-        e, d = make(folder, rec, a, b, o); e['w'] = d.shape[1]; e['o'] = at; at += d.size; head[k] = e; data.append(d.tobytes()); print('%-8s %s %5.1f s' % (k, rec, e['n'] / FPS), end='  '); print('hips x %.0f..%.0f mm, y %.0f..%.0f' % (*(np.percentile(d[:, 0], [2, 98]) / 8.192), *(np.percentile(d[:, 1], [2, 98]) / 8.192)), 'touch %.2f' % (d[:, 42:].max(0)[0] / 8192) if 'at' in e else '')
-    j = json.dumps({'fps': FPS, 'joints': JOINTS, 'clips': head}, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); os.makedirs(os.path.dirname(to), exist_ok=True)
-    open(to, 'wb').write(b'KMO1' + struct.pack('<I', len(j)) + j + b''.join(data)); print(to, os.path.getsize(to) // 1000, 'kB,', round(sum(e['n'] for e in head.values()) / FPS), 's')
+    here = os.path.dirname(os.path.abspath(__file__)); folder = sys.argv[1]; to = sys.argv[2] if len(sys.argv) > 2 else os.path.join(here, '..', 'assets', 'motion')
+    for name, L in (('people', CLIPS), ('drunk', DRUNK)):
+        if len(sys.argv) > 3 and name not in sys.argv[3:]: continue
+        head, data, at = {}, [], 0
+        for k, (rec, a, b, o) in L.items():
+            e, d = make(folder, rec, a, b, o); e['w'] = d.shape[1]; e['o'] = at; at += d.size; head[k] = e; data.append(d.tobytes()); print('%-8s %s %5.1f s' % (k, rec, e['n'] / FPS), end='  '); print('hips x %.0f..%.0f mm, y %.0f..%.0f' % (*(np.percentile(d[:, 0], [2, 98]) / 8.192), *(np.percentile(d[:, 1], [2, 98]) / 8.192)), 'touch %.2f' % (d[:, 42:].max(0)[0] / 8192) if 'at' in e else '')
+        j = json.dumps({'fps': FPS, 'joints': JOINTS, 'clips': head}, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); os.makedirs(to, exist_ok=True); f = os.path.join(to, name + '.bin')
+        open(f, 'wb').write(b'KMO1' + struct.pack('<I', len(j)) + j + b''.join(data)); print(f, os.path.getsize(f) // 1000, 'kB,', round(sum(e['n'] for e in head.values()) / FPS), 's')

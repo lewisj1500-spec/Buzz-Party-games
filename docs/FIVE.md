@@ -1,7 +1,7 @@
 # Five players: bigger, closer, richer
 
 The client's words: "THERE'S MAX 5 PLAYERS so some of the levels will need an overhaul. Also improve the models & challenge designs." Earlier: "the visuals need to be nailed, like the original."
-This page overrides every other doc about player counts, layouts, budgets and game design. There are eight characters to choose from; at most 5 play. Fill empty seats with robots only when someone asks.
+This page overrides every other doc about player counts, layouts, budgets and game design. There are twelve characters (`CAST` in `src/shared/brand.js` says which of them are on offer); at most 5 play. Fill empty seats with robots only when someone asks.
 
 ## Layout
 - `MAX_PLAYERS = 5`. Design for 3 to 5, check 2 and 5, survive 1. Delete code, second rows, small sizes and special cases that exist only for 6 to 12.
@@ -65,7 +65,7 @@ Recreate how it PLAYS: same idea, simple rule, pace. Everything you see, hear an
 | `fingers` Sticky Fingers | itself | Question up; the four answers appear ONE AT A TIME in random order, each on its own colour for ~1.6 s. Hit the BUZZER while the right one is showing. First to do so robs 300 from a rival they pick (bars). Buzzing on a wrong one: out until the next question |
 | `pies` | `flags` | First right answer wins a custard pie and gets ~3 s to fire it: a sight sweeps along the rivals, buzzer throws, whoever it is on gets it. Two hits and you are out of the round (but still answer for small points). Last one clean: 1000, then 500, 250 |
 | `heights` | `reveal` | Everybody stands on a rising column. First right answer lifts all rivals one step; a wrong answer lifts yourself. Five steps and you go through the roof. Paid by how long you last |
-| `finale` | itself | Your score becomes your starting height. All sink all the time, faster and faster. Right answers lift you (quickest most), wrong ones drop you a little. Touch bottom and you are out; last one up wins the show |
+| `finale` | itself | Your score becomes your starting height. All sink all the time, faster and faster. Right answers lift you (quickest most), wrong ones drop you a little. Touch bottom and you are out; last one up wins the pot (`pot()` in `host/prizes.js`: at least 1,000 and always enough to win the show by 500). Everybody else keeps what they earned |
 | `timber` | `geese` | A tower of coloured blocks each. Press the colour of the BOTTOM block to knock it out. Wrong: frozen for a second. First tower down wins, three quick towers |
 | `quickdraw` | `nap` | Stand still... fake signals... the real signal: hit the buzzer. Fastest wins, slowest gets splatted, too early gets it at once. Five or six draws, show hundredths |
 | `zap` | `soup` | Signal: fastest on the buzzer picks a rival on the bars, who gets zapped and loses one of three lives. Last one standing wins. Knocked-out players keep a small job (e.g. a tiny shock to give away) |

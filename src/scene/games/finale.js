@@ -1,6 +1,6 @@
 // The Last Lift, in our own studio: brass and glass tubes grow out of the stage beside the big screen, one for each contestant, and the house lights go down until only they are lit.
 // The picture: the board with question and answers takes the left third (x 56-696, css/modes.css), the tubes everything to the right of it, whole people from the cream to the lid.
-// 'open' the tubes grow and the camera rises with them into that picture · 'race' everybody at their real height · 'focus' one or two people large · the win: the winner's glass sinks away. The crown and the paper wait for the end of the show (glory.js).
+// 'open' the tubes grow and the camera rises with them into that picture · 'race' everybody at their real height · 'focus' whoever is out, or the last one up, large and alone in the light: the neighbours would only be bodies without heads. Two who do not stand side by side: everybody, as in the race · the win: the winner's glass sinks away. The crown and the paper wait for the end of the show (glory.js).
 // Everything is built from a few repeated pieces, one draw call each. Metres.
 import { T } from '../world.js';
 import { Stations, tint, slabs } from './brass.js';
@@ -85,8 +85,10 @@ export function lifts(ctx) {
   // ---- camera ----
   let mode = 'race', stage = 1, who = [], snap = true, won = null, free = false, grown = 1, burst = 0; const home1 = { x: MID - (SEE - 960) / PX, y: BASE - 0.07 + 540 / PX, px: PX }, cam = { ...home1 };
   const ROOM = TOP - HEAD - BASE - DIP, rise = (k) => k * k * (3 - 2 * k);
+  /** close on people who stand side by side, and on nobody else */
+  const alone = () => { if (mode !== 'focus' || free || won) return false; const at = who.map((p) => ctx.players.indexOf(p)).filter((i) => i >= 0); return at.length > 0 && Math.max(...at) - Math.min(...at) === at.length - 1; };
   const aim = () => {
-    const live = mode === 'focus' ? who.filter((p) => ctx.players.includes(p)) : []; if (live.length) { const xs = live.map((p) => s.of(p).x), a = Math.min(...xs), b = Math.max(...xs), big = U > 1.5 ? 470 : U > 1.2 ? 340 : 400 /* so that whoever is next to them is whole or not there */, px = Math.min(big, 1180 / (b - a + 1.1)), y = live.reduce((q, p) => q + s.of(p).at, 0) / live.length; return { x: (a + b) / 2 - (SEE - 960) / px, y: Math.max(y + 1.02 - 20 / px, BASE - 0.07 + 540 / px), px }; }
+    if (alone()) { const live = who.filter((p) => ctx.players.includes(p)), xs = live.map((p) => s.of(p).x), a = Math.min(...xs), b = Math.max(...xs), px = Math.min(450 /* chest to cherry */, 1180 / (b - a + 1.1)), y = live.reduce((q, p) => q + s.of(p).at, 0) / live.length; return { x: (a + b) / 2 - (SEE - 960) / px, y: Math.max(y + 1.02 - 20 / px, BASE - 0.07 + 540 / px), px }; }
     return home1;
   };
   /** the lead moves the picture down under a question; the tubes need the full height, so that is taken back */
@@ -104,18 +106,20 @@ export function lifts(ctx) {
     dressed.userData.top.position.y = lidY() + 0.02;
     // the host comes to the foot of the stage when it is over
     if (host) { const r = host.root.position; stand.scale.setScalar(0.95); stand.position.set(-4.1 - r.x * 0.95, 0.3 - r.y * 0.95, 0.3 - r.z * 0.95); stand.visible = !!won; /* while they play he is only heard: his place in the picture belongs to the answers */ }
-    names.tidy(); if (!free) for (const p of ctx.players) names.place(p, mode === 'focus' && !who.includes(p) ? -400 : bdX(s.of(p).x), Math.min(1014, bdY(BASE + 0.34))); /* close: only the name of whoever it is about */
+    const single = alone(); names.tidy(); if (!free) for (const p of ctx.players) names.place(p, single && !who.includes(p) ? -400 : bdX(s.of(p).x), Math.min(1014, bdY(BASE + 0.34)));
     if (burst > 0) { burst -= dt; for (const x of [MID - plan * U / 2 - 0.35, MID + plan * U / 2 + 0.35]) for (let i = 0; i < (low ? 2 : 4) && bits.length < 290; i++) bits.push({ t: 0, len: 0.8 + Math.random() * 0.6, x, y: BASE, z: 0.5, s: 0.5 + Math.random() * 0.6, vx: (Math.random() - 0.5) * 1.5, vy: 6 + Math.random() * 3.4, c: i % 2 ? gold : white }); }
     for (let i = bits.length - 1; i >= 0; i--) { const o = bits[i]; o.t += dt; if (o.t > o.len) { bits.splice(i, 1); continue; } spark.put(o.x + o.vx * o.t, o.y + o.vy * o.t - 4 * o.t * o.t, o.z, { s: (1 - o.t / o.len) * o.s, rx: o.t * 9, ry: o.t * 7, c: o.c }); }
   });
   const tall = () => BASE + 0.4 + (TOP - BASE - 0.4) * rise(grown), lidY = () => TOP + (1 - rise(grown)) * 3.2; // the glass grows up out of the basins, the lids come down from above: neither passes a face
   const pop = (st, c, n = 12, up = 0, big = 0.55) => { for (let i = 0; i < n && bits.length < 280; i++) { const a = Math.random() * 6.3; bits.push({ t: 0, len: 0.6 + Math.random() * 0.5, x: st.x, y: st.at + up, z: 0.6, s: big * (0.7 + Math.random() * 0.6), vx: Math.cos(a) * (0.8 + Math.random() * 1.3), vy: 1.2 + Math.random() * 2.4, c }); } };
   s.each((p, a, st, i, dt, t) => {
-    if (!st.col) { st.col = tint(p, 0); st.lit = tint(p, 0.3); } const x = X(i), end = tall(), first = won && won.includes(p); st.x = x; st.open += ((first ? 1 : 0) - st.open) * Math.min(1, dt * 2.6);
+    if (!st.col) { st.col = tint(p, 0); st.lit = tint(p, 0.3); } const x = X(i), end = tall(), first = won && won.includes(p); st.x = x; const hide = alone() && !who.includes(p); if (hide !== !!st.hid) { st.hid = hide; a.root.visible = !hide; } st.open += ((first ? 1 : 0) - st.open) * Math.min(1, dt * 2.6);
     if (!first) a.body.tight = 2; /* glass all round */ const pale = won && !first ? 0.25 : 1; // the others step back into the dark
-    tubs.put(x, BASE, 0, { sx: TUB, sz: TUB }); bands.put(x, BASE, 0, { sx: TUB, sz: TUB, c: col.copy(st.col).multiplyScalar(pale) }); swirl.put(x, BASE + 0.02, 0, { sx: TUB, sz: TUB });
-    // the tube. The winner's glass sinks into the basin
-    const y0 = BASE + 0.4, len = Math.max(0.02, (end - y0) * (1 - st.open)), up = lidY() + st.open * 1.1; glass.put(x, y0 + len / 2, 0, { sy: len }); gleam.put(x, y0 + len / 2, RAD * 0.8, { sy: len }); if (st.open < 0.5) bars.put(x, y0, 0, { sy: end - y0 }); for (let k = 1; k < 8; k++) { const y = y0 + k * 0.6; if (y < y0 + len - 0.1) hoops.put(x, y, 0); } if (st.open < 0.6) { lids.put(x, up, 0, { s: 1 - st.open }); lamp.put(x, up + 0.42, 0, { s: 1 - st.open, c: st.out ? dark : st.lit }); }
+    // the tube. The winner's glass sinks into the basin. In a close-up of somebody else only the tubes of those who are in the cream anyway are left, empty in the dark
+    const y0 = BASE + 0.4, len = Math.max(0.02, (end - y0) * (1 - st.open)), up = lidY() + st.open * 1.1; if (!hide || st.out) {
+      tubs.put(x, BASE, 0, { sx: TUB, sz: TUB }); bands.put(x, BASE, 0, { sx: TUB, sz: TUB, c: col.copy(st.col).multiplyScalar(pale) }); swirl.put(x, BASE + 0.02, 0, { sx: TUB, sz: TUB });
+      glass.put(x, y0 + len / 2, 0, { sy: len }); gleam.put(x, y0 + len / 2, RAD * 0.8, { sy: len }); if (st.open < 0.5) bars.put(x, y0, 0, { sy: end - y0 }); for (let k = 1; k < 8; k++) { const y = y0 + k * 0.6; if (y < y0 + len - 0.1) hoops.put(x, y, 0); } if (st.open < 0.6) { lids.put(x, up, 0, { s: 1 - st.open }); lamp.put(x, up + 0.42, 0, { s: 1 - st.open, c: st.out ? dark : st.lit }); }
+    }
     if (st.wt < 0 || st.wt > 0.3) st.y += (st.goal - st.y) * Math.min(1, dt * (st.goal > st.y ? 3.2 : 7));
     st.shake *= Math.exp(-4 * dt); st.glow *= Math.exp(-2.5 * dt); for (let n = Math.ceil(dt / 0.04), h = dt / n; n > 0; n--) { st.sv += ((1 - st.sq) * 160 - st.sv * 9) * h; st.sq = Math.max(0.45, Math.min(1.3, st.sq + st.sv * h)); } /* in small steps: on a slow TV they stayed flat */
     if (st.out) { // up to the chest in it, bobbing
@@ -123,8 +127,8 @@ export function lifts(ctx) {
     }
     const danger = st.low && Math.sin(t * 13) > 0, jx = Math.sin(t * 60) * st.shake * 0.05 + (st.low ? Math.sin(t * 34) * 0.01 : 0), y = BASE + DIP + st.y * rise(grown), rising = st.goal - st.y > 0.05; st.at = y;
     a.root.position.set(x + jx, y, 0); a.root.rotation.y = first ? a.root.rotation.y * 0.9 : 0; a.root.scale.set(2 - st.sq, st.sq, 2 - st.sq);
-    if (st.wt >= 0) { const was = st.wt; st.wt += dt; const e = st.wt; if (was < 0.3 && e >= 0.3) { st.sq = 0.62; st.shake = 1; pop(st, gold, 12, HEAD); w.bump(0.2); } if (e > 1.1) st.wt = -1; else ton.put(x, y + 1.85 * st.sq + (e < 0.3 ? (1 - e / 0.3) * Math.max(0.2, end - y - 2) : 0) + Math.max(0, e - 0.75) * 6, 0, { s: 0.9, ry: e }); }
-    const c = danger ? hot : rising || st.glow > 0.15 ? white : st.lit; plates.put(x + jx, y, 0); edge.put(x + jx, y - 0.045, 0, { rx: PI / 2, c }); piston.put(x, (y0 + y - 0.24) / 2, 0, { sy: Math.max(0.01, y - 0.24 - y0), sx: rising ? 1.5 : 1, sz: rising ? 1.5 : 1, c: danger ? hot : st.lit });
+    if (st.wt >= 0) { const was = st.wt; st.wt += dt; const e = st.wt; if (was < 0.3 && e >= 0.3) { st.sq = 0.62; st.shake = 1; pop(st, gold, 12, HEAD); w.bump(0.2); } if (e > 1.1) st.wt = -1; else if (!hide) ton.put(x, y + 1.85 * st.sq + (e < 0.3 ? (1 - e / 0.3) * Math.max(0.2, end - y - 2) : 0) + Math.max(0, e - 0.75) * 6, 0, { s: 0.9, ry: e }); }
+    if (hide) return; const c = danger ? hot : rising || st.glow > 0.15 ? white : st.lit; plates.put(x + jx, y, 0); edge.put(x + jx, y - 0.045, 0, { rx: PI / 2, c }); piston.put(x, (y0 + y - 0.24) / 2, 0, { sy: Math.max(0.01, y - 0.24 - y0), sx: rising ? 1.5 : 1, sz: rising ? 1.5 : 1, c: danger ? hot : st.lit });
     light.put(x, y0 + (end - y0) / 2, -RAD * 0.75, { sx: RAD * 1.9, sy: end - y0, c: col.copy(danger ? hot : st.lit).lerp(white, 0.35 + 0.4 * Math.min(1, st.glow)).multiplyScalar(pale) });
     if (rising && Math.random() < dt * 18) pop(st, st.lit, 1, -0.3);
   });

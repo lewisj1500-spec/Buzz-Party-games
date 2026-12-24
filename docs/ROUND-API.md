@@ -40,6 +40,11 @@ Phone widgets are one file each, `src/phone/widgets/<name>.js`, loaded on demand
 A round is wrapped: skip/quit makes the next `ctx.wait/ask/screen` throw AbortError; let it propagate, and clean up only things ctx doesn't own (try/finally).
 `ctx.game.speed` can be >0 in tests; `ctx.wait` and `ctx.ask` already honour it.
 
+### In front of every round
+1. **Scene**, 4 to 7 s: quiz rounds in `src/tv/moods.js` (`SCENES[id](s)`, `s` = the toolkit at the top of that file; pictures for the big screen in `moods-subjects.js`), jungle games in `src/scene/games/_sketches.js`. No entry = the plain announcement. A phone can skip it once the room has seen it.
+2. **Ready**: a sign on the TV and one button on every phone (`src/host/ready.js`, `src/tv/ready.js`, `src/phone/widgets/ready.js`). Its words come from `src/content/briefs.js`: a new round needs an entry there. `lesson()`/`stickLesson()` run their demonstration behind the sign.
+`?ready=0` leaves step 2 out (single rounds on film). Look at them with `node tools/moods.mjs --rounds dibs,tune` (every scene to its end and cut off in the middle, no pictures), `tools/ready.mjs` (missing and dropped phones) and `tools/ready-sheet.mjs` (does every word fit on every phone).
+
 ### Phone api
 `api.send(kind, data)` reliable, timestamped on the phone at the press · `api.fast(data)` lossy, ≤25/s, absolute values · `api.buzz(k)`/`api.blip(k)` feel · `api.me` · `api.view` · `api.hostNow()`.
 Use `pointerdown`, never `click`, for anything timed. Interactive non-button areas need `data-hit`. Always work from absolute props: a phone can lock, reconnect and be handed the same view again
@@ -76,6 +81,7 @@ Being hit, being out and being found, the same in all games of this kind:
 - **Water:** `show.splash(x, y, z, strength, arena)`. **Shade on the ground** under a thing: `arena.ground(object, radius)`.
 
 ## The show around a round
+- The TV's delay (`src/host/sync.js`): checked from the lobby, on the phone of whoever starts the show ("TV timing"), never before a show. Until then `TYPICAL` (50 ms) is taken off every press.
 - Order: `Running` in `src/host/rounds/index.js` (opener, wheel, finale; `SPINNER = 'last'` or `'leader'`; `FRESH` jungle games). The spin itself is `src/host/spin.js`, all pictures are in `src/tv/show.js`.
 - Prizes (`src/host/prizes.js`): `ctx.prize(p)` gives the id of a prize that counts in this round, `ctx.spend(p, 'Second chance')` uses it up, `ctx.note(p, 'All four right')` puts a reason on the scoreboard.
 - Who the host talks to: `ctx.address({to: 'one' | 'all' | 'self' | 'crew', p})` when a line starts, `ctx.address(null)` when it ends.

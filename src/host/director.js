@@ -1,12 +1,14 @@
 // When the host speaks, and which line. No sound and no screen in here: voice.js performs what this decides, and tools/director.test.mjs tries it out.
 //
 // How to behave: silent more often than not · never over a question being read, people answering or a decisive moment · no line twice in a show or within the last KEEP shows · never two jokes on one theme in a row
-// · a line to one player only when it is known which · what just happened comes before small talk · the story of the host's life in order, a piece at a time, carried on in the next show.
+// · a line to one player only when it is known which · what just happened comes before small talk · the story of the host's life in order, a piece at a time, carried on in the next show
+// · always in the voice of the version and the stage the evening has reached (evening.js). If he has nothing left to say there, he says nothing, except what has to be said: that comes from a neighbouring stage, or once more.
 //
 // line(bank, { p }) from a round is a suggestion, not an order. What comes back says whom it is for, and the picture follows: ctx.address({ to, p, quick }) as the voice starts, ctx.address(null) as it ends.
 //   'one'  p is spoken to: the host turns to that player, a light and a name tag in their colour, their phone lights up. In the studio the camera has them in shot; `quick` (a jungle game is running) = light and tag only, never the camera
-//   'all'  to camera, wide · 'self' about the host: to camera, close
+//   'all'  to camera, wide · 'self' about the host: to camera, close · 'crew' to somebody behind the camera (crew.js)
 import { store } from '../shared/util.js';
+import { twins } from '../content/lines.js';
 
 export const KEEP = 2, REST = { 1: 12000, 2: 4500, 3: 0 }; // ms of silence after a line before the next one of that rank
 const MUST = 3, NEWS = 2, TALK = 1;
@@ -17,23 +19,24 @@ const CUES = {
   right: [TALK, 0.6, 250], wrong: [TALK, 0.7, 450], allright: [NEWS, 0.9, 350], allwrong: [NEWS, 1, 650], streak: [NEWS, 0.9, 350], early: [NEWS, 0.8, 500], late: [NEWS, 0.8, 500], herd: [NEWS, 1, 700], lone: [NEWS, 0.8, 500], silly: [NEWS, 0.9, 700], noanswer: [NEWS, 0.9, 700],
   out: [NEWS, 0.6, 0], outwho: [NEWS, 0.6, 0], byfriend: [NEWS, 1, 0], selfout: [NEWS, 1, 100], lasttwo: [NEWS, 0.9, 0], spare: [NEWS, 1, 300], minigood: [NEWS, 0.9, 350], minibad: [NEWS, 0.9, 600], sinking: [TALK, 1, 0],
   leader: [TALK, 1, 700], last: [TALK, 1, 700], halfway: [TALK, 1, 700], saga: [TALK, 1, 800], drink: [TALK, 1, 700], aside: [TALK, 0.6, 700], huh: [TALK, 0.5, 300], rant: [TALK, 1, 800],
+  waiting: [NEWS, 1, 0], allready: [NEWS, 0.9, 0], // everybody presses Ready before a round
 }, OTHER = [NEWS, 0.8, 400], SCORES = ['leader', 'last', 'halfway'], WIN = /_win$|^h5_top$|^deepgood$/;
 export const cueOf = (key) => CUES[key] || (key.startsWith('intro_') ? CUES.intro : WIN.test(key) ? [NEWS, 0.9, 350] : OTHER);
 /** jokes with one of these in them are of a kind */
-const THEMES = { divorce: /wife|wedding|marriage|married|divorce|altar|pilot|I do once|honeymoon|she got|there was a cake/i, drink: /\bwine|drink|\bbar is|coping strategy|water break|dry january/i, legal: /legal|lawyer|court/i, money: /afford|cash|exposure/i };
-export const themeOf = (t) => Object.keys(THEMES).find((k) => THEMES[k].test(t)) || '';
-const key32 = (t) => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const THEMES = { divorce: /wife|wives|wedding|marriage|married|divorce|altar|honeymoon|she got|alimony/i, legal: /legal|lawyer|court|solicitor/i, money: /afford|cash|voucher|paid/i, coffee: /coffee|kettle|\bcup\b|\bmugs?\b/i, drink: /\bwine|drink|\bdrunk|\bbar\b|bottle|\bglass\b|whisky|\bgin\b|sober/i };
+/** from here on drink is all he talks about, so it no longer counts as a theme */ const SOAKED = 2;
+export const themeOf = (l) => { const t = l.text || l, k = Object.keys(THEMES).find((x) => THEMES[x].test(t)) || ''; return k === 'drink' && l.version === 'dirty' && +l.stages[l.stages.length - 1] >= SOAKED ? '' : k; };
 
 export class Director {
-  /** o: { lines: bank → texts, to(text), t(): ms of show time, secs(text): ms it lasts, spoken(text): is there a recording that can be heard now, fill(text, p) } */
+  /** o: { lines(version, bank) → all its lines (entries, see content/lines.js), now() → { version, stage, rounds, of }, t(): ms of show time, secs(line): ms it lasts, spoken(line): is there a recording that can be heard now, hears(): can he be heard at all } */
   constructor(o) {
-    Object.assign(this, { keep: store, rnd: Math.random, spoken: () => false, secs: (t) => Math.max(1400, 700 + t.length * 48), fill: (t) => t }, o);
-    this.mem = { show: 0, said: {}, saga: 0, ...this.keep.get('host', {}) }; this.holds = new Map(); this.plans = {}; this.past = []; this.begin(false);
+    Object.assign(this, { keep: store, rnd: Math.random, now: () => ({ version: 'clean', stage: 0 }), spoken: () => false, hears: () => false, secs: (l) => Math.max(1400, 700 + l.text.length * 48) }, o);
+    this.mem = { show: 0, said: {}, saga: {}, last: {}, ...this.keep.get('host', {}) }; if (typeof this.mem.saga !== 'object') this.mem.saga = {}; this.holds = new Map(); this.plans = {}; this.past = []; this.begin(false);
   }
   /** a new evening */
   begin(count = true) {
     if (count) { this.mem.show++; const s = this.mem.said; for (const k of Object.keys(s)) if (s[k] < this.mem.show - 6) delete s[k]; this._save(); }
-    this.past = []; this.plans = {}; this.used = new Set(); this.holds.clear(); this.theme = ''; this.now = null; this.until = -1e9; this.since = 9; this.told = 0; this.lastP = null; this.kind = ''; this.hit = null; this.stats = { asked: 0, said: 0 };
+    this.past = []; this.plans = {}; this.used = new Set(); this.holds.clear(); this.theme = ''; this.saying = null; this.until = -1e9; this.since = 9; this.told = 0; this.lastP = null; this.kind = ''; this.hit = null; this.stats = { asked: 0, said: 0, dry: 0 };
   }
   _save() { this.keep.set('host', this.mem); }
 
@@ -59,48 +62,74 @@ export class Director {
     }
     return l;
   }
-  /** the scoreboard: news if there is any, otherwise a piece of his life, a player to grill, or a drink */
+  /** the scoreboard: news if there is any, otherwise a piece of his life, a player to grill, a drink, or whatever goes through his head */
   _scores(key, vars, o) {
     const b = this.past[this.past.length - 1], l = this.news().filter((x) => x.key !== this.kind), i = l.findIndex((x) => x.key === 'newleader'); if (i > 0 && this.rnd() < 0.5) l.unshift(l.splice(i, 1)[0]); if (key !== 'halfway' && b) {
-      const small = this.rnd() < 0.5 ? ['saga', 'grill'] : ['grill', 'saga']; if (this.rnd() < 0.3) small.unshift('drink');
+      const small = this._shuffle({ saga: this._due() ? 6 : 3, grill: 3, drink: 2, aside: 2, huh: 1, rant: 1 });
       for (const k of small) if (k !== 'grill') l.push({ key: k }); else { const who = b.filter((x) => x.p !== this.lastP), x = who[Math.floor(this.rnd() * who.length)]; if (x) l.push({ key: x === b[0] && x.score > (b[1] ? b[1].score : 0) ? 'grill_lead' : x === b[b.length - 1] && b.length > 2 ? 'grill_last' : 'grill', p: x.p }, { key: 'grill', p: x.p }); }
+      const e = this.now(); if (!this.told && this._next() && (e.rounds * 2 >= e.of || this._due() && this.rnd() < 0.6)) l.unshift({ key: 'saga' }); // one piece an evening, if it can be while he is in the state for it; in the second half in any case
     }
     l.push({ key, p: vars.p }); const heard = this._heard(key);
     for (const x of l) { if (heard && !this._heard(x.key)) continue; const c = this._make(x.key, x.p, o); if (c) { this.kind = x.key; return c; } } return null;
   }
+  /** names in a random order, the heavier ones sooner */
+  _shuffle(o) { return Object.keys(o).map((k) => [Math.pow(this.rnd(), 1 / o[k]), k]).sort((a, b) => b[0] - a[0]).map((x) => x[1]); }
   /** is any line of this bank recorded, so that it can be heard? */
-  _heard(key) { return (this.lines[key] || []).some((t) => this.spoken(t)); }
+  _heard(key) { return this.of(key).some((l) => this.spoken(l)); }
+
+  // ---- what there is to say now
+  /** the lines of a bank in this version at this stage. near: rather one from the stage next to it than none, the soberer one first */
+  of(key, near) {
+    const { version, stage } = this.now(), all = this.lines(version, key), at = (s) => all.filter((l) => l.stages.includes(String(s))); let l = at(stage); if (l.length || !near) return l;
+    for (let d = 1; d < 4; d++) { l = at(stage - d); if (!l.length) l = at(stage + d); if (l.length) return l; } return l;
+  }
 
   // ---- what to say
-  /** → { key, text, line, to, p, rank, beat } or null: better to say nothing. o: { room: ms there are for it, must: whatever happened before } */
+  /** → { key, line, to, p, rank, beat } or null: better to say nothing. o: { room: ms there are for it, must: whatever happened before } */
   cue(key, vars = {}, o = {}) {
     this.stats.asked++; const h = this.hit; if ((key === 'out' || key === 'outwho') && h && h.victim === vars.p && this.t() - h.t < 1600) { key = h.by ? 'byfriend' : 'selfout'; this.hit = null; }
     const c = cueOf(key), rank = o.must ? MUST : c[0], t = this.t(); if (rank < MUST && this.held) return null;
-    if (this.now && t < this.until && (rank <= this.now.rank && rank < MUST || o.polite)) return null; // one sentence at a time
+    if (this.saying && t < this.until && (rank <= this.saying.rank && rank < MUST || o.polite)) return null; // one sentence at a time
     if (rank < MUST && t - this.until < REST[SCORES.includes(key) ? NEWS : rank]) return null; /* the scoreboard is his spot */ if (rank < MUST && !o.sure && this.rnd() > c[1]) return null;
+    if (rank < MUST && key !== 'saga' && !SCORES.includes(key) && this.hears() && !this._heard(key)) return null; // he has a voice tonight: better nothing than a line that only stands there
     return SCORES.includes(key) ? this._scores(key, vars, o) : this._make(key, vars.p, { ...o, rank });
   }
   _make(key, p, o = {}) {
-    if (key === 'saga') return this.saga(o); const line = this.pick(key, p, o); if (!line) return null; const c = cueOf(key); return { key, line, text: this.fill(line, p), to: this.to(line), p: this.to(line) === 'one' ? p : null, rank: o.rank || c[0], beat: o.beat === undefined ? c[2] : o.beat };
+    if (key === 'saga') return this.saga(o); const line = this.pick(key, p, o); if (!line) { this.stats.dry++; return null; } const c = cueOf(key); return { key, line, to: line.to, p: line.to === 'one' ? p : null, rank: o.rank || c[0], beat: o.beat === undefined ? c[2] : o.beat };
   }
   /** can this line be said now? */
-  _fits(t, key, p, o) { return !(this.to(t) === 'one' && !p) && !(/^out/.test(key) && t.length < 21 && !this.spoken(this.fill(t, p))) /* the panel shows who is out: written down, the bare word is no news */ && !(o.room && this.secs(this.fill(t, p)) > o.room) && !(this.theme && themeOf(t) === this.theme); }
-  _age(t, p) { const s = this.mem.said[key32(this.fill(t, p))]; return s === undefined ? 1e9 : this.mem.show - s; }
+  _fits(l, key, p, o) { const th = themeOf(l); return !(l.to === 'one' && !p) && !(/^out/.test(key) && l.text.length < 21 && !this.spoken(l)) /* the panel shows who is out: written down, the bare word is no news */ && !(o.room && this.secs(l) > o.room) && !(th && th === this.theme); }
+  /** how many shows ago this was said, to whomever */
+  age(l) { const s = this.mem.said[l.id]; return s === undefined ? 1e9 : this.mem.show - s; }
+  /** neither in this show nor in the last few */
+  fresh(l) { return !this.used.has(l.id) && this.age(l) > KEEP; }
+  /** for a gap that must not stay empty (gags.js, crew.js): of these, lax 0: what hasn't been seen for KEEP evenings · 1: not last evening either · 2: what was seen longest ago. Never the same twice in a show */
+  rested(list, lax = 0) { const l = list.filter((x) => !this.used.has(x.id)), a = l.filter((x) => this.age(x) > (lax ? 1 : KEEP)); if (lax < 2 || a.length) return a; const m = Math.max(...l.map((x) => this.age(x))); return l.filter((x) => this.age(x) === m); }
   pick(key, p, o = {}) {
-    let all = this.lines[key] || []; const must = (o.rank || cueOf(key)[0]) === MUST; if (this._heard(key)) all = all.filter((t) => this.spoken(t)); // while some takes of a bank can be heard, the others wait for their recording
-    let l = all.filter((t) => this._fits(t, key, p, o)); if (must && !l.length) l = all.filter((t) => p || this.to(t) !== 'one'); if (!l.length) return null;
-    if (key === 'join' || /^intro_/.test(key)) { const m = Math.max(...l.map((t) => this._age(t, p))); l = l.filter((t) => this._age(t, p) === m); } // a rule has to be said every time
-    else { const fresh = l.filter((t) => !this.used.has(t) && this._age(t, p) > KEEP); /* one joke once a show, whoever it is told to */ if (fresh.length) l = fresh; else if (must) { const m = Math.max(...l.map((t) => this._age(t, p))); l = l.filter((t) => this._age(t, p) === m); } else return null; }
-    if (!must && p && p === this.lastP) { const x = l.filter((t) => this.to(t) !== 'one'); if (x.length) l = x; else if (!/^(out|byfriend|selfout|minigood)/.test(key)) return null; } // nobody is picked on twice in a row
+    const must = (o.rank || cueOf(key)[0]) === MUST; let all = this.of(key, must); if (this._heard(key)) all = all.filter((l) => this.spoken(l)); // while some takes of a bank can be heard, the others wait for their recording
+    let l = all.filter((x) => this._fits(x, key, p, o)); if (must && !l.length) l = all.filter((x) => p || x.to !== 'one'); if (!l.length) return null; const oldest = (a) => { const m = Math.max(...a.map((x) => this.age(x))); return a.filter((x) => this.age(x) === m); };
+    if (key === 'join') l = oldest(l); // everybody gets a welcome
+    else { const f = l.filter((x) => this.fresh(x)); if (f.length) l = f; else if (must) l = oldest(l.some((x) => !this.used.has(x.id)) ? l.filter((x) => !this.used.has(x.id)) : l); else return null; } // one joke once a show, whoever it is told to; what has to be said is said again if there is nothing else
+    if (!must && p && p === this.lastP) { const x = l.filter((t) => t.to !== 'one'); if (x.length) l = x; else if (!/^(out|byfriend|selfout|minigood)/.test(key)) return null; } // nobody is picked on twice in a row
     const q = this.plans[key]; return l.includes(q) ? q : l[Math.floor(this.rnd() * l.length)];
   }
   /** the line this bank would give next, so that its recording can be fetched */
-  plan(key, players = []) { if (key === 'saga') return this.lines.saga ? this.lines.saga[this.mem.saga % this.lines.saga.length] : null; const p = players[0], t = this.pick(key, p, {}); if (t) this.plans[key] = t; return t; }
-  /** the next piece of the story. At most one in four lines, four in a show, and never skipping ahead */
-  saga(o = {}) { const l = this.lines.saga || []; if (!l.length || this.since < 3 || this.told >= 4) return null; const line = l[this.mem.saga % l.length]; return this._fits(line, 'saga', null, o) ? { key: 'saga', line, text: line, to: this.to(line), p: null, rank: TALK, beat: CUES.saga[2] } : null; }
+  plan(key, players = []) { if (key === 'saga') return this._next(); const t = this.pick(key, players[0], {}); if (t) this.plans[key] = t; return t; }
+
+  // ---- the story of his life: in order, never skipping ahead, and never drunker than he is. What was told soberly last week goes on tonight
+  _tale() { const v = this.now().version; return [...this.lines(v, 'saga'), ...this.lines(v, 'saga2')]; }
+  /** the next piece, if he has had enough for it. A short show hardly has a word to spare once he is hammered, so a piece that had to wait for a whole show comes one stage sooner */
+  _next() { const v = this.now(), l = this._tale(), x = l.length ? l[(this.mem.saga[v.version] || 0) % l.length] : null, waited = this.mem.show - (this.mem.last[v.version] || this.mem.show) > 1; return x && +x.stages[0] <= v.stage + (waited ? 1 : 0) && this.fresh(x) ? x : null; }
+  /** is there a piece for exactly this stage? Then it is told soon, before he is past it */
+  _due() { const x = this._next(), s = this.now().stage; return !!x && (x.stages.includes(String(s)) || +x.stages[0] > s); }
+  /** the next piece. At most one in four lines, four in a show */
+  saga(o = {}) { if (this.since < 3 || this.told >= 4) return null; const line = this._next(); return line && (this.spoken(line) || !this.hears()) && this._fits(line, 'saga', null, o) ? { key: 'saga', line, to: line.to, p: null, rank: TALK, beat: CUES.saga[2] } : null; }
+
   /** it is being said: now it counts. ms: how long it takes */
   began(c, ms) {
-    this.stats.said++; this.used.add(c.line); this.now = c; this.until = this.t() + ms; this.theme = themeOf(c.line); this.lastP = c.p || null; delete this.plans[c.key]; this.mem.said[key32(c.text)] = this.mem.show; if (c.key === 'saga') { this.mem.saga++; this.told++; this.since = 0; } else this.since++; this._save();
+    const l = c.line; this.stats.said++; this.used.add(l.id); if (l.version) for (const x of this.lines(l.version, l.key)) if (x !== l && twins(l.text, x.text)) this.used.add(x.id); /* nor the same joke in other words */ this.saying = c; this.until = this.t() + ms; this.theme = themeOf(l); this.lastP = c.p || null; delete this.plans[c.key]; this.mem.said[l.id] = this.mem.show; if (c.key === 'saga') { this.mem.saga[l.version] = (this.mem.saga[l.version] || 0) + 1; this.mem.last[l.version] = this.mem.show; this.told++; this.since = 0; } else this.since++; this._save();
   }
-  ended() { if (this.now) { this.until = Math.min(this.until, this.t()); this.now = null; } }
+  /** something of his that isn't a line (an exchange with the crew, a gag, a card) has been used: not again tonight, nor soon */
+  use(x) { this.used.add(x.id); this.mem.said[x.id] = this.mem.show; this._save(); }
+  ended() { if (this.saying) { this.until = Math.min(this.until, this.t()); this.saying = null; } }
 }

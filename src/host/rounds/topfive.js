@@ -17,7 +17,7 @@ export default {
   },
 };
 
-const LOT = ['', '', 'Worth double', 'Worth triple', 'Worth four times'];
+const LOT = ['', '', 'double', 'triple', 'four times'];
 async function board(ctx, b, nth, of, times, start) {
   const { tv, world } = ctx, m = matcher(b.a, { real: b.no }), found = [null, null, null, null, null], tried = new Set(), out = new Set(), x = (p) => times.get(p) || 1;
   // ---- the board: the prompt and five panels that turn over. What a panel says it is worth is what it is worth to whoever is on. Under the contestants one line: what is being said, and the two tries
@@ -41,7 +41,7 @@ async function board(ctx, b, nth, of, times, start) {
 
   async function go(p) {
     const k = ctx.k, calls = new Map(); let n = 0, misses = 0, hit = -1, note = null, sealed = false, heard = [], deadline = 0, limit = 0;
-    for (const q of ctx.players) tv.mark(q, out.has(q) ? 'out' : ''); stage(p); pays(x(p)); says(p, LOT[x(p)] || 'To answer', '', 0); act(ctx, p, 'think', 'think'); ctx.fx(p, 'turn'); ctx.music('think');
+    for (const q of ctx.players) tv.mark(q, out.has(q) ? 'out' : ''); stage(p); pays(x(p)); says(p, LOT[x(p)] ? `${p.name} plays for ${LOT[x(p)]}` : `${p.name} to answer`, '', 0); act(ctx, p, 'think', 'think'); ctx.fx(p, 'turn'); ctx.music('think');
     const view = () => ({ q: b.q, n, s: 'type', tag: misses ? 'Second and last try' : `Your turn. Worth ×${x(p)}`, ...note, of: limit / k, left: Math.max(0, deadline - ctx.t()) / k });
     const letters = (c) => { if (!heard.length) said.dots(c); };
     const type = ctx.open({ w: 'type', to: [p], p: view, input: (q, kind, d) => { if (kind === 'a' && !heard.length) { const t = tidy(d); if (t) { heard.push(t); sealed = true; } } }, fast: (q, d) => letters(clamp(+(d && d.n) || 0, 0, 40)) });
@@ -72,8 +72,10 @@ async function board(ctx, b, nth, of, times, start) {
       const pts = RULES.value[hit] * x(p); found[hit] = p; rows[hit]._by.replaceChildren(token(p, 52)); rows[hit].classList.add('open'); tv.mark(p, 'good'); rows[hit].style.setProperty('--c', p.color); rows[hit].style.setProperty('--k', p.ink); says(p, /* the lectern says how many points */ x(p) > 1 ? `${fmt(RULES.value[hit])} × ${x(p)}` : '', b.a[hit].name, misses, 'good');
       ctx.sfx('swoosh', { vol: 0.5 }); ctx.sfx('clang', { vol: 0.5, pitch: 1.1, delay: 0.36 }); ctx.sfx('right', { delay: 0.4 }); ctx.award(p, pts); ctx.fx(p, 'good'); act(ctx, p, 'cheer', 'happy'); world.cue('right', { player: p }); s.right++; s.streak++; s.best = Math.max(s.best, s.streak); times.set(p, Math.min(RULES.most, x(p) + 1)); if (hit === 0) ctx.line('h5_top', { p }, { wait: false }); ctx.view('look', { good: true, pts, text: `Next one counts ×${x(p)}` }, p);
     } else { out.add(p); s.streak = 0; times.delete(p); tv.mark(p, 'out'); says(p, 'Out for this board', cap(heard[0] || ''), 2, 'bad'); act(ctx, p, 'idle', 'sad'); ctx.view('look', { good: false, text: 'Two misses. Out for this board' }, p); world.cue('aww'); if (inn().length) ctx.line(heard[0] && Math.random() < 0.4 ? 'silly' : 'h5_out', { p }, { wait: false }); }
-    const won = hit >= 0 ? 0 : 1; for (const q of rest) { const c = calls.get(q); if (q.gone) continue; const ok = c === won, pts = ok ? ctx.award(q, RULES.call) : 0; ctx.view('look', c === undefined ? { text: hit >= 0 ? `${p.name} found one` : `${p.name} is out` } : { good: ok, pts: pts || undefined, text: ok ? 'You called it' : 'You called it wrong' }, q); }
-    await ctx.wait(hit >= 0 ? 1500 : 900); await ctx.landed(); act(ctx, p, 'idle', 'idle');
+    // whoever called it has something coming too. The line says why, at the moment the points turn up on their podiums
+    const won = hit >= 0 ? 0 : 1, right = rest.filter((q) => !q.gone && calls.get(q) === won); if (right.length) { await ctx.wait(500); says(p, `${right.length > 2 ? right.length : right.map((q) => q.name).join(' & ')} called it: +${RULES.call}`, hit >= 0 ? b.a[hit].name : cap(heard[0] || ''), misses, hit >= 0 ? 'good' : 'bad'); }
+    for (const q of rest) { const c = calls.get(q); if (q.gone) continue; const ok = c === won, pts = ok ? ctx.award(q, RULES.call) : 0; ctx.view('look', c === undefined ? { text: hit >= 0 ? `${p.name} found one` : `${p.name} is out` } : { good: ok, pts: pts || undefined, text: ok ? 'You called it' : 'You called it wrong' }, q); }
+    await ctx.wait(hit >= 0 ? 1500 : right.length ? 1300 : 900); await ctx.landed(); act(ctx, p, 'idle', 'idle');
   }
   /** how a robot of this skill does with so many answers still hidden */
   function chance(p, free) { return clamp(0.12 + p.skill * 0.5 + free * 0.07, 0.1, 0.92); }

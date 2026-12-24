@@ -1,8 +1,8 @@
 // The 3D stage behind everything on the TV. Rounds talk to it as ctx.world. Full guide: docs/STAGE.md.
 import * as T from './vendor/three.js';
-import { Actor, placeholderBody } from './actor.js';
+import { Actor, nobody } from './actor.js';
 import { Ahead } from './ahead.js';
-import { CAST_SIZE, whoOf } from '../shared/brand.js';
+import { OFFER, PLAYER_LOOKS, faceFile, whoOf } from '../shared/brand.js';
 export { T };
 // Two ways to develop the picture, chosen by the sign of the exposure so that no shader is ever compiled twice: above zero the bright film of the jungle; below zero the film of the studio. It works on each colour by itself, so that a red suit stays red
 // into its lights, it has a real toe (black cloth is black) and a soft shoulder (white cloth keeps its folds); only the very brightest light runs a little into the other colours, as on film.
@@ -16,7 +16,7 @@ C.lights_physical_fragment += `
 #endif
 `;
 
-const load = (f) => import(f).catch((e) => { console.warn(f, e.message); return null; });
+const load = (f) => import(f).catch((e) => { console.warn(f, e.message); return null; }), LATE = 20000; // LATE: ms after which somebody whose body has not come is shown by a picture on their podium
 export class World {
   /** ?gfx=off: everything works but nothing is drawn (fast logic tests). ?gfx=low: old TVs; chosen by itself on TV browsers, sticks, phones and tablets. ?gfx=high: full, whatever the machine. ?res=0.5: fixed sharpness */
   constructor(canvas, clock, params) {
@@ -31,10 +31,10 @@ export class World {
   async _use(name) {
     if (this.name === name) return; const A = this.ahead, quick = this.set && !this.film; if (quick) A.hurry++; // the doors are shut: be quick rather than smooth. In the passage everything keeps moving, so there it is the other way round
     try {
-      await this._build(name); for (;;) { const a = [...this.actors.values()].find((x) => !this.kept(name, x.p)); if (!a || !this.on) break; await this._make(name, a.p); await A.warm(this.kept(name, a.p).root, name); }
+      await this._build(name); /* everybody is ready before the doors open, unless somebody's body will not come. The very first place opens at once and people come as they are ready */ const tried = new Set(), t0 = performance.now(); for (;;) { const a = [...this.actors.values()].find((x) => !tried.has(x) && !this.kept(name, x.p)), left = t0 + LATE - performance.now(); if (!a || !this.on || !this.set || left < 0) break; tried.add(a); await Promise.race([this._make(name, a.p).then((b) => A.warm(b.root, name)), new Promise((r) => setTimeout(r, left))]); }
       if (!this.set) await A.ready(4000);
       this.clear(); const was = this.name; this.set = this.sets[name]; this.name = name; if (was) A.hall(was); this.scene.add(this.set.root); this.scene.background = this.set.background || null; this.scene.fog = this.set.fog || null; this.scene.environment = this.set.environment || null; if (this.r) this.r.toneMappingExposure = this.set.exposure || 1; this._shade(); this._fresh = true;
-      for (const a of this.actors.values()) { const b = this.kept(name, a.p) || placeholderBody(a.p.look, a.p.color); if (b.thin && this.strain) b.thin(this.strain); a.setBody(b); } this.shot('wide', 0); this.line(); if (this.r) await A.ready(1200, !quick);
+      for (const a of this.actors.values()) { const b = this.kept(name, a.p) || nobody(); if (b.thin && this.strain) b.thin(this.strain); a.setBody(b); if (b.ghost) a._look = ''; } this.shot('wide', 0); this.line(); if (this.missing().length) this.people(this.players); /* asked for again */ if (this.r) await A.ready(1200, !quick);
     } finally { if (quick) A.hurry = 0; }
   }
   /** makes a set once; the lobby asks for the other one early so the doors never wait for it */
@@ -51,8 +51,8 @@ export class World {
   /** Everybody has two bodies, one for each place. Both are made once, early, and kept for as long as the player stays. */
   kept(kind, p) { const m = this.bodies.get(p), e = m && m[kind]; return e && e.look === p.look && e.who === p.who && e.color === p.color ? e.b : null; }
   async _make(kind, p) {
-    const m = this.on ? await load(kind === 'jungle' ? './cast/monkey.js' : './cast/contestants.js') : null, has = this.kept(kind, p); if (has) return has; if (m && m.prepare && (kind === 'studio' || !this.ahead.hurry)) { await m.prepare(whoOf(p), () => this.ahead.breathe()); const b = this.kept(kind, p); if (b) return b; } let b = null;
-    try { if (m) b = m.body(p.look, p, this.strain); } catch (e) { console.error(e); } if (!b) b = placeholderBody(p.look, p.color); if (!this.on) return b;
+    const m = this.on ? await load(kind === 'jungle' ? './cast/monkey.js' : './cast/contestants.js') : null, has = this.kept(kind, p); if (has) return has; if (m && m.prepare && (kind === 'studio' || !this.ahead.hurry)) { try { await m.prepare(whoOf(p), () => this.ahead.breathe()); } catch (e) { console.warn('body', e.message); return nobody(); } const b = this.kept(kind, p); if (b) return b; } let b = null;
+    try { if (m) b = m.body(p.look, p, this.strain); } catch (e) { console.error(e); } if (!b || !this.on) return nobody(); // not kept: the next one who asks tries again
     let all = this.bodies.get(p); if (!all) this.bodies.set(p, (all = {})); if (all[kind]) this._drop(all[kind].b); b._bin = b._bin || b.dispose || (() => {}); b.dispose = () => {}; all[kind] = { look: p.look, who: p.who, color: p.color, b }; return b;
   }
   async _picture(kind, p, b) { if (this.onbody) try { await this.onbody(kind, p, b); } catch (e) { console.warn('portrait', e.message); } }
@@ -63,18 +63,28 @@ export class World {
     const live = players.filter((p) => !p.gone); this.players = live;
     for (const [p, a] of this.actors) if (!live.includes(p)) { this.scene.remove(a.root); this.actors.delete(p); a.root.remove(a.body.root); const m = this.bodies.get(p); this.bodies.delete(p); if (m) for (const k in m) this._drop(m[k].b); }
     for (const p of live) {
-      let a = this.actors.get(p); if (!a) { a = new Actor(this, placeholderBody(p.look, p.color), p); a._look = ''; if (this.busyLine) a.root.visible = false; this.actors.set(p, a); this.scene.add(a.root); } a.awake = p.up || p.bot; const mine = whoOf(p) + '|' + p.look; if (a._look === mine) continue; a._look = mine; if (!this.on) continue;
-      this.ahead.job(async () => { const kind = this.name || 'studio'; if (this.actors.get(p) !== a || a._look !== mine) return; const b = await this._make(kind, p); if (b.root.parent) return; await this.ahead.warm(b.root, kind); if (!this.ahead.hurry) await this._picture(kind, p, b); if (a._look === mine && this.name === kind && this.kept(kind, p) === b && a.body !== b) a.setBody(b); });
+      let a = this.actors.get(p); if (!a) { a = new Actor(this, nobody(), p); a._look = ''; { const m = a, u = a.root.userData; /* hands that meet, paws that touch somebody: whoever has the sound is told (tv/main.js) */ u.clap = (k) => { if (this.onclap) this.onclap(m, k); }; u.touch = (n, k) => { if (this.ontouch) this.ontouch(m, n, k); }; } this._late(a); if (this.busyLine) a.root.visible = false; this.actors.set(p, a); this.scene.add(a.root); } a.awake = p.up || p.bot; const mine = whoOf(p) + '|' + p.look; if (a._look === mine) continue; a._look = mine; if (!this.on) continue;
+      const A = this.ahead, come = async () => { const kind = this.name || 'studio'; if (this.actors.get(p) !== a || a._look !== mine) return; const b = await this._make(kind, p); if (b.ghost) { if ((a._tries = (a._tries || 0) + 1) < 5) setTimeout(() => { if (this.actors.get(p) === a && a.body.ghost && a._look === mine) { a._look = ''; this.people(this.players); } }, 3000 * a._tries); return; } if (b.root.parent) return; await this.ahead.warm(b.root, kind); if (b.root.parent) return; /* asked for twice, and the other one was quicker */ const first = a.body.ghost; /* somebody who is missing comes first and is photographed later */ if (!first && !this.ahead.hurry) await this._picture(kind, p, b); if (a._look === mine && this.name === kind && this.kept(kind, p) === b && a.body !== b) { a.setBody(b); if (first) { if (this.set && this.set.deskTop && !this.busyLine) a.rise(); A.job(() => this._picture(kind, p), 0, 2); } } };
+      // a place that stands empty does not wait for whatever is being got ready just now (a jungle takes long): its owner is made in between, one after the other
+      if (a.body.ghost && this.set) { const now = (this._now = (this._now || A.pause()).then(come).catch((e) => console.warn('body', e.message))); A.job(() => now, 0, 0); } else A.job(come, 0, 0);
     }
     if (!this.busyLine) this.line(); this._warm();
   }
+  /** nothing to see of somebody after a long wait: their picture goes on the front of the podium (sets/studio-podium.js) and the place behind it stays empty */
+  _late(a) { if (this.on) setTimeout(() => { if (this.actors.get(a.p) !== a || !a.body.ghost) return; const i = new Image(); i.onload = () => { a.photo = i; }; i.src = faceFile('people', whoOf(a.p), a.p.look); }, LATE); }
   /** the other place, everybody's body for it and their picture, one job at a time, so that the doors never wait. */
   _warm() {
-    if (!this.on) return; const A = this.ahead, first = !this._other; this._other = true; if (first) A.job(async () => { for (let i = 0; !this.set && i < 200; i++) await new Promise((r) => setTimeout(r, 100)); await this._build('jungle'); }, 1200); // the lobby first
+    if (!this.on) return; const A = this.ahead, first = !this._other; this._other = true;
+    if (first) for (let look = 0; look < (this.low ? 3 : PLAYER_LOOKS.length); look++) A.job(async () => { const m = await load('./cast/contestants.js'), p = { look }; if (!m) return; await m.prepare(whoOf(p)); if (!this.players.length && !this.bodies.size) { const b = m.body(look, p); await A.warm(b.root, 'studio'); b.dispose(); } }, 60); // whoever joins without choosing is one of these: fetched and sent to the graphics card while the room is still empty
+    if (first) A.job(async () => { for (let i = 0; !this.set && i < 200; i++) await new Promise((r) => setTimeout(r, 100)); await this._build('jungle'); }, 1200); // the lobby first
     for (const p of this.players) { const k = whoOf(p) + '|' + p.look + '|' + p.color; if (p._ready === k) continue; p._ready = k; A.job(async () => { const kind = this.name === 'jungle' ? 'studio' : 'jungle'; if (!this.actors.has(p) || this.kept(kind, p)) return; const b = await this._make(kind, p); await A.warm(b.root, kind); A.job(() => (!A.hurry && !b.root.parent && this.kept(kind, p) === b ? this._picture(kind, p, b) : null), 0, 2); }, 60); }
     if (first) A.job(async () => { const h = await load('./cast/hosts.js'); if (!h) return; const g = h.gloria({ jungle: true }); await A.warm(g.root, 'jungle'); g.dispose(); await A.palette('jungle'); await A.palette('studio'); }, 100);
-    if (first && !this.low) for (let who = 0; who < CAST_SIZE; who++) A.job(async () => { if (this.busyLine || !this.bright) return; const m = await load('./cast/monkey.js'); if (m && m.prepare) await m.prepare(who, () => this.breathe()); }, 500, 3); // an empty lobby has time: whoever joins later finds their animal already sculpted
+    if (first && !this.low) for (const who of OFFER) A.job(async () => { if (this.busyLine || !this.bright) return; const m = await load('./cast/monkey.js'); if (m && m.prepare) await m.prepare(who, () => this.breathe()); }, 500, 3); // an empty lobby has time: whoever joins later finds their animal already sculpted
   }
+  /** whose body is not there yet. Whoever has failed to come twice is no longer waited for */
+  missing() { return this.on ? [...this.actors.values()].filter((a) => a.body.ghost && !(a._tries > 1)).map((a) => a.p) : []; }
+  /** resolves when everybody is there, or after LATE at the most: a show does not begin in front of empty places. The picture may stutter a little meanwhile */
+  async full() { const A = this.ahead, t = performance.now(); A.hurry++; try { while (this.missing().length && performance.now() - t < LATE) await A.pause(); } finally { A.hurry = Math.max(0, A.hurry - 1); } }
   actor(p) { return this.actors.get(p); }
   /** someone who isn't a player: host, giant beast. body as for Actor. Removed at the end of the round unless keep */
   guest(body, { keep } = {}) { const a = new Actor(this, body); this.scene.add(a.root); this.guests.add(a); a.keep = keep; return a; }
@@ -97,7 +107,7 @@ export class World {
   /** screen x of name plate i of n */
   slotX(i, n) { const w = Math.min(340, Math.floor(1860 / n) - 10) + 10; return 960 + (i - (n - 1) / 2) * w; }
   /** camera. A named shot of the set, or {pos:[x,y,z], look:[x,y,z], fov}. ms of show time */
-  shot(s, ms = 900) { const d = typeof s === 'string' ? (this.set && this.set.shots && this.set.shots[s]) || { pos: [0, 2.4, 11], look: [0, 1.7, 0], fov: 30 } : s; const to = { pos: new T.Vector3(...d.pos), look: new T.Vector3(...d.look), fov: d.fov || 30 }; if (!ms || !this.on) { this.cam = to; this.pan = null; this._place(); } else this.pan = { a: { pos: this.cam.pos.clone(), look: this.cam.look.clone(), fov: this.cam.fov }, b: to, t: 0, ms }; return this; }
+  shot(s, ms = 900) { const d = typeof s === 'string' ? (this.set && this.set.shots && this.set.shots[s]) || { pos: [0, 2.4, 11], look: [0, 1.7, 0], fov: 30 } : s; const to = { pos: new T.Vector3(...d.pos), look: new T.Vector3(...d.look), fov: d.fov || 30 }; if (!ms || !this.on) { this.cam = to; this.pan = null; this._place(); if (this.oncut) this.oncut(); } else this.pan = { a: { pos: this.cam.pos.clone(), look: this.cam.look.clone(), fov: this.cam.fov }, b: to, t: 0, ms }; return this; }
   /** a camera move along a path of its own: path(e) → {pos:[x,y,z], look:[x,y,z], fov} for e from 0 to 1. ease(k) optional. Ends exactly at path(1) */
   fly(path, ms = 1200, ease) { const v = (d) => ({ pos: new T.Vector3(...d.pos), look: new T.Vector3(...d.look), fov: d.fov || 30 }), b = v(path(1)); if (!ms || !this.on) { this.cam = b; this.pan = null; this._place(); return this; } this.pan = { a: { pos: this.cam.pos.clone(), look: this.cam.look.clone(), fov: this.cam.fov }, b, t: 0, ms, path, ease }; return this; }
   /** slide and scale the whole picture behind the panels: screen pixel = k * board pixel + (x, y). point() keeps speaking board pixels, project() gives real screen pixels */

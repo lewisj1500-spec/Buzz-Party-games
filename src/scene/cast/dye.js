@@ -14,6 +14,10 @@ const CLOTH = [
   { rgb: [189, 8, 9], at: [[1244, 4, 800, 872], [4, 884, 2040, 64], [1290, 956, 754, 1088], [4, 1584, 1124, 460]] }, // the wrap dress
   { rgb: [189, 8, 9], at: [[1244, 4, 800, 872], [4, 884, 2040, 64]] }, // the knitted tank top
   { rgb: [189, 8, 9], at: [[1244, 4, 800, 872], [4, 884, 2040, 64], [4, 1584, 1124, 460]] }, // the blouson
+  { rgb: [189, 8, 9], at: [[1244, 4, 800, 872], [4, 884, 2040, 64], [4, 1584, 1124, 460]] }, // the work shirt; the braces stay as they are
+  { rgb: [189, 8, 9], at: [[1244, 4, 800, 872], [4, 884, 2040, 64]] }, // the long sleeveless coat
+  { rgb: [151, 7, 7], at: [[1244, 4, 800, 872], [4, 884, 2040, 64], [4, 1584, 1124, 460]] }, // the smoking jacket, its quilted collar, cuffs and cords; the scarf stays
+  { rgb: [189, 8, 9], at: [[1244, 4, 800, 872], [4, 884, 2040, 64], [1290, 956, 754, 1088], [4, 1584, 1124, 460]] }, // the jumpsuit
 ];
 const light = (r, g, b) => 0.3 * r + 0.59 * g + 0.11 * b, made = {}, id = (who, look) => who + '|' + look;
 

@@ -62,7 +62,7 @@ export class Tags {
       } return { put, bad };
     };
     // names as long as they don't push somebody's sign far away, otherwise signs for all
-    let way = lay(true); if (way.bad || this.tight) { const signs = lay(false), better = signs.bad < way.bad; this.tight = better ? 0.4 : Math.max(0, (this.tight || 0) - dt); if (better || this.tight) way = signs; }
+    let way = lay(!this.end); if (way.bad || this.tight) { const signs = lay(false), better = signs.bad < way.bad; this.tight = better ? 0.4 : Math.max(0, (this.tight || 0) - dt); if (better || this.tight) way = signs; }
     const f = dt > 0 && dt < 0.05 ? 1 - Math.exp(-16 * dt) : 1; for (const q of way.put) { const t = q.t, g = t.k ? f : 1; t.dx += (q.dx - t.dx) * g; t.dy += (q.dy - t.dy) * g; }
     // on their way past each other they give way
     for (let i = 0; i < 3; i++) for (const a of way.put) for (const b of way.put) { if (a === b) break; const A = a.t, B = b.t, x = A.x + A.dx - B.x - B.dx, y = A.y + A.dy - B.y - B.dy, u = (a.w + b.w) / 2 + 1 - Math.abs(x), v = HIGH - Math.abs(y); if (u <= 0 || v <= 0) continue; const ka = A.first ? 0 : B.first ? 1 : 0.5; if (u < v) { const m = x < 0 ? -u : u; A.dx += m * ka; B.dx -= m * (1 - ka); } else { const m = y < 0 ? -v : v; A.dy += m * ka; B.dy -= m * (1 - ka); } }
@@ -77,8 +77,8 @@ export class Tags {
   }
   of(p) { return this.list.find((t) => t.p === p); }
   rest(ms = 4500) { this.quiet = this.t + ms / 1000; return this; }
-  /** all names at once, for good: the end of a game */
-  names() { this.quiet = 1e9; return this; }
+  /** the end of a game: the big board says who has won, so from now on everybody only has their sign */
+  names() { this.end = true; return this; }
   call(p, ms = 1800) { const t = this.of(p); if (t) t.till = Math.max(t.till, this.t + ms / 1000); }
   all(ms = 2200) { for (const t of this.list) if (!t.dim) t.till = Math.max(t.till, this.t + ms / 1000); }
   need(p, v) { const t = this.of(p); if (t) t.need = !!v; }

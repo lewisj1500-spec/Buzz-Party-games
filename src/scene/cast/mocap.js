@@ -4,6 +4,10 @@
 import * as T from '../vendor/three.js';
 import { CLIPS } from '../clips.js';
 import { acting, HAND } from './act.js';
+import { OPENING } from './plays.js';
+import { CREWED, TOCREW } from './plays-crew.js';
+import { BITS, LOOPS, THEN, JOBS, ONGOING } from './plays-bits.js';
+import { BIG } from './plays-big.js';
 
 const N = 13, SIDES = [['L', 1], ['R', -1]], V = () => new T.Vector3(), Q = () => new T.Quaternion(), s = Math.sin, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), soft = (x) => { const u = clamp(x, 0, 1); return u * u * u * (u * (6 * u - 15) + 10); };
 const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1);
@@ -12,6 +16,13 @@ let D = null, asked = null;
 export function motion() {
   return asked || (asked = fetch(new URL('../../../assets/motion/people.bin', import.meta.url)).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => {
     const n = new DataView(b).getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))); if (new TextDecoder().decode(new Uint8Array(b, 0, 4)) !== 'KMO1') throw new Error('not a motion file'); D = { fps: h.fps, clips: h.clips, x: new Int16Array(b, 8 + n) };
+  }).catch((e) => console.warn('motion', e.message)));
+}
+let reeled = null;
+/** the recordings of somebody who has had too much, only for the evenings that need them */
+export function reels() {
+  return reeled || (reeled = Promise.all([motion(), fetch(new URL('../../../assets/motion/drunk.bin', import.meta.url)).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })]).then(([, b]) => {
+    const n = new DataView(b).getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))), x = new Int16Array(b, 8 + n); if (D) for (const k in h.clips) D.clips[k] = Object.assign(h.clips[k], { x });
   }).catch((e) => console.warn('motion', e.message)));
 }
 
@@ -33,11 +44,16 @@ const IDLE = [
   /* the hearty one */ [P('folded', w(CLASP, { m: 1, v: 0.92 })), P('hipsB', w(HIPS, { m: 1 })), P('listen', { a: 1 }), P('hipsA', HIPS), P('look', { b: 6 })],
   /* the bookish one */ [P('chin', w(CHIN, { a: 1, v: 0.94 })), P('shift2'), P('folded', w(CLASP, { m: 1 })), P('listen', { b: 5.5 })],
   /* the quick one */ [P('shift2', { m: 1 }), P('hipsB', HIPS), P('listen', { m: 1, a: 1 }), P('chin2', CHIN), P('shift', { a: 5, b: 11 })],
+  /* the big one */ [P('shift', { a: 1.5, b: 8, v: 0.9 }), P('hipsB', w(HIPS, { v: 0.9 })), P('folded', w(CLASP, { v: 0.85 })), P('look', { v: 0.9, b: 6 })],
+  /* the cool one */ [P('folded', w(CLASP, { v: 0.9 })), P('hipsA', w(HIPS, { v: 0.9 })), P('chin2', w(CHIN, { m: 1, v: 0.9 })), P('listen', { b: 5, v: 0.9 })],
+  /* the grand one */ [P('hipsA', w(HIPS, { m: 1 })), P('shift', { a: 7.5, b: 14 }), P('hipsB', HIPS), P('chin', w(CHIN, { a: 1 }))],
+  /* the warm one */ [P('shift2'), P('folded', w(CLASP, { m: 1 })), P('hipsB', w(HIPS, { m: 1 })), P('look', { m: 1, b: 6 }), P('chin', CHIN)],
+  /* the floor manager */ [P('folded', w(CLASP, { v: 0.9 })), P('listen', { b: 5, v: 0.9 }), P('folded', w(CLASP, { m: 1, v: 0.9 })), P('chin', w(CHIN, { a: 1, v: 0.9 }))],
+  /* the stagehand */ [P('shift', { a: 1.5, b: 8, v: 0.9 }), P('hipsB', w(HIPS, { v: 0.9 })), P('shift2', { v: 0.9 }), P('look', { v: 0.9, b: 6 })],
 ];
 const STAND = [P('shift'), P('look', { a: 1 }), P('shift2'), P('shift', { m: 1 }), P('listen'), P('look', { m: 1 }), P('shift2', { m: 1 })];
 const TALK = [P('sayB', SAY), P('sayA', SAY), P('folded', w(CLASP, { b: 2.6 })), P('sayD', SAY), P('sayA', w(SAY, { m: 1 })), P('sayC', SAY), P('folded', w(CLASP, { m: 1, b: 2.4 })), P('sayB', w(SAY, { m: 1 }))].map((p) => Object.assign(p, { v: p.v * 0.88 }));
-const LAUGH = [['laughB', 3.4], ['laughA', 2.2], ['laughA', 0.3], ['laughB', 2.6], ['laughA', 3], ['laughA', 1], ['laughB', 0.8], ['laughA', 2], ['laughB', 1]];
-const FADE = { idle: 1.1, talk: 0.7, stand: 1.3 };
+const FADE = { idle: 1.1, talk: 0.7, stand: 1.3, reel: 1.6 }, REEL = [P('reelA'), P('reelD', { m: 1 }), P('reelC'), P('reelB', { m: 1 }), P('reelD'), P('reelA', { m: 1 }), P('reelB')], TURNS = [0, 3, 4];
 
 /** a part that stops for a moment on the way (P's hold): from the time that has passed to the time in the recording */
 const eased = (x) => { const u = clamp(x, 0, 1); return u * u * u - u * u * u * u / 2 + Math.max(0, x - 1); }, warp = (p, u) => (p.hold ? u - 0.93 * 0.22 * (eased((u - p.hold[0]) / 0.22) - eased((u - p.hold[0] - p.hold[1]) / 0.22)) : u);
@@ -46,15 +62,15 @@ function plan(l, r, F) {
   let at = 0; const S = [], L = l.map((p) => { const c = D.clips[p.n], end = Math.min(p.b || 99, (c.n - 1) / D.fps); return (end - p.a) / p.v + (p.hold ? 0.93 * p.hold[1] : 0); }); l.forEach((p, i) => { S.push(at); at += L[i] - F; });
   return (t) => { let again = false; if (t >= at) { t = S[r] + ((t - S[r]) % (at - S[r])); again = true; } let i = l.length - 1; while (i > 0 && t < S[i]) i--; const u = t - S[i], j = i > r || (i > 0 && !again) ? i - 1 : again ? l.length - 1 : -1; return [l[i], l[i].a + warp(l[i], u) * l[i].v, u < F && j >= 0 ? soft(u / F) : 1, j >= 0 ? l[j] : null, j >= 0 ? l[j].a + warp(l[j], L[j] - F + u) * l[j].v : 0]; };
 }
-const pose = () => ({ h: V(), q: Array.from({ length: N }, Q), at: '', g: '', m: false, tw: [0, 0], tv: [V(), V()], gap: 0, rub: 0, c: [HAND.easy.slice(), HAND.easy.slice()], low: 0, y: 0, u: 0, w: 1 }), A = pose(), B = pose(), U = pose(), B2 = pose(), K1 = Q(), K2 = Q();
+const pose = () => ({ h: V(), q: Array.from({ length: N }, Q), at: '', g: '', m: false, tw: [0, 0], tv: [V(), V()], gap: 0, rub: 0, c: [HAND.easy.slice(), HAND.easy.slice()], low: 0, y: 0, u: 0, w: 1 }), A = pose(), B = pose(), U = pose(), B2 = pose(), K3 = pose(), K1 = Q(), K2 = Q();
 const num = (x, i) => x[i] / 32767, PAIR = [0, 1, 2, 3, 4, 9, 10, 11, 12, 5, 6, 7, 8];
 /** the pose of one recording at t seconds */
 function read(part, t, o) {
-  const c = D.clips[part.n], x = D.x, f = clamp(t * D.fps, 0, c.n - 1.001), i = Math.floor(f), k = f - i, a = c.o + i * c.w, b = a + c.w, g = part.m ? -1 : 1, m = (j) => (x[a + j] + (x[b + j] - x[a + j]) * k) / 8192;
+  const c = D.clips[part.n], x = c.x || D.x, f = clamp(t * D.fps, 0, c.n - 1.001), i = Math.floor(f), k = f - i, a = c.o + i * c.w, b = a + c.w, g = part.m ? -1 : 1, m = (j) => (x[a + j] + (x[b + j] - x[a + j]) * k) / 8192;
   o.h.set(g * m(0), m(1), m(2)); for (let j = 0; j < N; j++) { const y = 3 + 3 * j, r = (p, q) => { const u = num(x, p + y), v = num(x, p + y + 1), z = num(x, p + y + 2); return q.set(u, g * v, g * z, Math.sqrt(Math.max(0, 1 - u * u - v * v - z * z))); }; o.q[part.m ? PAIR[j] : j].copy(r(a, K1)).slerp(r(b, K2), k); }
   o.at = c.at || ''; o.tw[0] = o.tw[1] = 0; const e = 3 + 3 * N, S = part.m ? 1 : 0;
   if (o.at === 'hands') { o.tw[0] = o.tw[1] = m(e); o.tv[0].set(g * m(e + 1), m(e + 2), m(e + 3)); o.tv[1].set(m(e + 4), g * m(e + 5), g * m(e + 6)); const u = usual(part.n); o.gap = Math.max(0, o.tv[1].length() - u.lo); o.rub = m(e + 6) - u.z + m(e + 5) - u.y; } else if (o.at === 'head') for (let d = 0; d < 2; d++) { o.tw[d ^ S] = m(e + 4 * d); o.tv[d ^ S].set(g * m(e + 4 * d + 1), m(e + 4 * d + 2), m(e + 4 * d + 3)); } else if (o.at === 'hips') for (let d = 0; d < 2; d++) o.tw[d ^ S] = m(e + d);
-  if (part.tw) { const q = part.tw; o.tw[0] = o.tw[1] = soft((t - q[0]) / (q[1] - q[0])) * (1 - soft((t - q[2]) / (q[3] - q[2]))); if (part.one) o.tw[part.m ? 1 : 0] = 0; }
+  o.feet = null; if (c.feet) { const l = 2 * S, r = 2 - l; o.feet = [g * m(e + l), m(e + l + 1), g * m(e + r), m(e + r + 1)]; } if (part.tw) { const q = part.tw; o.tw[0] = o.tw[1] = soft((t - q[0]) / (q[1] - q[0])) * (1 - soft((t - q[2]) / (q[3] - q[2]))); if (part.one) o.tw[part.m ? 1 : 0] = 0; }
   for (let j = 0; j < 6; j++) { o.c[0][j] = part.c[0][j]; o.c[1][j] = part.c[1][j]; } o.low = part.low; o.y = part.y; o.g = part.g; o.m = part.m; o.u = part.u; o.w = part.w; return o;
 }
 /** hands that meet in a recording: how near the wrists come to each other when they do, and how they lie on average */
@@ -98,7 +114,7 @@ function out(p, tr, y, z, pad, d) {
 
 /** the clips of one person. old: those of moves.js. body: {rest, bones, data(): the unpacked file, talks(): is speaking, top(): height of the desk in front, in the body's own space} */
 export function alive(kind, old, body) {
-  motion(); const k0 = kind % IDLE.length, desk = kind !== 5, plans = {}, ph = { idle: Math.random() * 40, talk: Math.random() * 30 }, tempo = [1.02, 0.96, 1.07, 0.92, 0.98, 1, 0.93, 1, 1.04][k0] * (0.97 + 0.06 * Math.random()), beat = Math.random() * 9, stand = Math.random() * 50; let tr = null, spoke = false, since = 0, last = 0, lastT = 0, had = !!D;
+  motion(); const k0 = kind % IDLE.length, desk = kind !== 5 && kind < 13, plans = {}, ph = { idle: Math.random() * 40, talk: Math.random() * 30 }, tempo = [1.02, 0.96, 1.07, 0.92, 0.98, 1, 0.93, 1, 1.04, 0.88, 0.9, 0.98, 1.08, 0.92, 0.86][k0] * (0.97 + 0.06 * Math.random()), beat = Math.random() * 9, stand = Math.random() * 50; let tr = null, spoke = false, since = 0, last = 0, lastT = 0, had = !!D;
   const R = { ready: () => !!D && !!body.data(), curl: [HAND.easy, HAND.easy], steady: 0, now: null, t: 0 };
   const line = (name, l, r = 0) => plans[name] || (plans[name] = plan(l, r, FADE[name] || 0.5));
   /** trunk, neck and head; the arms follow in arms(), when people.js has added what it adds */
@@ -178,26 +194,37 @@ export function alive(kind, old, body) {
     }
   };
   // the big moments are acted on top of the recorded weight shifts: act.js, plays.js
-  const under = (clock) => { const g = line('stand', STAND)(clock * tempo * 0.95 + stand); read(g[0], g[1], U); if (g[2] < 1 && g[3]) { read(g[3], g[4], B2); U.h.lerp(B2.h, 1 - g[2]); for (let i = 0; i < 3; i++) U.q[i].slerp(B2.q[i], 1 - g[2]); } return U; };
+  const under = (clock) => { const g = line('stand', STAND)(clock * tempo * 0.95 + stand); read(g[0], g[1], U); if (g[2] < 1 && g[3]) { read(g[3], g[4], B2); U.h.lerp(B2.h, 1 - g[2]); for (let i = 0; i < 3; i++) U.q[i].slerp(B2.q[i], 1 - g[2]); } U.feet = U.head = null; const k = ACT.mood.tipsy; if (k < 0.02 || !D.clips.reelA) return U;
+    // he has had a few: on top of that comes the balance of somebody who had them too, with the small steps that go with it
+    const l = line('reel', REEL)(clock * (0.86 + 0.1 * k) + stand); read(l[0], l[1], K3); if (l[2] < 1 && l[3]) { read(l[3], l[4], B2); K3.h.lerp(B2.h, 1 - l[2]); for (let i = 0; i < 5; i++) K3.q[i].slerp(B2.q[i], 1 - l[2]); for (let i = 0; i < 4; i++) K3.feet[i] += (B2.feet[i] - K3.feet[i]) * (1 - l[2]); }
+    /* they walked about, he has a camera to look at: of their turning a good third is enough */ for (const i of TURNS) { const q = K3.q[i]; q.premultiply(q1.setFromAxisAngle(Y, -0.62 * clamp(2 * Math.atan2(q.y * Math.sign(q.w || 1), Math.abs(q.w)), -1.4, 1.4))); }
+    U.h.lerp(K3.h, k); for (let i = 0; i < 3; i++) U.q[i].slerp(K3.q[i], k * 0.85); U.feet = K3.feet; U.head = [K3.q[3], K3.q[4]]; return U; };
   const ACT = acting(kind, body, { under, beside, tr: () => tr || (tr = measure(body.data(), body.rest)), clear: (p, d, pad) => clear(p, tr.up, tr.fwd, d, pad) });
   let word = 0, said = 0; // which sentence he is at, and since when
-  const acted = (name, face, len) => { const was = old[name] || CLIPS[name] || CLIPS.idle; return { loop: !len, len, f: (t, P) => { if (!R.ready()) { was.f(t, P); return; } P.move('own', 1, 0, 0); ACT.play(name, t, P.o && P.o.skip); P.raw(ACT); const m = typeof face === 'function' ? face(t) : face; if (m) P.face(m); } }; };
+  const acted = (name, face, len) => { const was = old[name] || CLIPS[name] || CLIPS.idle; return { loop: !len, len, f: (t, P) => { if (!R.ready()) { was.f(t, P); return; } P.move('own', 1, 0, 0); ACT.play(name, t, P.o && P.o.skip); P.raw(ACT); const m = kind === 5 && ACT.tonight(name) ? 'idle' : typeof face === 'function' ? face(t) : face; if (m) P.face(m); } }; };
   /** a clip that plays a list, or the old one as long as there is nothing to play. at(t): the plan's moment */
   const clip = (name, o, at) => { const was = old[name] || CLIPS[name] || CLIPS.idle; return { loop: o.loop, len: o.len, f: (t, P) => { if (!R.ready()) { was.f(t, P); return; } P.move('own', 1, 0, 0); if (o.rest) P.move('stance', 1, 0, 0); R.now = () => at(t); R.calm = !!o.rest || name === 'think' || name === 'sad'; P.raw(R); if (o.face) P.face(o.face); } }; };
   const list = (name, l, r, o = {}) => clip(name, Object.assign({ loop: true }, o), (t) => line(name, l, r)(t * tempo)), once = (name, p, len, face) => clip(name, { len, face }, (t) => [p, p.a + t * p.v, 1, null, 0]);
-  const g = LAUGH[k0], act = Object.assign({}, old);
+  const act = Object.assign({}, old);
   const calm = clip('idle', { loop: true, rest: true }, (t) => {
     const say = body.talks(); last += clamp(t - lastT, 0, 0.1); lastT = t; if (say !== spoke) { spoke = say; if (say) { const L = Math.floor(Math.random() * TALK.length); ph.talk = -last; for (let i = 0; i < L; i++) ph.talk += (D.clips[TALK[i].n].n - 1) / D.fps - FADE.talk; } } // begins a gesture with the sentence, never the same one
     return say ? line('talk', TALK)(last + ph.talk) : line('idle', IDLE[k0])((last + ph.idle) * tempo);
   });
   // the presenter's sentences are acted as well: to everybody, a joke, to one of them (sets/studio.js says which)
-  act.idle = kind !== 5 ? calm : { loop: true, f: (t, P) => { if (!R.ready() || !body.talks()) { calm.f(t, P); return; } const [say, n] = body.says(); if (n !== said) { said = n; word = t; } P.move('own', 1, 0, 0); P.move('stance', 1, 0, 0); ACT.play(ACT.knows(say) ? say : 'tell', t - word); P.raw(ACT); } };
-  if (kind === 5) act.ask = acted('ask'); const pressed = ['smug', 'happy', 'shock', 'smug', 'smug', 'idle', 'happy', 'idle', 'smug'][k0]; /* down it goes with the mouth shut; then it shows how sure they are */ act.press = Object.assign(acted('press', (t) => (t > 0.42 && t < 1.5 ? pressed : 'idle'), [1.9, 1.9, 1.9, 2, 2, 1.4, 1.9, 2.1, 1.7][k0]), { keeps: true });
+  act.idle = kind !== 5 ? calm : { loop: true, f: (t, P) => { const tonight = ACT.tonight('wait'); if (!R.ready() || (!body.talks() && !tonight)) { calm.f(t, P); return; } if (!body.talks()) { P.move('own', 1, 0, 0); P.move('stance', 1, 0, 0); ACT.play('wait', t); P.raw(ACT); return; } const [say, n] = body.says(); if (n !== said) { said = n; word = t; } P.move('own', 1, 0, 0); P.move('stance', 1, 0, 0); const to = say === 'crew' && body.aims(); ACT.play(ACT.knows(say) ? say : 'tell', t - word, 0, to ? { at: [to.clone()] } : null); P.raw(ACT); } };
+  if (kind === 5) act.ask = acted('ask'); if (kind === 5) for (const n of OPENING.concat(TOCREW, BITS)) act[n] = { keeps: 2, loop: LOOPS.includes(n), then: THEN[n], passes: true, len: (o) => ACT.lasts(n, o), f: (t, P) => { if (!R.ready()) { old.idle ? old.idle.f(t, P) : CLIPS.idle.f(t, P); return; } P.move('own', 1, 0, 0); ACT.play(n, t, 0, P.o); if (ACT.moving(t)) P.move('gait', 0, 1, 0); P.raw(ACT); P.face('idle'); } }; /* the face goes with what he does (hosts.js) */ const pressed = ['smug', 'happy', 'shock', 'smug', 'smug', 'idle', 'happy', 'idle', 'smug', 'idle', 'smug', 'smug', 'happy', 'idle', 'idle'][k0]; /* down it goes with the mouth shut; then it shows how sure they are */ act.press = Object.assign(acted('press', (t) => (t > 0.42 && t < 1.5 ? pressed : 'idle'), [1.9, 1.9, 1.9, 2, 2, 1.4, 1.9, 2.1, 1.7, 2.2, 1.8, 2.2, 1.9, 2, 2][k0]), { keeps: true });
   for (const [n, f] of [['think', 'think'], ['cheer', 'happy'], ['sad', 'sad'], ['clap', 'happy']]) act[n] = acted(n, f);
   act.glad = acted('glad', 'happy', 3);
   act.panic = list('panic', [P('scared', { c: ['cup', 'cup'], m: k0 % 2 })], 0, { face: 'shock' });
   act.stop = acted('stop', null, 1.4);
+  if (kind !== 5 && kind < 13) for (const n in BIG) { const q = BIG[n], was = old[n] || CLIPS[n] || CLIPS.idle; let before = 9; act[n] = { keeps: q.keeps || 2, loop: !!q.loop, then: q.then, passes: q.passes, len: (o) => ACT.lasts(n, o), f: (t, P) => { if (!R.ready()) { was.f(t, P); return; } P.move('own', 1, 0, 0); if (q.hard && t < before) body.cut(0); before = t; ACT.play(n, t, 0, P.o); P.raw(ACT); P.face(q.face(t)); } }; } // the moments people remember
+  if (kind > 12) { // the crew. Whatever they do while a card is up, they do with the card in their hands
+    let sign = ''; const SIGN = { signup: 'up', signhold: 'up', signnext: 'up', signtap: 'up', signdrop: 'low', signlow: 'low', signdown: '' }, rest = act.idle; act.idle = { loop: true, f: (t, P) => { sign = ''; if ((!body.carries() && kind !== 13) || !R.ready()) { rest.f(t, P); return; } P.move('own', 1, 0, 0); P.move('stance', 1, 0, 0); ACT.play(body.carries() ? 'carry' : 'board', t); P.raw(ACT); } };
+    for (const n of JOBS) act[n] = { loop: ONGOING.includes(n), keeps: 2, len: (o) => ACT.lasts(n, o), f: (t, P) => { if (!R.ready()) { CLIPS.idle.f(t, P); return; } P.move('own', 1, 0, 0); ACT.play(n, t, 0, Object.assign({ carries: body.carries() }, P.o)); P.raw(ACT); P.face('idle'); } };
+    for (const n in CREWED) act[n] = { loop: n === 'signhold' || n === 'signlow', keeps: 2, then: CREWED[n], len: n === 'signhold' || n === 'signlow' ? 0 : () => ACT.lasts(n, null), f: (t, P) => { if (!R.ready()) { CLIPS.idle.f(t, P); return; } P.move('own', 1, 0, 0); if (n === 'signhold' || n === 'signlow') P.move('stance', 1, 0, 0); const was = sign; ACT.play(n, t, 0, { sign: was, carries: body.carries() }); if (n in SIGN) sign = SIGN[n]; P.raw(ACT); P.face('idle'); } };
+  }
   act.laugh = Object.assign(acted('laugh', kind === 5 ? 'smug' : 'happy'), { len: 2.6 }); // on and on as the base movement, once as a shot
   act.point = kind !== 5 ? acted('point', null, 2.4) : once('point', P(k0 === 5 ? 'there' : 'there2', { a: k0 === 5 ? 0.45 : 0.15, v: k0 === 5 ? 1 : 1.15, c: ['easy', 'point'], w: 0.35 }), 1.3); act.tada = once('tada', P('both', { a: 0.15, c: ['open', 'open'] }), 1.5, 'happy'); act.wave = once('wave', P('hello', { a: 0.12, v: 1.1, c: ['easy', 'open'] }), 1.5, 'happy');
+  if (kind === 5) for (const n of ['point', 'tada', 'wave', 'glad', 'laugh', 'panic', 'stop']) { const was = act[n], tonight = acted(n, 'idle'); act[n] = Object.assign({}, was, { len: was.len ? () => (R.ready() && ACT.tonight(n) ? ACT.lasts(n, null) : was.len) : was.len, f: (t, P) => (R.ready() && ACT.tonight(n) ? tonight : was).f(t, P) }); } // what depends on the evening he is having (plays-vic.js)
   return act;
 }

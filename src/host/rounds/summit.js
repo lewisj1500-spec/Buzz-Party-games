@@ -1,7 +1,6 @@
-// The last climb. Your next colour takes you up; when the tree blows, hold the buzzer. A storm comes up from below: touched is out. First to the gong. The climb decides the show.
+// The last climb. Your next colour takes you up; when the tree blows, hold the buzzer. A storm comes up from below: touched is out. First to the gong.
 import { Knockout, rnd } from './_mini.js';
 import { stageBanner } from '../../tv/kit.js';
-import { crown } from './_quiz.js';
 import { bigTree } from '../../scene/games/summit.js';
 import { caption } from '../../scene/games/_craft.js';
 
@@ -49,7 +48,7 @@ export default {
       const rest = all.filter((c) => !c.p.gone && m.is(c.p)), done = rest.filter((c) => c.bell).sort((a, b) => a.bell - b.bell), hang = rest.filter((c) => !c.bell).sort((a, b) => b.rung - a.rung || a.when - b.when), groups = [], fell = m.gone.slice().reverse().map((g) => g.filter((p) => !p.gone)).filter((g) => g.length); let prev = null;
       for (const c of [...done, ...hang]) { const tie = prev && !!prev.bell === !!c.bell && (c.bell ? c.bell - prev.bell <= 50 : prev.rung === c.rung && c.when - prev.when <= 50); if (tie) groups[groups.length - 1].push(c.p); else groups.push([c.p]); prev = c; }
       groups.push(...fell); h.close(); ctx.music(null); ctx.sfx('timeup'); m.ui.clear(); for (const p of m.ps) if (!m.is(p)) m.ui.state(p, 'out'); caption(m, first ? 'Gong!' : m.alive.length === 1 ? 'Last one climbing!' : 'Time!'); ctx.look('Eyes on the TV'); set.stop(); await ctx.wait(900);
-      const win = groups[0] || []; crown(ctx, groups); set.crown(win, groups.flat()); ctx.music('winner'); ctx.sfx('gong'); ctx.sfx('cheer', { delay: 0.4 }); ctx.world.cue('win'); m.ui.head(win.length > 1 ? `${win.slice(0, 3).map((p) => p.name).join(' & ')} win!` : `${win[0] ? win[0].name : 'Nobody'} rules the jungle!`, '');
+      const win = groups[0] || []; ctx.payout(groups); set.crown(win, groups.flat()); ctx.music('winner'); ctx.sfx('gong'); ctx.sfx('cheer', { delay: 0.4 }); ctx.world.cue('win'); m.ui.head(win.length > 1 ? `${win.slice(0, 3).map((p) => p.name).join(' & ')} win!` : `${win[0] ? win[0].name : 'Nobody'} rules the jungle!`, '');
       groups.forEach((g, i) => g.forEach((p) => { ctx.fx(p, i ? 'tick' : 'win'); ctx.view('look', { good: i ? undefined : true, text: i ? `You climbed to rung ${cs.get(p).rung}` : 'You rule the jungle!' }, p); })); await ctx.wait(6500);
     } finally { ended = true; h.close(); set.done(); }
   },

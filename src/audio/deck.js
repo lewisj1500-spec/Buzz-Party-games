@@ -26,7 +26,7 @@ export class Library {
   load(c, files) {
     return Promise.all(files.map((f) => {
       if (this.buf[f]) return this.buf[f]; if (this.busy[f]) return this.busy[f];
-      return (this.busy[f] = this.bytes(f).then((b) => this._decode(c, b, f)).then((b) => { if (LOOPS[f]) close(b, LOOPS[f]); this.buf[f] = b; delete this.busy[f]; if (/^(sfx|crowd)/.test(f)) this._mark(f, b); return b; }, (e) => { delete this.busy[f]; this.bad[f] = (this.bad[f] || 0) + 1; throw e; }));
+      return (this.busy[f] = this.bytes(f).then((b) => this._decode(c, b, f)).then((b) => { if (LOOPS[f]) close(b, LOOPS[f]); this.buf[f] = b; delete this.busy[f]; if (/^(sfx|crowd|cue)/.test(f)) this._mark(f, b); return b; }, (e) => { delete this.busy[f]; this.bad[f] = (this.bad[f] || 0) + 1; throw e; }));
     }));
   }
   /** the files of effects begin with a tick at 0.02 s: where it lands says how far this decoder is out */

@@ -22,6 +22,9 @@ if (!params.get('code')) store.set('room', { ...room, at: Date.now() });
 const clock = new Clock(), canvas = document.createElement('canvas'); canvas.className = 'world';
 const world = new World(canvas, clock, params), tv = new TV(document.getElementById('tv'), world), audio = new GameAudio(), host = new Host(tv, audio);
 const game = new Game({ clock, tv, host, audio, questions: new Questions(), params });
+// hands and paws, close and small; a quarter of it while there is something to read (a title, the sign with Ready)
+const near = (a, vol) => ({ player: a.p.look, vol: vol * (tv.overlay.hidden && !tv.root.dataset.ready ? 1 : 0.22), pan: a.root.position.x / 10 });
+world.onclap = (a, k) => audio.sfx('palms', near(a, 0.55 * k)); world.ontouch = (a, n, k) => audio.touch(n, near(a, k * (a.quiet ? 0.5 : 0.7)));
 window.game = game; window.rounds = ROUNDS; world.use('studio');
 tv.onTick = (s) => audio.sfx('tick', { pitch: s === 1 ? 1.5 : 1 }); tv.sound(audio.ready); audio.onstate = (ready) => tv.sound(ready);
 

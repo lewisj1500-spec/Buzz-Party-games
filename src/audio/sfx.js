@@ -55,12 +55,24 @@ export const SFX = {
   cheer: [-1.0, { buf: 1 }, (g, t, o) => g.buf(t, g.S.crowd('cheer'), { v: 0.6, rate: o.p * rnd(0.96, 1.05) })],
   aww: [-0.5, { buf: 1 }, (g, t, o) => g.buf(t, g.S.crowd('aww'), { v: 0.6, rate: o.p * rnd(0.96, 1.04) })],
   laugh: [-0.8, { buf: 1 }, (g, t, o) => g.buf(t, g.S.crowd('laugh'), { v: 0.6, rate: o.p * rnd(0.95, 1.06) })],
+  /** one person goes on clapping when everybody else has stopped */
+  clapper: [2.5, { buf: 1 }, (g, t, o) => g.buf(t, g.S.crowd('clapper'), { v: 0.6, rate: o.p })],
   applause: [4.1, { buf: 1 }, (g, t, o) => g.buf(t, g.S.crowd('applause'), { v: 0.6, rate: o.p * rnd(0.97, 1.04) })],
   gong: [-1.1, { duck: 1 }, (g, t, o) => { g.fm(t, 98 * o.p, 2.6, { v: 0.45, a: 0.006, ratio: 1.41, ix: [1.2, 2.6, 0.5], pri: 2 }); g.fm(t, 262 * o.p, 1.7, { v: 0.16, a: 0.03, ratio: 1.73, ix: [1, 2, 0.4], pri: 1 }); }],
   quack: [6.2, {}, (g, t, o) => quack(g, t, 340 * o.p, 0.7)],
   squeak: [-6.9, {}, (g, t, o) => { g.osc(t, [1250 * o.p, 2500 * o.p, 0.07, 1900 * o.p, 0.07], 0.15, { w: 'flute', v: 0.35, a: 0.01, s: 0.8, r: 0.03, pri: 2 }); }],
   slide: [-6.0, {}, (g, t, o) => { const a = 480 * o.p, b = 1450 * o.p; g.osc(t, o.down ? [b, a, 0.55] : [a, b, 0.55], 0.55, { w: 'flute', v: 0.35, a: 0.03, s: 0.95, r: 0.07, vib: [6.5, 35, 0.2], pri: 2 }); }],
   step: [18.2, {}, (g, t, o) => { g.osc(t, [170 * o.p, 80 * o.p, 0.04], 0.07, { v: 0.5, a: 0.002, pri: 1 }); g.noise(t, 0.05, { v: 0.3, a: 0.002, bp: 900 * o.p, q: 1.2, pri: 1 }); }],
+  /** glasses that were standing quite well until now */
+  rattle: [0, {}, (g, t, o) => { let at = 0; for (let i = 0; i < 13; i++) { const u = i / 13; g.fm(t + at, rnd(1700, 3900) * o.p, rnd(0.10, 0.28), { v: 0.17 * (1 - u * 0.75), a: 0.002, ratio: 1.53, ix: [1.1, 0.1, 0.06], pri: i < 4 ? 2 : 0 }); at += rnd(0.03, 0.09) * (1 + u); } }],
+  /** one glass against another */
+  clink: [0, {}, (g, t, o) => { g.fm(t, 2350 * o.p, 0.55, { v: 0.26, a: 0.002, ratio: 1.51, ix: [0.9, 0.05, 0.08], pri: 2 }); g.osc(t, 3920 * o.p, 0.35, { v: 0.08, a: 0.002, pri: 1 }); }],
+  /** something round that has fallen over and takes its time about it */
+  hubcap: [0, {}, (g, t, o) => { let at = 0, d = 0.19; for (let i = 0; i < 26 && at < 1.9; i++) { const u = at / 1.9; g.fm(t + at, (i % 2 ? 655 : 590) * o.p * (1 + 0.3 * u), 0.10 + 0.16 * (1 - u), { v: 0.30 * (1 - 0.8 * u), a: 0.002, ratio: 1.47, ix: [2.4, 0.2, 0.10], pri: i < 5 ? 2 : 1 }); at += d; d *= 0.895; } g.fm(t + at, 590 * o.p, 0.5, { v: 0.12, a: 0.002, ratio: 1.47, ix: [1.6, 0.2, 0.2], pri: 1 }); }],
+  /** somewhere in the audience. Twice */
+  cough: [0, {}, (g, t, o) => { for (const [at, k] of [[0, 1], [0.34, 0.75]]) { g.noise(t + at, 0.05, { v: 0.5 * k, a: 0.004, bp: 1500 * o.p, q: 1.1, pri: 2 }); g.noise(t + at + 0.03, 0.17, { v: 0.4 * k, a: 0.01, bp: [820 * o.p, 420 * o.p, 0.15], q: 1.6, am: [[70, 38, 0.17], 'sawtooth'], pri: 2 }); } }],
+  /** the tone that goes with a picture that says: stand by */
+  testtone: [-6, { duck: 1.3, long: 1 }, (g, t, o) => { const d = o.dur || 1.3; g.osc(t, 1000 * o.p, d, { v: 0.20, a: 0.004, s: 1, r: 0.012, pri: 2 }); g.osc(t, 100, d, { v: 0.05, a: 0.02, s: 1, r: 0.02, pri: 0 }); }],
   winner: [-2.4, { duck: 2.4, long: 1 }, (g, t, o) => { const k = o.p * o.k; [['C5', 0], ['C5', 0.12], ['C5', 0.24], ['F5', 0.36], ['Db5', 0.72], ['Eb5', 0.96]].forEach(([s, at], i) => { const m = midi(s) + 12 * Math.log2(k), d = i < 3 ? 0.1 : i === 3 ? 0.3 : 0.2; INST.brass(g, t + at, m, d, 0.26); if (i > 2) { INST.brass(g, t + at, m - (i === 3 ? 8 : 5), d, 0.18); INST.brass(g, t + at, m - 12, d, 0.18); } }); brass(g, t + 1.2, ['F3', 'C4', 'A4', 'F5'], 1, 0.2, k); DRUM.kick(g, t + 1.2, 0.6); g.noise(t + 1.2, 1.4, { v: 0.2, hp: 4800, pri: 1 }); ['F6', 'A6', 'C7', 'A6', 'C7', 'F7'].forEach((s, i) => bell(g, t + 1.3 + i * 0.09, N(s) * k, 0.4, 0.07, 0)); }],
   /** Bongo's chatter, for when there is no voice: o.n syllables (default 4), o.pitch for mood. */
   chat: [3.6, { keep: 1 }, (g, t, o) => { const n = Math.max(1, Math.min(16, o.n || 4)); let at = 0; for (let i = 0; i < n; i++) { const f = 300 * o.p * (i === n - 1 ? 0.85 : rnd(0.88, 1.3)), d = rnd(0.055, 0.09); g.osc(t + at, [f, f * rnd(1.05, 1.3), d * 0.5, f * 0.9, d * 0.5], d, { w: 'sawtooth', v: 0.55, a: 0.008, s: 0.8, r: 0.02, bp: [rnd(800, 1100), rnd(1300, 2100), d], q: 3, pri: 2 }); at += d + rnd(0.03, 0.06) + (i % 5 === 4 ? 0.1 : 0); } }],

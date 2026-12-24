@@ -1,7 +1,7 @@
-# The things that stand or roll in the arenas and have to bear a close look: the great boulder of Run For It, its fallen trunks, the flags of the camp.
+# The things that stand or roll in the arenas and have to bear a close look: the great boulder of Run For It, its fallen trunks, the cloths of the monkeys' store.
 #   python arena_props.py rock                  sculpts the boulder (numpy alone): two pictures and a shape in arena/chase, taken in by arena_chase.py pack
 #   python arena_props.py logs [samples]        three trunks, modelled fine, light and all baked onto simple ones
-#   python arena_props.py flags [samples]       the cloths of the camp
+#   python arena_props.py trays                 five cloths dropped into their homes in the store; then: python arena_store.py cloth
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from arena_kit import *
 from arena_kit import _h
@@ -147,48 +147,49 @@ def logs(spp=48, only_=None):
         bpy.context.view_layer.objects.active = obs[0]; print('built', round(time.time() - t0), 's', flush=True); bpy.ops.object.bake(type='COMBINED', margin=5, use_clear=True); a = np.empty(W * HH * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(HH, W, 4)[::-1]
         n = len(Fs[0]); ce = np.array([0, 0, .38]); T_ = [facing(V, Fs[0], lambda q: (q - ce) * [1, 0, 1]), facing(V, Fs[1], lambda q: 0 * q + [0, -1, 0]), facing(V, Fs[2], lambda q: 0 * q + [0, 1, 0])]; T_ = np.concatenate(T_); np.savez(os.path.join(d, f'log{kind}.npz'), a=a, V=V, F=T_, U=U); print('trunk', kind, len(V), 'points', len(T_), 'triangles, high', V[:, 2].max().round(3), 'wide', V[:, 0].min().round(3), V[:, 0].max().round(3), 'long', V[:, 1].min().round(3), V[:, 1].max().round(3), round(time.time() - t0), 's', flush=True)
 
-# ---------------------------------------------------------------- the flags of the camp
-NEST = [(-9, 4.6), (9, 4.6), (-9, -4.4), (9, -4.4), (0, 5.2)] # as in arena_camp.py
-FW, FH, FLAG = 192, 288, (.94, 1.52) # one flag's picture, and the cloth in metres
-def weave(U, V_, n):
-    """a pattern of our own, laid thread by thread: steps, not curves. 0 = the plain cloth, 1 = the dark thread. And how much is left of the cloth: a fringe, worn sides, a tear"""
-    g = np.random.default_rng(70 + n); X, Y = np.floor(U * 36), np.floor(V_ * 60); band = lambda a, b: (Y >= a) & (Y < b); d = lambda x, y, px, py: np.abs((x % px) - px / 2 + .5) + np.abs(y - py)
-    k = band(4, 6) * 1. + band(8, 9) * .7 + band(44, 45) * .7 + band(47, 50) * 1.
-    q = d(X, Y, 12, 26); mid = band(12, 41); k = k + mid * (((q < 1.6) | ((q >= 3.4) & (q < 5.2))) * 1. + ((q >= 7) & (q < 8.2)) * .55); q2 = np.minimum(d(X + 6, Y, 12, 14), d(X + 6, Y, 12, 38)); k = np.where(mid & (q2 < 3.1), np.maximum(k, .85 * (q2 >= 1.2)), k); k = np.clip(k, 0, 1) * (.80 + .20 * noise(P3(X * .7, Y * .9, n * 3))) # hand-dyed: never quite even
-    thread = .5 + .5 * np.sin(U * 36 * 2 * PI) * np.sin(V_ * 60 * 2 * PI); worn = sstep(.1, .5, fbm(P3(U * 3, V_ * 4, n * 7 + 5), 4)); k = k * (1 - .45 * worn)
-    col = np.floor(U * 46); f = col * 7.13 + n; long_ = .90 + .10 * (np.sin(f * 12.9) * 43758.5 % 1) ** .7; bend = .25 * np.sin(V_ * 22 + col * 1.7) * sstep(.86, 1, V_); gapx = np.abs(((U * 46 + bend) % 1) - .5) * 2; al = np.where(V_ > .885, sstep(long_ + .004, long_ - .004, V_) * sstep(.92, .62, gapx), 1.)
-    side = np.minimum(U, 1 - U) - .010 - .022 * np.abs(noise(P3(U * 0 + n, V_ * 26, 3.))) - .012 * np.abs(noise(P3(U * 0 + n + 5, V_ * 90, 3.))); al = al * sstep(-.004, .004, side); tx, th_ = g.uniform(.25, .75), g.uniform(.15, .24); tear = sstep(.0, .012, np.abs(U - tx - .012 * np.sin(V_ * 31 + n)) - .035 * np.clip((V_ - (1 - th_)) / th_, 0, 1) ** .8); al = al * np.where(V_ > 1 - th_, tear, 1)
-    for _ in range(2): hx, hy, hr = g.uniform(.12, .88), g.uniform(.3, .8), g.uniform(.012, .024); al = al * sstep(.75, 1.05, np.hypot((U - hx) / hr, (V_ - hy) / hr * 1.7) + .3 * noise(P3(U * 60, V_ * 90, n)))
-    return k, np.clip(al, 0, 1), thread, worn
-def drape(n, sx, px, py):
-    """a cloth tied to its arm in five places and let go: the folds come from its own weight and a breath of wind"""
-    nx, ny = 46, 76; U, V_ = np.meshgrid(np.linspace(0, 1, nx), np.linspace(0, 1, ny)); g = np.random.default_rng(80 + n); span = FLAG[0] * .90; arm = lambda u: 2.70 + .04 * np.sin(np.clip(u, 0, 1) * PI); wave = (.070 * np.sin(U * (4.4 + .5 * (n % 3)) * PI + n * 1.3) + .022 * np.sin(U * 11 * PI + V_ * 3 + n)) * np.minimum(1, V_ * 4 + .15)
-    P = np.stack([px - sx * (.10 + U * span), py - .10 - .05 * U + wave * (n % 2 * 2 - 1), arm(U) - .02 - V_ * FLAG[1]], -1); me = bpy.data.meshes.new(f'cloth{n}'); me.from_pydata(P.reshape(-1, 3).tolist(), [], grid(nx, ny).tolist()); o = bpy.data.objects.new(f'cloth{n}', me); bpy.context.scene.collection.objects.link(o)
-    pin = o.vertex_groups.new(name='pin'); ties = [round(i * (nx - 1) / 4) for i in range(5)]; pin.add([t for t in ties] + [t + 1 for t in ties[:-1]] + [t - 1 for t in ties[1:]], 1., 'REPLACE'); m = o.modifiers.new('cloth', 'CLOTH'); c = m.settings; c.quality = 7; c.mass = .22; c.vertex_group_mass = 'pin'; c.tension_stiffness = 22; c.compression_stiffness = 22; c.shear_stiffness = 8; c.bending_stiffness = .35; c.air_damping = 1.6; m.collision_settings.use_self_collision = True; m.collision_settings.self_distance_min = .008; m.point_cache.frame_start, m.point_cache.frame_end = 1, 70
-    w = bpy.data.objects.new('wind', None); bpy.context.scene.collection.objects.link(w); bpy.context.view_layer.objects.active = w; w.select_set(True); bpy.ops.object.forcefield_toggle() if w.field is None or w.field.type == 'NONE' else None; w.field.type = 'WIND'; w.field.strength = 26; w.field.noise = 3; w.field.seed = n + 1; w.location = (px - sx * 3, py + 3, 2.2); import mathutils; w.rotation_euler = mathutils.Vector((sx * .75, -.8, .1)).to_track_quat('Z', 'Y').to_euler(); sc = bpy.context.scene; sc.frame_start, sc.frame_end = 1, 70
-    for f in range(1, 52 + n * 3): sc.frame_set(f)
-    e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; q = np.empty(len(e.vertices) * 3, np.float32); e.vertices.foreach_get('co', q); bpy.data.objects.remove(o); bpy.data.objects.remove(w); return q.reshape(ny, nx, 3).astype(float)
+# ---------------------------------------------------------------- the ten cloths of the store: one laid in every home, one tied up over it. The game dyes them, so only the light on them is painted
+TILE, SIDE = 256, 2.24 # one cloth's picture, and the metres of the square one in the tray
+BED = [(.0, .045), (.90, .05), (1.02, .10), (1.08, .255), (1.13, .255), (1.18, .20), (1.36, .21), (1.50, .13), (1.66, .0), (2.6, .0)] # tray and stones, as in arena_store.py
 def finer(P, w, h):
     """the same surface with more points, bent smoothly between the old ones"""
     def along(A, m): n = len(A); t = np.linspace(0, n - 1, m); i = np.clip(t.astype(int), 0, n - 2); f = (t - i).reshape(-1, *[1] * (A.ndim - 1)); p = lambda k: A[np.clip(i + k, 0, n - 1)]; return .5 * (2 * p(0) + (p(1) - p(-1)) * f + (2 * p(-1) - 5 * p(0) + 4 * p(1) - p(2)) * f ** 2 + (3 * p(0) - p(-1) - 3 * p(1) + p(2)) * f ** 3)
     return along(along(P, h).transpose(1, 0, 2), w).transpose(1, 0, 2)
-def flags(spp=64):
-    import arena_light, mathutils; d = folder('camp'); sheet, V, F, Us, at = [], [], [], [], []; al_ = []
-    for n, (x, y) in enumerate(NEST):
-        begin(); sx = 1 if x > 0 else -1; px, py = (x + sx * 1.62, y + .7) if x else (x + 1.75, y + 1.1); P = drape(n, sx, px, py); w, h = 230, 380; Q = finer(P, w, h); U, W_ = np.meshgrid(np.linspace(0, 1, w), np.linspace(0, 1, h)); nn = unit(np.cross(np.gradient(Q, axis=1), np.gradient(Q, axis=0))); nn *= np.sign(nn[..., 1].mean()) * -1; Q = Q + nn * (.004 * fbm(P3(U * 9, W_ * 15, n * 5), 5) + .0012 * np.sin(U * 36 * 2 * PI))[..., None]
-        k, al, thread, worn = weave(U, W_, n); c = mix(lin(0xd6cdbd), lin(0x6b5c4c), .86 * k) * (.93 + .10 * thread)[..., None]; c = c * (1 - .18 * worn * (1 - k) - .22 * sstep(.6, 1, W_) * np.clip(.5 + fbm(P3(U * 4, W_ * 6, n + 40), 4), 0, 1))[..., None]; edge = np.exp(-((W_ - .015) / .012) ** 2); c = c * (1 - .35 * edge)[..., None]
-        t = Mat('cloth'); cc = t.attr('Col').outputs['Color']; m = t.done(t.n('ShaderNodeMixShader', i0=.30, i1=t.pbr(cc, .9, None, .1), i2=t.n('ShaderNodeBsdfTranslucent', Color=cc).outputs[0]).outputs[0]); im = bpy.data.images.new('bake', FW, FH, float_buffer=True, alpha=True); node = m.node_tree.nodes.new('ShaderNodeTexImage'); node.image = im; m.node_tree.nodes.active = node; node.select = True
-        G = grid(w, h); q = Q.reshape(-1, 3); fn = np.cross(q[G[:, 1]] - q[G[:, 0]], q[G[:, 2]] - q[G[:, 0]]).sum(0); G = G if fn[1] < 0 else G[:, ::-1]; uv = np.stack([.012 + .976 * U, 1 - (.008 + .984 * W_)], -1); o = put(coloured(f'flag{n}', q, G, np.clip(c, 0, 1).reshape(-1, 3), m, uv.reshape(-1, 2))); put(mesh('ground', [(-30, -30, 0), (30, -30, 0), (30, 30, 0), (-30, 30, 0)], np.array([[0, 1, 2, 3]]), m_stone('gr', 0x4a3c2c, 0x5c4a36, .0)))
-        pole = tube([(px, py, -.2), (px + .02 * sx, py, 1.4), (px + .07 * sx, py + .03, 2.85)], [.045, .042, .034], 40, 12, .02, n, 1, .03); put(mesh('pole', pole[0], pole[1], m_stone('po', 0x8a7446, 0x8a7446, 0.))); arm = tube([(px + .1 * sx, py, 2.70), (px - .45 * sx, py - .05, 2.74), (px - 1. * sx, py - .1, 2.70)], [.028, .026, .022], 30, 10, .02, n, 1, .02); put(mesh('arm', arm[0], arm[1], m_stone('ar', 0x8a7446, 0x8a7446, 0.)))
-        got = {}; sc = bpy.context.scene; sc.cycles.samples = int(spp); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
-        for what in ('cool', 'warm'):
-            for l in [l for l in sc.objects if l.type == 'LIGHT']: bpy.data.objects.remove(l)
-            if what == 'cool': sun(unit([-.42, .52, .74]), 0xffffff, 1.2, 4., (0xffffff, 1.), 0x303030)
-            else:
-                sun(unit([-.42, .52, .74]), 0x000000, 0., 4., (0x000000, 0.), 0x000000)
-                for lx, ly, lz, lg in arena_light.LANTERNS: lamp((lx, ly, lz), 130 * lg, 0xffffff, .22)
-            bpy.ops.object.bake(type='COMBINED', margin=4, use_clear=True); a = np.empty(FW * FH * 4, np.float32); im.pixels.foreach_get(a); got[what] = a.reshape(FH, FW, 4)[::-1, :, :3].copy()
-        u8, v8 = np.meshgrid((np.arange(FW) + .5) / FW, (np.arange(FH) + .5) / FH); _, A, _, _ = weave((u8 - .012) / .976, (v8 - .008) / .984, n); sheet.append(np.concatenate([got['cool'], got['warm'], A[..., None]], -1)); si, sj = np.linspace(0, w - 1, 10).round().astype(int), np.linspace(0, h - 1, 14).round().astype(int); low = Q[sj][:, si]; V.append(low); Us.append(uv[sj][:, si]); print('flag', n, 'hangs from', low[..., 2].max().round(2), 'to', low[..., 2].min().round(2), 'wide', np.ptp(low[..., 0]).round(2), 'light', got['cool'].mean().round(3), got['warm'].mean().round(3), flush=True)
-    np.savez(os.path.join(d, 'flags.npz'), a=np.stack(sheet).astype(np.float32), V=np.stack(V), U=np.stack(Us))
+def trays():
+    """five squares of cloth let fall into a tray in its ring of stones: the folds are their own"""
+    d = folder('store'); out = []
+    for n in range(5):
+        begin(); g = np.random.default_rng(20 + n); T_ = np.arange(72) / 72 * 2 * PI; r, z = np.array(BED).T; r = np.maximum(r, .001); st = mesh('bed', np.stack([np.cos(T_)[None] * r[:, None], np.sin(T_)[None] * r[:, None], np.broadcast_to(z[:, None], (len(z), 72))], -1).reshape(-1, 3), grid(72, len(z), True)); b = put(st); b.modifiers.new('hit', 'COLLISION'); b.collision.thickness_outer = .012; b.collision.cloth_friction = 12; b.collision.use_culling = False; b.collision.thickness_inner = .1
+        k = 60; U, V_ = np.meshgrid(np.linspace(-.5, .5, k), np.linspace(-.5, .5, k)); yaw = g.uniform(-.12, .12); X, Y = U * SIDE + g.uniform(-.04, .04), V_ * SIDE + g.uniform(-.04, .04); P = np.stack([X * math.cos(yaw) - Y * math.sin(yaw), X * math.sin(yaw) + Y * math.cos(yaw), .36 + .05 * noise(np.stack([U * 4, V_ * 4, 0 * U + n * 5], -1)) - .16 * np.exp(-(U ** 2 + V_ ** 2) / .10)], -1)
+        me = bpy.data.meshes.new('cloth'); me.from_pydata(P.reshape(-1, 3).tolist(), [], grid(k, k).tolist()); o = bpy.data.objects.new('cloth', me); bpy.context.scene.collection.objects.link(o); m = o.modifiers.new('cloth', 'CLOTH'); c = m.settings; c.quality = 8; c.mass = .35; c.tension_stiffness = 18; c.compression_stiffness = 12; c.shear_stiffness = 6; c.bending_stiffness = .25; c.air_damping = 1.2; q = m.collision_settings; q.collision_quality = 4; q.distance_min = .010; q.use_self_collision = True; q.self_distance_min = .008; m.point_cache.frame_start, m.point_cache.frame_end = 1, 90; sc = bpy.context.scene; sc.frame_start, sc.frame_end = 1, 90
+        for f in range(1, 80): sc.frame_set(f)
+        e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; q = np.empty(len(e.vertices) * 3, np.float32); e.vertices.foreach_get('co', q); q = ironed(q.reshape(k, k, 3)); out.append(q); print('tray cloth', n, 'from', q.min((0, 1)).round(2), 'to', q.max((0, 1)).round(2), flush=True)
+    np.save(os.path.join(d, 'trays.npy'), np.stack(out))
+def ironed(q):
+    """a square in a bowl folds along its corners' lines: sharp creases that cut a player's sign. Soft waves instead, the loose edge keeps its folds; never below the bed"""
+    k = len(q); s = q
+    for ax in (0, 1):
+        w = np.exp(-.5 * (np.arange(-9, 10) / 4.) ** 2); w /= w.sum(); pad = [(9, 9) if i == ax else (0, 0) for i in range(3)]; p = np.pad(s, pad, mode='reflect', reflect_type='odd'); s = sum(w[i] * np.take(p, np.arange(k) + i, ax) for i in range(19))
+    e = np.minimum(np.arange(k), np.arange(k)[::-1]) / 7.; e = np.clip(np.minimum(e[None], e[:, None]), 0, 1)[..., None]; e = e * e * (3 - 2 * e); q = q * (1 - e * .9) + s * e * .9; r = np.hypot(q[..., 0], q[..., 1]); q[..., 2] = np.maximum(q[..., 2], np.interp(r, [b[0] for b in BED], [b[1] for b in BED]) + .014); return q
+def cloths(NEST, sail, size, spp=64):
+    """in the finished scene of arena_store.py: sky and sun apart, white cloth, all ten in one picture (columns: homes; upper row the cloth in the tray, lower row the one tied up)"""
+    d = folder('store'); T_ = np.load(os.path.join(d, 'trays.npy')).astype(float); sc = bpy.context.scene; W_, H_ = TILE * 5, TILE * 2; im = bpy.data.images.new('bake', W_, H_, float_buffer=True, alpha=True); m = [x.active_material for x in sc.objects if x.name.startswith('sail0')][0]; node = m.node_tree.nodes.new('ShaderNodeTexImage'); node.image = im; m.node_tree.nodes.active = node; node.select = True; V, Us, obs = [], [], []
+    for o in [o for o in sc.objects if o.name.startswith('sail')]: bpy.data.objects.remove(o)
+    for row in (0, 1):
+        for n, (x, y) in enumerate(NEST):
+            w = h = 150; P = finer(T_[n][::-1], w, h) + [x, y, .012] if row == 0 else sail(n, w, h); U, W2 = np.meshgrid(np.linspace(0, 1, w), np.linspace(0, 1, h)); P = P + np.array([0, 0, 1]) * (.004 * fbm(np.stack([U * 9, W2 * 9, 0 * U + n * 5 + row * 40], -1), 4))[..., None]; uv = np.stack([(n + .02 + .96 * U) / 5, 1 - (row + .02 + .96 * W2) / 2], -1); G = grid(w, h); q = P.reshape(-1, 3); fn = np.cross(q[G[:, 1]] - q[G[:, 0]], q[G[:, 2]] - q[G[:, 0]]).sum(0); G = G if fn[2] > 0 else G[:, ::-1]
+            obs.append(put(coloured(f'dye{row}{n}', q, G, np.full((w * h, 3), .80), m, uv.reshape(-1, 2)))); k = (15, 17)[row == 0]; i = np.linspace(0, w - 1, k).round().astype(int); V.append(P[i][:, i]); Us.append(uv[i][:, i])
+    import mathutils; bpy.context.view_layer.update() # a leaf that pokes through a cloth would leave a black hole in its light
+    for q in V:
+        q = np.asarray(q, float).reshape(-1, 3); lo, hi = q.min(0) - .06, q.max(0) + .06
+        for o in [o for o in sc.objects if o.type == 'MESH' and str(o.get('L', ''))[:1] == 'p' and '_' in str(o['L'])]:
+            b = np.array([o.matrix_world @ mathutils.Vector(c) for c in o.bound_box])
+            if (b.max(0) > lo).all() and (b.min(0) < hi).all(): o.hide_render = True; print('  out of the way', o.name, o['L'])
+    sc.cycles.samples = int(spp); bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in obs]; bpy.context.view_layer.objects.active = obs[0]; lamps_ = [l for l in sc.objects if l.type == 'LIGHT']; got = []
+    for l in lamps_: l.data.energy = PI; l.data.color = (1, 1, 1)
+    bg = [n for n in sc.world.node_tree.nodes if n.type == 'BACKGROUND'][0]; mx = [n for n in sc.world.node_tree.nodes if n.type == 'MIX'][0]; mx.inputs[6].default_value = (.35, .35, .35, 1); mx.inputs[7].default_value = (1, 1, 1, 1)
+    for what in ('sky', 'sun'):
+        for l in lamps_: l.hide_render = what == 'sky'
+        bg.inputs[1].default_value = 1. if what == 'sky' else 0.; bpy.ops.object.bake(type='COMBINED', margin=6, use_clear=True); a = np.empty(W_ * H_ * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(H_, W_, 4)[::-1]; got.append(a[..., :3].copy()); print('cloths', what, a[..., :3].mean().round(3), flush=True)
+    np.savez(os.path.join(d, 'cloths.npz'), a=np.concatenate(got, -1).astype(np.float32), V=np.array(V, dtype=object), U=np.array(Us, dtype=object), at=np.array(NEST))
 
 if __name__ == '__main__': globals()[sys.argv[1]](*[int(x) for x in sys.argv[2:]])

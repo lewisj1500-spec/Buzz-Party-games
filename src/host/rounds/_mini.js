@@ -14,7 +14,7 @@ export function gloat(ctx, out, left, all, own) {
 export const mercy = (ctx, ok) => { if (!ok && (ctx.spared = (ctx.spared || 0) + 1) < 3) ctx.line('spare', {}, { wait: false, polite: true }).catch(() => {}); return ok; };
 export class Mini {
   /** overlay: arena() from tv/kit.js, one lane tag per player plus a headline. this.ps = players fixed at the start */
-  constructor(ctx, bed = 'mini') { this.ctx = ctx; this.ps = ctx.players.slice(); this.pips = new Map(this.ps.map((p) => [p, 0])); this.ui = arena(this.ps); const { head } = this.ui, sign = this.ui.node.querySelector('.sign'); sign.style.visibility = 'hidden'; this.ui.head = (t, s2) => { sign.style.visibility = t || s2 ? '' : 'hidden'; return head(t, s2); }; /* no empty caption slab */ ctx.screen(this.ui.node); ctx.world.busyLine = true; if (!(ctx.world.hall && ctx.world.hall.keep)) ctx.world.shot('front', 0); /* its arena is already in the picture */; ctx.music(bed, bed === 'mini' ? undefined : { level: 0, restart: true }); }
+  constructor(ctx, bed = 'mini') { this.ctx = ctx; this.ps = ctx.players.slice(); this.pips = new Map(this.ps.map((p) => [p, 0])); this.ui = arena(this.ps); const { head } = this.ui, sign = this.ui.node.querySelector('.sign'); sign.style.visibility = 'hidden'; this.ui.head = (t, s2) => { sign.style.visibility = t || s2 ? '' : 'hidden'; return head(t, s2); }; /* no empty caption slab */ ctx.screen(this.ui.node); ctx.world.busyLine = true; if (!(ctx.world.hall && ctx.world.hall.keep)) ctx.world.shot('front', 0); /* its arena is already in the picture */; if (ctx.tv.places) ctx.tv.places(true); if (ctx.prize) for (const p of this.ps) if (ctx.prize(p)) { const l = this.ui.lane(p); if (l) l.classList.add('holds'); } /* the word about them stands beside what they hold, not on it */ ctx.music(bed, bed === 'mini' ? undefined : { level: 0, restart: true }); }
   here(p) { return !p.gone && (p.up || p.bot); }
   get live() { return this.ps.filter((p) => this.here(p)); }
   add(p, n) { const was = this.pips.get(p), v = Math.max(0, was + n); this.pips.set(p, v); this.ui.pips(p, v); return v - was; }
@@ -26,8 +26,8 @@ export class Mini {
     const groups = [...by.keys()].sort((a, b) => b - a).map((k) => by.get(k)), win = groups[0] && this.pips.get(groups[0][0]) > 0 ? groups[0] : [];
     ctx.payout(win.length ? groups : [[]]); if (!win.length) for (const p of this.ps) if (!p.gone) ctx.award(p, 500);
     this.ui.head(win.length ? (win.length > 3 ? `${win.length} winners` : win.map((p) => p.name).join(' & ') + (win.length > 1 ? ' win' : ' wins')) : 'Nobody wins', ''); const sign = this.ui.node.querySelector('.sign'); if (sign) { const n = sign.cloneNode(true); n.classList.add('won'); sign.replaceWith(n); }
-    for (const p of this.ps) { const w = win.includes(p), a = ctx.world.actor(p); if (a) a.play(w ? 'cheer' : 'sad'); ctx.fx(p, w ? 'win' : 'tick'); ctx.view('look', { good: w || undefined, text: w ? 'You won that one!' : 'Nice try!', pts: ctx.gains.get(p) }, p); }
-    ctx.sfx(win.length ? 'cheer' : 'aww'); ctx.world.cue(win.length ? 'cheer' : 'gasp'); const o = { wait: false }; if (win.length === 1) { if (!(this.joke && await ctx.line(this.joke, { p: win[0] }, o))) await ctx.line('minigood', { p: win[0] }, o); } else if (win.length ? this.tie : this.ps.length > 1) await ctx.line(win.length ? this.tie : 'minibad', {}, o); await ctx.wait(3200); await ctx.landed(2600);
+    for (const p of this.ps) { const w = win.includes(p), a = ctx.world.actor(p); if (a && (w || !this.antics)) a.play(w ? 'cheer' : 'sad'); /* the others may be busy: antics in scene/games/_troop.js */ ctx.fx(p, w ? 'win' : 'tick'); ctx.view('look', { good: w || undefined, text: w ? 'You won that one!' : 'Nice try!', pts: ctx.gains.get(p) }, p); }
+    ctx.sfx(win.length ? 'cheer' : 'aww'); ctx.world.cue(win.length ? 'cheer' : 'gasp'); const o = { wait: false, bare: !!win.length && ctx.tv.root.dataset.skin === 'jungle' }; /* there the board says who has won, over the winner: his words are for the ear only */ if (win.length === 1) { if (!(this.joke && await ctx.line(this.joke, { p: win[0] }, o))) await ctx.line('minigood', { p: win[0] }, o); } else if (win.length ? this.tie : this.ps.length > 1) await ctx.line(win.length ? this.tie : 'minibad', {}, o); await ctx.wait(3200); await ctx.landed(2600);
   }
 }
 /**
@@ -39,7 +39,7 @@ export class Mini {
  */
 export class Knockout extends Mini {
   constructor(ctx, lives = 1, bed) {
-    super(ctx, bed); this.most = lives; this.cap = new Map(this.ps.map((p) => [p, lives])); if (lives > 1) for (const p of this.ps) if (ctx.prize && ctx.prize(p) === 'life') { this.cap.set(p, lives + 1); ctx.spend(p, 'Extra life'); } /* won in the studio. With a single life it counts at the payout: one place up */ this.left = new Map(this.cap); this.gone = []; this.solo = this.ps.length === 1; this.began = ctx.t(); this.turns = 0;
+    super(ctx, bed); this.most = lives; this.cap = new Map(this.ps.map((p) => [p, lives])); if (lives > 1) for (const p of this.ps) if (ctx.prize && ctx.prize(p) === 'life') { this.cap.set(p, lives + 1); ctx.spend(p, 'Extra life'); } /* won in the studio. With a single life it counts at the payout: one place up, and that is what their panel says from the start (tv.places) */ this.left = new Map(this.cap); this.gone = []; this.solo = this.ps.length === 1; this.began = ctx.t(); this.turns = 0;
     for (const p of this.ps) this.ui.lives(p, this.left.get(p), this.cap.get(p));
   }
   is(p) { return this.left.get(p) > 0 && !p.gone; }

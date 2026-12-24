@@ -4,7 +4,7 @@ import { Prop, Puppets, lathe } from './_prop.js';
 import { glass } from './pudding.js';
 const CREAM = '#f1ddb5', CUSTARD = '#daa63e', GOLD = '#deaf51', FACE = 1.24;
 /** a pie, 0.5 m across, flat on the table: fluted silver tin, crimped crust, custard, a whirl of cream and a cherry */
-function pie(low) {
+export function pie(low) {
   const c = new Prop(low), n = low ? 16 : 40, tin = lathe([[0, 0], [0.17, 0], [0.235, 0.075], [0.255, 0.08], [0.25, 0.088], [0.2, 0.085], [0, 0.08]], n); if (!low) { const p = tin.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z); if (r > 0.16) { const k = 1 + 0.02 * Math.sin(Math.atan2(z, x) * 20); p.setX(i, x * k); p.setZ(i, z * k); } } tin.computeVertexNormals(); }
   c.put('brass', tin, '#ebeffa').ball('cream', CUSTARD, [0, 0.085, 0], [0.205, 0.04, 0.205], low ? 12 : 24); const m = low ? 10 : 18; for (let i = 0; i < m; i++) { const a = i / m * Math.PI * 2; c.ball('sponge', i % 2 ? '#b48e41' : '#cba352', [Math.cos(a) * 0.222, 0.098, Math.sin(a) * 0.222], [0.043, 0.03, 0.034], low ? 6 : 8, [0, -a, 0]); }
   const k = low ? 9 : 17; for (let i = 0; i < k; i++) { const u = i / k, a = i * 2.4, r = 0.15 * Math.sqrt(1 - u); c.ball('cream', '#fcf9f3', [Math.cos(a) * r, 0.12 + u * 0.1, Math.sin(a) * r], 0.075 - u * 0.02, low ? 6 : 9); } return c.ball('cream', '#fcf9f3', [0, 0.23, 0], [0.05, 0.06, 0.05], 10).ball('gloss', '#ba2f48', [0.01, 0.3, 0], 0.045, low ? 8 : 16);

@@ -54,11 +54,14 @@ export function thinking(world, n, i, ms, top) { const h = world.set && world.se
 /** the host at the lens on the left, the big screen with the subject on it beside him */
 export function reading(world, i, ms) { const s = world.set.shots.host, h = world.set.host; if (!s) return false; if (h) h.play('ask', { restart: true, fade: 0 }).face('idle'); /* done with clapping: he has something to ask */ const a = { pos: s.pos.slice(), look: [s.look[0], s.look[1] + 0.02, s.look[2]], fov: 28.4 }, b = { ...a, look: [a.look[0] + (i % 2 ? 0.012 : -0.012), a.look[1], a.look[2]], fov: 27 }; drift(world, a, b, ms); return true; }
 /**
- * One contestant in front, from the hair down to the name front, below the line that stays at the top (y 180). Seen along the row towards its nearer end, so that behind them stand one or two others, whole, and whoever is next to them on the other side is out of the picture altogether.
+ * One contestant in front, from the hair down to the name front, below the line that stays at the top (y 180). Seen along the row, so that behind them stand some of the others, whole, and whoever is next to them on the other side is out of the picture altogether.
+ * To which side: always one where another contestant stands, never only the host and the dark; where there is somebody on both, the other way than the last picture of somebody else. So no seat has the worst place, and the two at the ends are mirror images.
  * The width is worked out from who is there: never half a person. ms 0: the picture stands still. top: y of the hair, big: pixels per metre at most
  */
+let flank = 1, lastOne = null;
 export function closeOn(world, p, ms = 2600, top = 186, big = 620) {
-  const a = world.actor(p); if (!a) return; fresh(a); const lift = world.set && world.set.lifted ? world.set.lifted(a) : 0, x = a.root.position.x, xs = [...world.actors.values()].filter((q) => q.root.visible).map((q) => q.root.position.x), end = Math.max(...xs), host = end + 1.12, right = xs.filter((q) => q > x + 0.1).concat(host), left = xs.filter((q) => q < x - 0.1), side = left.length && left.length < right.length ? -1 : 1, d = 4.2, A = 0.62, c = Math.cos(A), n = Math.sin(A), next = (side > 0 ? left : right).some((q) => Math.abs(q - x) < 1.3), from = next ? -0.54 : -0.66;
+  const a = world.actor(p); if (!a) return; fresh(a); const lift = world.set && world.set.lifted ? world.set.lifted(a) : 0, x = a.root.position.x, xs = [...world.actors.values()].filter((q) => q.root.visible).map((q) => q.root.position.x), end = Math.max(...xs), host = end + 1.12, others = xs.filter((q) => q > x + 0.1), right = others.concat(host), left = xs.filter((q) => q < x - 0.1), side = !left.length ? 1 : !others.length ? -1 : p === lastOne ? flank : -flank, d = 4.2, A = 0.62, c = Math.cos(A), n = Math.sin(A), next = (side > 0 ? left : right).some((q) => Math.abs(q - x) < 1.3), from = next ? -0.54 : -0.66;
+  flank = side; lastOne = p;
   // half the width of the picture, in metres where the one in front stands, so that everybody behind them fits: r = how much smaller something is there, w = how far to the side it reaches (a body with its elbows; a podium, a little nearer to the lens)
   const half = Math.max(960 / big, ...(side > 0 ? right : left).map((q) => { const u = Math.abs(q - x), need = (w, back) => { const r = d / (d + back); return (w - from) * r / (1 + r) + 0.04; }; return Math.max(need(u * c + (q === host ? 0.66 : 0.42), u * n), need(u * c + 0.46 * n + 0.3, u * n - 0.46 * c)); })), s = 960 / half, y = 2.15 + lift - (MID - top) / s;
   const at = (up, more) => { const off = side * (from + half + more); return { pos: [x + off * c - side * n * d, up + lift, off * side * n + c * d], look: [x + off * c, y, off * side * n], fov: tall(s, d) }; }; if (ms) drift(world, at(1.02, 0.03), at(1.28, 0), ms); else { turnId++; world.shot(at(1.28, 0), 0); }
@@ -75,6 +78,15 @@ export function queue(world, list, ms = 14000) {
   const fit = (w, back) => { const r = d / (d + back); s = Math.min(s, (1880 - 960 + r * (960 - X)) / (r * w)); }; for (const a of as.slice(1)) { const u = a.root.position.x - x; fit(u * c + 0.42, u * n); fit(u * c + 0.62, u * n - 0.32); }
   const off = (960 - X) / s, y = 2.15 - (level - 190) / s, at = (back, up) => ({ pos: [x + off * c - n * (d + back), y + up, off * n + c * (d + back)], look: [x + off * c, y + up * 0.4, off * n], fov: 2 * Math.atan(540 * f[2] / (s * d)) * 180 / Math.PI }); drift(world, at(0.22, 0.1), at(0, 0.02), ms); return true;
 }
+// ---------- the opening ----------
+/** the show's poster: everybody in a row, whole, and over their heads the big screen with its name. up: 1 = high under the lamps, where the camera comes from */
+export const poster = (up = 0) => ({ pos: [-3.4 * up, 2.6 + 4.6 * up, 10.6 + 3 * up], look: [0, 2.22 + 1.2 * up, 0], fov: 24 + 9 * up });
+/** One of them introduced: alone at the middle place, from the hair to the desk, right of the middle; the left half is free for the name. The same picture for everybody, only who is in it changes. alone(world) brings the others back */
+export function meet(world, p, ms) {
+  const a = world.actor(p), set = world.set; if (!a || !directed(world)) return false; for (const q of world.actors.values()) q.root.visible = q === a; if (set.host) set.host.root.visible = false; set.seat([a]); a.root.rotation.y = 0.22; /* half turned to the lens */
+  if (a._life) Object.assign(a._life, { to: new T.Vector3(0.75, 1.95, 3.6), t: ms / 1000 + 0.5, glad: null }); /* into the lens */ const x = a.root.position.x, X = 1290, s = 940, d = 3.6, A = -0.3, c = Math.cos(A), n = Math.sin(A), off = (960 - X) / s, y = 2.15 - (540 - 140) / s, at = (back, k) => ({ pos: [x + (off + k) * c - n * (d + back), y - 0.06, (off + k) * n + c * (d + back)], look: [x + (off + k) * c, y, (off + k) * n], fov: tall(s, d) }); drift(world, at(0.16, 0.05), at(0, 0), ms); return true;
+}
+export function alone(world) { for (const q of world.actors.values()) q.root.visible = true; if (world.set && world.set.host) world.set.host.root.visible = true; world.line(); }
 // ---------- the scores ----------
 /** Where the places stand when the scores are told (set.raise): from 0 for the last to TALLEST for the first, half of it by place, so that everybody can see who is ahead of whom, and half by points. all: everybody's points → metres for one of them */
 export const TALLEST = 0.98;

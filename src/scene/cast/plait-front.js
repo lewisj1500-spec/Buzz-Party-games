@@ -1,4 +1,4 @@
-// A plait that lies over the shoulder, down the front of the clothes, and swings by itself: four joints (plait, plait2 …) that follow a string of points with weight. (plait.js: one that hangs free from the head.)
+// A plait that lies over the shoulder, down the front of the clothes, and swings by itself: four joints (plait, plait2 …) that follow a string of points with weight.
 // const swing = plaitFront(joints, way) · every frame, when the body has its pose: swing(dt). way: the five points it was modelled through, seen from the chest (the file of the person knows them).
 import * as T from '../vendor/three.js';
 const NAMES = ['plait', 'plait2', 'plait3', 'plait4'], DOWN = new T.Vector3(0, -1, 0), A = new T.Vector3(), D = new T.Vector3(), M = new T.Matrix4(), I = new T.Matrix4();

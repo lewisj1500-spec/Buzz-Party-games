@@ -1,6 +1,6 @@
 // Crowd noises, drawn sample by sample once and then played as a single source, which is far cheaper than dozens of live voices.
 const R = 22050;
-const SEC = { applause: 2.6, cheer: 2.2, aww: 1.7, laugh: 1.8 };
+const SEC = { applause: 2.6, cheer: 2.2, aww: 1.7, laugh: 1.8, clapper: 2.9 };
 export const CROWDS = Object.keys(SEC);
 
 function resonator() { let y1 = 0, y2 = 0; return (x, f, bw) => { const r = Math.exp(-Math.PI * bw / R), y = x * (1 - r) + 2 * r * Math.cos(2 * Math.PI * f / R) * y1 - r * r * y2; y2 = y1; y1 = y; return y; }; }
@@ -37,6 +37,8 @@ export function crowd(ctx, name, lite) {
   }
   if (name === 'aww') voices(V, 0.5, (t, k, o) => ({ p: (1.22 + 0.12 * Math.sin(Math.min(1, k * 3) * 3.1)) * mix(1, 0.62 + o.r * 0.06, (k - 0.25) / 0.75), f1: mix(760, 480, k * 1.2), f2: mix(1150, 820, k), h: 0.1, v: Math.min(1, t / 0.12) * Math.pow(Math.max(0, 1 - k), 0.7) }));
   if (name === 'laugh') voices(lite ? 4 : 7, 0.6, (t, k, o) => { const rate = 4.7 + o.r * 1.5, u = (t * rate) % 1, i = Math.floor(t * rate); return { p: (1.65 - 0.075 * i) * (1.08 - 0.2 * u) * (1 + o.q * 0.15), f1: 700, f2: 1250 + 150 * o.q, h: u < 0.16 ? 0.7 : 0.16, v: (u < 0.62 ? Math.min(1, u / 0.1) * Math.min(1, (0.62 - u) / 0.12) : 0) * Math.min(1, (1 - k) * 2.2) }; });
+  if (name === 'clapper') for (const [at, lv] of [[0, 1], [0.37, 0.95], [0.75, 0.9], [1.15, 0.8], [1.6, 0.62], [2.12, 0.4]]) for (const [late, k, f] of [[0, 1, 1250], [0.004, 0.7, 2100], [0.031, 0.3, 1100], [0.053, 0.22, 900], [0.087, 0.14, 800]]) { /* one pair of hands in a large quiet room: the clap, and what the walls say to it */
+    const w = resonator(), s0 = Math.floor((at + late) * R), len = late > 0.02 ? 2600 : 1100; for (let j = 0; j < len && s0 + j < n; j++) out[s0 + j] += lv * k * 9 * w((rnd() * 2 - 1) * Math.exp(-j / (late > 0.02 ? 620 : 95)) * Math.min(1, j / (late > 0.02 ? 60 : 8)), f * (0.96 + 0.08 * rnd()), late > 0.02 ? 900 : 520); }
   let peak = 0; for (let i = 0; i < n; i++) { const e = Math.min(1, i / 90, (n - 1 - i) / 900); out[i] *= e; peak = Math.max(peak, Math.abs(out[i])); }
   const buf = ctx.createBuffer(1, n, R), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = 0.9 * out[i] / (peak || 1);
   return buf;

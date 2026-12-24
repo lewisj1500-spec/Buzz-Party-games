@@ -38,13 +38,13 @@ function panels() {
   const c = document.createElement('canvas'); c.width = TW; c.height = TH * MAX; const g = c.getContext('2d'), map = new T.CanvasTexture(c), was = [], paid = new Map(); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4; map.userData.shared = true;
   if (document.fonts && document.fonts.load) Promise.all(['800 40px Archivo', '900 40px Archivo'].map((f) => document.fonts.load(f))).then(() => { was.length = 0; }, () => {});
   const fit = (text, w, size, weight) => { do { g.font = `${weight} ${size}px Archivo, Arial, sans-serif`; size -= 3; } while (g.measureText(text).width > w && size > 20); };
-  return { map, draw(i, p, color, state, now, note) { const word = !p ? '' : !p.up && !p.bot ? 'Away' : { out: 'Out', hot: 'In danger', ready: 'Ready' }[state] || '';
+  return { map, /** a new evening: everybody has nothing, and nobody has lost anything */ fresh() { paid.clear(); }, draw(i, p, color, state, now, note, photo) { const word = !p ? '' : !p.up && !p.bot ? 'Away' : { out: 'Out', hot: 'In danger', ready: 'Ready' }[state] || '';
     let up = 0; if (p) { const v = Math.round(p.score || 0), q = paid.get(p) || { v, d: 0, till: 0 }; if (q.v !== v) { q.d = v - q.v; q.v = v; q.till = now + PAID / 1000; } paid.set(p, q); up = now < q.till ? q.d : 0; }
-    const num = (n) => Math.abs(n).toLocaleString('en-GB'), name = p ? String(p.name || '') : '', score = !p ? '' : up ? (up > 0 ? '+' : '−') + num(up) : note || word || num(Math.round(p.score || 0)), lit = state === 'good', held = state === 'in', key = [name, score, color, lit, held].join('|'); if (was[i] === key) return; was[i] = key;
+    const num = (n) => Math.abs(n).toLocaleString('en-GB'), name = p ? String(p.name || '') : '', score = !p ? '' : up ? (up > 0 ? '+' : '−') + num(up) : note || word || num(Math.round(p.score || 0)), lit = state === 'good', held = state === 'in', key = [name, score, color, lit, held, !!photo].join('|'); if (was[i] === key) return; was[i] = key;
     const look = PLAYER_LOOKS.find((q) => q.color.toLowerCase() === String(color).toLowerCase()) || { ink: '#ffffff', sign: '' }, y = TH * i, G = g.createLinearGradient(0, y + BAND, 0, y + TH); G.addColorStop(0, lit ? '#fff3d6' : held ? '#33489a' : '#0a1222'); G.addColorStop(1, lit ? '#f3c476' : held ? '#22327a' : '#16264a'); g.fillStyle = G; g.fillRect(0, y, TW, TH); g.fillStyle = color; g.fillRect(0, y, TW, BAND); g.textBaseline = 'middle';
     // the symbol and the name as one line on the colour, the score below in lamp light
     const sign = PLAYER_SIGNS[look.sign] && window.Path2D, S = sign ? 74 : 0; fit(name, TW - 40 - S, 100, 800); const wide = g.measureText(name).width, x = (TW - wide - S) / 2; g.fillStyle = look.ink; g.textAlign = 'left'; g.fillText(name, x + S, y + BAND / 2 + 5); if (sign) { g.save(); g.globalAlpha = 0.85; g.translate(x - 4, y + BAND / 2 - 29); g.scale(2.4, 2.4); g.fill(new Path2D(PLAYER_SIGNS[look.sign])); g.restore(); }
-    g.textAlign = 'center'; g.fillStyle = lit ? '#2b1a06' : up || /^[+−]\d/.test(score) ? '#ffd98f' : '#f4ead4'; fit(score, TW - 60, word && !note && !up ? 88 : 112, 800); g.fillText(score, TW / 2, y + (BAND + TH) / 2 + 6); map.needsUpdate = true;
+    g.textAlign = 'center'; g.fillStyle = lit ? '#2b1a06' : up || /^[+−]\d/.test(score) ? '#ffd98f' : '#f4ead4'; const H = TH - BAND, W = photo ? H : 0; if (photo) g.drawImage(photo, photo.width * 0.2, photo.height * 0.03, photo.width * 0.6, photo.height * 0.6, 14, y + BAND, H, H); /* nobody behind this podium yet: who it is */ fit(score, TW - 60 - W, word && !note && !up ? 88 : 112, 800); g.fillText(score, (TW + W) / 2, y + (BAND + TH) / 2 + 6); map.needsUpdate = true;
   } };
 }
 export function podiums(U, low, part) {
@@ -79,11 +79,11 @@ export function podiums(U, low, part) {
     find(a) { return list.find((s) => s.actor === a); }, hit(a) { const s = api.find(a); if (s) s.hit = 0; return s; }, mark(a, st) { const s = api.find(a); if (s) s.state = st || ''; },
     /** how high somebody's place stands above the step, metres. ms: how long it takes to get there */ raise(a, y, ms = 0) { const s = api.find(a); if (!s) return; s.r0 = ms ? s.lift : y; s.r1 = y; s.rt = 0; s.rl = ms / 1000; if (!ms) s.lift = y; },
     /** the round's own word or number on a front, in the place of the score: "2 votes", "4 of 9". Without an actor: gone from all */ tell(a, text) { for (const s of list) if (!a || s.actor === a) s.note = text || ''; },
-    show(v) { root.visible = v; mirror.visible = v && !low; },
+    fresh: pic.fresh, show(v) { root.visible = v; mirror.visible = v && !low; },
     update(dt, t, dim) {
       list.forEach((s, i) => {
         if (s.rl) { s.rt = Math.min(s.rl, s.rt + dt); const k = s.rt / s.rl; s.lift = s.r0 + (s.r1 - s.r0) * k * k * (3 - 2 * k); if (k >= 1) s.rl = 0; } const H = STEP + s.lift, on = s.lift > 0.004;
-        pic.draw(i, s.actor.p, s.color, s.win ? 'good' : s.state, t, s.note);
+        pic.draw(i, s.actor.p, s.color, s.win ? 'good' : s.state, t, s.note, s.actor.body.ghost && s.actor.photo);
         s.hit += dt; const st = s.state, press = s.hit < 0.07 ? s.hit / 0.07 : Math.exp(-(s.hit - 0.07) * 9), fl = Math.exp(-s.hit * 3.5);
         // how a desk speaks: brighter = in, brightest = right, low = wrong, breathing = in danger, dark = out, dim = somebody else is on
         const want = s.win ? 2.0 : st === 'good' ? 2.0 : st === 'in' ? 1.5 : st === 'hot' ? 1.0 + 0.75 * Math.sin(t * 7) : st === 'bad' ? 0.22 : st === 'out' ? 0.04 : st === 'dim' ? 0.3 : 0.85; s.g += (want - s.g) * Math.min(1, dt * 9); const g = (s.g + 1.3 * fl) * (0.45 + 0.55 * dim);

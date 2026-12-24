@@ -4,7 +4,7 @@
 import { createRequire } from 'node:module'; import { spawn, execSync } from 'node:child_process';
 const pw = createRequire(execSync('npm root -g').toString().trim() + '/')('playwright'), a = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map((s) => { const [k, ...v] = s.trim().split(' '); return [k, v.join(' ') || true]; }));
 const port = 9200 + Math.floor(Math.random() * 700), srv = spawn(process.execPath, [new URL('../server.js', import.meta.url).pathname, String(port)], { stdio: 'ignore' }), b = await pw.chromium.launch(), under = +a.under || 34; let bad = 0;
-const open = async (round) => { const c = await b.newContext({ viewport: { width: 1920, height: 1080 } }), p = await c.newPage(); p.setDefaultTimeout(60000); p.on('pageerror', (e) => { bad++; console.log('page error:', e.message); }); await p.goto(`http://localhost:${port}/?net=bc&code=SIZE&gfx=off&round=${round}&speed=${a.speed || 4}`); await p.waitForFunction(() => window.game && game.tv.join); await p.evaluate(() => document.fonts.ready); return p; };
+const open = async (round) => { const c = await b.newContext({ viewport: { width: 1920, height: 1080 } }), p = await c.newPage(); p.setDefaultTimeout(60000); p.on('pageerror', (e) => { bad++; console.log('page error:', e.message); }); await p.goto(`http://localhost:${port}/?net=bc&code=SIZE&gfx=off&round=${round}&speed=${a.speed || 4}&ready=0`); await p.waitForFunction(() => window.game && game.tv.join); await p.evaluate(() => document.fonts.ready); return p; };
 try {
   await new Promise((r) => setTimeout(r, 700));
   if (a.bank) {

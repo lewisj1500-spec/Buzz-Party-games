@@ -1,9 +1,11 @@
 # People of the studio, made on film rigs by Blender Studio (CC-BY, see CREDITS.md). How to build: tools/blender/CREDITS.md
-# base_women.py: what contestants 3 (base_curls.py), 5 (base_silver.py) and 7 (base_plait.py) share, made on the "Rain" film rig (Blender Studio, CC-BY): build, face, skin, hands, how clothes hang
+# base_women.py: what contestants 3 (base_curls.py), 5 (base_silver.py), 7 (base_plait.py), 9 (base_bob.py), 11 (base_waves.py) and the floor manager (base_sandra.py) share, made on the "Rain" film rig (Blender Studio, CC-BY): build, face, skin, hands, how clothes hang
 # silver: a sturdy woman in her fifties, silver hair swept up high, wrap dress, big necklace. plait: a woman in her thirties, sharp fringe, long plait, blouson jacket. green: a woman in her fifties, a big head of greying curls, glasses, hoops, blazer.
+# bob: a tall, slim woman in her forties, sharp dark bob with a fringe and one silver strand, long sleeveless coat. waves: a curvy woman in her thirties, long dark waves, wide headband, belted jumpsuit.
+# sandra: no contestant but crew: a wiry woman of fifty, short greying hair, glasses pushed up, headset, clipboard, black roll-neck, trousers, trainers.
 import sys,os;sys.path.insert(0,sys.argv[-4]);sys.path+=[p for p in os.environ.get('BASE_PY','').split(':') if p]
 from base_fit import *;import base_fit
-NZ=sys.argv[-3];WHO=sys.argv[-2];OUT=sys.argv[-1];D=np.load(NZ);TX=NZ.replace('.npz','_TEX_');SI=WHO=='silver';GR=WHO=='green';rng=np.random.default_rng(8);QUICK=os.environ.get('QUICK')
+NZ=sys.argv[-3];WHO=sys.argv[-2];OUT=sys.argv[-1];D=np.load(NZ);TX=NZ.replace('.npz','_TEX_');SI=WHO=='silver';GR=WHO=='green';BO=WHO=='bob';WA=WHO=='waves';SA=WHO=='sandra';rng=np.random.default_rng(8);QUICK=os.environ.get('QUICK')
 EXTRA=[m for m in os.environ.get('FACE_EXTRA','').split(',') if m and m not in MOODS];MOODS.extend(EXTRA)
 j=lambda n,e=0:G(D['j_'+n][e][None])[0];mid=lambda n,e=0:np.mean([j('FK-%s%d.L'%(f,n),e) for f in('Index','Middle','Ring','Pinky')],0);tab=lambda t:(lambda y:curve(t,np.clip(y,min(r[0] for r in t),max(r[0] for r in t))));ip=np.interp
 P=dict(hips=[0,.84,.0],spine=[0,.95,.02],chest=[0,1.085,.020],neck=[0,1.291,.010],head=[0,1.375,.020],clavL=[.023,1.252,.008],armL=j('FK-Upperarm.L'),foreL=j('FK-Forearm.L'),handL=j('FK-Hand.L'),fingAL=mid(1),fingBL=mid(2),thumbL=j('FK-Thumb2.L'),legL=j('FK-Thigh.L'),shinL=j('FK-Shin.L'),footL=j('FK-Foot.L'))
@@ -11,10 +13,13 @@ P['deltL']=np.array(P['armL']);P['twistL']=.45*P['foreL']+.55*P['handL'];E=G(D['
 # ---------- build
 BUILD=dict(silver=dict(torso=tab([[.55,1.2,1.2,1.2],[.80,1.26,1.30,1.22],[.92,1.40,1.62,1.22],[1.01,1.62,1.70,1.30],[1.10,1.50,1.56,1.36],[1.17,1.38,1.44,1.34],[1.25,1.22,1.20,1.26],[1.30,1.22,1.16,1.2],[1.36,1.2,1.12,1.1]]),arm=lambda t:ip(t,[-.2,.3,1,1.6,2.0,2.4],[1.45,1.50,1.34,1.22,1.12,1.06]),leg=lambda y:ip(y,[0,.08,.28,.47,.7,.9],[1.05,1.10,1.22,1.24,1.26,1.2]),shift=.026,up=-.012,legx=.014),
  plait=dict(torso=tab([[.55,1,1,1],[.80,.97,1,.95],[1.01,1.02,1.0,1.0],[1.17,1.04,.96,1.0],[1.25,1.10,1.0,1.02],[1.36,.94,.96,.96]]),arm=lambda t:ip(t,[-.2,.3,1,2.0],[1.02,1.0,.98,1.0]),leg=lambda y:ip(y,[0,.47,.9],[1,.96,.97]),shift=.012,up=0),
- green=dict(torso=tab([[.55,1.08,1.10,1.10],[.70,1.10,1.16,1.18],[.80,1.10,1.18,1.26],[.90,1.20,1.18,1.20],[1.0,1.30,1.06,1.45],[1.05,1.33,1.06,1.60],[1.10,1.24,1.14,1.45],[1.15,1.18,1.10,1.28],[1.20,1.16,1.07,1.12],[1.25,1.13,1.04,1.06],[1.30,1.04,1.02,1.02],[1.36,1.0,1.0,1.0]]),arm=lambda t:ip(t,[-.2,.3,1,2.0,2.4],[1.18,1.20,1.14,1.06,1.02]),leg=lambda y:ip(y,[0,.10,.47,.9],[1.02,1.05,1.10,1.12]),shift=.014,up=0,legx=.006))[WHO]
+ green=dict(torso=tab([[.55,1.08,1.10,1.10],[.70,1.10,1.16,1.18],[.80,1.10,1.18,1.26],[.90,1.20,1.18,1.20],[1.0,1.30,1.06,1.45],[1.05,1.33,1.06,1.60],[1.10,1.24,1.14,1.45],[1.15,1.18,1.10,1.28],[1.20,1.16,1.07,1.12],[1.25,1.13,1.04,1.06],[1.30,1.04,1.02,1.02],[1.36,1.0,1.0,1.0]]),arm=lambda t:ip(t,[-.2,.3,1,2.0,2.4],[1.18,1.20,1.14,1.06,1.02]),leg=lambda y:ip(y,[0,.10,.47,.9],[1.02,1.05,1.10,1.12]),shift=.014,up=0,legx=.006),
+ bob=dict(torso=tab([[.55,1,1,1],[.80,.93,.95,.92],[.92,.93,.92,.92],[1.01,.96,.92,.96],[1.17,.99,.90,.98],[1.25,1.06,.94,1.0],[1.30,.90,.92,.92],[1.36,.86,.90,.90]]),arm=lambda t:ip(t,[-.2,.3,1,2.0,2.4],[.98,.90,.88,.93,.98]),leg=lambda y:ip(y,[0,.10,.47,.9],[.96,.93,.90,.92]),shift=.012,up=-.006),
+ sandra=dict(torso=tab([[.55,1,1,1],[.80,.96,1,.93],[.92,1.03,1.05,.95],[1.01,1.09,1.08,1.0],[1.17,1.03,.92,1.0],[1.25,1.10,.96,1.02],[1.30,.93,.94,.94],[1.36,.88,.92,.92]]),arm=lambda t:ip(t,[-.2,.3,1,2.0,2.4],[1.0,.92,.90,.97,1.03]),leg=lambda y:ip(y,[0,.10,.47,.9],[1,.96,.92,.95]),shift=.013,up=-.004),
+ waves=dict(torso=tab([[.55,1.06,1.10,1.10],[.70,1.16,1.10,1.24],[.80,1.25,1.12,1.36],[.90,1.24,1.12,1.30],[.97,1.12,1.08,1.14],[1.02,1.05,1.05,1.08],[1.07,1.08,1.12,1.08],[1.12,1.15,1.30,1.09],[1.17,1.16,1.32,1.08],[1.22,1.14,1.18,1.07],[1.30,1.06,1.05,1.05],[1.36,1.0,1.0,1.0]]),arm=lambda t:ip(t,[-.2,.3,1,2.0,2.4],[1.18,1.18,1.12,1.05,1.02]),leg=lambda y:ip(y,[0,.10,.47,.7,.9],[1.02,1.06,1.12,1.18,1.18]),shift=.016,up=-.002,legx=.016))[WHO]
 bodyV=G(D['body_v']);BT=D['body_tri'];arm=limb(D,('Upperarm','Forearm','Hand','Index','Middle','Ring','Pinky','Thumb'));leg=limb(D,('Thigh','Shin','Foot','Toe'));q=np.maximum(arm+leg,1);arm,leg=arm/q,leg/q;clavk=limb(D,('Clavicle',))
 hd=P['fingAL']-P['handL'];pn=np.cross(hd,j('FK-Pinky1.L')-j('FK-Index1.L'));pn*=np.sign(-pn[0]);fg=Figure(bodyV,BT,arm,leg,P,BUILD);FP=fg.P;FP['eyeL']=eye0.copy();FP['palm']=pn/np.linalg.norm(pn);BV=fg.V
-OPEN=dict(silver=.52,green=.26).get(WHO)
+OPEN=dict(silver=.52,green=.26,waves=.30,bob=.10,sandra=.12).get(WHO)
 if OPEN:                                                                                                 # her arms opened sideways: a broad trunk and full sleeves need the room
     o_=FP['armL'].copy();o_=np.array(o_,float);a_=OPEN;ro=np.array([[np.cos(a_),-np.sin(a_),0],[np.sin(a_),np.cos(a_),0],[0,0,1.]])
     for k in('foreL','handL','fingAL','fingBL','thumbL','twistL'):
@@ -24,7 +29,8 @@ def necked(X):
     """the neck of the head piece in the build of the body"""
     w,f,b=BUILD['torso'](X[:,1]);k=(1-sm(1.325,1.372,X[:,1]))*(1-sm(.085,.11,X[:,2])*sm(1.315,1.33,X[:,1]));return X+(np.stack([X[:,0]*w,X[:,1],np.where(X[:,2]>0,X[:,2]*f,X[:,2]*b)],1)-X)*k[:,None]
 # ---------- the face: one smooth change for all pieces of the head
-C=dict(silver=dict(S=1.0,skin=(.905,.665,.545),blush=(.88,.40,.36),lip=(.66,.17,.20),iris=(.22,.32,.37),hs=.97,eye=.95),plait=dict(S=1.085,skin=(.645,.415,.285),blush=(.72,.29,.19),lip=(.60,.22,.19),iris=(.28,.15,.07),hs=.92,eye=1.0),green=dict(S=1.10,skin=(.505,.300,.200),blush=(.62,.215,.155),lip=(.56,.075,.105),iris=(.30,.17,.08),hs=.90,eye=.915))[WHO]
+C=dict(silver=dict(S=1.0,skin=(.905,.665,.545),blush=(.88,.40,.36),lip=(.66,.17,.20),iris=(.22,.32,.37),hs=.97,eye=.95),plait=dict(S=1.085,skin=(.645,.415,.285),blush=(.72,.29,.19),lip=(.60,.22,.19),iris=(.28,.15,.07),hs=.92,eye=1.0),green=dict(S=1.10,skin=(.505,.300,.200),blush=(.62,.215,.155),lip=(.56,.075,.105),iris=(.30,.17,.08),hs=.90,eye=.915),
+ bob=dict(S=1.13,skin=(.862,.628,.470),blush=(.86,.41,.31),lip=(.62,.105,.125),iris=(.125,.075,.045),hs=.875,eye=.98),sandra=dict(S=1.06,skin=(.865,.635,.530),blush=(.84,.39,.33),lip=(.72,.435,.375),iris=(.27,.33,.33),hs=.905,eye=.93),waves=dict(S=1.045,skin=(.708,.490,.358),blush=(.74,.30,.23),lip=(.66,.135,.150),iris=(.225,.120,.050),hs=.955,eye=1.0))[WHO]
 def warp(X):
     d=np.zeros_like(X);x,y,z=X.T;sx=np.sign(x);ax=abs(x);g=lambda c,r:np.exp(-(((ax-c[0])/r[0])**2+((y-c[1])/r[1])**2+((z-c[2])/r[2])**2));low=np.clip(1.462-y,0,.11)*sm(1.295,1.345,y)
     if SI:
@@ -41,6 +47,27 @@ def warp(X):
         k=g((0,1.436,.165),(.032,.018,.030));d[:,0]+=x*.19*k;d[:,2]+=.0035*k;k=g((0,1.462,.15),(.013,.018,.02));d[:,2]+=.006*k                       # broad, soft nose
         k=g((0,1.391,.158),(.038,.016,.018));d[:,0]+=x*.12*k;d[:,1]+=(y-1.390)*.24*k;d[:,2]+=.003*k;k=g((0,1.352,.135),(.030,.022,.04));d[:,2]+=.004*k;d[:,0]+=x*.12*k
         e=np.exp(-(((ax-eye0[0])/.052)**4+((y-eye0[1])/.036)**4))*sm(.05,.09,z);d+=-(np.stack([ax,y,z],1)-eye0)*[1,1,.85]*np.where(np.stack([x<0]*3,1),[-1,1,1],1)*.095*e[:,None]     # eyes a little smaller than the others'
+    elif BO:
+        d[:,1]-=low*.17;k=g((.074,1.385,.080),(.034,.040,.055));d[:,0]-=sx*.0080*k                                                                  # a long oval, slim jaw
+        k=g((.080,1.448,.105),(.026,.018,.05));d[:,0]+=sx*.0052*k;d[:,2]+=.0052*k                                                                   # high, broad cheek bones
+        k=g((0,1.350,.135),(.026,.020,.04));d[:,2]+=.004*k;d[:,0]-=x*.12*k                                                                         # chin
+        k=g((0,1.482,.15),(.016,.022,.03));d[:,2]-=.0020*k;k=g((0,1.436,.168),(.028,.022,.030));d[:,2]+=.0035*k;d[:,1]+=.0010*k;d[:,0]-=x*.17*k       # the bridge of the nose starts lower, small soft tip
+        k=g((.052,1.507,.120),(.034,.012,.04));d[:,2]+=.0060*k;d[:,1]-=.0020*k                                                                      # lids that lie flat and smooth under the brow
+        k=g((.028,1.478,.125),(.0075,.0085,.03));d[:,1]-=.0032*k;d[:,2]+=.0016*k;k=g((.076,1.482,.115),(.018,.020,.04));d[:,1]+=.0042*k;d[:,0]+=sx*.0016*k   # a soft fold over the inner corner, eyes that rise outwards
+        k=g((.041,1.420,.130),(.0115,.024,.03));d[:,2]+=.0026*k;k=g((.046,1.4445,.128),(.030,.0075,.03));d[:,2]+=.0014*k                                    # smooth from nose to mouth and under the eyes
+        k=g((0,1.390,.158),(.038,.016,.018));d[:,0]+=x*.02*k;d[:,1]+=(y-1.390)*.10*k;d[:,2]+=.0014*k
+    elif SA:
+        d[:,1]-=low*.20;k=g((.074,1.385,.080),(.034,.040,.055));d[:,0]-=sx*.0062*k;k=g((.082,1.447,.10),(.026,.017,.05));d[:,0]+=sx*.0072*k;d[:,2]+=.0042*k     # a long face with strong cheek bones
+        k=g((.064,1.410,.100),(.020,.018,.04));d[:,0]-=sx*.0040*k;d[:,2]-=.0030*k;k=g((0,1.350,.135),(.030,.020,.04));d[:,2]+=.0070*k;d[:,0]+=x*.08*k             # lean under them, a firm chin
+        k=g((0,1.436,.170),(.026,.024,.028));d[:,2]+=.0100*k;d[:,1]-=.0040*k;d[:,0]-=x*.15*k;k=g((0,1.466,.15),(.012,.024,.02));d[:,2]+=.0110*k                 # a straight, sharp nose
+        k=g((0,1.391,.158),(.040,.016,.018));d[:,1]-=(y-1.391)*.30*k;d[:,0]+=x*.05*k;k=g((.044,1.418,.13),(.010,.022,.03));d[:,2]-=.0024*k                          # thin lips, the fold beside them
+        k=g((.050,1.505,.120),(.034,.011,.04));d[:,2]+=.0046*k;d[:,1]-=.0026*k;k=g((.078,1.480,.115),(.018,.018,.04));d[:,1]-=.0014*k                               # lids that have seen a lot
+    elif WA:
+        d[:,1]-=low*.10;k=g((.078,1.436,.100),(.032,.024,.05));d[:,0]+=sx*.0110*k;d[:,2]+=.0075*k                                                   # round, full cheeks
+        k=g((.070,1.380,.085),(.034,.030,.055));d[:,0]+=sx*.0050*k;k=g((0,1.352,.135),(.030,.020,.04));d[:,2]+=.004*k;d[:,0]-=x*.04*k                 # soft jaw, small chin
+        k=g((0,1.436,.168),(.028,.020,.028));d[:,0]-=x*.03*k;d[:,2]+=.0055*k;d[:,1]-=.0005*k;k=g((0,1.468,.15),(.013,.022,.02));d[:,2]+=.0070*k        # a proper nose
+        k=g((0,1.391,.158),(.040,.017,.018));d[:,0]+=x*.13*k;d[:,1]+=(y-1.391)*.26*k;d[:,2]+=.0034*k                                                 # full lips
+        k=g((.074,1.480,.115),(.020,.022,.04));d[:,1]+=.0020*k
     else:
         d[:,1]-=low*.23;k=g((.074,1.385,.080),(.034,.040,.055));d[:,0]-=sx*.0075*k;k=g((.082,1.446,.10),(.028,.018,.05));d[:,0]+=sx*.0065*k;d[:,2]+=.004*k     # oval, high cheek bones
         k=g((0,1.350,.135),(.026,.020,.04));d[:,2]+=.006*k;d[:,0]-=x*.10*k                                                                       # chin
@@ -50,7 +77,7 @@ def warp(X):
         d[:,0]-=x*.03*sm(1.40,1.34,y)
     k=sm(.088,.108,ax)*sm(1.405,1.425,y)*sm(.075,.055,z)*(1-sm(1.52,1.545,y));o=np.stack([sx*.092,0*y+1.462,0*z+.018],1);d+=(o-X)*[.26,.14,.14]*k[:,None]
     return necked(X+d)
-X0={k:G(D['x_%s_neutral'%k]) for k in('head','gums_upper','gums_lower','tongue','eyebrows','eyelashes')};HD={};HN={};REST_=dict(smirk=.34,browl=.18,smile=.30,brows=.35,blink=.10) if SI else dict(smirk=.44,smile=.15,browl=.24,brows=.30,blink=.10) if GR else dict(smirk=.42,smile=.16,browl=.32,brows=.20,level=.0,blink=.12)
+X0={k:G(D['x_%s_neutral'%k]) for k in('head','gums_upper','gums_lower','tongue','eyebrows','eyelashes')};HD={};HN={};REST_=dict(smirk=.34,browl=.18,smile=.30,brows=.35,blink=.10) if SI else dict(smirk=.44,smile=.15,browl=.24,brows=.30,blink=.10) if GR else dict(smirk=.40,smile=.36,browl=.24,brows=.26,blink=.07) if BO else dict(smirk=.20,smile=.12,browl=.34,brows=.08,blink=.17) if SA else dict(smirk=.24,smile=.55,browl=.08,brows=.40,blink=.07) if WA else dict(smirk=.42,smile=.16,browl=.32,brows=.20,level=.0,blink=.12)
 for k in X0:
     n0=G(D['m_%s_neutral'%k]);HD[k]={};HN[k]={}
     for m in dict.fromkeys(MOODS+['brows','smirk','browl','level']):HD[k][m]=G(D['x_%s_%s'%(k,m)])-X0[k];HN[k][m]=G(D['m_%s_%s'%(k,m)])-n0
@@ -92,6 +119,23 @@ elif GR:
     for a,b in((.0035,.005),(-.0035,-.0045)):f.line([(.0895,1.476+a),(.094,1.4765+a+b*.6),(.099,1.477+a+b*1.4)],.0009,(.88,.81,.79),0)
     f.line([(0,1.548),(.028,1.5495),(.050,1.545)],.0011,(.93,.88,.87))
     for y_ in(1.322,1.306):f.line([(0,y_-.002),(.025,y_),(.044,y_+.005)],.0011,(.86,.79,.77))
+elif BO:
+    f.mix(f.spot((.050,1.499,.130),(.036,.0105,.04)),(.56,.36,.30),.34);f.mix(f.spot((.068,1.490,.125),(.019,.0075,.04)),(.16,.09,.08),.55)
+    f.mix(f.spot((.052,1.452,.125),(.040,.013,.045)),skin*.985,.72);f.line([(.029,1.430),(.036,1.421),(.0395,1.410)],.0012,(.965,.93,.92))
+    for a,b in((.0035,.005),(-.0025,-.004)):f.line([(.0890,1.477+a),(.0930,1.4775+a+b*.6),(.0975,1.478+a+b*1.4)],.0009,(.92,.86,.84),0)
+elif SA:
+    f.mix(f.spot((.050,1.499,.130),(.034,.0100,.04)),(.70,.49,.42),.24);dk=(.90,.84,.82)
+    f.line([(.026,1.436),(.038,1.423),(.0460,1.405)],.0013,(.87,.79,.77));f.line([(.024,1.4480),(.044,1.4400),(.066,1.4460)],.0011,(.91,.85,.84));f.mix(f.spot((.050,1.447,.13),(.034,.011,.04)),skin,.45)
+    for a,b in((.004,.006),(-.001,.001),(-.006,-.005)):f.line([(.0885,1.476+a),(.093,1.4765+a+b*.6),(.0975,1.477+a+b*1.4)],.0010,(.90,.84,.82),0)
+    for y_,w_ in((1.542,.046),(1.555,.050)):f.line([(0,y_),(.03,y_+.002),(w_,y_-.004)],.0012,(.945,.89,.88))
+    f.line([(.0075,1.494),(.0090,1.504),(.0075,1.513)],.0011,(.90,.82,.80));f.line([(.041,1.383),(.0450,1.374)],.0010,(.94,.89,.88));f.mix(f.spot((0,1.434,.172),(.018,.013,.02)),C['blush'],.16)
+    for _ in range(60):
+        px,py=rng.normal(0,.05),rng.uniform(1.42,1.56);f.mul(np.exp(-(((f.sx-px)**2+(f.y-py)**2)/(.0006+.0008*rng.random())**2))*(f.z>.06)*.30,(.80,.62,.52))
+elif WA:
+    f.mix(f.spot((.050,1.500,.130),(.035,.0115,.04)),(.52,.30,.20),.42);f.mix(f.spot((.068,1.492,.125),(.018,.008,.04)),(.22,.11,.08),.45)
+    f.mix(f.spot((.046,1.449,.13),(.032,.011,.04)),np.minimum(skin*1.05,1),.50);f.line([(.028,1.433),(.0385,1.420),(.0435,1.406)],.0012,(.92,.85,.82));f.line([(.030,1.4480),(.046,1.4425),(.062,1.4470)],.0009,(.94,.88,.86))
+    for _ in range(46):
+        px,py=rng.normal(0,.045),rng.normal(1.446,.018);f.mul(np.exp(-(((f.sx-px)**2+(f.y-py)**2)/(.0006+.0007*rng.random())**2))*(f.z>.06)*.32,(.78,.58,.46))
 else:
     f.mix(f.spot((.050,1.500,.130),(.034,.012,.04)),(.46,.25,.17),.45);f.mix(f.spot((.068,1.492,.125),(.018,.008,.04)),(.22,.12,.10),.45)
     f.line([(.027,1.434),(.036,1.419),(.040,1.404)],.0012,(.86,.78,.76));f.line([(.026,1.4485),(.044,1.4425),(.064,1.4475)],.0010,(.88,.81,.80));pass
@@ -137,4 +181,23 @@ def hands(x,y,s,ratio=.26):
         g=lambda f_:sum(ww[v][:,i] for i,n in enumerate(gw) if n.startswith('DEF') and n.endswith('.'+S_) and f_(n));two=g(lambda n:any(x_+'2' in n for x_ in fn));fa=g(lambda n:any(x_+'1' in n for x_ in fn))*.8+two*.5;fb_=g(lambda n:any(x_+'3' in n or x_+'4' in n for x_ in fn))+two*.5;tt=g(lambda n:'Thumb2' in n or 'Thumb3' in n or 'Thumb_2' in n or 'Thumb_3' in n);q=np.maximum(fa+fb_+tt,1);fa,fb_,tt=fa/q,fb_/q,tt/q
         X=b.warm(V,S_)*(1-np.clip(fa+fb_+tt,0,1))[:,None];fingers(X,S_,fa,fb_,g(lambda n:'Index' in n)/q);X[:,IX['thumb'+S_]]+=tt;m=(V[:,0]>0)==(S_=='L');W[m]=X[m]
     n=normals(BV,BT);b.parts.append(simplify(Part('hands',V,t,np.stack([(x+(u[:,0]-1)*s)/N,(y+(1-u[:,1])*s)/N],1),W=W,N=n[v]),ratio,np.isin(v,np.unique(BT[~k]))))
+# ---------- for the tailors of 9 and 11
+def whole(V,T,*A_):
+    """only what hangs together with the biggest piece"""
+    from scipy.sparse.csgraph import connected_components as cc_;lb=cc_(links(len(V),T),False)[1];k=lb==np.bincount(lb).argmax();T=T[k[T[:,0]]];u,i=np.unique(T,return_inverse=True);return (V[u],i.reshape(-1,3),*[a[u] for a in A_])
+def sew(o):
+    """the pieces (V,T,N,U,W,c) as one net"""
+    V=np.concatenate([q[0] for q in o]);ofs=np.cumsum([0]+[len(q[0]) for q in o]);T=np.concatenate([q[1]+k for q,k in zip(o,ofs)]);n,U,W,c=[np.concatenate([q[i] for q in o]) for i in(2,3,4,5)];return weld(V,T,U,n,W,c)
+def chestly(W,top=.42):
+    """lapels and the cloth under them belong to the chest: never more shoulder than this in one place (gusset.js tells sleeves by it)"""
+    k=[IX[n+S2] for S2 in 'LR' for n in('delt','arm','clav')];a=W[:,k].sum(1);f=np.minimum(1,top/np.maximum(a,1e-6));W=W.copy();W[:,k]*=f[:,None];W[:,IX['chest']]+=a*(1-f);return W
+def evened(V,T,k=10):
+    """open edges without teeth: every point of an edge moves between its two neighbours on it"""
+    e=np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]);q,c=np.unique(np.sort(e,1),axis=0,return_counts=True);q=q[c==1];n=np.bincount(q.ravel(),minlength=len(V));V=V.copy();i=np.nonzero(n==2)[0]
+    for a in [.5,-.53]*(k//2):
+        s_=np.zeros_like(V);np.add.at(s_,q[:,0],V[q[:,1]]);np.add.at(s_,q[:,1],V[q[:,0]]);V[i]+=a*(s_[i]/2-V[i])
+    return V
+def heeled(V,h=.027):
+    """the heel stays, the toes go down"""
+    q=V.copy();q[:,1]-=h*sm(-.015,.078,V[:,2])*sm(.135,.055,V[:,1])*(V[:,1]<.3);return q
 fit(b,at,BV,BT,arm,clavk,rng,OUT);Aj,Ej,Hj=b.P['armL'],b.P['foreL'],b.P['handL']

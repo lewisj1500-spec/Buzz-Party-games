@@ -1,6 +1,7 @@
 // The people of the studio, made with tools/blender/base_*.py on three film rigs by Blender Studio (CC-BY, credits in CREDITS.md and on the TV), one file each in assets/models/people-*.glb.
 // person(name) → a body for Actor on the joints of rig.js. The file already holds shape, clothes, skin and light; here is how they move:
 // clips.js was written for figures with short legs and big heads, so every pose is first translated to an adult's proportions (settle), then shoulders, forearms and fingers follow by themselves (follow).
+import { mouth } from './mouth.js';
 import * as T from '../vendor/three.js';
 import { REST } from '../rig.js';
 import { glb } from '../glb.js';
@@ -8,13 +9,14 @@ import { reach } from '../clips.js';
 import { Joiner } from '../actor.js';
 import { moves } from './moves.js';
 import { dye, undye } from './dye.js';
-import { alive } from './mocap.js';
+import { alive, reels } from './mocap.js';
 import { soul, STAGE } from './face.js';
 import { dress } from './skin.js';
 import { gusset } from './gusset.js';
 import { plaitFront } from './plait-front.js';
+import { unpack, wear } from './apart.js';
 
-const tv = /SMART-TV|SmartTV|Tizen|Web0S|webOS|BRAVIA|AFT[A-Z]|CrKey|HbbTV|VIDAA|NetCast|Android|iPhone|iPad/i.test(navigator.userAgent), LOW = /[?&]gfx=low/.test(location.search) || (tv && !/[?&]gfx=high/.test(location.search));
+const NOGO = [0, 0], tv = /SMART-TV|SmartTV|Tizen|Web0S|webOS|BRAVIA|AFT[A-Z]|CrKey|HbbTV|VIDAA|NetCast|Android|iPhone|iPad/i.test(navigator.userAgent), LOW = /[?&]gfx=low/.test(location.search) || (tv && !/[?&]gfx=high/.test(location.search));
 const s = Math.sin, abs = Math.abs, V = (x, y, z) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const MAIN = ['hips', 'spine', 'chest', 'neck', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'];
 const PARENT = { hips: null, spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck' }, SIDES = [['L', 1], ['R', -1]];
@@ -26,14 +28,14 @@ const MOOD = ['idle', 'happy', 'sad', 'shock', 'think', 'sleep', 'angry', 'dizzy
 /** a hand between open (0) and a fist (1), the index finger stretched out as far as `aim` says: bend at the knuckles and beyond, the index finger, then the thumb (along with the fingers, across the palm) */
 const shape = (g, a) => { const i = g * (1 - a); return [0.02 + 1.34 * g, 0.12 + 1.45 * g, 0.02 + 1.2 * i * g + 0.12 * i, 0.08 + 1.45 * i, 0.05 + 0.45 * g, -0.1 + g]; }, HELD = shape(0.86, 0);
 /** where eyes go that look at nothing in particular: [to the side of the others, down] */
-const LOOK = { up: [0.3, -0.34], over: [-0.42, -0.26], down: [0.12, 0.46], away: [-0.5, -0.1], hands: [0.05, 0.4], desk: [0.1, 0.62], screen: [0.95, -0.1] };
+const LOOK = { up: [0.3, -0.34], over: [-0.42, -0.26], down: [0.12, 0.46], away: [-0.5, -0.1], hands: [0.05, 0.4], desk: [0.1, 0.62], screen: [0.72, -0.08], camera: [1.12, -0.04], round: [-0.62, -0.05], them: [0.7, 0.02], wrist: [0.02, 0.5] };
 const DESK = { L: { desk: true }, R: { desk: true } }, fd = new T.Vector3();
 const DROP = 0.26, OUT = 0.07; // shoulders hang lower and arms a little further out than they were modelled
 
 export const file = (name) => glb('people-' + name);
 const ready = {}; // name → parsed file, once it is there
 /** fetch and unpack someone's file. body() can be called without it, but is empty until it has arrived */
-export const fetchPerson = (name) => (ready[name] ? Promise.resolve(ready[name]) : file(name).then(async (g) => { await shapes(g); return (ready[name] = tidy(g)); }));
+export const fetchPerson = (name) => (ready[name] ? Promise.resolve(ready[name]) : file(name).then(async (g) => { await shapes(g); const apart = await unpack(g); return (ready[name] = Object.assign(tidy(g), { apart })); }));
 /** the expressions in the file name only the points that move (write() in tools/blender/base_kit.py): spread them out for three.js */
 async function shapes(g) {
   const list = []; g.scene.traverse((x) => { if (x.isSkinnedMesh && x.userData.shapes) list.push(x); });
@@ -64,21 +66,23 @@ export function person(name, o = {}) {
   for (const n of HINTS) { joints[n] = new T.Object3D(); rest[n] = V(0, 0, 0); }
   const body = { root, joints, rest, palm: [-0.94, 0, -0.34], gesture: o.gesture || null, clips: moves(o.kind || 0), at: null, ease: 1.5, stretch: 1.06, top: 0.92 }, F = soul(o.kind || 0), eye = F.eye, tone = Object.assign({ spine: 0.75, chest: 0.72, head: 0.72, neck: 0.95 }, o.tone);
   let swing = null, telling = ['tell', 0], D = null, bonework = null, dyed = 0, faces = [], k1 = 0.4, k2 = 0.4, hipH = 0.9, stand = 0.08, want = 'idle', talking = false, gone = false, glance = 1, far = 0, sway = Math.random() * 9; const curl = { L: 0.3, R: 0.3 }, fing = { L: shape(0.3, 0), R: shape(0.3, 0) }, aim = { L: 0, R: 0 }, grips = {}, aims = {}, pt = V(0, 0, 0);
-  const FEET = { L: { x: 0, z: 0, y: 0, yaw: 0, s: 1 }, R: { x: 0, z: 0, y: 0, yaw: 0, s: 1 } }, want2 = { L: {}, R: {} }; let speech = 0, stood = false, free = 1, flat = 0, small = 0, calm = 0;
-  body.clips = alive(o.kind || 0, body.clips, { rest, bones, data: () => D, talks: () => talking, says: () => telling, cut: (T) => body.joiner.cut(T), top: () => body.top, desk: () => body.desk > 0, room: () => (body.tight > 0 ? 0.36 : body.desk > 0 ? 0.5 : 9), place: () => root.parent }); // recorded movement, with moves.js to fall back on
+  const FEET = { L: { x: 0, z: 0, y: 0, yaw: 0, s: 1 }, R: { x: 0, z: 0, y: 0, yaw: 0, s: 1 } }, want2 = { L: {}, R: {} }; let speech = 0, stood = false, free = 1, flat = 0, small = 0, pocket = [0, 0], calm = 0;
+  if (o.kind === 5) { /** the evening he is having (host/evening.js): dirty or not, how far it is (0 to 3), how merry he has become since (0 to 1). Everything he does goes by it from then on: act.js, plays-vic.js */ body.how = { dirty: false, stage: -1, merry: 0 }; body.state = ({ dirty, stage, merry }) => { const h = body.how, was = h.stage + (h.dirty ? 10 : 0); h.dirty = !!dirty; h.stage = stage === undefined ? -1 : stage; h.merry = merry || 0; if (h.dirty) reels(); if (was !== h.stage + (h.dirty ? 10 : 0)) body.joiner.cut(1.1); }; }
+  body.clips = alive(o.kind || 0, body.clips, { rest, bones, data: () => D, talks: () => talking, says: () => telling, cut: (T) => body.joiner.cut(T), top: () => body.top, desk: () => body.desk > 0, how: body.how, room: () => (body.tight > 0 ? 0.36 : body.desk > 0 ? 0.5 : 9), place: () => root.parent, aims: () => (goal.on ? goal.at : null), carries: () => !!(body.sign && body.sign.out) }); // recorded movement, with moves.js to fall back on
   body.joiner = new Joiner(Object.assign({ clavL: bones.clavL, clavR: bones.clavR }, Object.fromEntries(MAIN.map((n) => [n, joints[n]]))), ['hips', 'spine', 'chest', 'neck']);
   const goal = { on: false, at: V(0, 0, 0), kind: '' }, doing = { name: 'idle', t: 0 }; let moved = 0, movedTo = 0, resting = false, rested = 0, slump = 0, follows = 0, turnW = 0, bowW = 0;
   /** look at a point in the room, or null: wherever they like */ body.gaze = (v) => { goal.on = !!v; if (v) goal.at.copy(v); };
   { const all = {}; for (const n in body.clips) { const c = body.clips[n]; all[n] = Object.assign({}, c, { f: (t, P) => { doing.name = n; doing.t = t; c.f(t, P); } }); } body.clips = all; } // the face wants to know what the body is at
   /** stand a little more on one leg: 1 left, -1 right */ body.shift = (k) => { movedTo = k; };
+  /** how much of him has come apart, 0 … 12 (apart.js). Changes at once: only while nobody sees him */ const made = []; let worn = 0, lids = 0; body.wear = (n) => { worn = n; if (D && D.apart) lids = wear(D.apart, made, D.meshes, n); };
   /** both hands on the desk for a while */ body.lean = (on) => { if (!!on !== resting) { resting = !!on; if (joints.stance.position.x > 0.5) body.joiner.cut(0.85); } }; body.leans = () => resting;
-  /** nobody reacts at exactly the same moment */ const slow = 0.02 + Math.random() * 0.1; body.late = (name) => (name === 'idle' ? slow * 2.2 : name === 'run' || name === 'walk' ? 0 : slow + Math.random() * 0.1);
+  /** nobody reacts at exactly the same moment */ const slow = 0.02 + Math.random() * 0.1; body.late = (name) => (name === 'idle' ? slow * 2.2 : /^(run|walk|throw|nudge)$/.test(name) ? 0 : slow + Math.random() * 0.1);
   const fill = (d) => {
     if (gone || D) return; D = d; for (const n in PARENT) { const r = d.nodes[n]; bones[n].position.copy(r.p); bones[n].quaternion.copy(r.q); if (rest[n]) rest[n].copy(r.p); } rest.eye = bones.eyeL.position;
     k1 = abs(rest.shinL.y); k2 = abs(rest.footL.y); hipH = rest.hips.y; stand = hipH + rest.legL.y - k1 - k2; if (d.extra.palm) body.palm = d.extra.palm;
     for (const b of d.meshes[0].skeleton.bones) if (!bones[b.name]) { const g = bones[b.name] = new T.Group(); g.name = b.name; g.position.copy(b.position); bones[b.parent.name].add(g); } if (d.extra.plait && bones.plait) swing = plaitFront(bones, d.extra.plait); // joints only this one has
-    let sk = null; for (const m of d.meshes) { if (!sk) sk = new T.Skeleton(m.skeleton.bones.map((b) => bones[b.name]), m.skeleton.boneInverses); const x = new T.SkinnedMesh(m.geometry, o.dye ? (dyed++, dye(m.material, o.dye[0], o.dye[1], (x) => dress(x, LOW))) : m.material); x.name = m.name; x.bind(sk, new T.Matrix4()); x.boundingSphere = new T.Sphere(V(0, 0.9, 0), 2); x.castShadow = !/alpha/.test(m.name); x.receiveShadow = true; x.onBeforeRender = seen; if (m.morphTargetDictionary) { x.morphTargetDictionary = m.morphTargetDictionary; x.morphTargetInfluences = m.morphTargetInfluences.map(() => 0); faces.push(x); } root.add(x); }
-    bonework = sk; follow();
+    let sk = null; for (const m of d.meshes) { if (!sk) sk = new T.Skeleton(m.skeleton.bones.map((b) => bones[b.name]), m.skeleton.boneInverses); const x = new T.SkinnedMesh(m.geometry, o.dye ? (dyed++, dye(m.material, o.dye[0], o.dye[1], (x) => dress(x, LOW))) : m.material); x.name = m.name; x.bind(sk, new T.Matrix4()); x.boundingSphere = new T.Sphere(V(0, 0.9, 0), 2); x.castShadow = !/alpha/.test(m.name); x.receiveShadow = true; x.onBeforeRender = seen; if (m.morphTargetDictionary) { x.morphTargetDictionary = m.morphTargetDictionary; x.morphTargetInfluences = m.morphTargetInfluences.map(() => 0); faces.push(x); } root.add(x); made.push(x); }
+    bonework = sk; follow(); if (worn) body.wear(worn);
   };
   /** somebody takes a picture. A cut is a new look at them: nobody is caught in the middle of a blink */
   let awake = 0; const was = V(0, 0, 0); function seen(r, sc, cam) { v0.setFromMatrixPosition(cam.matrixWorld); STAGE.lens = (STAGE.lens || V(0, 0, 0)).copy(v0); if (was.distanceToSquared(v0) > 0.2) { awake = 1; if (want !== 'sleep') for (const f of faces) f.morphTargetInfluences[f.morphTargetDictionary.blink] *= 0.1; } was.copy(v0); }
@@ -107,12 +111,12 @@ export function person(name, o = {}) {
     if (!D) return; const J = joints, H = J.hips, hq = H.quaternion, mine = J.own.position.x > 0.5, up = v0.copy(Y).applyQuaternion(hq).y, G = o.roams && root.parent, sc = G ? G.scale.x : 1, ry = G ? G.rotation.y : 0, c = Math.cos(ry), n = Math.sin(ry), ox = G ? G.position.x : 0, oz = G ? G.position.z : 0, air = Math.max(0, H.position.y - rest.hips.y);
     for (const [S, d] of SIDES) {
       const w = want2[S], l = J['leg' + S], k = J['shin' + S], q = (w.q || (w.q = Q())).copy(hq).multiply(l.quaternion); v1.copy(rest['leg' + S]).applyQuaternion(hq).add(H.position); w.pole = (w.pole || V(0, 0, 0)).set(0, 0, 1).applyQuaternion(q); v1.add(v2.set(0, -k1, 0).applyQuaternion(q)); q.multiply(k.quaternion); v1.add(v2.set(0, -k2, 0).applyQuaternion(q)); q.multiply(J['foot' + S].quaternion);
-      v2.set(0, 0, 1).applyQuaternion(q); w.yaw = Math.atan2(v2.x, v2.z); w.y = v1.y; if (flat > 0) { v1.x -= (H.position.x - rest.hips.x) * flat; v1.x += (d * 0.135 - v1.x) * 0.8 * flat; v1.z += (0.02 - v1.z) * 0.8 * flat; }
+      v2.set(0, 0, 1).applyQuaternion(q); w.yaw = Math.atan2(v2.x, v2.z); w.y = v1.y; if (flat > 0) { v1.x -= (H.position.x - rest.hips.x) * flat; const F = body.raw && body.raw.feet, i = d > 0 ? 0 : 2, m = F ? body.raw.mood.tipsy * 0.8 : 0, a = body.raw && body.raw.spin || 0, G0 = body.raw && body.raw.acted && body.raw.go || NOGO, fx = d * 0.135 + (F ? (d * Math.max(0.085, d * F[i]) - d * 0.135) * m : 0), fz = 0.02 + (F ? F[i + 1] * m : 0) + (body.raw && body.raw.back || 0), ca = Math.cos(a), sa = Math.sin(a); v1.x += (G0[0] + fx * ca + fz * sa - v1.x) * 0.8 * flat; v1.z += (G0[1] + fz * ca - fx * sa - v1.z) * 0.8 * flat; }
       w.lx = v1.x; w.lz = v1.z; w.x = ox + (v1.x * c + v1.z * n) * sc; w.z = oz + (-v1.x * n + v1.z * c) * sc; w.wy = w.yaw + ry;
     }
-    const go = J.gait.position.x + J.gait.position.y > 0.3 || up < 0.75 || H.position.y < hipH * 0.72 || (!mine && J.stance.position.x < 0.5 && J.slam.position.x < 0.05 && Math.min(want2.L.y, want2.R.y) > stand + 0.05); free += ((go ? 1 : 0) - free) * (1 - Math.exp(-dt * 12)); if (!go && free < 0.02) free = 0; flat += ((mine ? 1 : 0) - flat) * (1 - Math.exp(-dt * 10));
-    let far = '', most = 0; for (const [S] of SIDES) { const f = FEET[S], w = want2[S], e = Math.hypot(w.x - f.x, w.z - f.z) / sc, y = abs(Math.atan2(s(w.wy - f.yaw), Math.cos(w.wy - f.yaw))); if (go || e > 0.75 || !stood) { f.x = w.x; f.z = w.z; f.yaw = w.wy; f.s = 1; } else if (f.s >= 1) { const b = Math.max(e / 0.07, y / 0.45); if (b > 1 && b > most) { most = b; far = S; } } }
-    if (far && FEET[far === 'L' ? 'R' : 'L'].s > 0.8 && air < 0.01) { const f = FEET[far]; f.s = 0; f.ax = f.x; f.az = f.z; f.ay = f.yaw; f.T = most > 3 ? 0.2 : 0.3; f.up = 0.03 + 0.012 * Math.min(4, most); f.px = want2[far].x; f.pz = want2[far].z; }
+    const go = J.gait.position.x + J.gait.position.y > 0.3 || up < 0.75 || H.position.y < hipH * 0.72 || (!mine && J.stance.position.x < 0.5 && J.slam.position.x < 0.05 && Math.min(want2.L.y, want2.R.y) > stand + 0.05); free += ((go ? 1 : 0) - free) * (1 - Math.exp(-dt * 12)); if (!go && free < 0.02) free = 0; flat += ((mine && !go ? 1 : 0) - flat) * (1 - Math.exp(-dt * 10));
+    if (body.joiner.hard > 0) stood = false; let far = '', most = 0; for (const [S] of SIDES) { const f = FEET[S], w = want2[S], e = Math.hypot(w.x - f.x, w.z - f.z) / sc, y = abs(Math.atan2(s(w.wy - f.yaw), Math.cos(w.wy - f.yaw))); if (go || e > 0.75 || !stood) { f.x = w.x; f.z = w.z; f.yaw = w.wy; f.s = 1; } else if (f.s >= 1) { const b = Math.max(e / 0.07, y / 0.45); if (b > 1 && b > most) { most = b; far = S; } } }
+    if (far && FEET[far === 'L' ? 'R' : 'L'].s > 0.8 && air < 0.01) { const f = FEET[far]; f.s = 0; f.ax = f.x; f.az = f.z; f.ay = f.yaw; f.T = most > 3 ? 0.2 : 0.3 + (body.raw && body.raw.feet ? 0.12 : 0); f.up = 0.03 + 0.012 * Math.min(4, most); f.px = want2[far].x; f.pz = want2[far].z; }
     stood = true; const tg = {}; for (const [S] of SIDES) {
       const f = FEET[S], w = want2[S]; let lift = 0; if (f.s < 1) { f.s = Math.min(1, f.s + dt / f.T); const u = f.s * f.s * (3 - 2 * f.s), vx = (w.x - f.px) / dt, vz = (w.z - f.pz) / dt, a = (1 - f.s) * f.T * 0.9; f.px = w.x; f.pz = w.z; const m = Math.min(1, 1.6 / (Math.hypot(vx, vz) + 1e-6)); f.x = f.ax + (w.x + vx * a * m - f.ax) * u; f.z = f.az + (w.z + vz * a * m - f.az) * u; f.yaw = f.ay + Math.atan2(s(w.wy - f.ay), Math.cos(w.wy - f.ay)) * u; lift = f.up * s(u * Math.PI); }
       const dx = (f.x - ox) / sc, dz = (f.z - oz) / sc, x = dx * c - dz * n, z = dx * n + dz * c, base = w.y + (stand + air - w.y) * flat; tg[S] = { x: x + (w.lx - x) * free, z: z + (w.lz - z) * free, y: base + lift + (w.y - base) * free, yaw: Math.atan2(s(f.yaw - ry - w.yaw), Math.cos(f.yaw - ry - w.yaw)) * (1 - free), lift: lift * (1 - free) };
@@ -141,7 +145,9 @@ export function person(name, o = {}) {
     const dizzy = want === 'dizzy'; for (const [S] of SIDES) bones['eye' + S].rotation.set(dizzy ? 0.2 * s(t * 5 + 1.6) : ep, dizzy ? 0.35 * s(t * 5) : ey, 0);
     const v = F.update(dt, t, want, o.act && want === 'idle' ? o.act(t + sway, talking, body.raw && body.raw.acted ? body.raw.cue : '') : null, { kind: goal.kind, listens: goal.kind === 'face' && t < STAGE.talks && !talking, doing: body.raw && body.raw.cue === 'beam' ? 'beam' : doing.name === 'glad' ? 'clap' : doing.name, doT: doing.t, pitch: ep, cue: body.raw ? body.raw.cue || '' : '', cueT: body.raw ? body.raw.cueT || 0 : 0 });
     if (body.raw && body.raw.on && (body.raw.cue === 'beam' || body.raw.on.name === 'laugh') && v.laugh > 0.05) { v.oh = Math.max(v.oh || 0, 0.32 * v.laugh); v.laugh *= 0.78; } // a round, tall laugh; the plain one stretches the lips tight over the teeth
+    if (lids) v.blink = lids + (1 - lids) * (v.blink || 0);
     if (awake > 0) { v.blink = (v.blink || 0) * (1 - Math.min(1, awake * 1.6)); awake -= dt / 0.45; }
+    if (words && words.busy) words.apply(v, dt);
     for (const f of faces) for (const n in f.morphTargetDictionary) f.morphTargetInfluences[f.morphTargetDictionary[n]] = v[n] || 0;
     const fist = want === 'angry' ? 0.95 : joints.slam.position.x > 0.3 ? 0.08 : want === 'happy' ? 0.45 : 0.3; for (const [S, d] of SIDES) { aim[S] += (Math.max(aims[S] || 0, clamp(d * joints.aim.position.x, 0, 1)) - aim[S]) * (1 - Math.exp(-dt * 14)); }
     for (const [S] of SIDES) { const G = grips[S], k = 1 - Math.exp(-dt * (body.raw && body.raw.acted ? 26 : 9)); let to = G; if (aim[S] > 0.3 || !Array.isArray(G)) { curl[S] += ((aim[S] > 0.3 ? 0.9 : G !== undefined ? G : fist * (joints['arm' + S].quaternion.w < 0.6 ? 0.3 : 1)) - curl[S]) * k; to = shape(curl[S], aim[S]); } for (let i = 0; i < 6; i++) fing[S][i] += (to[i] - fing[S][i]) * k * (i < 4 ? 1.25 : 1); }
@@ -149,8 +155,10 @@ export function person(name, o = {}) {
   /** a game says with every picture that somebody stands in a tube (tight = 2): arms up then, never out */ body.tight = 0; body.desk = 0; body.update = (dt, t) => {
     if (body.tight > 0) body.tight--; if (body.desk > 0) body.desk--; // clips.js says every frame whether there is a podium in front
     if (talking) STAGE.talks = t + 0.6; if (talking !== speech > 0.5) { speech = talking ? 1 : 0; if (joints.stance.position.x > 0.5) body.joiner.cut(0.6); }
-    const st = joints.stance.position.x > 0.5 ? 1 : 0; calm += (st - calm) * (1 - Math.exp(-dt * 5)); settle(t); waiting(dt); hold(t, dt); body.joiner.apply(dt); watch(dt, t); stand2(dt); features(dt, t); if (swing) swing(dt);
+    const st = joints.stance.position.x > 0.5 ? 1 : 0; calm += (st - calm) * (1 - Math.exp(-dt * 5)); settle(t); coming(dt); waiting(dt); hold(t, dt); body.joiner.apply(dt); watch(dt, t); stand2(dt); features(dt, t); if (swing) swing(dt);
   };
+  /** somebody comes on (act.js, jog.js): how far they still are from their place. Whoever is interrupted on the way gets there softly */
+  function coming(dt) { const w = body.raw && body.raw.way, p = root.position, k = w && w.v ? 0 : Math.exp(-dt * 7); if (k) { p.x *= k; p.z *= k; root.rotation.y *= k; if (abs(p.x) + abs(p.z) < 1e-3) p.x = p.z = root.rotation.y = 0; } else { p.x = w.x; p.z = w.z; root.rotation.y = w.yaw; } }
   /** weight from leg to leg, and how the last answer went: it shows in the back, not only in the face */
   function waiting(dt) {
     const J = joints, st = J.stance.position.x > 0.5, lean = resting && st ? 1 : 0; moved += (movedTo - moved) * (1 - Math.exp(-dt * 2.4)); rested += (lean - rested) * (1 - Math.exp(-dt * 4)); slump += ((!st ? 0 : want === 'sad' ? 1 : want === 'happy' ? -0.45 : 0) - slump) * (1 - Math.exp(-dt * 3.5)); const k = calm;
@@ -161,16 +169,16 @@ export function person(name, o = {}) {
     const A = body.raw && body.raw.acted ? body.raw : null; follows += ((A ? 0.85 : 0) - follows) * (1 - Math.exp(-dt * 6)); // acted scenes say where the eyes go
     const J = joints, st = Math.max(calm, follows), k = goal.on ? Math.max(0.3, st) : 0, P = doing.name, L = A ? A.look : ''; let y = 0, p = 0, kind = '', x = null; glance -= dt; if (glance < 0) { far = Math.random() < 0.3 ? (Math.random() < 0.5 ? -0.5 : 0.5) : 0; glance = (far ? 0.8 : 1.4) + Math.random() * 2.4; }
     if (P === 'press' && doing.t < 0.42) { p = 0.78; y = 0.05; kind = 'button'; } // the hand goes where the eyes are
-    else if (L === 'lens' && STAGE.lens) { x = STAGE.lens; kind = 'lens'; } else if (L === 'side') { if (goal.on && goal.at.z < 3) { x = goal.at; kind = 'face'; } else { y = 1.05 * A.side; p = 0.04; kind = 'face'; } } else if (L) { [y, p] = LOOK[L] || LOOK.up; y *= A.side; kind = 'thought'; }
+    else if (L === 'lens' && STAGE.lens) { x = STAGE.lens; kind = 'lens'; } else if (L === 'spot' && A.spot) { x = A.spot; kind = 'face'; } else if (L === 'them' && goal.on) { x = goal.at; kind = 'face'; } else if (L === 'side') { if (goal.on && goal.at.z < 3) { x = goal.at; kind = 'face'; } else { y = 1.05 * A.side; p = 0.04; kind = 'face'; } } else if (L) { [y, p] = typeof L === 'string' ? LOOK[L] || LOOK.up : L; y *= A.side; kind = typeof L === 'string' ? 'thought' : 'face'; }
     else if (want === 'sad' && F.since > 0.4 && F.since < 2.6) { p = 0.42; y = 0.25 * F.me.side; kind = 'thought'; } // cannot look at anybody
     else if (want === 'happy' && P !== 'clap' && P !== 'idle' && F.since < 2.6 && STAGE.lens) { x = STAGE.lens; kind = 'lens'; } // into the camera
     else if (want === 'think' && s(t * 0.8 * F.me.tempo + sway) > 0.1) { p = -0.24; y = 0.34 * F.me.side; kind = 'thought'; } // up there somewhere is the answer
-    else if (goal.on && want !== 'dizzy') { x = goal.at; kind = x.y > 2.5 && x.z > 3 ? 'screen' : x.z > 8 ? '' : 'face'; }
+    else if (goal.on && want !== 'dizzy') { x = goal.at; kind = STAGE.lens && x.distanceToSquared(STAGE.lens) < 0.25 ? 'lens' : x.y > 2.5 && x.z > 3 ? 'screen' : x.z > 8 ? '' : 'face'; }
     else { y = far * st; p = 0; }
-    if (x) { root.updateWorldMatrix(true, false); J.head.updateWorldMatrix(true, false); J.head.getWorldPosition(v0); v1.copy(x); root.worldToLocal(v0); root.worldToLocal(v1); v1.sub(v0); v1.y -= 0.1; y = clamp(Math.atan2(v1.x, v1.z), -1.6, 1.6); p = clamp(-Math.atan2(v1.y, Math.hypot(v1.x, v1.z)), -0.5, 0.55); }
-    goal.kind = kind; F.look(dt, y, p, kind, body.raw ? body.raw.steady : 0); let w = (x === goal.at ? k : st) * (L === 'side' ? 0.55 : 1);
+    if (x) { root.updateWorldMatrix(true, false); J.head.updateWorldMatrix(true, false); J.head.getWorldPosition(v0); v1.copy(x); root.worldToLocal(v0); root.worldToLocal(v1); v1.sub(v0); v1.y -= 0.1; y = Math.atan2(v1.x, v1.z) - (A && A.spin || 0); y = clamp(Math.atan2(s(y), Math.cos(y)), -1.6, 1.6); p = clamp(-Math.atan2(v1.y, Math.hypot(v1.x, v1.z)), -0.5, 0.55); }
+    goal.kind = kind; const hard = body.joiner.hard > 0; if (hard) { body.joiner.hard--; Object.assign(eye, { y, p, by: y, bp: p, ty: y, tp: p, t: 1, T: 0.05, late: 0, hy: clamp(y * (abs(y) < 0.22 ? 0.45 : 0.74), -1.1, 1.1), hp: p * 0.55, vy: 0, vp: 0 }); } /* after a cut they look there already */ F.look(dt, y, p, kind, body.raw ? body.raw.steady : 0); let w = (x === goal.at ? k : st) * (L === 'side' ? 0.55 : 1);
     if (A && want === 'happy' && STAGE.lens && abs(eye.hy) > 0.02) { root.updateWorldMatrix(true, false); v1.copy(STAGE.lens); root.worldToLocal(v1); const m = Math.atan2(v1.x, v1.z); if (abs(m) < 1.2) w = clamp(clamp(eye.hy * w, m - 0.56 - A.yaw, m + 0.56 - A.yaw) / eye.hy, -1.2, 1.2); } // whoever is glad shows it to us: the eyes go to the others, the head not further than half a turn from the lens
-    const wp = A && want === 'sad' ? st * 0.4 : w; { const e = 1 - Math.exp(-dt * 11); turnW += (w - turnW) * e; bowW += (wp - bowW) * e; w = turnW; } /* this comes after the joiner, so it has to change softly by itself */ if (A) { A.nodY = eye.hy * w; A.nodP = eye.hp * bowW; } // a bowed back is enough: the face has to be seen
+    const wp = A && want === 'sad' ? st * 0.4 : w; { const e = hard ? 1 : 1 - Math.exp(-dt * 11); turnW += (w - turnW) * e; bowW += (wp - bowW) * e; w = turnW; } /* this comes after the joiner, so it has to change softly by itself */ if (A) { A.nodY = eye.hy * w; A.nodP = eye.hp * bowW; } // a bowed back is enough: the face has to be seen
     J.chest.quaternion.premultiply(q1.setFromAxisAngle(Y, eye.hy * 0.16 * w)); J.neck.quaternion.premultiply(q1.setFromAxisAngle(Y, eye.hy * 0.34 * w)); J.head.quaternion.premultiply(q1.setFromAxisAngle(Y, eye.hy * 0.5 * w)).multiply(q1.setFromAxisAngle(X, eye.hp * bowW));
   }
   /** hands on hips, arms folded: real points on this body, so they fit whoever it is */
@@ -185,12 +193,13 @@ export function person(name, o = {}) {
         reach(body, S, pt.applyMatrix4(b.matrixWorld), 1, null); if (q.hand) joints['hand' + S].quaternion.slerp(q1.setFromEuler(E.set(q.hand[0], q.hand[1], q.hand[2])), 1); grips[S] = q.curl; aims[S] = q.point || 0; if (q.pocket && !joints['hand' + S].userData.held) hide = 1;
       }
     }
-    small += (hide - small) * (1 - Math.exp(-dt * (hide ? 7 : 16))); joints.handL.scale.setScalar(1); joints.handR.scale.setScalar(1 - 0.75 * small); // a hand in a pocket is made small, so that it cannot come out through the cloth
+    small += (hide - small) * (1 - Math.exp(-dt * (hide ? 7 : 16))); { const p = body.raw && body.raw.pocket; for (let i = 0; i < 2; i++) pocket[i] += ((p ? smooth(0.55, 0.95, p[i]) : 0) - pocket[i]) * (1 - Math.exp(-dt * 20)); joints.handL.scale.setScalar(1 - 0.72 * pocket[0]); joints.handR.scale.setScalar(1 - 0.75 * Math.max(small, pocket[1])); } // a hand in a pocket is made small, so that it cannot come out through the cloth
   }
   body.face = (m) => { want = MOOD.includes(m) ? m : 'idle'; };
-  /** he has the word. Nothing is heard yet, so the mouth stays shut: brows, eyes and hands do it. how: which of his ways to say it (plays.js) */ body.talk = (on = true, how = 'tell') => { talking = !!on; if (on) { telling = [how, telling[1] + 1]; body.joiner.cut(0.4); } };
+  /** he has the word: brows, eyes and hands do it, and the mouth if there is something to be heard. how: which of his ways to say it (plays.js); voice: what is being heard (audio.speak()), or null = shut; o: { stage, dirty } */ let words = null;
+  body.talk = (on = true, how = 'tell', voice = null, o = {}) => { if (on ? voice : words) { if (!words) words = mouth(); words.start(on ? voice : null, o); } talking = !!on; if (on) { telling = [how, telling[1] + 1]; body.joiner.cut(0.4); } };
   /** for recordings, later: the mouth follows [[seconds, sound, how much], …], see face.js. Nobody calls this yet */ body.say = (track) => F.say(track);
-  body.dispose = () => { gone = true; for (; dyed > 0; dyed--) undye(o.dye[0], o.dye[1]); if (bonework) bonework.dispose(); };
+  body.dispose = () => { gone = true; made.forEach((x, i) => { if (x.geometry !== D.meshes[i].geometry) x.geometry.dispose(); }); for (; dyed > 0; dyed--) undye(o.dye[0], o.dye[1]); if (bonework) bonework.dispose(); };
   body.ready = fetchPerson(name).then(fill, (e) => console.warn('person', name, e.message)); if (ready[name]) fill(ready[name]);
   { const f = root.updateMatrixWorld.bind(root); root.updateMatrixWorld = (force) => { follow(); f(force); }; }
   return body;

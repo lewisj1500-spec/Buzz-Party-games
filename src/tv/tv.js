@@ -3,13 +3,14 @@ import { el, fmt, store } from '../shared/util.js';
 import { SHOW, PLAYER_LOOKS, MAX_PLAYERS, whoOf } from '../shared/brand.js';
 import { installPrint, favicon } from '../shared/print.js';
 import { PRIZES } from '../host/prizes.js';
-import { token, laneW, fit, squeeze, pop } from './kit.js';
+import { token, laneW, fit, fitAll, squeeze, pop } from './kit.js';
 import { icon } from './icons.js';
 import { word, wheelIn, onBoard } from './show.js';
 import { bigScreen } from '../scene/bigscreen.js';
 import { passage } from '../scene/passage.js';
 import { Faces } from './faces.js';
 import { QUIZ, directed } from '../scene/travel.js';
+import { gags } from '../host/gags.js';
 import { climb, finish } from './scores.js';
 
 const MARK = { in: 'Locked in', good: '✓', bad: '✕', hot: 'In danger', out: 'Out', ready: 'Ready' }, WHOLE = ['scores', 'win', 'open', 'wheel', 'way']; // WHOLE: screens on which the 3D picture is not moved down
@@ -25,15 +26,20 @@ export class TV {
     root.append(world.canvas, this.doors, this.lobbyEl, this.stage, this.pods, this.timerEl, this.overlay, this.bubble, this.pauseEl);
     const size = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); root.style.transform = `translate(${(innerWidth - 1920 * k) / 2}px,${(innerHeight - 1080 * k) / 2}px) scale(${k})`; }; size(); addEventListener('resize', size); this.where('lobby');
     // the podiums carry name and score themselves: while people stand behind them the panels leave only what a podium cannot say
-    setInterval(() => { const w = this.world, d = w.on && w.name === 'studio' && w.set && w.set.deskTop && !w.busyLine && !this.pods.classList.contains('is-lobby') ? '1' : ''; if (this.root.dataset.desks !== d) this.root.dataset.desks = d; this._above(); }, 120);
+    world.oncut = () => this._above(); setInterval(() => { const w = this.world, d = w.on && w.name === 'studio' && w.set && w.set.deskTop && !w.busyLine && !this.pods.classList.contains('is-lobby') ? '1' : ''; if (this.root.dataset.desks !== d) this.root.dataset.desks = d; this._above(); }, 120);
   }
   /** what is left of the panels (points, prizes, a word) hangs over the podium itself, wherever the camera shows it */
   _above() {
     const w = this.world, on = this.root.dataset.desks === '1', l = (this._list || []).filter((p) => p.pod && !p.gone); if (!on && !this._over) return; this._over = on;
-    l.forEach((p, i) => { const a = on && w.actor(p), x = a ? Math.max(130, Math.min(1790, w.project(a.root.position).x)) - w.slotX(i, l.length) : 0; p.pod.style.left = Math.round(x) + 'px'; if (on && a) p.pod.style.setProperty('--desk', Math.round(Math.min(900, w.project(a.root.position.clone().setY(w.set.deskTop).setZ(0.5)).y) - 984) + 'px'); });
+    l.forEach((p, i) => { const a = on && w.actor(p), x = a ? Math.max(130, Math.min(1790, w.project(a.root.position).x)) - w.slotX(i, l.length) : 0; p.pod.style.left = Math.round(x) + 'px'; if (!on || !a) return; const top = a.root.position.clone().setY(w.set.deskTop).setZ(0.5), q = w.project(top); p.pod.style.setProperty('--desk', Math.round(Math.min(900, q.y) - 984) + 'px');
+      p.pod.classList.toggle('unseen', q.x < 0 || q.x > 1920 || q.y < 0 || q.y > 1080 || top.applyMatrix4(w.camera.matrixWorldInverse).z > 0); /* no podium in the picture: the token it wears must not be left hanging on somebody else */ });
   }
   /** which screen is up: decides where the host's caption goes */
-  where(s, board) { this.root.dataset.at = s; if (s === 'lobby' || WHOLE.includes(s)) { const b = bigScreen(this.world); if (b) b.off(); } /* a round's name stays up behind it and goes with it */ this.world.frame(...FRAME[s === 'lobby' ? 'lobby' : WHOLE.includes(s) ? 'full' : board && this.root.dataset.skin === 'studio' && !this.world.busyLine ? 'quiz' : this.root.dataset.skin]); }
+  where(s, board) {
+    this.root.dataset.at = s; if (s !== 'mini') this.places(false); if (s === 'lobby' || WHOLE.includes(s)) { const b = bigScreen(this.world); if (b) b.off(); } /* a round's name stays up behind it and goes with it */
+    const h = this.world.hall; if (s === 'way' && h && h.keep) { /* the winner is still in the picture: it stays where it is until the leaves have closed over it and the place is taken down */ const r = h.root, go = () => { r.removeEventListener('removed', go); if (this.root.dataset.at === 'way') this.world.frame(...FRAME.full); }; r.addEventListener('removed', go); return; }
+    this.world.frame(...FRAME[s === 'lobby' ? 'lobby' : WHOLE.includes(s) ? 'full' : board && this.root.dataset.skin === 'studio' && !this.world.busyLine ? 'quiz' : this.root.dataset.skin]);
+  }
   setJoin({ code, url, qr }) { this.join = { code, url, qr }; }
   netStatus(s) { this.net = s; }
   /** browsers keep a page silent until someone presses a key */
@@ -53,6 +59,8 @@ export class TV {
     if (this._url !== j.url) { this._url = j.url; steps.replaceChildren(el('p', 'Scan to join'), el('p', 'or go to ', el('b', (j.url || '').replace(/^https?:\/\//, '')))); steps.classList.toggle('long', (j.url || '').length > 34); qr.innerHTML = j.qr || ''; room.lastChild.textContent = j.code || ''; }
     qr.hidden = room.hidden = !j.qr; footEl.replaceChildren(foot); mute.hidden = !!this.soundOn;
   }
+  /** the line under the address says something else for a moment */
+  hold(text) { if (this.lobbyEl.children[2]) this.lobbyEl.children[2].replaceChildren(text); }
   toLobby(game) { this.world.use('studio'); this.stage.replaceChildren(); this.lobby(game); }
   showtime(players) { this.world.bright = false; delete this.world.slotX; this.lobbyEl.hidden = true; this.pods.hidden = false; this.pods.className = 'pods'; this.where('free'); this.seats(players); }
 
@@ -60,13 +68,14 @@ export class TV {
   joined(p) { if (this.pods.hidden) return; this.seats(this._list.concat(this._list.includes(p) ? [] : p)); if (p.pod) pop(p.pod); }
   react(p, id) { this.world.toy(p, id); if (p.pod) pop(p.pod); }
   seats(players) {
-    this._list = players; const live = players.filter((p) => !p.gone), w = laneW(live.length || 1), lobby = this.pods.classList.contains('is-lobby');
+    this._list = players; const live = players.filter((p) => !p.gone), w = laneW(live.length || 1), lobby = this.pods.classList.contains('is-lobby'), j = this.root.dataset.skin === 'jungle', long = j && live.some((p) => squeeze(p.name, 118, 42) < 0.72); // jungle: one long name and the whole row makes room for it
     for (const p of live) {
       if (!p.pod) p.pod = el('div.pod', el('em'), token(p), el('b'), el('span')); const mine = whoOf(p) + '|' + p.look; if (p.pod._look !== mine) { p.pod._look = mine; p.pod.replaceChild(token(p), p.pod.children[1]); }
       const s = p.pod.style; s.setProperty('--c', p.color); s.setProperty('--k', p.ink); s.setProperty('--w', w + 'px');
-      p.pod.children[2].textContent = p.name; const j = this.root.dataset.skin === 'jungle'; const long = j && squeeze(p.name, 118, 42) < 0.72; p.pod.classList.toggle('long', long); fit(p.pod.children[2], j ? (long ? 222 : 118) : lobby ? 138 : w - 112 - fmt(Math.max(p.score, 1000)).length * 20, j ? (long ? 38 : 42) : 34); this._tab(p); p.pod.children[3].textContent = lobby ? PLAYER_LOOKS[p.look].name : fmt(p.score); 
+      p.pod.children[2].textContent = p.name; if (!j) fit(p.pod.children[2], lobby ? 138 : w - 112 - fmt(Math.max(p.score, 1000)).length * 20, 34); this._tab(p); p.pod.children[3].textContent = lobby ? PLAYER_LOOKS[p.look].name : fmt(p.score); 
       p.pod.classList.toggle('away', !p.up && !p.bot); this._strip(p);
     }
+    for (const p of live) p.pod.classList.toggle('long', long); if (j) fitAll(live.map((p) => p.pod.children[2]), long ? 222 : 118, long ? 38 : 42);
     const nodes = live.map((p) => p.pod); if (lobby) { this._free = this._free || Array.from({ length: MAX_PLAYERS }, () => el('div.pod.empty', el('b', 'Open'))); nodes.push(...this._free.slice(nodes.length)); }
     const old = this.pods.children; if (nodes.length !== old.length || nodes.some((n, i) => n !== old[i])) this.pods.replaceChildren(...nodes);
     for (const n of this.stage.querySelectorAll('.lane')) n.hidden = !!(n._p && n._p.gone); // their panel is gone too
@@ -79,7 +88,9 @@ export class TV {
     if (!this.net2) return; const kind = this.root.dataset.skin; for (const p of this._list || []) { if (p.bot || p.gone || !p.cid || !p.up) continue; const f = this.faces.get(kind, p), k = kind + whoOf(p) + '|' + p.look + !!f; if (p._face === k && !again) continue; p._face = k; this.net2.fx(p.cid, { k: 'face', look: p.look, img: f ? f.small : '' }); }
   }
   /** the prize they are holding, on the edge of their panel */
-  _tab(p) { const old = p.pod.querySelector('.prize-tab:not(.used)'), x = PRIZES[p.prize]; if (old && old._id === p.prize) return; if (old) old.remove(); if (!x) return; const n = el('div.prize-tab', { html: icon(p.prize) }, x.name); n._id = p.prize; p.pod.append(n); }
+  _tab(p) { const old = p.pod.querySelector('.prize-tab:not(.used)'), x = PRIZES[p.prize], says = x && ((this._places && x.place) || x.name); if (old && old._says === says) return; if (old) old.remove(); if (!x) return; const n = el('div.prize-tab', { html: icon(p.prize) }, says); n._says = says; p.pod.append(n); }
+  /** a jungle game is on: an extra life that is still there now counts as one place up at the end, and the panel says so from the first moment. A game with several lives takes it at once, see Knockout */
+  places(on) { if (!!this._places === on) return; this._places = on; for (const p of this._list || []) if (p.pod) this._tab(p); }
   /** used: it says what it did, then it is gone */
   spent(p, text) { if (!p.pod) return; this._tab(p); const n = el('div.prize-tab.used', text); p.pod.append(n); setTimeout(() => n.remove(), 2600); }
   /** what just happened to this player, in a word or a sign */
@@ -137,7 +148,7 @@ export class TV {
    * o: { gains, notes: Map(player → reasons), name of the round, i, n, prize: { p, id, told: has been on the TV already }, word(): lets the host say something about it, → { p } or true, or null when he keeps quiet }
    */
   async scoreboard(c, list, o = {}) {
-    await this.world.busy; if (directed(this.world)) { try { return await climb(this, c, list, o); } finally { /* down again while the camera turns away, also when somebody skips it */ const t = this.world.set; if (t && t.raise) for (const p of list) { const q = this.world.actor(p); if (q) t.raise(q, 0, 900); } } } const { gains, notes, name, i, n: rounds, prize, word: told } = o; if (told) told();
+    await this.world.busy; if (directed(this.world)) { try { return await climb(this, c, list, o); } finally { /* down again while the camera turns away, also when somebody skips it */ const t = this.world.set; if (t && t.raise) for (const p of list) { const q = this.world.actor(p); if (q) t.raise(q, 0, 900); } } } const { gains, notes, name, i, n: rounds, prize, word: told } = o, mess = ['scores', 'bridge'].find((k) => gags.due(k)); if (told && !mess) told();
     this.clearMarks(); const g = (p) => (gains && gains.get(p)) || 0, was = (p) => Math.max(0, p.score - g(p)), now = (p) => p.score, old = list.slice().sort((a, b) => was(b) - was(a)), n = list.length, best = list.slice().sort((a, b) => g(b) - g(a))[0], star = list[0], left = rounds - i - 1;
     let step = 128; const spot = (k) => `translateY(${k * step}px)`, placeOf = (p, key) => 1 + list.filter((x) => key(x) > key(p)).length, act = (p, clip) => { const a = this.world.actor(p); if (a) a.play(clip).face('happy'); }, sum = (p) => (g(p) ? el('em', (g(p) > 0 ? '+' : '−') + fmt(Math.abs(g(p)))) : null);
     const why = (p) => [...((notes && notes.get(p)) || []), prize && prize.p === p ? `Wins: ${PRIZES[prize.id].name}` : ''].filter(Boolean).slice(0, 2).join(', ') || (g(p) ? (p === best ? `Best in ${name}` : name) : 'No points this round');
@@ -147,14 +158,14 @@ export class TV {
     if (best && g(best) > 0) act(best, 'cheer');
     await c.wait(1300); for (const [p, e] of li) if (g(p)) { e.classList.add('paid'); this._count(e.lastChild, was(p), p.score, c); } c.sfx('points', { n: 8 }); if ([...li.keys()].some(g)) for (let k = 0; k < 8; k++) c.sfx('tick', { vol: 0.22, pitch: 0.9 + k * 0.05, delay: k * 0.085 }); // the points running up
     await c.wait(1000); let moved = false; const level0 = old.every((x) => was(x) === was(old[0])); list.forEach((p, k) => { const e = li.get(p), a = placeOf(p, was), b = placeOf(p, now); e.style.transform = spot(k); e.firstChild.textContent = b; e.classList.toggle('first', b === 1); if (b !== a && !level0) { moved = true; e.append(el('u', { className: b < a ? 'climb' : 'slide' }, b < a ? '▲' : '▼')); } });
-    if (moved) c.sfx('swoosh', { vol: 0.6 }); await c.wait(900); const level = list.filter((p) => p.score === star.score).length; if (level < n || n === 1) for (const p of list) if (p.score === star.score) act(p, 'cheer'); await c.wait(1900);
+    if (moved) c.sfx('swoosh', { vol: 0.6 }); await c.wait(900); const level = list.filter((p) => p.score === star.score).length; if (level < n || n === 1) for (const p of list) if (p.score === star.score) act(p, 'cheer'); await c.wait(1900); if (mess) { this.stage.replaceChildren(); /* his row with the crew has the screen to itself */ await gags.run(mess, c); }
   }
   /** numbers run up to the new score */
   _count(node, from, to, c) { const t0 = c.t(); const off = c.raf(() => { const k = Math.min(1, (c.t() - t0) / 700); node.textContent = fmt(from + (to - from) * (1 - (1 - k) * (1 - k))); if (k >= 1) off(); }); }
   /** the winner's moment, then how everybody did (tv/scores.js); this is the plain version for a TV without 3D. log: Map(player → { jungle: games won, best: { name, pts } }) */
   async podium(c, list, log) {
-    this.clearMarks(); const top = list.filter((p) => p.score === list[0].score); this.stage.replaceChildren(); if (this.world.name !== 'studio') { this.root.dataset.skin = 'studio'; await this.world.use('studio'); } c.music('winner'); c.sfx('winner'); for (const p of list) { const a = this.world.actor(p), w = top.includes(p); if (a) a.play(w ? 'cheer' : 'idle').face('happy'); if (w) c.fx(p, 'win'); }
-    if (this.world.on && this.world.name === 'studio') try { const stage = (await import('../scene/games/glory.js')).glory(c, top.slice(0, 5), list.filter((p) => !top.includes(p))); await finish(this, c, list, top, log, stage); return; } catch (e) { if (e.name === 'AbortError') throw e; console.error('glory', e); }
+    this.crowned = null; this.clearMarks(); const top = list.filter((p) => p.score === list[0].score); this.stage.replaceChildren(); if (this.world.name !== 'studio') { this.root.dataset.skin = 'studio'; await this.world.use('studio'); } c.music('winner'); c.sfx('winner'); for (const p of list) { const a = this.world.actor(p), w = top.includes(p); if (a) a.play(w ? 'cheer' : 'idle').face('happy'); if (w) c.fx(p, 'win'); }
+    if (this.world.on && this.world.name === 'studio') try { const stage = this.crowned = (await import('../scene/games/glory.js')).glory(c, top.slice(0, 5), list.filter((p) => !top.includes(p))); await finish(this, c, list, top, log, stage); return; } catch (e) { if (e.name === 'AbortError') throw e; console.error('glory', e); }
     this.world.cue('win', { player: top[0], players: top }); this.world.shot('winner', 0); this.pods.hidden = true; const of = (p) => (log && log.get(p)) || {}, stat = (v, t) => el('div.stat', String(v), el('small', t));
     const name = top.length > 3 ? `${top.length} winners` : top.map((p) => p.name).join(' & '), rest = el('div.board.rest', el('ol', list.map((p, k) => { const e = this.row(p, 1 + list.filter((x) => x.score > p.score).length, p.score, null, of(p).best ? `${of(p).best.name} +${fmt(of(p).best.pts)}` : null); e.insertBefore(stat(p.stats.right, 'right'), e.lastChild); e.insertBefore(stat(of(p).jungle || 0, 'jungle wins'), e.lastChild); e.style.animationDelay = k * 90 + 'ms'; return e; })));
     const crown = el('div.crown', el('small', top.length > 1 ? 'A shared win' : 'Winner of the show'), el('h1', { className: name.length > 7 ? 'long' : '' }, name), el('div.sum', fmt(top[0].score) + ' points')); c.screen(crown); this.where('win'); await c.wait(3200); crown.append(rest); c.sfx('swoosh', { vol: 0.5 }); await c.wait(4200);

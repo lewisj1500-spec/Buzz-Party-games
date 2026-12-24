@@ -63,9 +63,10 @@ export function dress(m, low) {
       .replace('#include <normal_fragment_maps>', `
 	{ vec3 a = dFdx( vViewPosition ), b = dFdy( vViewPosition ); float c = dFdx( vMapUv.x ), d = dFdy( vMapUv.x ); vec3 t = a * d - b * c;
 	#ifdef USE_ROUGHNESSMAP
+	if ( combed && texelRoughness.b <= 0.05 ) gShine = 1.0 - 15.0 * max( 0.0, texelRoughness.b - 0.008 ); // a little blue: hair that shines less
 	if ( is( 2.0 ) && texelRoughness.b > 0.05 ) { float e = dFdx( vMapUv.y ), f = dFdy( vMapUv.y ), w = 0.5 * atan( ( texelRoughness.b - 0.55 ) / 0.45, texelRoughness.r * 2.0 - 1.0 ); t = ( a * f - b * e ) * sin( w ) - t * cos( w ); gShine = clamp( 1.0 + 4.0 * ( 0.42 - texelRoughness.g ), 0.5, 2.0 ); }
 	#endif
-	float n = dot( t, t ); if ( is( 2.0 ) ) { if ( combed && texelRoughness.b <= 0.05 ) t = vStrand; n = dot( t, t ); gStrand = n > 1e-14 ? normalize( t - normal * dot( t, normal ) ) : gUp; metalnessFactor = 0.0; } }
+	float n = dot( t, t ); if ( is( 2.0 ) ) { if ( combed && texelRoughness.b <= 0.05 ) t = vStrand; n = dot( t, t ); gStrand = n > 1e-14 ? normalize( t - normal * dot( t, normal ) ) : gUp; metalnessFactor = combed && texelRoughness.b > 0.008 && texelRoughness.b <= 0.05 ? 0.6 : 0.0; } }
 	${low ? '' : `#ifdef USE_NORMALMAP_TANGENTSPACE
 	{ vec3 f = texture2D( normalMap, vNormalMapUv ).xyz, w = texture2D( uWeave, vNormalMapUv * ${own ? '30.0' : '38.0'} ).xyz; float k = is( 4.0 ) ? 0.42 : is( 5.0 ) ? 0.05 : is( 6.0 ) ? 0.20 : is( 7.0 ) ? 0.15 : - 1.0;
 	${own ? 'f = f * 2.0 - 1.0; k = max( k, 0.0 ); normal = normalize( tbn * vec3( f.xy / max( f.z, 0.3 ) + ( w.xy * 2.0 - 1.0 ) * k, 1.0 ) ); diffuseColor.rgb *= 1.0 + ( w.z - 0.5 ) * k * 1.4; k = - 1.0;' : ''}

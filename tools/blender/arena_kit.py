@@ -415,6 +415,8 @@ class Stage:
         for o in sc.objects:
             if o.type == 'MESH': o.is_holdout = q3(o); o.pass_index = ids.get(o.name, 0)
         a = render(os.path.join(s.dir, 'tall'), s.cam, W, H, s.spp[1]); m = Mat('ids'); m.done(m.n('ShaderNodeEmission', Color=m.n('ShaderNodeObjectInfo').outputs['Object Index'])); c = sc.cycles; keep = c.use_denoising, c.pixel_filter_type, c.use_adaptive_sampling, c.sample_clamp_indirect; c.use_denoising = False; c.use_adaptive_sampling = False; c.pixel_filter_type = 'BOX'; bpy.context.view_layer.material_override = m.m; sc.render.image_settings.color_depth = '32'
+        for o in sc.objects: # the ground has already been taken out of the alpha above; without it this one needs far less memory
+            if q3(o): o.hide_render = True
         I = render(os.path.join(s.dir, 'ids'), s.cam, W, H, 1); I = np.where(I[..., 3] > .5, np.round(I[..., 0]), 0).astype(int); bpy.context.view_layer.material_override = None; c.use_denoising, c.pixel_filter_type, c.use_adaptive_sampling, _ = keep; sc.render.image_settings.color_depth = '16'
         for o in sc.objects:
             if o.type == 'MESH': o.is_holdout = False

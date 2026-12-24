@@ -67,7 +67,7 @@ export const deep = (c, k = 0.7) => new T.Color(c).multiplyScalar(k);
 export class Show {
   constructor(ctx, mini) {
     this.ctx = ctx; this.w = ctx.world; this.m = mini; this.jobs = new Set(); this.pins = new Set(); this.fns = []; this.last = ctx.t(); this.moves = new Map();
-    this.layer = el('div', { style: { position: 'absolute', left: '0', top: '0', width: '1920px', height: '1080px', pointerEvents: 'none' } }); mini.ui.node.append(this.layer);
+    this.layer = el('div.tagged', { style: { position: 'absolute', left: '0', top: '0', width: '1920px', height: '1080px', pointerEvents: 'none' } }); mini.ui.node.append(this.layer);
     this.sparks = new Sparks(this.w); this.air = new Dust(this.w); this.w.tick(() => this.frame());
   }
   frame() {
@@ -89,6 +89,8 @@ export class Show {
   tween(ms, fn, { delay = 0, e = ease.io, end } = {}) { const j = { t0: this.ctx.t() + delay, ms, fn, e, end }; this.jobs.add(j); return j; }
   later(delay, fn) { return this.tween(1, () => {}, { delay, end: fn }); }
   stop(j) { this.jobs.delete(j); }
+  /** What a game puts back when it is over (sizes, colours, the place itself). The winner stands there until the leaves have closed, so fn only runs when the picture is taken down behind them */
+  leave(fn) { const o = new T.Group(); let done = false; o.addEventListener('removed', () => { if (!done) { done = true; fn(); } }); this.w.add(o); }
   actor(p) { return this.w.actor(p); }
   /** walk, hop or tumble somewhere. o: {arc, ry, delay, e, spin, end}. A newer move of the same player replaces the old one */
   move(p, to, ms, o = {}) {
@@ -179,6 +181,8 @@ export function glow(color, size = 1, k = 0.8) {
   if (!HALO) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.18, 'rgba(255,255,255,.55)'); q.addColorStop(0.5, 'rgba(255,255,255,.14)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); HALO = new T.CanvasTexture(c); }
   const s = new T.Sprite(new T.SpriteMaterial({ map: HALO, color, transparent: true, opacity: k, blending: T.AdditiveBlending, depthWrite: false, fog: false })); s.scale.setScalar(size); return s;
 }
+/** Waiting inside a demonstration: it may be cut short as soon as everybody is ready. Whoever plays it in a loop hands in c.wait, which throws at that moment; every start of a demonstration and begin() after it clear up whatever they find */
+export const pause = (ctx, c) => (ms) => (c.wait ? c.wait(ms) : ctx.wait(ms));
 /** the one caption under the players; nothing to say, no slab. Show one before m.finish() */
 export const caption = (m, t) => { m.ui.said = t; m.ui.head(t, ''); const q = m.ui.node.querySelector('.sign'); if (q) q.style.visibility = t ? '' : 'hidden'; };
 /** the little notes under the cards go (Out!, a reason) before the points come up in the same place */

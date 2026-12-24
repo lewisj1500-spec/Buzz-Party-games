@@ -2,7 +2,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
 const root = new URL('..', import.meta.url).pathname; let bad = 0;
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
-const js = [[/\?\.(?=[a-zA-Z_[(])/, '?.'], [/\?\?/, '??'], [/(\|\||&&)=/, '||='], [/\.at\(/, '.at('], [/\.replaceAll\(/, 'replaceAll'], [/structuredClone|randomUUID/, 'new API']];
+const js = [[/\?\.(?=[a-zA-Z_[(])/, '?.'], [/\?\?/, '??'], [/(\|\||&&)=/, '||='], [/(?<!\bvoice)\.at\(/, '.at('], [/\.replaceAll\(/, 'replaceAll'], [/structuredClone|randomUUID/, 'new API']];
 const css = [[/:has\(|color-mix|@layer|@container|oklch/, 'new CSS']];
 for (const f of [...walk(root + 'src'), ...walk(root + 'css')]) {
   if (/vendor/.test(f)) continue; const rel = path.relative(root, f), t = fs.readFileSync(f, 'utf8');

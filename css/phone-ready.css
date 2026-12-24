@@ -1,0 +1,40 @@
+/* The step before every game on the phone (src/phone/widgets/ready.js). Nothing scrolls and nothing leaves its box: the words shrink to fit (shrink() in src/shared/hands.js). */
+.w-ready{position:relative;z-index:1;min-height:0}
+.rp{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:520px;margin:0 auto;padding:14px 20px calc(18px + var(--sab));color:var(--paper)}
+.rp-name{flex:none;height:46px;margin:0;overflow:hidden;font-weight:900;line-height:46px;text-align:center;white-space:nowrap;color:var(--hi)}
+.rp-top{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;margin:10px 0 14px}
+.rp-pic{flex:none;margin-right:22px;padding:8px}.rp-pic .hands{font-size:min(7.600px,1.05vh)}
+.rp-do{flex:1 1 0;min-width:0;max-height:100%;height:100%;overflow:hidden;display:flex;flex-direction:column;justify-content:center;font-weight:800;line-height:1.12;text-align:left}.rp-do p{overflow-wrap:break-word}.rp-do p+p{margin-top:.55em}.rp-do .rp-end{color:var(--hi)}
+.rp-foot{flex:none}
+.rp-slot{height:96px}
+.rp-btn,.rp-done{display:flex!important;align-items:center;justify-content:center;width:100%;height:96px;padding:0 20px;overflow:hidden;border-radius:18px;font-weight:900;line-height:1.05;text-align:center;white-space:nowrap;font-size:40px;color:var(--me-ink);background:var(--me)}.rp-done{font-size:30px}.rp-btn[hidden],.rp-done[hidden],.rp-go[hidden]{display:none!important}
+.rp-btn:active{transform:translateY(3px) scale(.985)}.rp-done{color:var(--paper);background:var(--lift)}.rp-done i{flex:none;width:44px;height:44px;margin-right:14px;padding:8px;border-radius:50%;color:var(--me-ink);background:var(--me)}
+.rp-note{height:46px;padding-top:10px;font-size:18px;font-weight:700;line-height:1.1;text-align:center;overflow:hidden;color:var(--paper)}.rp-note:empty{display:block}
+.rp-go{display:flex!important;align-items:center;justify-content:center;width:100%;height:46px;min-height:0!important;margin-top:-40px!important;padding:0 8px;overflow:hidden;line-height:1.08!important}.rp-go span{display:block;text-align:center}
+#phone[data-skin] .rp{color:var(--cream);text-shadow:0 2px 5px rgba(0,0,0,.6)}#phone[data-skin] .rp-name{color:#ffe9bf}#phone[data-skin] .rp-do .rp-end{color:var(--gold)}#phone[data-skin] .rp-note{color:var(--cream)}
+#phone[data-skin] .rp-btn{position:relative;z-index:0;text-shadow:none;background:var(--face) center/104% 116%,var(--me);background-blend-mode:multiply}#phone[data-skin] .rp-done{position:relative;z-index:0;background:none}
+#phone[data-skin] .rp-btn::before,#phone[data-skin] .rp-done::before{content:"";position:absolute;z-index:-1;left:-2px;top:-2px;right:-2px;bottom:-2px;border:22px solid transparent;border-image:var(--frame) 66/22px stretch;pointer-events:none}#phone[data-skin] .rp-done::before{border-image:var(--plate) 66 fill/22px stretch}
+/* behind it: the panel of the podium */
+#phone[data-scene=ready] .sk-nook,#phone[data-scene=ready] .sk-name{display:none!important}#phone[data-skin=a][data-scene=ready] .sk-wall{display:none}#phone[data-skin=a][data-scene=ready] .sk-desk{display:block;top:calc(70px + var(--sat))}#phone[data-scene=ready] .sk-beam{height:46%;opacity:.42}
+#phone[data-skin=a]:not([data-turn="1"]) .rp{padding-top:64px}
+/* tall enough: the picture on top, and every idea on a line of its own under it */
+@media(min-height:720px) and (orientation:portrait){.rp-top{flex-direction:column;justify-content:space-evenly;margin:6px 0 12px}.rp-pic{margin:0;padding:4px}.rp-pic .hands{font-size:min(9.4px,.96vh)}.rp-do{flex:0 1 auto;height:auto;width:100%;text-align:center}.rp-slot,.rp-btn,.rp-done{height:112px}.rp-btn{font-size:44px}}
+@media(max-height:620px){.rp,#phone[data-skin=a]:not([data-turn="1"]) .rp{padding:8px 16px calc(12px + var(--sab))}#phone[data-skin=a]:not([data-turn="1"]) .rp{padding-top:66px}.rp-name{height:38px;line-height:38px}.rp-top{margin:6px 0 10px}.rp-pic{margin-right:16px}.rp-slot,.rp-btn,.rp-done{height:76px}.rp-note{height:34px;padding-top:8px;font-size:17px}.rp-go{height:40px;margin-top:-34px!important}}
+/* the phone lies on its side, though the game is not played that way: picture, words, button, side by side */
+@media(orientation:landscape) and (max-height:520px){#phone:not([data-turn="1"]) .rp,#phone[data-skin=a]:not([data-turn="1"]) .rp{max-width:none;display:grid;grid-template:44px minmax(0,1fr)/auto minmax(0,1fr) minmax(0,33%);grid-gap:0 20px;padding:8px 20px calc(12px + var(--sab))}#phone:not([data-turn="1"]) .rp-top{display:contents}
+#phone:not([data-turn="1"]) .rp-pic{grid-column:1;grid-row:1/3;align-self:center;margin:0;padding:4px 6px}#phone:not([data-turn="1"]) .rp-pic .hands{font-size:calc((100vh - 110px)/39)}#phone:not([data-turn="1"]) .rp-name{grid-column:2;grid-row:1;height:44px;line-height:44px;text-align:left}#phone:not([data-turn="1"]) .rp-do{grid-column:2;grid-row:2;height:100%;justify-content:center;text-align:left}
+#phone:not([data-turn="1"]) .rp-foot{grid-column:3;grid-row:1/3;align-self:center}#phone:not([data-turn="1"]) .rp-note{height:44px}#phone[data-skin=a][data-scene=ready] .sk-desk{top:0;background:linear-gradient(rgba(16,8,5,.35),rgba(16,8,5,.6)),var(--slats) center 0/520px auto repeat-y}.rp-done{font-size:23px!important}.rp-done i{width:34px!important;height:34px!important;margin-right:10px!important;padding:6px!important}}
+/* ---- a game played sideways: laid out sideways here already. Words on the left, the phone and the button under the right thumb ---- */
+#phone[data-turn="1"][data-stick="1"] .main{display:flex;position:absolute;left:0;top:0;right:0;bottom:0}
+#phone[data-turn="1"] .st{display:none}#phone[data-turn="1"] .sk-nook,#phone[data-turn="1"] .sk-beam,#phone[data-turn="1"][data-scene=ready] .sk-desk{display:none!important}
+[data-turn="1"] .rp{max-width:none;display:grid;grid-template:46px minmax(0,1fr) 128px/minmax(0,1fr) minmax(0,42%);grid-gap:0 24px;padding:calc(54px + var(--t)) calc(24px + var(--r-in)) calc(16px + var(--b)) calc(24px + var(--l))}
+[data-turn="1"] .rp-name{grid-column:1;grid-row:1;text-align:left}[data-turn="1"] .rp-top{display:contents}[data-turn="1"] .rp-do{grid-column:1;grid-row:2/4;height:100%;justify-content:center}
+[data-turn="1"] .rp-pic{grid-column:2;grid-row:1/3;margin:0;padding:0;display:flex;align-items:center;justify-content:center;min-height:0}[data-turn="1"] .rp-pic .hands{font-size:5.5px}
+[data-turn="1"] .rp-foot{grid-column:2;grid-row:3}[data-turn="1"] .rp-slot,[data-turn="1"] .rp-btn,[data-turn="1"] .rp-done{height:84px}[data-turn="1"] .rp-done{font-size:23px}[data-turn="1"] .rp-done i{width:34px;height:34px;margin-right:10px;padding:6px}[data-turn="1"] .rp-note{height:44px;padding-top:8px;font-size:17px}
+[data-turn="1"] .rp::before{content:"";position:absolute;z-index:-1;left:calc(12px + var(--l));top:calc(50px + var(--t));bottom:calc(10px + var(--b));width:calc(58% - 26px);background:url(../assets/tv/boards.webp) center/100% 100% no-repeat}
+[data-turn="1"] .rp-name{padding-left:14px}[data-turn="1"] .rp-do{padding-left:14px;padding-right:18px;padding-bottom:14px}
+.rp-turn{position:absolute;z-index:12;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;background:rgba(10,15,13,.93);pointer-events:none}.rp-turn[hidden]{display:none!important}
+.rp-turn b{position:absolute;left:50%;top:50%;width:300px;margin:0 0 0 -150px;text-align:center;font-size:28px;line-height:1.15;transform:rotate(-90deg) translateY(84px)}
+.rp-turn i{position:absolute;left:50%;top:50%;width:112px;height:58px;margin:-29px 0 0 -112px;border:3px solid var(--paper);border-radius:12px;animation:st-turn 1.3s cubic-bezier(.5,0,.2,1) infinite}
+/* the test page on a phone on its side: the sign on the TV lies behind, so the button is enough */
+.glass #phone[data-turn="1"] .rp-name,.glass #phone[data-turn="1"] .rp-top,.glass #phone[data-turn="1"] .rp::before{display:none!important}

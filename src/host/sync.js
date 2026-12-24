@@ -13,6 +13,9 @@ export function judge(taps, first, beat = BEAT) {
   }
   if (!each.length) return null; const v = Math.round(mid(each)); return v < 25 ? 0 : clamp(v, 0, MOST);
 }
+/** ms behind the picture of a TV nobody has checked yet: about what one in its picture mode for games takes */
+export const TYPICAL = 50;
+/** Offered in the lobby, on the phone of whoever starts the show (phone/widgets/lobby.js). Never in the way of a show: without it the last value for this TV counts, or TYPICAL */
 export async function sync(c, game) {
   const was = game.lag; game.lag = 0; const taps = new Map(), first = 1500; let h = null;
   const ball = el('i'), gate = el('b'), track = el('div.sync-track', gate, ball), say = el('p', 'Tap when the light is in the ring'); c.tv.where('free'); c.screen(el('div.fill.sync', el('h2', 'Tap in time'), track, say));
@@ -23,6 +26,6 @@ export async function sync(c, game) {
     while (c.t() - t0 < first + BEAT * (BEATS - 0.4) + 250) { await c.wait(50); const k = Math.floor((c.t() - t0 - first) / BEAT); if (k > n) { n = k; pop(gate); } } off(); h.close();
     const v = judge(taps, first); if (v === null) game.lag = was; else { game.lag = v; store.set('lag', v); }
     say.textContent = v === null ? 'Not enough taps in time. You can do this again from the lobby.' : v ? `This TV runs ${(v / 1000).toFixed(2)} seconds behind. The game allows for that now.` : 'This TV keeps up. Nothing to allow for.';
-    c.look(v === null ? 'Not enough taps' : v ? 'TV delay allowed for' : 'No delay to speak of'); c.sfx(v === null ? 'wrong' : 'right'); await c.wait(2600); return v;
+    c.look(v === null ? 'Not enough taps' : v ? 'TV delay allowed for' : 'No delay to speak of'); c.sfx(v === null ? 'tock' : 'right'); await c.wait(2600); return v;
   } catch (e) { game.lag = game.lag || was; throw e; } finally { if (h) h.close(); }
 }

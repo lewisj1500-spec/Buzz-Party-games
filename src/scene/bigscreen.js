@@ -17,6 +17,15 @@ class Big {
     g.textAlign = 'center'; g.textBaseline = 'alphabetic'; if (emblem) drawEmblem(g, emblem, W / 2, H * 0.335, 270); if (!name) { this._up(); return; } g.fillStyle = '#f4f0e8'; let px = 158; const face = (p) => { g.font = `800 ${p}px Archivo`; if ('fontStretch' in g) g.fontStretch = 'expanded'; }; face(px); while (g.measureText(name).width > (emblem ? W * 0.7 : W - 150) && px > 80) face((px -= 6)); this.half = Math.min(0.5, g.measureText(name).width / W / 2 + 0.01); g.fillText(name, W / 2, H * (high ? 0.33 : emblem ? 0.715 : 0.62));
     if (small) { g.fillStyle = '#dcb978'; g.font = '600 52px Archivo'; g.fillText(small, W / 2, H * (high ? 0.12 : 0.83)); } this.name = name; this._up();
   }
+  /** the show's own name, for the opening and the goodbye: large, over everybody's heads. under: a small line */
+  title(name, under) {
+    this.high = true; for (const m of this.halves) m.visible = true; const g = this.c.getContext('2d'), X = W / 2, Y = H * 0.5, sky = g.createRadialGradient(X, Y, 30, X, Y, W * 0.6); sky.addColorStop(0, '#2b4f8c'); sky.addColorStop(0.5, '#10234a'); sky.addColorStop(1, '#050a15'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    /* rays behind it, as on the sign */ g.save(); g.translate(X, Y); for (let i = 0; i < 48; i++) { g.rotate(Math.PI / 24); const l = g.createLinearGradient(0, 0, 0, -W * 0.56); l.addColorStop(0.1, 'rgba(255,196,110,.30)'); l.addColorStop(1, 'rgba(255,196,110,0)'); g.fillStyle = l; g.beginPath(); g.moveTo(-4, 0); g.lineTo(-13, -W * 0.56); g.lineTo(13, -W * 0.56); g.lineTo(4, 0); g.fill(); } g.restore();
+    let px = 260; const face = (p) => { g.font = `800 ${p}px Archivo`; if ('fontStretch' in g) g.fontStretch = 'expanded'; }; face(px); while (g.measureText(name).width > W - 110 && px > 80) face((px -= 6));
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const y = Y + px * (under ? 0.22 : 0.34), gold = g.createLinearGradient(0, y - px * 0.75, 0, y + px * 0.1); gold.addColorStop(0, '#fffaf0'); gold.addColorStop(0.55, '#ffe6b4'); gold.addColorStop(1, '#e2a64f');
+    g.shadowColor = 'rgba(255,176,80,.9)'; g.shadowBlur = 70; g.fillStyle = '#ffd9a0'; g.fillText(name, X, y); g.shadowBlur = 0; g.lineJoin = 'round'; g.lineWidth = px * 0.075; g.strokeStyle = '#3a1c08'; g.strokeText(name, X, y + px * 0.02); g.fillStyle = gold; g.fillText(name, X, y);
+    if (under) { g.font = '600 62px Archivo'; if ('fontStretch' in g) g.fontStretch = 'normal'; g.fillStyle = '#f4e3c3'; g.fillText(under, X, y + px * 0.62); } this.name = name; this._up();
+  }
   /** the name is only up while the camera has all of it in view and looks at it squarely enough that nobody at the podiums stands in the way */
   seen(w) {
     const c = w.camera, b = this.b, z = b.center[2]; if (c.position.z > 3 && c.position.y < 2.6) return false; // from the floor in front of the podiums heads are always in the way

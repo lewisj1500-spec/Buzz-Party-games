@@ -17,16 +17,27 @@ export const PLAYER_LOOKS = [
   { name: 'Green', color: '#1fb39a', ink: '#1b1a1f', sign: 'cross' },
   { name: 'White', color: '#f6f2ea', ink: '#1b1a1f', sign: 'diamond' },
 ];
-/** Characters to choose from. Not to be confused with MAX_PLAYERS and the five colours. */
-export const CAST_SIZE = 8;
-/** How many of them have a person of their own in the studio: a body in contestants.js, moves, a cloth in dye.js and portraits assets/phone/people-<who><look>-*.webp. Any others borrow one (personOf). */
-export const PEOPLE = CAST_SIZE;
-/** Which character a player is, 0 to CAST_SIZE - 1: chosen apart from the colour, and the same one in the studio and in the jungle. Several may be the same, their colours tell them apart. */
-export const whoOf = (p, look = p.look) => { const k = p && Number.isInteger(p.who) ? p.who : look; return ((k % CAST_SIZE) + CAST_SIZE) % CAST_SIZE; };
-/** the person who plays that character in the studio */
-export const personOf = (who) => (who < PEOPLE ? who : who % 5);
-/** their picture on the phones (tools/portraits.mjs). kind 'people' | 'tribe'; mood idle press right wrong robbed out */
-export const faceFile = (kind, who, look, mood = 'idle') => `assets/phone/${kind}-${kind === 'people' ? personOf(who) : who}${look}-${mood}.webp`;
+/**
+ * Everybody there is to choose from, one row each; its place in the list is `player.who`. This is the only place that says who can be chosen and whose monkey is whose.
+ *   on: false = prepared, but nobody can be it yet. Take it away when all of its files are there (docs/STAGE.md, "Cast", has the list); one at a time is fine.
+ *   monkey: who they are in the jungle, the number of the file monkey-<n>.bin and of the portraits tribe-<n><look>-*.webp. A monkey is a character of its own: it never copies its person's skin, hair or origin.
+ * Not to be confused with MAX_PLAYERS and the five colours (`look`): character and colour are chosen apart, several may be the same character.
+ */
+export const CAST = [
+  { monkey: 0 }, { monkey: 1 }, { monkey: 3 }, { monkey: 2 }, { monkey: 4 }, { monkey: 5 }, { monkey: 6 }, { monkey: 7 },
+  { monkey: 8 }, // the big one with the ginger beard
+  { monkey: 9 }, // the elegant one with the dark bob
+  { monkey: 10 }, // the bald one with the moustache
+  { monkey: 11 }, // the one with the long dark waves
+];
+/** the characters on offer now, as numbers */
+export const OFFER = CAST.map((_, i) => i).filter((i) => CAST[i].on !== false);
+/** Which character a player is: the one they chose, or the one born with their colour. The same one in the studio and in the jungle. */
+export const whoOf = (p, look = p.look) => (p && Number.isInteger(p.who) && CAST[p.who] ? p.who : ((look % 5) + 5) % 5);
+/** the number of a character's monkey */
+export const monkeyOf = (who) => (CAST[who] || CAST[0]).monkey;
+/** their picture on the phones (tools/portraits.mjs). kind 'people' | 'tribe', who: the character, look: the colour; mood idle press right wrong robbed out */
+export const faceFile = (kind, who, look, mood = 'idle') => `assets/phone/${kind}-${kind === 'tribe' ? monkeyOf(who) : who}${look}-${mood}.webp`;
 /** SVG path of a player's symbol in a 24 x 24 box */
 export const PLAYER_SIGNS = { ring: 'M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20zm0 6a4 4 0 1 1 0 8a4 4 0 0 1 0-8z', square: 'M3 3h18v18H3z', triangle: 'M12 2l11 19H1z', cross: 'M8.5 2h7v6.5H22v7h-6.500V22h-7v-6.500H2v-7h6.500z', diamond: 'M12 1l10 11l-10 11L2 12z' };
 

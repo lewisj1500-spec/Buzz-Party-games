@@ -1,24 +1,28 @@
 # The host's voice
 
-The host never uses a computer's own speech. Every line is performed in advance and shipped as `voice/<pack>/<clipId>.mp3`; `src/content/voiced-<pack>.js` lists what exists, and `VOICE_PACK` in `src/content/voicepack.js` says which pack is heard. It is `null` now: captions only, until Vic Fanfare has a voice. A line without a recording shows its caption for as long as it would take to say, and nothing else.
+The host never uses a computer's own speech. Every line is performed in advance and shipped as `voice/vic/<id>.mp3`; `src/content/voiced-vic.js` lists what exists and how long it lasts, and `VOICE_PACK` in `src/content/voicepack.js` says whether it is heard (`null`: captions only). `?voice=vic` in the TV's address lets you listen before that. A line without a recording shows its caption for as long as it takes to read.
 
 ## Where the words are
 
-- `src/content/script.js`: the jokes, by moment. Each is `[text, to, mood]`. `to` is `one` (a player, and the line opens with `{colour}`), `all` (the room) or `self` (about the host). Edit freely, then run `node --test tools/director.test.mjs`: it refuses a line that doesn't say whom it is for.
-- `src/content/openings.js`: the starts of the show.
-- `src/content/lines.js`: hands the script to the show. It also keeps the first host's lines, for the old pack `'gloria'` only.
-- `tools/delivery.mjs`: who the host is, in words, and how each mood is played.
+- `src/content/vic-clean.js`, `src/content/vic-dirty.js`: his lines, by moment and stage. `{ bank: { stages: [[text, to, performed?], …] } }`. `stages` are digits: `'1'`, `'23'` (docs/STAGE.md, "The evening"). `to` is `one` (a player; the line opens with `{colour}, `), `all` (the room) or `self` (about himself). `performed` is the text with directions for the voice in square brackets.
+- `src/content/vic-crew.js`: his quarrels with the crew, and the cards that come up alone. Nobody ever hears the crew.
+- `src/content/openings.js`: the starts of the show. `src/content/colours.js`: how he calls somebody by their colour.
+- `src/content/lines.js` hands all of it to the show; nothing to edit there. `tools/delivery.mjs` says in words how each stage is played.
+
+Edit freely, then run `node --test tools/*.test.mjs`: it refuses a line that doesn't say whom it is for, a strong word in the clean version, and a bank that has nothing for a stage where something must be said. Changed words are a new recording. Strong words (`STRONG` in lines.js) have no switch of their own: whoever picks the dirty version has picked them.
 
 `src/host/director.js` decides whether he says anything at all.
 
+## One line, two recordings
+
+"{colour}, you're in last place" is recorded without the colour, and each colour by itself, several ways for every stage. `Host.say()` plays colour, a short gap (`GAPS` in colours.js) and the line as one: one caption with the player's own name, one table for his mouth (`src/audio/lips.js`).
+
 ## Recording
 
-1. `node tools/script.mjs --new --direct > lines.json` lists what to perform, with directions. `--count` only counts. A `{colour}` line is recorded once per colour.
-2. `python tools/perform.py package:Class model-dir lines.json takes 0 4` records four takes of each. Finished takes are skipped, so just run it again after a change. For another voice service, use the same list: `say` is the text, `direct` the direction.
-3. Choose a take of each. Check the words with a speech recogniser first, then listen. A joke lives on the pause before its last sentence and on the last word being thrown away; a recogniser hears neither.
-4. `python tools/pack-voice.py chosen vic` trims, levels, compresses and rewrites `src/content/voiced-vic.js`. Then set `VOICE_PACK = 'vic'`.
-5. `node tools/script.mjs --stale` names recordings no longer used.
+1. `node tools/script.mjs --new > lines.json`: what is still missing. `--count` only counts, `--thin` names banks with few lines, `--direct` adds the directions.
+2. Record. Cut into one file per line, named `<id>.wav`.
+3. `python3 tools/pack-voice.py <folder> [<folder> …] vic` trims, levels, compresses and rewrites `src/content/voiced-vic.js`. Pages can be added one after the other; it says which to listen to and what is still missing.
+4. When nothing is missing: `VOICE_PACK = 'vic'`. An exchange with the crew that lacks one recording is left out whole.
+5. `node tools/script.mjs --stale` names recordings no line uses any more.
 
-`tools/record.py` made the old recordings (pack `'gloria'`, directly in `voice/`).
-
-The voice is designed from a description. It imitates nobody: never use a recording of a real person without their written yes, and never put a real person's name in a direction.
+Never use a recording of a real person without their written yes, and never put a real person's name in a direction.

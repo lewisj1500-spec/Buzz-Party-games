@@ -1,18 +1,13 @@
-// How a line of src/content/script.js is performed, in words a voice can be directed with. script.mjs --direct puts the pieces together.
+// How a line of src/content/vic-*.js is performed, in directions a voice understands. script.mjs puts them in front of every line that has none of its own.
 /** the host. Described, never copied from anybody: no names of real people here, ever */
-export const VOICE = 'British man in his fifties, an experienced television quiz presenter. Clear, warm, steady and unhurried, natural pitch, always the same distance from the microphone. ';
-export const MOODS = {
-  plain: 'Straight and clear, friendly, no joke voice, no big ups and downs.',
-  dry: 'Light and quick through the set-up, a beat, then the last sentence flat and thrown away, as if it did not matter.',
-  quick: 'Fast and light, almost no gap, the last sentence even quicker and out of the side of the mouth.',
-  warm: 'Kind, sympathetic and sincere through the set-up, a beat, then the last sentence cheerfully cruel in the same kind voice.',
-  bright: 'Bright, upbeat television host, big smile, then the last sentence dropped to a flat, ordinary voice.',
-  indignant: 'Genuinely baffled, voice climbing with every sentence, a real person losing patience, not shouting.',
-  laugh: 'Trying not to laugh and failing, the laugh breaks into the last sentence.',
-  rant: 'A complaint that gathers speed, each sentence quicker and more aggrieved than the one before, then a stop, and the last sentence small and flat.',
-  rule: 'Brisk, clear and full of energy, like somebody who wants to see it start. No joke voice.',
-  launch: 'Big, loud and joyful, real lift-off energy, then whatever follows dry and quick.',
+export const VOICE = 'British man in his fifties, a television presenter past his prime, always the same distance from the microphone. ';
+export const STAGE = {
+  clean: { 0: 'Far too much energy, a big Saturday-night voice, four coffees.', 1: 'The same, faster and jumpier: one cup too many.' },
+  dirty: { 1: 'Sober, bored and bitter. Flat, dry, no enthusiasm at all.', 2: 'Drunk and trying hard not to sound it. Loose, slurring a little, cheerful for no reason.', 3: 'Very drunk. Slurring, slow, long gaps, does not care any more.' },
 };
-/** the words with the beat before the punch written in: a pause in front of the last sentence, unless there is only one or it is said without a gap */
-export function spoken(text, mood) { if (/^(rule|quick|launch)$/.test(mood)) return text; const s = text.match(/[^.!?]+[.!?]+/g); return !s || s.length < 2 ? text : s.slice(0, -1).join('').trim() + ' ... ' + s[s.length - 1].trim(); }
-export const direct = (mood) => VOICE + (MOODS[mood] || '');
+/** in front of the words, for a voice that takes directions in brackets. A line for two stages is said in the later one's way */
+export const TAG = { clean: { 0: '[excited]', 1: '[excited] [breathless]' }, dirty: { 1: '[flat, bored]', 2: '[drunk] [slurring]', 3: '[very drunk] [slurring]' } };
+const last = (stages) => stages[stages.length - 1];
+/** the words with their directions. text: without the colour in front; say: the line's own version, if it has one */
+export const spoken = (version, stages, text, say) => say || `${TAG[version][last(stages)]} ${text}`;
+export const direct = (version, stages) => VOICE + STAGE[version][last(stages)];

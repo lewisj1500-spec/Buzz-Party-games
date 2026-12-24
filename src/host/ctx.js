@@ -71,7 +71,7 @@ export class RoundCtx {
       },
       fast: (pl, d) => { if (h.open && who.has(pl) && !this.clock.paused && o.fast) o.fast(pl, d); },
       /** replace the props on one phone (keeps the same widget mounted) */
-      set: (pl, p) => { if (h.open && who.has(pl)) this.game.setView(pl, this._with({ w: o.w, p, vid }, till)); },
+      set: (pl, p) => { if (h.open && who.has(pl) && (!this.front || this.front === vid) /* the sign before the game has the phones, see ready.js */) this.game.setView(pl, this._with({ w: o.w, p, vid }, till)); },
       /** cheap, lossy prop update: for live meters etc. */
       patch: (pl, p) => { if (h.open && who.has(pl)) this.game.patch(pl, vid, p); },
       drop: (pl) => who.delete(pl),
@@ -148,7 +148,11 @@ export class RoundCtx {
   /** who the host is talking to, while they talk: { to: 'one' | 'all' | 'self', p, by }, then null. See tv/show.js */
   address(o) { if (!o || !this.signal.aborted) address(this.tv, this, o || null); }
   sfx(name, o) { if (name === 'drumroll') this.quiet(4000); else if (name === 'reveal') this.host.free('beat'); this.audio.sfx(name, o); }
-  music(bed, o) { if (bed === 'buzzwait') this.quiet(20000); else this.host.free('beat'); this.audio.music(bed, o); }
+  /** null stops the music for a moment; in a studio round the low bed comes in by itself after `rest` ms (1100; 0 = it stays silent), so that nothing between an answer and the next question is dead air */
+  music(bed, o) {
+    if (bed === 'buzzwait') this.quiet(20000); else this.host.free('beat'); this.audio.music(bed, o); const mine = (this._bed = (this._bed || 0) + 1), r = this.round, rest = o && o.rest !== undefined ? o.rest : 1100;
+    if (bed === null && rest && r.kind && r.kind !== 'mini' && r.id !== 'finale') this.wait(rest).then(() => { if (mine === this._bed) this.audio.music('quiet', { go: true }); }, () => {});
+  }
 
   // ---------- the host's manners: see director.js. He also keeps quiet by himself after look('Read…'), during ask() and under a drumroll ----------
   /** decides when the host speaks */

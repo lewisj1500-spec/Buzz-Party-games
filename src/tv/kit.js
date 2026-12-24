@@ -32,7 +32,7 @@ export function questionBoard({ q, options = [], cat, n, of, art, hold }) {
     tags(list) { post.classList.add('vals'); opts.forEach((o, i) => o.append(el('em', list[i]))); return api; },
     reveal(right, { fact, picks } = {}) { api.open(); root.classList.add('told'); opts.forEach((o, i) => (o.dataset.s = i === right ? 'right' : 'wrong')); if (picks) api.setPicks(picks); if (fact) root.append(el('div.qfact', fact)); return api; },
     /** the board leaves; strap: [short, the rest] stays as one line at the top of the picture */
-    aside(strap) { root.classList.add('aside'); if (strap) root.append(el('div.strap', el('b', strap[0]), el('p', strap[1]))); return api; },
+    aside(strap, cut) { root.classList.add('aside'); if (cut) root.classList.add('gone'); /* with a cut: gone at once, as the picture changes */ if (strap) root.append(el('div.strap', el('b', strap[0]), el('p', strap[1]))); return api; },
   };
   return api;
 }
@@ -43,14 +43,15 @@ export function questionBoard({ q, options = [], cat, n, of, art, hold }) {
  */
 export function arena(players) {
   const head = el('h2'), sub = el('p'), extra = el('div.extra'), w = laneW(players.length), map = new Map();
-  const lanes = players.map((p) => { const t = el('div.t'), n = el('b', '0'), node = el('div.lane', { style: { '--w': w + 'px', '--c': p.color, '--k': p.ink } }, t, el('div.n', el('i'), n)); node._p = p; if (p.pod) node.classList.toggle('long', p.pod.classList.contains('long')); map.set(p, { node, t, n }); return node; });
+  const lanes = players.map((p) => { const t = el('div.t'), n = el('b', '0'), node = el('div.lane', { style: { '--w': w + 'px', '--c': p.color, '--k': p.ink } }, t, el('div.n', el('i'), n)); node._p = p; if (p.pod) { node.classList.toggle('long', p.pod.classList.contains('long')); p.pod.classList.remove('num'); } map.set(p, { node, t, n }); return node; });
+  const num = (p) => p.pod && p.pod.classList.add('num'); // a long name makes room for the number under it
   const on = (p, f) => { const l = map.get(p); if (l) f(l); }, text = (l, t) => { t = t === undefined || t === null ? '' : String(t); if (l.t.textContent === t) return; l.t.textContent = t; l.node.classList.toggle('talks', !!t);  };
   const api = {
     node: el('div.fill', el('div.mid.sign', head, sub), extra, el('div.lanes', lanes)), extra,
     head(t, s) { head.textContent = t; head.className = String(t).length > 34 ? 'long' : ''; if (s !== undefined) sub.textContent = s; return api; }, sub(t) { sub.textContent = t; return api; },
-    text(p, t) { on(p, (l) => text(l, t)); }, pips(p, n) { on(p, (l) => { if (l.n.textContent === String(n)) return; l.n.textContent = n; pop(l.n.parentNode); }); },
+    text(p, t) { on(p, (l) => text(l, t)); }, pips(p, n) { num(p); on(p, (l) => { if (l.n.textContent === String(n)) return; l.n.textContent = n; pop(l.n.parentNode); }); },
     /** hearts instead of a number: n left of `of`. One life only: nothing to count, the panel just goes dark when they are out */
-    lives(p, n, of) { on(p, (l) => { const box = l.n.parentNode; box.classList.add('lives'); box.replaceChildren(l.n, ...(of > 1 ? Array.from({ length: of }, (_, i) => el('u', { className: i < n ? '' : 'lost' })) : [])); l.n.hidden = true; if (n < of) pop(box); }); },
+    lives(p, n, of) { if (of > 1) num(p); on(p, (l) => { const box = l.n.parentNode; box.classList.add('lives'); box.replaceChildren(l.n, ...(of > 1 ? Array.from({ length: of }, (_, i) => el('u', { className: i < n ? '' : 'lost' })) : [])); l.n.hidden = true; if (n < of) pop(box); }); },
     /** nothing to do: the 3D characters show who is where */
     up() {},
     /** '' | on | good | hot | out */
@@ -70,7 +71,9 @@ const probe = document.createElement('canvas').getContext('2d');
 /** how much of size a line has to give up to fit into w pixels: 1 = nothing */
 export const squeeze = (text, w, size, weight = 800) => { probe.font = `${weight} ${size}px Archivo, Arial, sans-serif`; return Math.min(1, w / Math.max(1, probe.measureText(String(text)).width)); };
 /** squeeze one line of text into w pixels: a narrower cut of the letters first, then smaller */
-export function fit(n, w, size) { const k = squeeze(n.textContent, w, size) * 0.99, cut = 0.87; n.style.fontStretch = k < 1 ? Math.max(76, Math.round(100 - (1 - k) * 185)) + '%' : ''; n.style.fontSize = Math.max(18, Math.floor(size * Math.min(1, k / cut))) + 'px'; }
+export const fit = (n, w, size) => fitAll([n], w, size);
+/** the same for lines that stand side by side: whatever the longest of them needs, all get, so that nobody's name is larger than another's */
+export function fitAll(list, w, size) { const k = Math.min(1, ...list.map((n) => squeeze(n.textContent, w, size))) * 0.99, cut = 0.87; for (const n of list) { n.style.fontStretch = k < 1 ? Math.max(76, Math.round(100 - (1 - k) * 185)) + '%' : ''; n.style.fontSize = Math.max(18, Math.floor(size * Math.min(1, k / cut))) + 'px'; } }
 /**
  * Words in a box, as large as they go: on one line or on more, a narrower cut of the letters before a smaller size, never less than `min` unless the box is simply too small. w, h: the box in pixels; lines: how many there may be at most.
  * docs/LOOK.md, "How big": a question 44, an answer 34, anything else somebody needs 28

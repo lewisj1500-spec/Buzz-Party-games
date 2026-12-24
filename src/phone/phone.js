@@ -58,7 +58,7 @@ const ICON = { pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3
 async function onView(v) {
   me = v.me; root.style.setProperty('--me', PLAYER_LOOKS[me.look].color); root.style.setProperty('--me-ink', PLAYER_LOOKS[me.look].ink);
   top.hidden = false; top.replaceChildren(el('b', me.name), v.phase === 'lobby' ? '' : el('span.score', me.score.toLocaleString('en-GB')), v.vip && v.phase === 'show' ? el('button.menu', { type: 'button', onclick: menu, ariaLabel: 'Game controls', html: v.paused ? ICON.play : ICON.pause }) : '');
-  root.dataset.paused = v.paused ? 1 : '';
+  root.dataset.paused = v.paused ? 1 : ''; root.dataset.wild = v.wild ? 1 : ''; /* in the jungle everybody is a monkey, whichever way up the phone is */
   dress(me);
   const same = last && last.w === v.w && last.vid === v.vid && cur; last = v;
   if (same && cur.update) { cur.update(v.p, v); return; }

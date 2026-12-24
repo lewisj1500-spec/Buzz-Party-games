@@ -75,12 +75,14 @@
 #phone[data-skin] .bar.b3::after{background-color:var(--answer-3)}
 #phone[data-skin] .bar.is-down,#phone[data-skin] .bar[data-s=picked]{transform:translateY(3px) scale(.985);transition:none}
 #phone[data-skin] .bar-tag{color:#1b1420;background:var(--cream);border-radius:8px;font-weight:900}
-[data-skin=a] .bar[data-s=picked],[data-skin=a] .bar[data-s=right],[data-skin=a] .bar.is-down{background:url(../assets/phone/a-barlit.webp) center/100% 100%,var(--tint)!important;background-blend-mode:multiply;--tint:var(--me);color:var(--me-ink)!important}
+[data-skin=a] .bar[data-s=picked],[data-skin=a] .bar[data-s=wrong],[data-skin=a] .bar[data-s=right],[data-skin=a] .bar.is-down{background:url(../assets/phone/a-barlit.webp) center/100% 100%,var(--tint)!important;background-blend-mode:multiply;--tint:var(--me);color:var(--me-ink)!important}
 #phone[data-skin=a] .bar[data-s=right]{--tint:#ffcf7d;color:#2a1606!important}
-#phone[data-skin=a] .bar[data-s=picked]::before,#phone[data-skin=a] .bar[data-s=right]::before,#phone[data-skin=a] .bar.is-down::before{display:none}
-#phone[data-skin] .bar[data-s=picked] .bar-text,#phone[data-skin] .bar[data-s=right] .bar-text{text-shadow:none}
+#phone[data-skin=a] .bar[data-s=picked]::before,#phone[data-skin=a] .bar[data-s=wrong]::before,#phone[data-skin=a] .bar[data-s=right]::before,#phone[data-skin=a] .bar.is-down::before{display:none}
+#phone[data-skin] .bar[data-s=picked] .bar-text,#phone[data-skin] .bar[data-s=wrong] .bar-text,#phone[data-skin] .bar[data-s=right] .bar-text{text-shadow:none}
 #phone[data-skin] .bar[data-s=toy]{opacity:.62}#phone[data-skin] .bar[data-s=dim],#phone[data-skin] .bar[data-s=off]{opacity:.5}
 /* ---- on its side: the jungle ---- */
+/* a jungle game with the phone upright: the monkey stands in the arch of the same stone wall */
+[data-skin][data-wild="1"]:not([data-stick="1"]) .sk-wall{background:url(../assets/phone/a-stone.webp) 50% 40%/auto 108%}[data-skin][data-wild="1"] .sk-wall i{display:none}
 [data-skin][data-stick="1"] .sk-wall{left:0;top:0;width:100%;height:100%;padding:0;transform:none;background-image:url(../assets/phone/a-stone.webp)}[data-skin][data-stick="1"] .sk-wall i,[data-skin][data-stick="1"] .sk-desk,[data-skin][data-stick="1"] .sk-pod{display:none!important}
 #phone[data-skin][data-stick="1"] .sk-beam{left:36.8%;right:36.8%;top:20%;height:70%;opacity:.28;-webkit-mask-image:radial-gradient(ellipse 50% 60% at 50% 45%,#000,transparent);mask-image:radial-gradient(ellipse 50% 60% at 50% 45%,#000,transparent)}
 #phone[data-skin][data-stick="1"] .sk-nook{left:36.8%;width:26.4%;margin:0;top:0;bottom:8.6%;height:auto;overflow:hidden}

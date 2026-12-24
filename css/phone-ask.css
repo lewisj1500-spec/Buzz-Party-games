@@ -22,6 +22,8 @@
 #phone[data-lay=ask] .bars,#phone[data-lay=bars] .bars{flex:0 1 auto;order:2;gap:10px;padding:2px 0 0;min-height:0}
 #phone[data-lay=ask] .sign,#phone[data-lay=read] .sign{order:3;margin:auto 0!important;height:48px!important}
 #phone[data-lay][data-skin] .sign p{font-size:19px}#phone[data-lay][data-skin] .sign strong{font-size:27px}
+/* right or wrong is the largest thing on the page */
+#phone[data-lay=ask] .sign[data-good=true],#phone[data-lay=ask] .sign[data-good=false]{height:86px!important;padding:0 18px!important}#phone[data-lay=ask][data-skin] .sign[data-good=true]>*,#phone[data-lay=ask][data-skin] .sign[data-good=false]>*{font-size:min(36px,9vw);font-weight:900;white-space:nowrap}
 #phone[data-lay=ask] .bar,#phone[data-lay=bars] .bar{flex:0 1 66px;height:66px;min-height:48px;padding:0 14px 0 66px}
 #phone[data-skin] .bar::after{left:12px;width:42px;height:42px;margin-top:-21px}#phone[data-skin] .shape{left:21px;width:24px;height:24px;margin-top:-12px}
 #phone[data-skin] .bar-text{font-size:21px;white-space:nowrap}#phone[data-skin] .bar-text.two{font-size:17px!important;white-space:normal;line-height:1.04}
@@ -43,5 +45,5 @@
   #phone[data-lay=ask] .set,#phone[data-lay=read] .set,#phone[data-lay=asksolo] .set{padding-top:10px;gap:8px}
   .ask{padding:11px 16px 12px}.ask small{font-size:14px;margin-bottom:3px}.ask p{font-size:20px}.ask p.l{font-size:18px}.ask p.xl{font-size:16px}.clock{margin-top:9px}
   #phone[data-lay=ask] .bars,#phone[data-lay=bars] .bars{gap:7px}#phone[data-lay=ask] .bar,#phone[data-lay=bars] .bar{flex-basis:56px;height:56px}
-  #phone[data-lay=ask] .sign,#phone[data-lay=read] .sign{height:40px!important}
+  #phone[data-lay=ask] .sign,#phone[data-lay=read] .sign{height:40px!important}#phone[data-lay=ask] .sign[data-good=true],#phone[data-lay=ask] .sign[data-good=false]{height:62px!important}
 }

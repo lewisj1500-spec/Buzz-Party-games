@@ -1,7 +1,8 @@
-// The Last Lift: your score is your starting height. Every lift sinks all the time, faster and faster. Right answers lift you, the quickest most; a wrong one drops a weight on you. Into the cream and you are out. Last one up takes the show.
-import { ask, crown } from './_quiz.js';
+// The Last Lift: your score is your starting height. Every lift sinks all the time, faster and faster. Right answers lift you, the quickest most; a wrong one drops a weight on you. Into the cream and you are out. Last one up wins the pot, which is always enough to win the show; everybody else keeps what they earned all evening.
+import { ask } from './_quiz.js';
 import { gloat } from './_mini.js';
-import { HEAD } from '../prizes.js';
+import { HEAD, pot } from '../prizes.js';
+import { fmt } from '../../shared/util.js';
 import { names, sign, answer, toys } from './_drama.js';
 import { lifts } from '../../scene/games/finale.js';
 import { stageMode } from './_type.js';
@@ -32,12 +33,12 @@ export default {
         if (fell.length && !over()) { const list = fell.splice(0).filter((p) => ctx.players.includes(p)); if (list.length) { moving = false; sign(ctx, `${names(list)} ${list.length > 1 ? 'are' : 'is'} out`).append(lift.dom); lift.focus(list, true); gloat(ctx, list, up().length, ctx.players.length); for (const p of list) act(p, 'dizzy', 'sad'); await ctx.wait(1300); await ctx.landed(); moving = true; } }
       }
       moving = false; toy.close();
-      // the last to go in is the next best; whoever is still up is ordered by height
-      const left = up().sort((a, b) => h.get(b) - h.get(a)), groups = [...left, ...gone.filter((p) => ctx.players.includes(p))].map((p) => [p]), first = groups[0]; if (!first) return; const loser = fell.filter((p) => ctx.players.includes(p) && !first.includes(p)).slice(-1)[0];
+      // whoever is still up is ordered by height; if nobody is, it was the last to go in
+      const left = up().sort((a, b) => h.get(b) - h.get(a)), first = [...left, ...gone.filter((p) => ctx.players.includes(p))].slice(0, 1); if (!first.length) return; const loser = fell.filter((p) => ctx.players.includes(p) && !first.includes(p)).slice(-1)[0];
       if (loser) { sign(ctx, `${loser.name} is out`).append(lift.dom); lift.focus([loser], true); act(loser, 'dizzy', 'sad'); await ctx.wait(1400); }
       if (left.length) { lift.focus(first, true); h.set(first[0], 1); lift.up(first[0]); act(first[0], 'cheer', 'happy'); sign(ctx, 'Last one up').append(lift.dom); ctx.sfx('slide', { pitch: 1.4 }); ctx.sfx('drumroll', { dur: 1 }); await ctx.wait(1300); }
-      sign(ctx, `${names(first)} takes the show`); ctx.tv.clearMarks(); lift.win(first); ctx.music(null); ctx.sfx('gong'); ctx.sfx('cheer', { delay: 0.2 }); world.cue('cheer'); world.bump(0.2); for (const p of ctx.players) { act(p, 'cheer', 'happy'); if (first.includes(p)) { const a = world.actor(p); if (a) a.react('tada'); } }
-      crown(ctx, groups); ctx.look('What a finish!'); ctx.view('look', { good: true, text: 'You took the last lift!' }, first); await ctx.wait(3200);
+      const won = ctx.award(first[0], pot(first[0].score, ctx.players.filter((p) => p !== first[0]).map((p) => p.score))); sign(ctx, `${names(first)} wins the show`, `The pot: +${fmt(won)}`); ctx.tv.clearMarks(); lift.win(first); ctx.music(null); ctx.sfx('gong'); ctx.sfx('cheer', { delay: 0.2 }); world.cue('cheer'); world.bump(0.2); for (const p of ctx.players) { act(p, 'cheer', 'happy'); if (first.includes(p)) { const a = world.actor(p); if (a) a.react('tada'); } }
+      ctx.look('What a finish!'); ctx.view('look', { good: true, pts: won, text: 'You win the pot!' }, first); await ctx.wait(3200);
     } finally { stop(); toy.close(); off(); }
   },
 };

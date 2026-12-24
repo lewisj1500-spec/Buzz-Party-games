@@ -2,10 +2,9 @@
 import { el, store } from '../shared/util.js';
 import { PLAYER_LOOKS } from '../shared/brand.js';
 import { characterSvg } from '../shared/characters.js';
-import { LINES } from '../content/lines.js';
-import { VOICED } from '../content/voiced.js';
-import { clipId } from '../host/voice.js';
-import { SAMPLES } from './samples.js';
+import { SCRIPTS, banksOf, linesOf, crewOf, beatOf, bare } from '../content/lines.js';
+import { OPENINGS } from '../content/openings.js';
+import { VOICED } from '../content/voiced-vic.js';
 
 const $ = (id) => document.getElementById(id), tv = $('tv'), ph = $('ph'), list = $('list'), over = $('over');
 const NEW = [['paint', 'Paint Job', 'Everywhere you walk turns your colour. Throw paint bombs. Least floor goes out.'], ['shove', 'Off You Go', 'Walk up to somebody and shove them in the water. The floor gets smaller.'], ['hornets', 'Pass It On', 'Touch somebody to give them the hornets\u2019 nest before it bursts.'], ['heist', 'Banana Bandits', 'Carry bananas home, tackle the others, rob their nests.'], ['creep', 'Let It Lie', 'Creep past the cat for the fruit. It wakes up: stand still.'], ['chase', 'Run For It', 'Sprint from the boulder. Buzzer jumps the logs. Leave the beehives alone.']];
@@ -37,7 +36,7 @@ let was; function remote() { const g = guest(), k = g ? g.name : ''; if (k === w
 setInterval(() => { try { if (mineCid) remote(); } catch { /* loading */ } }, 500);
 function drawJoin() { const box = $('join'), j = G() && G().tv.join; if (!box || !j) return; const g = guest(); box.replaceChildren(el('div.qr', { html: j.qr }), el('div', el('h2', g ? `${g.name} is connected` : 'Use your real phone'), el('p', g ? 'Pick a game below. It starts on this screen and your phone is the controller.' : 'Point the camera at this square, or open ' + j.url + ' on the phone and type'), g ? el('button.go.alt', { type: 'button', onclick: () => { G().remove(g); mineCid = null; was = undefined; here(); } }, 'Use the controller on this page') : el('strong', code))); }
 /** no game at all: every button makes your character do its thing */
-function toy(id, name, kind) { return { id, name, kind, min: 1, secs: 60, shown: true, how: [], async play(c) { const act = ['Wave', 'Jump', 'Dance', 'Laugh']; c.world.shot('wide', 0); const h = c.open({ w: 'pad', p: { multi: true, dome: { label: 'Press!' }, bars: act.map((text) => ({ text })) }, input: (p, k, d) => k === 'press' && setTimeout(() => c.world.toy(p, d), 0), bot: async (p, emit, wait) => { for (;;) { await wait(1500 + Math.random() * 5000); emit('press', Math.floor(Math.random() * 4)); } } }); try { for (;;) await c.wait(1000); } finally { h.close(); } } }; }
+function toy(id, name, kind) { return { id, name, kind, min: 1, secs: 60, shown: true, toy: true, how: [], async play(c) { const act = ['Wave', 'Jump', 'Dance', 'Laugh']; c.world.shot('wide', 0); const h = c.open({ w: 'pad', p: { multi: true, dome: { label: 'Press!' }, bars: act.map((text) => ({ text })) }, input: (p, k, d) => k === 'press' && setTimeout(() => c.world.toy(p, d), 0), bot: async (p, emit, wait) => { for (;;) { await wait(1500 + Math.random() * 5000); emit('press', Math.floor(Math.random() * 4)); } } }); try { for (;;) await c.wait(1000); } finally { h.close(); } } }; }
 /** walking games: the controller on this page lies on its side. On a phone that is itself on its side it becomes see-through and lies over the TV picture */
 const stickOn = () => { try { const n = ph.contentDocument.getElementById('phone'); return !!n && n.dataset.stick === '1'; } catch { return false; } }, wide = matchMedia('(orientation: landscape) and (max-height: 500px)');
 let watch = null; function sideways() { const doc = ph.contentDocument, n = doc && doc.getElementById('phone'); if (watch) watch.disconnect(); if (!n) return; watch = new MutationObserver(glass); watch.observe(n, { attributes: true, attributeFilter: ['data-stick'] }); glass(); }
@@ -46,6 +45,7 @@ function side(id) { const r = T() && T().rounds && T().rounds.find((x) => x.id =
 if (wide.addEventListener) wide.addEventListener('change', glass);
 function keys(e, type) {
   if (document.body.dataset.view !== 'play' || e.target.tagName === 'INPUT') return; // somebody is typing an answer
+  const go = ph.contentDocument.querySelector('.rp-btn:not([hidden])'); if (go && (e.key === ' ' || e.key === 'Enter') && !(e.key === 'Enter' && e.target.tagName === 'BUTTON')) { e.preventDefault(); e.stopPropagation(); if (type === 'pointerdown' && !e.repeat) go.click(); return; } // before every game: ready
   if (stickOn()) { const w = ph.contentWindow; if (e.view === w || e.key === 'Enter' || (e.key === ' ' && e.target.tagName === 'BUTTON' && type === 'pointerdown' && e.target.id !== 'again')) return; if (/^(Arrow|[wasd ]$)/i.test(e.key)) { e.preventDefault(); w.document.dispatchEvent(new w.KeyboardEvent(e.type, { key: e.key, bubbles: true, repeat: e.repeat, view: w })); } return; }
   const id = e.key === ' ' || e.key === 'Enter' ? 'dome' : '1234'.indexOf(e.key) >= 0 ? +e.key - 1 : null; if (id === null) return; if (e.key === 'Enter' && e.target.tagName === 'BUTTON') return;
   e.preventDefault(); e.stopPropagation(); if (e.repeat) return; const w = ph.contentWindow, b = w.document.querySelector(id === 'dome' ? '.dome' : '.bar.b' + id); if (b) b.dispatchEvent(new w.PointerEvent(type, { bubbles: true, pointerId: 77 }));
@@ -78,9 +78,11 @@ const TABS = {
   new: ['Jungle games', () => { list.append(el('h2', 'The three new ones'), el('div.grid', NEW.map((g) => card(g, true))), el('h2', 'Practice'), el('div.grid', PRACTICE.map((g) => card(g))), el('h2', 'The earlier ones'), el('p.sub', 'These are waiting to be replaced or rebuilt, once you are happy with the three above.'), el('div.grid', OLD.map((g) => card(g)))); }],
   quiz: ['Quiz rounds', () => list.append(el('h2', 'Quiz rounds'), el('div.grid', QUIZ.map((g) => card(g))))],
   voice: ['Host’s voice', () => {
-    if (SAMPLES.length) list.append(el('h2', 'New voice, for you to judge'), el('p.sub', 'Six moments from the show. Not in the game yet.'), el('div.lines', SAMPLES.map(([f, when, text]) => line(`${when}: “${text}”`, `voice/new/${f}.mp3`))));
-    list.append(el('h2', 'Every line in the game now'), el('p.sub', 'The current recordings. Lines about a player use Red as the example.'));
-    for (const k of Object.keys(LINES)) { const g = [...NEW, ...OLD, ...QUIZ].find((x) => 'intro_' + x[0] === k); list.append(el('h2', WHEN[k] || (g ? 'Introducing ' + g[1] : k)), el('div.lines', LINES[k].map((t) => { const x = t.replace(/\{(who|colour)\}/g, 'Red'), id = clipId(x); return line(x, VOICED[id] ? `voice/${id}.mp3` : ''); }))); }
+    const all = el('div'), of = (l, text) => line(text || bare(l.text), VOICED[l.id] ? `voice/vic/${l.id}.mp3` : ''), when = (v, st) => (v === 'clean' ? { 0: 'first half', 1: 'second half', '01': 'any time' } : { 1: 'sober', 2: 'drunk', 3: 'hammered', 12: 'sober or drunk', 23: 'drunk or hammered', 123: 'any time' })[st] || st;
+    const show = (v) => { stopLine(); all.replaceChildren(el('div.pickvic', Object.keys(SCRIPTS).map((x) => el('button.go' + (x === v ? '' : '.alt'), { type: 'button', ariaPressed: String(x === v), onclick: () => show(x) }, x === 'clean' ? 'Clean Vic' : 'Dirty Vic'))), el('h2', 'The start of the show'), ...Object.entries(OPENINGS[v].openings).map(([, o]) => el('div.lines', o.filter((x) => typeof x !== 'string').map((b) => of(beatOf(v, b))))),
+      el('h2', 'With the crew. Nobody hears them: they hold up cards'), el('div.lines', crewOf(v).flatMap((x) => x.beats.filter((b) => !b.sign).map((b) => { const i = x.beats.indexOf(b), c = x.beats[i - 1], d = x.beats[i + 1]; return of(b, `${c && c.sign ? '[' + c.sign + '] ' : ''}${b.text}${d && d.sign ? ' [' + d.sign + ']' : ''}`); }))),
+      ...banksOf(v).flatMap((k) => { const g = [...NEW, ...OLD, ...QUIZ].find((x) => 'intro_' + x[0] === k); return [el('h2', WHEN[k] || (g ? 'Introducing ' + g[1] : k.replace(/_/g, ' '))), el('div.lines', linesOf(v, k).map((l) => of(l, `${bare(l.text)}  (${when(v, l.stages)})`)))]; })); };
+    list.append(el('h2', 'Everything Vic says'), el('p.sub', 'Lines you can’t press are not recorded yet: the show has them as captions. In the show a player’s colour comes first.'), all); show('clean');
   }],
   cast: ['Characters and phone', () => {
     list.append(el('h2', 'Pick a character, then try the phone'), el('p.sub', 'No game, just the controller. The buzzer and the four bars each make your character do something different.'));

@@ -20,7 +20,7 @@ export default {
           press(p, id, t, h) { if (id !== 'dome') return false; const v = value(path(Math.max(0, t - 70))); at.set(p, v); set.hop(p, new Map([...at].map(([x, y]) => [x, along(y)])), text(q, v)); ctx.tv.mark(p, 'in'); ctx.sfx('buzz', { player: p.look }); h.set(p, props(p)); return true; },
           async bot(p, emit, wait) { const k = along(clamp(q.a + (Math.random() + Math.random() - 1) * span * (1.05 - p.skill) * 0.7, q.min + span * 0.03, q.max)); await wait((Math.random() < 0.75 ? k * up : up + (1 - k) * up * BACK) + 70 + Math.random() * 120); emit('press', 'dome'); },
         });
-        ctx.music(null); ctx.look('Watch the TV'); for (const p of [...at.keys()]) if (p.gone) at.delete(p); ctx.sfx('drumroll'); set.hunt(along(q.a), 1500, text(q, q.a) + (q.unit ? ' ' + q.unit : '')); await ctx.wait(1850);
+        ctx.music(null, { rest: 2900 }); /* the drum roll has it to itself */ ctx.look('Watch the TV'); for (const p of [...at.keys()]) if (p.gone) at.delete(p); ctx.sfx('drumroll'); set.hunt(along(q.a), 1500, text(q, q.a) + (q.unit ? ' ' + q.unit : '')); await ctx.wait(1850);
         ctx.sfx('reveal'); const list = [...at].map(([p, v]) => [p, Math.abs(v - q.a)]).filter(([p]) => !p.gone).sort((a, b) => a[1] - b[1]), best = list.length ? list[0][1] : 0; let exact = false;
         for (const p of ctx.players) {
           const k = list.findIndex((x) => x[0] === p), st = p.stats; st.asked++; if (k < 0) { ctx.tv.mark(p, 'bad'); set.result(p, 99); ctx.view('look', { good: false, text: 'No guess this time' }, p); continue; }

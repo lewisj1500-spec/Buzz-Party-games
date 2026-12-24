@@ -87,11 +87,11 @@ export class Walk extends Floor {
   /** make the button rest for ms from now (0 = ready at once) */
   cool(p, ms) { const s = this.S.get(p); s.ready = this.now + ms; this.h.patch(p, { cool: ms }); }
   phone(p, props) { const s = this.S.get(p); Object.assign(s.props, props); this.h.set(p, { ...s.props }); }
-  out(p, text = 'You are out. Watch the TV') { const s = this.S.get(p); s.out = true; s.tx = s.ty = s.x = s.y = 0; s.body.wx = s.body.wy = 0; s.body.on = false; this.phone(p, { off: true, text }); }
+  out(p, text = 'You are out. Watch the TV') { const s = this.S.get(p); s.out = true; s.tx = s.ty = s.x = s.y = 0; s.body.wx = s.body.wy = 0; s.body.on = false; this.phone(p, { off: true, good: false, text }); }
   /** why, for as long as it takes to read, then what they can do from now on (nothing given: the phone rests) */
-  lost(p, why, next) { const s = this.S.get(p), n = (s.lost = (s.lost || 0) + 1); s.tx = s.ty = s.x = s.y = 0; s.body.wx = s.body.wy = 0; this.phone(p, { off: true, big: 'Out', text: why }); if (next) this.ctx.wait(OUT).then(() => { if (this.h.open && s.lost === n && !p.gone) this.phone(p, { off: false, big: '', text: undefined, ...next }); }, () => {}); }
+  lost(p, why, next) { const s = this.S.get(p), n = (s.lost = (s.lost || 0) + 1); s.tx = s.ty = s.x = s.y = 0; s.body.wx = s.body.wy = 0; this.phone(p, { off: true, good: false, big: 'Out', text: why }); if (next) this.ctx.wait(OUT).then(() => { if (this.h.open && s.lost === n && !p.gone) this.phone(p, { off: false, good: undefined, big: '', text: undefined, ...next }); }, () => {}); }
   say(p, text, ms = 1700) { if (p.bot) return; const s = this.S.get(p), n = (s.told = (s.told || 0) + 1); this.h.patch(p, { note: text }); this.ctx.wait(ms).then(() => { if (this.h.open && s.told === n) this.h.patch(p, { note: '' }); }, () => {}); }
-  back(p, x, z) { const s = this.S.get(p); s.out = false; s.body.on = true; if (x !== undefined) s.body.put(x, z); this.phone(p, { off: false }); this.cool(p, 0); }
+  back(p, x, z) { const s = this.S.get(p); s.out = false; s.body.on = true; if (x !== undefined) s.body.put(x, z); this.phone(p, { off: false, good: undefined }); this.cool(p, 0); }
   bot(p, think) { if (p.bot) this.S.get(p).bot = { think, next: Math.random() * 300, todo: [], x: 0, y: 0 }; }
   /** a robot looks a few times a second and its hands follow later, a little crooked */
   _bot(p, s) {

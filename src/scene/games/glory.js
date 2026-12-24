@@ -7,7 +7,7 @@ import { confetti } from '../sets/studio-lights.js';
 import { crownOn } from './finale.js';
 
 const BRASS = '#c8924a', PALE = '#f0c67c', WOOD = '#4a2c18', NAVY = '#14264a', PI = Math.PI, Z = 0.4, TOP = 0.42;
-const V2 = (a) => a.map(([x, y]) => new T.Vector2(x, y)), mesh = (l) => { const g = melt(l); g.userData.shared = false; return g; };
+const P = new T.Vector3(), V2 = (a) => a.map(([x, y]) => new T.Vector2(x, y)), mesh = (l) => { const g = melt(l); g.userData.shared = false; return g; };
 const metal = () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.8, emissive: 0x6a4210, emissiveIntensity: 0.35, envMapIntensity: 1.4 }), lacquer = () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.2 });
 /** the Golden Buzzer: a brass bowl with two handles, and in it the red button everybody has been hitting all evening */
 export function trophy() {
@@ -21,12 +21,12 @@ export function glory(ctx, winners, rest) {
   const drum = (r, y, h, c) => part(new T.CylinderGeometry(r, r, h, 72), c, { p: [0, y + h / 2, 0] }), hoop = (r, y) => part(new T.TorusGeometry(r, 0.022, 10, 96), BRASS, { p: [0, y, 0], r: [PI / 2, 0, 0] });
   const base = new T.Mesh(mesh([drum(RS + 0.34, 0, 0.26, WOOD), drum(RS, 0.26, TOP - 0.26, NAVY)]), lacquer()), rims = new T.Mesh(mesh([hoop(RS + 0.34, 0.26), hoop(RS + 0.34, 0.03), hoop(RS, TOP), hoop(RS, 0.275)]), metal()); base.receiveShadow = base.castShadow = true; hall.add(base, rims);
   const U = { uT: { value: 0 }, uUp: { value: 1 }, uCalm: { value: 0 }, uDim: { value: 1 }, uPx: { value: 540 } }, B = [], ring = (r, y, k) => { for (let i = 0; i < k; i++) { const a = (i / (k - 1) - 0.5) * PI * 1.1; B.push([Math.sin(a) * r, y, Math.cos(a) * r, 0.24, '#ffd9a0', i * 0.7, 4]); } }; ring(RS + 0.36, 0.15, 27 + n * 6); ring(RS + 0.02, 0.345, 23 + n * 5); hall.add(bulbs(B, U));
-  winners.forEach((p, i) => { const a = w.actor(p); if (!a) return; a.put(new T.Vector3((i - (n - 1) / 2) * 0.98, TOP, Z), 0).play('cheer').face('happy').lookAt(null); a.root.scale.setScalar(1); crownOn(w, a, 0.6); let u = 0; w.tick((dt) => { const was = u; u += dt; if (was < 3 && u >= 3) a.play('dance'); }); });
-  // the others: alternately left and right, the runner-up nearest, turned towards the stage. The presenter stands on it, a step behind the winner
+  winners.forEach((p, i) => { const a = w.actor(p); if (!a) return; a.put(new T.Vector3((i - (n - 1) / 2) * 0.98, TOP, Z), 0).face('happy').lookAt(null); a.root.scale.setScalar(1); crownOn(w, a, 0.6); a.react('win', n === 1 ? { touch: { R: () => hall.localToWorld(P.set(0.06 - R, TOP + 1.46, -0.03)) } } : {}); }); // the crown, and one last time on the button; then waving, for as long as it takes
+  // the others: alternately left and right, the runner-up nearest, turned towards the stage. The presenter stands on it, a step behind the winner; with only one other he is that one's counterpart on the floor, or the right side would be empty
   const SIDE = RS + 0.6, NEXT = 0.84; let wide = 0; rest.forEach((p, i) => { const sd = i % 2 ? 1 : -1, k = i >> 1, x = sd * (SIDE + k * NEXT), a = w.actor(p); wide = Math.max(wide, Math.abs(x)); if (a) a.put(new T.Vector3(x, 0, Z - 0.05 + k * 0.3), -sd * (0.34 + k * 0.08)).play('clap').face('happy').lookAt(w.actor(winners[0])); });
-  const host = set.host, home = host && host.root.parent, stand = new T.Group();
+  const host = set.host, home = host && host.root.parent, stand = new T.Group(), [hx, hy, hz, turn] = rest.length === 1 ? [SIDE, 0, Z - 0.05, -0.34] : [R, TOP, -0.16, 0], cs = Math.cos(turn), sn = Math.sin(turn); stand.rotation.y = turn;
   const away = (v) => { for (const p of rest) { const a = w.actor(p); if (a) a.root.visible = !v; } stand.visible = !v; }; hall.addEventListener('removed', () => away(false));
-  if (host) { hall.add(stand); stand.add(host.root); hall.addEventListener('removed', () => { if (home) home.add(host.root); }); w.tick(() => { const r = host.root.position; stand.position.set(R - r.x, TOP - r.y, -0.16 - r.z); }); }
+  if (host) { hall.add(stand); stand.add(host.root); hall.addEventListener('removed', () => { if (home) home.add(host.root); }); w.tick(() => { const r = host.root.position; stand.position.set(hx - r.x * cs - r.z * sn, hy - r.y, hz + r.x * sn - r.z * cs); }); }
   const paper = confetti(low ? 140 : 480, [[-3.6, 0.3, -0.9, 0.3, 0, 0.34], [3.6, 0.3, -0.9, -0.3, 0, 0.34], [-3.4, 0.3, -1.8, 0.22, 0, 0.5], [3.4, 0.3, -1.8, -0.22, 0, 0.5]]); hall.add(paper.root); let t = 0;
   w.tick((dt) => { const was = t; t += dt; U.uT.value = t; U.uPx.value = 540 * (w.scale || 1); if (was < 0.7 && t >= 0.7) { paper.fire(0.45); /* the name behind them stays readable */ ctx.sfx('pop', { vol: 0.8, pitch: 0.6 }); } paper.update(dt); });
   // the trophy, on a slim pillar beside them

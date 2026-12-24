@@ -10,7 +10,7 @@ characters, names, logos, sets, props, UI, buzzer hardware, music or wording. No
 
 **Cast.** Studio: twelve original human contestants, larger than life, one per look in `PLAYER_LOOKS`, dressed mainly in the player colour, each with an unmistakable silhouette.
 Jungle: **the Ruckus**, a tribe of bushbaby-like creatures: enormous eyes, giant ears that show mood, long springy legs, striped tail. Twelve, in the same twelve player colours, each with its own headgear/hair/ear shape.
-Host: **Vic Fanfare** (he): in his fifties, twice divorced, his chat show cancelled, in the good suit; `src/content/script.js` is how he talks. He has no recorded voice yet: captions only, see `VOICE_PACK` in `src/content/voicepack.js`. Her sidekick is **Bongo**, a small fussy floor-manager robot with a clapperboard head.
+Host: **Vic Fanfare** (he): in his fifties, twice divorced, his chat show cancelled, in the good suit; `src/content/vic-clean.js` and `vic-dirty.js` are how he talks (tools/voice.md; whether he is heard: `VOICE_PACK` in `src/content/voicepack.js`). How he changes during a show: "The evening" below. His sidekick is **Bongo**, a small fussy floor-manager robot with a clapperboard head.
 
 **Tech.** `src/scene/` with vendored three.js r160 (`import * as T from './vendor/three.js'`), no other libraries, no downloaded models or images: build everything from geometry, vertex colours, materials and canvas textures.
 Same browser floor as `docs/ROUND-API.md` (no `?.`, `??`, `.at(` etc). Budget at 12 players: under 250 draw calls and 250k triangles in total (character ≤ 14 meshes, ≤ 6k triangles: merge parts that share a joint, use vertex colours; instance the crowd and leaves), one shadow light.
@@ -23,7 +23,7 @@ Name plates (`.pods`) along the bottom, y 880–1080. Characters stand directly 
 | | |
 |---|---|
 | `world.T` import: `import { T } from '../../scene/world.js'` | three.js |
-| `world.actor(p)` | that player's Actor (exists also with `?gfx=off`) |
+| `world.actor(p)` | that player's Actor (exists also with `?gfx=off`). Until the body has come (`actor.body.ghost`) there is nothing to see at their place, never a stand-in; the show starts when `world.missing()` is empty, after 20 s at the latest |
 | `world.shot(name or {pos,look,fov}, ms)` | camera; common names in both sets: `wide` `front` (straight on, for mini-games) `question` `winner` `title`; `ms` 0 = cut |
 | `world.point(x, y, z)` | world position under board pixel x,y on the depth plane z. Best way to place things: `world.point(world.slotX(i, n), 900, 0)` = feet of player i above their plate |
 | `world.project(v)` | the reverse, for DOM labels |
@@ -39,7 +39,14 @@ Moods: `idle happy sad shock think sleep angry dizzy smug`.
 One-shots (used with react): `press wave jump laugh throw catch point splash tada bow eat`. All others loop or hold.
 
 **Body builders** (`src/scene/cast/tribe.js`, `contestants.js`): `export function body(look, player)` → `{root, joints, rest, face(mood), update?(dt, t), dispose?()}` from `makeRig()` in `rig.js`.
-**Cast:** `CAST_SIZE` in `src/shared/brand.js` characters (`player.who`), each with a person in the studio and a monkey in the jungle (`monkey.js`, one entry per character in its tables, model from `tools/blender/monkey_make.py <file> <who>`), five colours (`player.look`). `PEOPLE` says how many have a person of their own yet; the rest borrow one (`personOf`). A new one also needs its phone pictures (`tools/portraits.mjs`).
+**Cast:** `CAST` in `src/shared/brand.js` is the only list of characters (`player.who` = the place in it), apart from the five colours (`player.look`). A row says which monkey is theirs (`monkey`; a monkey is a character of its own and never copies its person's skin, hair or origin) and whether they can be chosen (`on: false` = prepared, not on offer). `OFFER` is what the phones, the robots and the TV go by; `monkeyOf(who)` and `faceFile(kind, who, look, mood)` do the rest.
+
+To switch somebody on, put their files there and take away `on: false`:
+1. the person `assets/models/people-<name>.glb` (`NAMES` in `cast/contestants.js`: 8 `big`, 9 `bob`, 10 `velvet`, 11 `waves`); check the fields of the coloured garment in `cast/dye.js` by looking at all five colours;
+2. the monkey `assets/models/monkey-<number>.bin` (`tools/blender/monkey2_make.py <file> <number> 5 11500 1536`: the table of all twelve is at the top of it);
+3. the portraits, 30 pictures each: `node tools/portraits.mjs --kind people --who 8` and `--kind tribe --who 8`. The numbers are those of the files: for a monkey its own, not the person's.
+
+How each of them stands, moves and feels is a row in a table, one per person: `TYPES` (`contestants.js`), `SOULS` (`face.js`), `LIKE` (`moves.js`), `PLAYS` (`plays.js`), `IDLE` and tempo (`mocap.js`), there under kind = who, from 5 on who + 1, because 5 is the presenter. One per monkey: `HABIT`, `ARMS` (`monkey.js`), the face at rest (`REST` in `monkey2_make.py`, it travels in the file), the moods they share (`monkey-moods.js`), `TEMPER` (`monkey-moves.js`), `CHEER`, `CLAPS`, `WAVES`, `SAD` … (`monkey-acts.js`).
 `src/scene/cast/hosts.js`: `gloria()` (Vic Fanfare, the presenter; the function keeps its first name) → a body on the same rig.
 **Sets** (`src/scene/sets/studio.js`, `jungle.js`): `export async function build(world)` → `{root, background, fog, environment, exposure, shots:{…}, seat(actors), reset(), update(dt,t), mark(actor, state), pressed(actor, id), cue(name, o)}`. Everything but `root` and `shots` is optional.
 **Jungle props** (`src/scene/props.js`): shared helpers for mini-games.
@@ -56,6 +63,13 @@ The studio is one connected room; numbers live in `src/scene/sets/studio-areas.j
 - Shots: `wide` (low, from the side, contestants tall in the picture; `areas.podiums` is a little closer), `front`, `question` (straight on, everybody under y 640, the row a little left of the middle so the host fits on the right), `low` (the same, contestants smaller and lower, for rounds with a tall board), `host` (chest up, on the left, the big screen on the right), `title`, `winner`, and the quick turns `buzz`, `right`, `wrong`. Podiums keep one spacing for every camera (`GAP`): move the camera, never the people.
 - `focus(area)`: light favours that area and the rest of the room falls back; `focus()` is even light again. `reset()` (end of every round) shuts the gate and evens the light.
 
+## The evening
+The starter picks the host's version on their phone: **clean** (coffee, no swearing) or **dirty** (drink, and worse every round). `src/host/evening.js` is the only place that knows how far things are; everybody reads `evening` (`version`, `stage`, `merry`, `rounds`, `of`, `part`, `worn`; `evening.on(fn)`). It moves on between two rounds, never in one. Hold it for a test with `?vic=dirty&rounds=4of6` or `?vic=dirty&stage=2&merry=0.6` in the TV's address.
+- **What he says**: `src/host/director.js` picks by version and stage, never the same twice in a show or in the next two. Words and recordings: `tools/voice.md`.
+- **How he says it**: `world.cue('talk', { on, ms, to, player, key, mood, stage, merry, by, voice })`. `voice` = what is being heard, or null: `{ at(), secs, level(), lips: { rate, n, open, round, hiss, beat } }`, tables made once by `src/audio/lips.js`; nothing listens while it plays. `src/scene/cast/mouth.js` moves the mouth, `beat` is for head and hands. The studio passes `evening` on to `host.body.state({ dirty, stage, merry })`, and `worn` to `host.body.wear(n)` only while nobody sees him.
+- **What goes wrong around him**: `src/host/gags.js` (`gags.add({ name, places, stages, ms, bank, version, can, play, end })`, places and times in `PLACES`): one thing between two rounds, two at the end of a dirty show, always tidied up, never in the way of a question. Staged in `src/scene/chaos/`.
+- **His rows with the crew**: `src/host/crew.js`, words in `src/content/vic-crew.js`. Every beat is one call `set.crew({ sign, by, on, ms, first, last, own, exchange, line, alone, place })`; if the set doesn't return true, a flat card slides in at the edge of the screen (`src/tv/marker.js`). An exchange counts as the gap's one thing; `host.crew.card(c, { sign, by })` shows a single card.
+
 ## Testing
 `node tools/play.mjs --round <id> --phones 2 --bots 4 --secs 40 --every 3000 --res 0.5 --shots <dir>`: real pages, software 3D, slow (a few frames a second; that is the test machine, not a bug). **Look at the pictures.**
 Logic only, fast: add `--gfx off --speed 6`. Check 2 players, 12 players (`--phones 2 --bots 10`) and `--idle`. `node tools/lint.mjs` must pass. The machine is shared: at most one browser run at a time each, and keep runs short.
@@ -69,3 +83,5 @@ Logic only, fast: add `--gfx off --speed 6`. Check 2 players, 12 players (`--pho
 ## Big screen, arenas under the leaves
 - `src/scene/bigscreen.js`: `bigScreen(world)` has `show({name, emblem, small, high})`, `plain()`, `blank()`, `part(k)`, `off()`. `onBoard(tv, ctx, node)` in `src/tv/show.js` lays a `.board` exactly over it with a long lens, everybody below.
 - `src/scene/hall.js` puts a jungle game's arena up while the leaves are closed (table `ARENAS`); the game's own copy takes over in the same frame. A new game with an arena needs one entry there and must not move the camera before its own `world.shot(...)`.
+- `src/scene/games/_sketches.js`: the comic scene that opens each jungle game, one entry in `SCENES` per game, played in its arena by the players' own monkeys; who plays which part is drawn. `away()` starts it when the leaves open and lets the name come in at `k.sign()`; `carry()` and `world.clear()` end it. No entry, no picture or fewer than two players: the old way, a slow look at the arena. The second time in one show it begins at `short`. Shots are computed from whoever is in them (`k.shot`), voices and steps go with what a body does (`VOICE`, `FEET`).
+- `src/scene/games/_closing.js`: what the others get up to behind the winner, through `antics` in `_troop.js`.

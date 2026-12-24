@@ -41,7 +41,7 @@ function build() {
  * Borrow the handset. Returns draw(state) where state is
  * { sign: {text, big?, good?, pts?}, dome: {s, label}, bars: [{s, text, tag}] x4, look, press(id, event) -> accepted?, release(id, ms) }
  * q: {q, n, of, art} the question on the TV · t: {left, ms} how long it can still be answered
- * s: 'told' (an answer that was wrong, after the reveal) | 'lit' (press me) | 'toy' (soft glow: only moves your character) | 'dark' (not in use) | 'off' (shown but not available) | 'picked' | 'dim' (you chose another) | 'right'
+ * s: 'told' (an answer that was wrong, after the reveal) | 'wrong' (the same, and it was yours) | 'lit' (press me) | 'toy' (soft glow: only moves your character) | 'dark' (not in use) | 'off' (shown but not available) | 'picked' | 'dim' (you chose another) | 'right'
  */
 export function handset(box) {
   if (!H) build();
@@ -60,7 +60,7 @@ export function handset(box) {
     H.label.className = 'dome-label' + (d.label ? (word.length > 9 ? ' long' : word.length > 5 ? ' mid' : '') : ' face' + (H.face[0] === 'p' ? ' photo' : ''));
     H.dome.setAttribute('aria-label', d.label || (d.s === 'toy' ? 'Buzzer. Makes your character move' : 'Buzzer, not in use')); H.dome.setAttribute('aria-disabled', String(d.s !== 'lit' && d.s !== 'toy'));
     H.bars.forEach((b, i) => {
-      const x = (st.bars && st.bars[i]) || { s: 'dark' }, t = x.text || '', tag = x.tag === undefined || x.tag === '' ? (x.s === 'right' ? '✓' : '') : x.tag;
+      const x = (st.bars && st.bars[i]) || { s: 'dark' }, t = x.text || '', tag = x.tag === undefined || x.tag === '' ? (x.s === 'right' ? '✓' : x.s === 'wrong' ? '✕' : '') : x.tag;
       b.dataset.s = x.s; b._text.textContent = t; b._tag.textContent = tag; b._tag.hidden = tag === ''; fit(b._text, t);
       b.setAttribute('aria-label', `${ANSWERS[i]}${t ? ': ' + t : x.s === 'toy' ? '. Makes your character move' : ', not in use'}`); b.setAttribute('aria-disabled', String(x.s !== 'lit' && x.s !== 'toy'));
     });

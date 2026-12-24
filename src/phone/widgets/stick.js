@@ -1,5 +1,5 @@
 // The sideways controller: a thumb stick on the left half, one big button on the right half. Host side: src/host/rounds/_walk.js.
-// p: { verb: 'Shove' | false (no button), name?, hint?, wait?: ms the button rests after a press, off?: true (you are out, or nothing to do yet), text?, big?, good?, pts?,
+// p: { verb: 'Shove' | false (no button), name?, hint?, wait?: ms the button rests after a press, off?: true (you are out, or nothing to do yet), text?, big?, good?: true (you won) | false (you are out), pts?,
 //      note?: a line over the middle while the thumbs go on ('Pushed by Sam'), for as long as it is there }
 // patch {cool: ms}: the button is busy for that long from now (0 = ready). {dud: 1}: the last press came to nothing (heard, felt and seen, not kept). Everything else in a patch replaces the prop.
 // Sends fast {x, y, n} (-1..1, right = +x, down = +y, n = number of the touch), 'press' 'dome', and 'release' {b: 'stick', n} the moment the thumb lifts.
@@ -97,7 +97,7 @@ function key(e, on) {
 
 function paint() {
   const p = S.p, look = S.api.me.look, big = p.big !== undefined && p.big !== '' ? String(p.big) : p.pts ? (p.pts > 0 ? '+' : '−') + Math.abs(p.pts).toLocaleString('en-GB') : '';
-  S.node.classList.toggle('off', !!p.off); S.node.classList.toggle('bare', !p.verb); if (p.off) { S.btn.classList.remove('cool'); if (S.thumb !== null || S.tap !== null || S.keys.size) drop(); }
+  S.node.dataset.good = p.good === undefined ? '' : String(p.good); S.node.classList.toggle('off', !!p.off); S.node.classList.toggle('bare', !p.verb); if (p.off) { S.btn.classList.remove('cool'); if (S.thumb !== null || S.tap !== null || S.keys.size) drop(); }
   if (S.look !== look) { S.look = look; S.mark.innerHTML = sign(look); } S.verb.textContent = p.verb || ''; S.verb.className = 'st-verb' + ((p.verb || '').length > 6 ? ' long' : ''); S.btn.setAttribute('aria-label', p.verb || '');
   S.title.textContent = p.off ? '' : p.name || ''; S.hint.textContent = p.off ? '' : p.hint || ''; S.say.replaceChildren(big ? el('strong', big) : '', el('p', p.off ? p.text === undefined ? 'Watch the TV' : p.text : '')); S.say.hidden = !p.off;
   const line = !p.off && p.note ? String(p.note) : '', was = S.note.textContent; S.note.hidden = !line; if (line !== was) { S.note.textContent = line; if (line && S.note.animate) S.note.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 160, easing: 'ease-out' }); }
