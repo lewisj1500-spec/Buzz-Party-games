@@ -48,8 +48,8 @@ export default {
       for (const p of m.ps) if (m.is(p)) { const a = seen.get(p) || 0, h = a + (up(p, now) - a) * Math.min(1, dt * 28); seen.set(p, h); S.height(p, h); }
     });
     try {
-      S.start(); speed = want; // the demonstration: one jumps, one doesn't
-      await lesson(ctx, m, { word: 'Jump!', go: 'Run!', turn: 'You try!', tries: 7000,
+      S.start(); speed = want; S.aim(); // the demonstration: one jumps, one doesn't
+      await lesson(ctx, m, { word: 'Jump!', go: 'Run!', turn: 'You try!', tries: 7000, ready: S.ready, between: S.barge,
         show: async (b) => { const wait = pause(ctx, b), [a, z] = [m.ps[0], m.ps[m.ps.length - 1]]; late.clear(); await wait(500); for (let i = 0; i < 2; i++) { const o = add(false); while (o.x - S.x(z) > speed * AIR * 0.0005) await wait(20); b.down(); jump(z, T()); for (const p of m.ps) if (p !== z && (p !== a || i)) { const gap = (o.x - S.x(p)) / speed * 1000 - AIR * 0.5; ctx.wait(Math.max(0, gap)).then(() => jump(p, T()), () => {}); } if (!i && a !== z) { late.add(a); } await wait(1500); } late.clear(); },
         begin: () => { live = true; late.clear(); m.ps.forEach((p) => h.set(p, pad(p))); let n = 0; const drip = () => { if (!live || !safe) return; if (n++ < 5) add(false); ctx.wait(1350).then(drip, () => {}); }; drip(); },
         tried: (p) => late.has(p), end: () => { live = false; for (const o of obs) S.drop(o); obs = []; } });

@@ -1,8 +1,8 @@
 // The path through the forest: seen from the side, always on the move. The place, the logs, the nests and the rock come from Blender (tools/blender/arena_chase.py, see sets/arena.js); each depth is one long picture that slides by.
-import { T, K, V, Show, tidy } from './_craft.js';
+import { T, K, V, Show, tidy, ease } from './_craft.js';
 import { arena, CHASE_SHOT as CAM } from '../sets/arena.js';
 import { Tags, crown } from './_tags.js';
-import { heroShot } from './_troop.js';
+import { heroShot, answer, aim } from './_troop.js';
 
 const SIDE = 1.12, SIZE = 1.2, PI = Math.PI, R = 2.55, DUST = ['#a8906a', '#9a8160', '#b59f79'], /** the same in the shadow of the boulder */ SHADE = ['#80694a', '#6f5b3f'], DOWN = 0.6, BARK = ['#6e5232', '#c9a06a', '#6b7c30'];
 /** a soft dark patch where something heavy touches the ground */
@@ -53,6 +53,13 @@ export function trail(ctx, m) {
     /** cleared by a hair: bark flies, and they know it */
     graze(p) { const q = P.get(p), a = s.actor(p); s.sparks.burst({ at: V(q.home - q.back, 0.55, q.z), n: 5, v: [-2, 2.2, 0.4], s: 1, color: BARK, size: 0.05, flat: true, life: 0.5 }); if (a) { a.face('shock'); s.later(420, () => { if (!q.stuck) a.face('happy'); }); } },
     trip(p, o, why) { const q = P.get(p), a = s.actor(p); q.down = DOWN; q.sq = 0.25; q.sv = 0; tags.note(p, why, 1000); tags.call(p, 2600); if (a) { a.play('run', { speed: 1.5, fade: 0.05 }).face(o.hive ? 'shock' : 'dizzy'); s.later(900, () => { if (!q.stuck) a.face('shock'); }); } const at0 = V(q.home - q.back + 0.45, o.hive ? 2.8 : 0.6, q.z); s.air.flash(at0, 1.7, o.hive ? '#ffc53a' : '#ffdf9e', 0.14); s.sparks.burst({ at: at0, n: 9, v: [-2, 3, 0], s: 2.2, color: o.hive ? ['#e0a640', '#f0d48c'] : BARK, size: 0.06, flat: !o.hive }); s.later(300, () => puff(q.home - q.back, q.z, 5, 0.6)); if (o.hive) q.h = 0; },
+    /** everybody runs in the demonstration. Between two logs they elbow their neighbours; whoever gets one gives it back. Only their place across the path sways, which no rule looks at */
+    barge() { if (n < 2 || !w.on) return; const l = [...P.keys()].filter((p) => !p.gone).sort((a, b) => P.get(a).z - P.get(b).z), i = Math.floor(Math.random() * (l.length - 1)), first = Math.random() < 0.5 ? 0 : 1; [0, 1].forEach((k) => s.later(150 + k * 1150, () => { if (chasing || over) return; const a = l[i + (k ^ first)], b = l[i + 1 - (k ^ first)], A = P.get(a), B = P.get(b), za = A.z, zb = B.z, d = Math.sign(zb - za), x = s.actor(a), y = s.actor(b); let hit = false; if (x) x.react('push').face('smug');
+      s.tween(760, (_, u) => { A.z = za + d * 0.42 * Math.sin(u * PI); B.z = zb + d * 0.4 * (u < 0.3 ? 0 : Math.sin((u - 0.3) / 0.7 * PI)); if (u > 0.3 && !hit) { hit = true; B.sq = 0.2; B.sv = 0; ctx.sfx('effort', { player: b, vol: 0.3 }); puff(B.home - B.back, B.z, 3, 0.42); if (y) y.face('angry'); } }, { e: ease.lin, end: () => { A.z = za; B.z = zb; if (k && y) { x.face('happy'); s.later(500, () => y.face('happy')); } } }); })); },
+    /** the logs come from the right: room for them beside the sign */
+    aim() { aim(s, m.ps, [-1.9, 7.1, -2.1, 2.1]); },
+    /** Ready has been pressed: their plate says so, and a spring in the step */
+    ready(p) { const q = P.get(p), a = s.actor(p); tags.note(p, 'Ready', 1500); q.sq = -0.2; q.sv = 0; answer(s, root, () => a && a.root.position); if (a) a.face('smug'); },
     play() { tags.rest(3500); }, names() { tags.all(2600); }, /** lives left: whoever has most runs in front, always a body's length apart so that nobody disappears behind somebody else */
     lead(p, left) { P.get(p).left = left; line(); },
     chase() { chasing = true; bto = -7.4; ctx.sfx('rumble', { vol: 0.8 }); w.bump(0.22); for (const p of m.ps) { const a = s.actor(p); if (a) a.face('shock'); } }, creep(age) { if (!over) bto = -7.4 + Math.min(1.1, age * 0.022); },

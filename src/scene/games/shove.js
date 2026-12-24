@@ -1,6 +1,6 @@
 // The round stone platform in the lagoon for Off You Go, seen from high above. Its outer rings are made of loose slabs: they darken, crack open and tremble before they drop into the water, one by one.
 import { T, K, V, Show } from './_craft.js';
-import { Troop, Throws } from './_troop.js';
+import { Troop, Throws, closer } from './_troop.js';
 import { arena } from '../sets/arena.js';
 /** low and close, nearly from the water: this is a fight, not a map */
 const SHOT = { pos: [0, 11.6, 15], look: [0, 0.2, -0.4], fov: 36 };
@@ -53,7 +53,7 @@ export async function lagoon(ctx, m) {
   const P = (A && A.parts) || {}, H = P.core && P.core.isMesh && P.core.geometry.index ? halve(P.core, SIZE[2], SIZE[3]) : null, show = (o, on) => { if (o) o.visible = on; }, shade = (k) => { if (A && A.shade) A.shade.scale.setScalar(SIZE[k] / MODEL); }, disc = (k) => K.mesh([K.cyl(SIZE[k], SIZE[k], 0.8, { c: 0x77736a, c2: 0x9a958a, at: [0, -0.4 - k * 0.002, 0], seg: 60 })]);
   for (let i = 0; i < 3; i++) { let g = i < 2 ? P['ring' + (i + 1)] : H && H.ring; if (!g) { g = disc(i); root.add(g); } rings.push({ g, y: g.position.y, shake: 0, fall: 0, v: 0, dust: 0, S: g.isMesh && g.geometry.index && A && P.core ? slabs(g, JOINTS[i], SIZE[i], SIZE[i + 1]) : null }); }
   if (!H) root.add(disc(3)); show(P.ring0, false); show(P.shade0, false); show(P.plants, false); /* the leaves in front would hide whoever stands at the near edge */ shade(0);
-  const out = new Map(), troop = new Troop(s, m, { seat: (k) => seat(k, left), bob: 0.05, ground: STONE, size: BIG }), nut = K.ball(0.2, { c: 0x4a2f1c, c2: 0x7a5636, seg: 16 }), nuts = new Throws(root, () => { const x = new T.Mesh(nut, K.mat(0xffffff, { vc: true })); x.castShadow = true; return x; }).from(troop); let left = SIZE[0], eye = left, ev = 0, over = false;
+  const out = new Map(), troop = new Troop(s, m, { seat: (k) => seat(k, left), bob: 0.05, bench: { z: -3.7 }, ground: STONE, size: BIG }), nut = K.ball(0.2, { c: 0x4a2f1c, c2: 0x7a5636, seg: 16 }), nuts = new Throws(root, () => { const x = new T.Mesh(nut, K.mat(0xffffff, { vc: true })); x.castShadow = true; return x; }).from(troop); let left = SIZE[0], eye = left, ev = 0, over = false;
   const splash = (x, z, k = 1) => s.splash(x, WET, z, k, A, true);
   s.every((dt, t) => { rings.forEach((r, i) => {
     if (!r.shake && !r.fall) return; const u = r.S && r.S.u; if (u) u.uT.value = t;
@@ -65,7 +65,7 @@ export async function lagoon(ctx, m) {
   s.every((dt) => { const f = 1 - Math.exp(-dt / (over ? 0.55 : 1.1)); for (const [p, k] of out) { const q = troop.P.get(p), a = s.actor(p), g = seat(k, left, over); if (q.mode !== 'sit' || !a) continue; q.sx += (g.x - q.sx) * f; q.sz += (g.z - q.sz) * f; q.sy += (g.y - q.sy) * f; a.root.position.x = q.sx; a.root.position.z = q.sz; if (A && !w.low && (q.wave = (q.wave || 0) - dt) < 0) { q.wave = 1.3; A.splash(q.sx, q.sz, 0.4); } } }); // the water never stands still round them
   w.shot(SHOT, 0);
   return {
-    troop, nuts, WET, /** pushing off */ kick(x, z, dx, dz) { s.air.puff({ at: { x: x + dx * 0.3, y: 0, z: z + dz * 0.3 }, n: 4, v: [dx * 2.6, 0.5, dz * 2.6], s: 0.7, size: 0.5, color: STONE }); }, /** the camera stays with whoever is still in, the ground round them (so that everybody sees how near the edge is) and those who float and throw */
+    troop, nuts, WET, /** the camera while the demonstration runs beside the sign */ near: closer(SHOT, 0.9, -0.2, 0.96), /** pushing off */ kick(x, z, dx, dz) { s.air.puff({ at: { x: x + dx * 0.3, y: 0, z: z + dz * 0.3 }, n: 4, v: [dx * 2.6, 0.5, dz * 2.6], s: 0.7, size: 0.5, color: STONE }); }, /** the camera stays with whoever is still in, the ground round them (so that everybody sees how near the edge is) and those who float and throw */
     watch(list) { s.every((dt) => { for (let h = Math.min(dt, 0.25); h > 0; h -= 0.02) { const d = Math.min(h, 0.02); ev += ((left - eye) * 1.7 - ev * 2.6) * d; eye += ev * d; } }); troop.follow(SHOT, () => { const o = [], R = Math.max(eye, left) + 0.7; for (const b of list()) { o.push(b); for (const [i, j] of [[AROUND, 0], [-AROUND, 0], [0, AROUND], [0, -AROUND]]) { const x = b.x + i, z = b.z + j, k = Math.min(1, R / (Math.hypot(x, z) || 1)); o.push({ x: x * k, z: z * k }); } } for (const p of out.keys()) { const q = troop.P.get(p); if (q.mode === 'sit') o.push({ x: q.sx, z: q.sz }, { x: q.sx, y: AFLOAT + troop.tall(p), z: q.sz }); } return o; }, { pad: 1.2, keep: (x, z) => { const k = Math.min(1, (Math.max(eye, left) + 0.3) / (Math.hypot(x, z) || 1)); return [x * k, z * k]; } }); },
     /** the outer ring gives notice, WARN seconds before it goes */
     shake(k) { rings[k].shake = 0.01; if (k === 2 && H) { show(P.core, false); show(H.ring, true); show(H.stone, true); } },

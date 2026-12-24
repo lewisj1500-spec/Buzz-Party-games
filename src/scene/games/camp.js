@@ -1,6 +1,6 @@
 // Two clearings of the same size: the hollow tree where the hornets live (Hornets: a nest full of them, passed on by touch) and the monkeys' own store with five homes (Banana Bandits: carry, bank and steal).
 import { T, K, V, Show, ease, glow } from './_craft.js';
-import { Troop, Throws, mark } from './_troop.js';
+import { Troop, Throws, mark, closer } from './_troop.js';
 import { PLAYER_LOOKS, PLAYER_SIGNS } from '../../shared/brand.js';
 import { arena, ARENA_SHOT } from '../sets/arena.js';
 export const W = 10.5, D = 6.1, HOMES = [[-9, -4.6], [9, 4.4], [9, -4.6], [-9, 4.4], [0, -5.2]];
@@ -42,7 +42,7 @@ export async function hornets(ctx, m) {
     for (let i = 0; i < N; i++) { const q = i * 2.399, f = 2.2 + (i % 5) * 0.55 + st.k * 4, u = t * f + q, v = t * (f * 0.7) + q * 1.7; pos[i * 3] = st.x + Math.cos(u) * R * (0.7 + 0.3 * Math.sin(v * 1.3)); pos[i * 3 + 1] = st.y + Math.sin(v) * R * 0.55 + st.wild; pos[i * 3 + 2] = st.z + Math.sin(u) * R * (0.7 + 0.3 * Math.cos(v)); } geo.attributes.position.needsUpdate = true; bees.visible = amber.visible = !!st.p || st.wild > 0.05;
   });
   return {
-    troop, throws, rocks, make, st, watch(list) { troop.follow(shot, list, { keep: (x, z) => [Math.max(-W, Math.min(W, x)), Math.max(-D, Math.min(D, z))] }); },
+    troop, throws, rocks, make, st, /** the camera while the demonstration runs beside the sign */ near: closer(shot, 0.3, -1.3, shot === ARENA_SHOT ? 0.66 : 0.74), watch(list) { troop.follow(shot, list, { keep: (x, z) => [Math.max(-W, Math.min(W, x)), Math.max(-D, Math.min(D, z))] }); },
     give(p) { const from = st.p; st.p = p; if (from && from !== p) troop.carry(from, null); if (p) { nest.visible = true; troop.carry(p, nest, 1.86); troop.squash(p, 0.18); } else nest.visible = false; }, /** u: how much of the time has gone, 0 to 1 */ heat(u) { st.u = u; st.k = u * u; },
     burst(p) { const a = s.actor(p), r = a ? a.root.position : V(0, 0, 0); s.sparks.burst({ at: V(r.x, r.y + 2.3, r.z), n: w.low ? 14 : 30, v: [0, 1.5, 0], s: 4, color: ['#b89a6a', '#8a7048', '#d2b67c'], size: 0.1, flat: true, life: 0.7 }); troop.carry(p, null); st.p = null; st.k = st.u = 0; st.wild = 1; w.bump(0.3); },
     lay(c) { c.g = make.skin(); c.g.position.set(c.x1, 0.02, c.z1); c.g.rotation.y = Math.random() * 6; root.add(c.g); }, lift(c) { if (c.g) root.remove(c.g); }, done() { troop.done(); },
@@ -57,13 +57,13 @@ const NESTPIC = {}; const nestTexture = (p) => {
 };
 
 export async function bandits(ctx, m) {
-  const { w, A, make, s, root, rocks, troop } = await clearing(ctx, m, 'store', ['banana', 'gold']), piles = new Map();
+  const { w, A, make, s, root, rocks, troop, shot } = await clearing(ctx, m, 'store', ['banana', 'gold']), piles = new Map();
   // which nests are in use, so that everybody has it equally far to the others; who gets which is drawn afresh every time
   const nests = foot((A && A.json) || {}, 'nest', null) || [], near = (c) => nests.slice().sort((a, b) => Math.hypot(a.x - c[0], a.z - c[1]) - Math.hypot(b.x - c[0], b.z - c[1]))[0] || { x: c[0], z: c[1], r: 1.3 }, draw = (NESTS[m.ps.length] || NESTS[5]).map((i) => [Math.random(), near(HOMES[i])]).sort((a, b) => a[0] - b[0]).map((e) => e[1]);
   const homes = m.ps.map((p, i) => { const q = draw[i]; let r = A && A.dress ? A.dress(q, p) : null; /* the cloth in the home and the one over it */ if (!r) { r = new T.Mesh(new T.PlaneGeometry(4.4, 4.4).rotateX(-PI / 2), new T.MeshBasicMaterial({ map: nestTexture(p), transparent: true, depthWrite: false, toneMapped: false })); r.position.set(q.x, 0.026, q.z); r.renderOrder = 1; root.add(r); } const g = new T.Group(); g.position.set(q.x, 0, q.z); root.add(g); piles.set(p, { g, r, n: 0 }); return { x: q.x, z: q.z, r: 1.5 }; });
   const loads = new Map(m.ps.map((p) => [p, []]));
   return {
-    troop, rocks, homes, /** the middle of the fruit */ mid: m.ps.length === 3 ? 2 : 0.2,
+    troop, rocks, homes, /** the camera while the demonstration runs beside the sign */ near: (h) => closer(shot, h.x * 0.38, h.z > 0 ? 1.3 : Math.abs(h.x) < 3 ? -1.3 : 0, 0.85), /** the middle of the fruit */ mid: m.ps.length === 3 ? 2 : 0.2,
     item(q) { q.g = q.gold ? make.gold() : make.banana(); q.g.position.set(q.x, 0.12, q.z); q.g.rotation.y = Math.random() * 6; const r = mark('ring', q.gold ? 0xf2c14e : 0xfaf6ee, q.gold ? 0.95 : 0.35); r.scale.setScalar(q.gold ? 1.4 : 0.85); q.r = r; r.position.set(q.x, 0.03, q.z); root.add(q.g, r); s.tween(240, (k) => q.g.scale.setScalar(Math.max(0.01, k) * (q.gold ? 1.75 : 1.8)), { e: ease.back }); }, gone(q) { root.remove(q.g, q.r); },
     toss(q, x0, z0) { this.item(q); s.tween(380, (k, u) => { q.g.position.set(x0 + (q.x - x0) * k, 0.12 + Math.sin(u * PI) * 1.4, z0 + (q.z - z0) * k); }, { e: ease.lin }); },
     load(p, l) { const g = new T.Group(); l.forEach((gold, i) => { const b = gold ? make.gold() : make.banana(); b.position.set(0, i * 0.3, 0); b.rotation.set(0, i * 1.9, 0); b.scale.setScalar(1.6); g.add(b); }); loads.set(p, l); troop.carry(p, l.length ? g : null, 1.55); },

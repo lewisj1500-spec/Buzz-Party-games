@@ -46,11 +46,11 @@ export default {
     });
     try {
       const him = m.ps.find((p) => !p.bot) || m.ps[0], foe = m.ps.find((p) => p !== him); crown(foe); land = safe = 0;
-      await lesson(ctx, m, { word: 'Drop!', go: 'Go!', turn: 'You try!', tries: 6000,
+      await lesson(ctx, m, { word: 'Drop!', go: 'Go!', turn: 'You try!', tries: 6000, ready: S.ready,
         show: async (b) => { // the first one misses, the second one hits, and is the runner now
-          const wait = pause(ctx, b); if (runner !== foe) { live = false; clear(); armed.clear(); crown(foe, x); await wait(land - T() + 500); } b.word('Drop!'); land = safe = 0; await wait(400); live = true; b.down(); drop(him); await wait(900); const t0 = T(); while (runner !== him && T() - t0 < 3600) { await wait(20); if (T() < (armed.get(him) || 0)) continue; const a = S.hand(him), tt = until(a.y, THROW), q = bounce(x + dir * pace() * tt); if (Math.abs(a.x + a.vx * 0.55 * tt - q) < 0.3 || T() - t0 > 2800) { b.down(); drop(him); await wait(700); } }
+          const wait = pause(ctx, b); S.tease(true, [him]); if (runner !== foe) { live = false; clear(); armed.clear(); crown(foe, x); await wait(land - T() + 500); } b.word('Drop!'); land = safe = 0; await wait(400); live = true; b.down(); drop(him); await wait(900); const t0 = T(); while (runner !== him && T() - t0 < 3600) { await wait(20); if (T() < (armed.get(him) || 0)) continue; const a = S.hand(him), tt = until(a.y, THROW), q = bounce(x + dir * pace() * tt); if (Math.abs(a.x + a.vx * 0.55 * tt - q) < 0.3 || T() - t0 > 2800) { b.down(); drop(him); await wait(700); } }
           if (runner !== him) crown(him, x); b.word('Turn!'); await wait(900); for (let i = 0; i < 2; i++) { b.down(); turn(); await wait(520); } await wait(200); live = false; },
-        begin: () => { live = true; tried.clear(); m.ps.forEach((p) => h.set(p, pad(p))); }, tried: (p) => tried.has(p), end: () => { live = false; } });
+        begin: () => { S.tease(false); live = true; tried.clear(); m.ps.forEach((p) => h.set(p, pad(p))); }, tried: (p) => tried.has(p), end: () => { live = false; } });
       clear(); armed.clear(); for (const p of m.ps) { time.set(p, 0); say(p); } const first = m.ps[Math.floor(Math.random() * m.ps.length)]; if (first !== runner) { crown(first, 0); await ctx.wait(700); } m.ps.forEach((p) => h.set(p, pad(p))); land = 0; safe = T() + SAFE; hot = live = true; S.play(); const began = T(); let tick = 0;
       for (;;) {
         await ctx.wait(60); const left = Math.ceil(LONG - (T() - began) / 1000); if (left <= 0) break; const l = m.ps.filter((p) => !p.gone); if (l.length < 2) break; if (runner.gone) crown(l[Math.floor(Math.random() * l.length)], x);

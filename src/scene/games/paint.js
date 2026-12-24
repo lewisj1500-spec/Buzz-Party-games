@@ -1,6 +1,6 @@
 // The old courtyard, painted. The paint is real: every footstep, bomb and bucket is stamped into one picture on the graphics card, which lies wet and shiny on the stone.
 import { T, K, V, Show, ease } from './_craft.js';
-import { Troop, Throws, mark } from './_troop.js';
+import { Troop, Throws, mark, closer } from './_troop.js';
 import { el } from '../../tv/kit.js';
 import { arena, ARENA_SHOT } from '../sets/arena.js';
 
@@ -56,7 +56,7 @@ export async function yard(ctx, m) {
   const parts = m.ps.map((p) => el('i', { style: { display: 'block', height: '100%', width: '0', background: p.color, transition: 'width .25s linear' } })), bar = el('div', { style: { position: 'absolute', left: '510px', bottom: '30px', width: '900px', height: '18px', borderRadius: '9px', overflow: 'hidden', display: 'flex', background: 'rgba(12,14,18,.72)', boxShadow: '0 0 0 4px rgba(12,14,18,.72)' } }, ...parts); s.layer.append(bar);
   w.shot(ARENA_SHOT, 0); w.tick(() => pic && pic.flush()); { let ends = 0; s.every((dt) => { if (troop.over && ends < 9 && (ends += dt) > 1.9) { ends = 9; bar.style.transition = 'opacity .3s'; bar.style.opacity = '0'; } }); } // the bar has said how it came out: from then on the picture belongs to the winner
   return {
-    troop, bombs, wipe() { if (pic) pic.wipe(); }, share(l) { l.forEach((v, i) => { parts[i].style.width = v.toFixed(1) + '%'; }); },
+    troop, bombs, /** the camera while the demonstration runs beside the sign */ near: closer(ARENA_SHOT, 0, -0.6, 0.85), wipe() { if (pic) pic.wipe(); }, share(l) { l.forEach((v, i) => { parts[i].style.width = v.toFixed(1) + '%'; }); },
     roll(p, x, z, r) { if (pic) pic.stamp(0, x, z, r * (0.97 + Math.random() * 0.1), p.color); },
     splat(p, x, z, r) { if (pic) pic.stamp(1, x, z, r * 1.2, p.color, Math.random() * 6.28); s.sparks.burst({ at: V(x, 0.15, z), n: w.low ? 8 : 18, v: [0, 3.6, 0], s: 2.6, color: p.color, size: 0.09, life: 0.5 }); },
     pot(q) { const g = (q.g = new T.Group()); g.add(K.mesh([K.cyl(0.36, 0.3, 0.55, { c: 0x8d9298, c2: 0xc4c8cb, at: [0, 0.28, 0], seg: 28 }), K.torus(0.36, 0.028, { c: 0x5f656b, rot: [PI / 2, 0, 0], at: [0, 0.55, 0], seg: 28, seg2: 8 })], { glossy: true }), K.mesh([K.cyl(0.33, 0.33, 0.04, { c: 0xf4efe4, at: [0, 0.53, 0], seg: 28 })], { glossy: true })); const r = mark('ring', 0xfaf6ee, 0.8); g.add(r); g.position.set(q.x, 0, q.z); root.add(g); troop.o.rocks.push((q.r = { x: q.x, z: q.z, r: 0.45 })); if (A) A.ground(g, 0.62); q.j = s.tween(1e6, () => { const k = 1 + 0.12 * Math.sin(ctx.t() / 260); r.scale.set(k, 1, k); }, {}); s.tween(260, (k) => g.scale.setScalar(Math.max(0.01, k * 1.2)), { e: ease.out }); }, pop(q) { s.stop(q.j); root.remove(q.g); troop.o.rocks = troop.o.rocks.filter((r) => r !== q.r); },

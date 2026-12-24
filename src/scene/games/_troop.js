@@ -4,9 +4,10 @@
 //   Weight comes by itself from how the body moves: it leans into every start, stop, turn and shove, kicks up dust when it sets off, skids or slides, trembles while a blow lands (body.held) and gives way when it comes down.
 //   o.ground: colours of the dust, or (p) => colours · o.step: what their feet sound like, 'stone' | 'earth' | 'wood' | 'wet' · body.teeter = true: arms out at the edge
 //   T5.play() the game is on: the names fold down to signs · T5.note(p, 'Pushed by Sam') says what happened to them, right there · T5.phew(p) that was close
-//   T5.fling(p, body) flies to its seat · T5.hide(p) · T5.hop(p) · T5.hit(p, by, {x, z, dx, dz, k}) · T5.land(x, z, k) · T5.guard(p, ms) nobody can touch them yet · T5.win(p | [p, q], body) the winner in close-up · T5.only(p | [p, q] | null) · T5.carry(p, object | null) · T5.done()
+//   T5.fling(p, body) flies to its seat · T5.hide(p) · T5.hop(p) · T5.hit(p, by, {x, z, dx, dz, k}) · T5.land(x, z, k) · T5.guard(p, ms) nobody can touch them yet · T5.win(p | [p, q], body) the winner in close-up · T5.only([p, q], shot) the demonstration, the others wait and squabble · T5.only(null) it is over · T5.ready(p) · T5.between() · T5.carry(p, object | null) · T5.done()
 import { T, V, tidy } from './_craft.js';
 import { Tags, crown } from './_tags.js';
+import { mischief, prank, ready as attention } from '../cast/monkey-mischief.js';
 const PI = Math.PI, lim = (v, m) => Math.max(-m, Math.min(m, v)), flat = (c, a = 1) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: a, depthWrite: false, toneMapped: false });
 /** the winner's picture: a camera below their eyes, their feet this far down on the board */
 const FOV = 36, EYE = 1.05, FEET = 940, /** metres a second */ FAST = 2;
@@ -37,6 +38,15 @@ export function heroShot(w, at, k, n = 1, rise = 1) { const far = 6.75 * k * (1 
  * The picture is framed for their places: stay within half a metre times K of them, never nearer to the camera, feet on the ground when it ends. stop() is called behind the closed leaves. Everybody gets their turn alike, whoever it is
  */
 export const antics = { fn: null };
+/** the same camera, nearer to (x, z). k: 1 = as far away as before */
+export const closer = (s, x, z, k) => ({ pos: [x + (s.pos[0] - s.look[0]) * k, s.look[1] + (s.pos[1] - s.look[1]) * k, z + (s.pos[2] - s.look[2]) * k], look: [x, s.look[1], z], fov: s.fov });
+/** The sign with Ready lays the picture so that everybody who is on the stage at that moment stands beside it (tv/ready.js). What matters may be somewhere else: so two of them stand at both ends of what has to be seen while it
+ *  goes up, for less than one picture. box: [x0, x1, z0, z1]. Gives back the way home */
+export const aim = (s, ps, box) => { const l = [ps[0], ps[1]].map((p) => p && s.actor(p)).filter((a) => a && a.root), was = l.map((a) => a.root.position.clone()); if (l.length > 1) l.forEach((a, i) => a.root.position.set(box[i], 0, box[2 + i])); return () => l.forEach((a, i) => a.root.position.copy(was[i])); };
+/** what two monkeys do to each other while the next run of the demonstration is due: whoever got the worst of it, and the other one */
+const CROSS = ['stamp', 'huff', 'tell'], GLAD = ['nyah', 'snigger', 'boxer'], ALONE = ['strut', 'sly', 'whistle'], ROWS = ['bump', 'ear', 'shake', 'slaps', 'shove', 'holdoff', 'scold', 'noses', 'tail'], any = (l) => l[Math.floor(Math.random() * l.length)];
+/** a light ring runs out from under somebody once: that was theirs */
+export const answer = (s, root, at, big = 1) => { const r = mark('mark', 0xfaf6ee, 0.9), f = at(); if (f) r.position.set(f.x, 0.032, f.z); r.scale.setScalar(0.55 * big); root.add(r); s.tween(650, (e, k) => { const v = at(); if (v) r.position.set(v.x, 0.032, v.z); r.scale.setScalar((0.55 + 0.6 * e) * big); r.material.opacity = 0.9 * (1 - k * k); }, { end: () => { root.remove(r); r.material.dispose(); } }); };
 export class Troop {
   constructor(s, m, o = {}) {
     this.s = s; this.m = m; this.w = s.w; this.o = o; this.big = o.size || 1.55; this.root = this.w.add(new T.Group()); this.solo = null; this.over = false; const G = shapes();
@@ -79,7 +89,50 @@ export class Troop {
   call(p, ms) { this.tags.call(p, ms); }
   note(p, text, ms, at) { this.tags.note(p, text, ms, at); }
   phew(p) { this.face(p, 'shock', 800); this.say(p, 'phew', 0.45); this.tags.shout(p); }
-  only(p) { this.solo = p; }
+  /**
+   * The demonstration, over and over behind the sign with Ready. who: one or two who play it; null: it is over, and everybody bounds to wherever the game puts their body in the same breath.
+   * The others stay in the picture: they stand in a row at its far edge (o.bench {x, z, gap}, from left to right as they sit) and squabble. shot: the camera for it, until it is over.
+   * Call it at the start of every run, and once before the sign goes up, with box: see aim()
+   */
+  only(who, shot) {
+    const l = who ? [].concat(who) : null, w = this.w; this.solo = who; this.rest = false; if (this.home) this.home(); this.home = null;
+    if (!l) { this.calm(); const c = this.eyed; this.eyed = null; if (c) w.shot(c, 900); for (const q of this.P.values()) { if (q.mode === 'wait' || q.mode === 'pose') q.mode = 'on'; q.clip = ''; q.fetch = true; } return; }
+    if (shot && !this.eyed) { const c = w.cam; this.eyed = c && c.pos ? { pos: c.pos.toArray(), look: c.look.toArray(), fov: c.fov } : null; w.shot(shot, 0); }
+    for (const p of l) { const q = this.P.get(p); if (q.mode === 'pose') { q.mode = 'on'; q.clip = ''; } } if (this.crew) return; this.crew = this.m.ps.filter((p) => !l.includes(p)); const at = this.bench(this.crew.length);
+    this.crew.forEach((p, i) => { const q = this.P.get(p), a = this.s.actor(p); Object.assign(q, { mode: 'wait', clip: '', seat: at[i], idle: 0, nag: 0, going: null }); q.g.visible = false; if (!a) return; const { x, z, ry } = at[i]; a.root.visible = true; a.root.position.set(x, 0, z); a.root.rotation.set(0, ry, 0); a.play('idle').face('idle').lookAt(null); }); this.stir(0.4);
+  }
+  /** just before the sign goes up */
+  aim(...box) { this.home = aim(this.s, this.m.ps, box); }
+  /** n places in a row, from left to right, none of them in a stone */
+  bench(n) {
+    const B = { x: 0, z: -4.2, gap: 1.2 * this.big, ...this.o.bench }, eye = this.w.cam && this.w.cam.pos, l = Array.from({ length: n }, (_, i) => ({ x: B.x + (i - (n - 1) / 2) * B.gap, z: B.z + (i % 2 ? 0 : B.step || 0) })), r0 = 0.45 * this.big; for (let k = 0; k < 4; k++) for (const t of l) for (const r of this.o.rocks || []) { const dx = t.x - r.x, dz = t.z - r.z, d = Math.hypot(dx, dz) || 0.01; if (d < r.r + r0) { t.x += dx / d * (r.r + r0 - d); t.z += dz / d * (r.r + r0 - d); } }
+    for (const t of l) t.ry = eye ? 0.75 * Math.atan2(eye.x - t.x, eye.z - t.z) : 0; return l;
+  }
+  /** they get up to something, the first time after `first` seconds. Whoever is ready is left alone */
+  stir(first) { if (this.gang) this.gang.stop(); const had = this.busy || [], l = this.crew.filter((p) => !this.P.get(p).set), rest = l.some((p) => !had.includes(p)) ? had : []; /* whoever has just been at it lets the others have a go */ this.busy = []; this.gang = this.w.on && l.length ? mischief(this.w, () => (this.crew || []).map((p) => this.s.actor(p)).filter(Boolean), { quiet: true, first, not: (a) => this.P.get(a.p).set || rest.includes(a.p) }) : null; this.lull = 0.6 + 0.8 * Math.random(); }
+  /** nobody waits any more */
+  calm() { if (this.gang) this.gang.stop(); if (this.row) this.row.cut(); this.gang = this.crew = this.row = null; for (const [p, q] of this.P) { const a = this.s.actor(p); if (a && (q.mode === 'wait' || q.mode === 'pose')) a.play('idle').face('idle').lookAt(null); q.set = q.due = false; q.going = null; } }
+  /** Ready has been pressed on this player's phone. Theirs stands to attention, everybody in their own way, and from then on it behaves: pleased with itself, and now and then a foot taps at whoever is still dawdling.
+   *  Whoever is in the middle of the demonstration answers at once with their ring and salutes when the run is over */
+  ready(p) {
+    const q = this.P.get(p), a = this.s.actor(p); if (!q || q.set || !this.crew) return; q.set = true; this.tags.note(p, 'Ready', 1500); if (!a || !this.w.on) return; answer(this.s, this.root, () => a.root.position, Math.max(1, this.big / 1.55));
+    if (q.mode === 'wait') { q.going = null; attention(a); a.face('smug'); q.nag = 1.7; q.idle = 0; } else if (q.mode === 'pose') { attention(a); a.face('smug'); q.t = 0; } else q.due = true;
+    if (this.eyed && this.m.ps.every((o) => o.gone || this.P.get(o).set)) { this.w.shot(this.eyed, 620); this.eyed = null; } /* that was the last one: the sign goes, and the picture is the game's again */
+  }
+  /** a run is over: two and a half seconds in which they have time for each other. Two neighbours among those who wait have a row, there and then; the rest get up to something as ever */
+  between() {
+    const l = this.solo ? [].concat(this.solo) : []; if (!this.crew || !this.w.on) return; const c = this.crew; if (this.gang && c.filter((p) => { const a = this.s.actor(p); return a && a.body.job; }).length === 1) this.gang.stop(); /* one of them on its own can do that later */ const able = (p) => { const a = this.s.actor(p); return a && a.root.visible && !a.body.job && !this.P.get(p).set; }, two = c.map((p, i) => [p, c[i + 1]]).filter(([p, o]) => o && able(p) && able(o)); this.rest = true;
+    if (two.length) { const t = any(two), k = Math.random() < 0.5 ? 0 : 1; this.row = prank(this.w, any(ROWS), this.s.actor(t[k]), this.s.actor(t[1 - k])); this.busy = (this.busy || []).concat(t); this.lull = 0.3; }
+    l.forEach((p, i) => { const q = this.P.get(p), a = this.s.actor(p), b = l.length > 1 ? this.s.actor(l[1 - i]) : null; if (!a || q.mode !== 'on') return; const r = a.root, was = r.rotation.y; r.rotation.y = q.turn = b ? lim(Math.atan2(b.root.position.x - r.position.x, b.root.position.z - r.position.z), 0.75) : 0; /* so that everybody sees their faces */ if (q.due) { attention(a); a.face('smug'); } else a.play(any(b ? (i ? CROSS : GLAD) : ALONE), b ? { restart: true, at: b } : { restart: true }); r.rotation.y = was; q.due = false; q.mode = 'pose'; q.t = 0; q.clip = ''; });
+  }
+  /** whoever waits: back to their own place after every prank, by themselves, and whoever is ready has an eye on the others */
+  linger(p, q, a, dt) {
+    const r = a.root, h = q.seat, dx = h.x - r.position.x, dz = h.z - r.position.z, d = Math.hypot(dx, dz), turn = (to, k) => { const v = Math.atan2(Math.sin(to - r.rotation.y), Math.cos(to - r.rotation.y)); r.rotation.y += v * (1 - Math.exp(-dt * k)); }; if (a.body.job) { q.idle = 0; q.going = null; if (this.busy && !this.busy.includes(p)) this.busy.push(p); return; }
+    if (q.going) { if (a.base !== q.going) { q.going = null; return; } const v = 1.35 * this.big * dt; if (d <= v) { r.position.set(h.x, 0, h.z); q.going = null; a.play('idle'); } else { r.position.x += dx / d * v; r.position.z += dz / d * v; turn(Math.atan2(dx, dz), 9); } return; }
+    if (a.base.name !== 'idle') { q.idle = 0; if ((q.nag -= dt) < 0) { a.play('idle'); q.nag = 3 + 3 * Math.random(); } return; } q.idle += dt; r.rotation.x = r.rotation.z = 0; r.position.y = 0;
+    if (q.idle > 0.4 && d > 0.25) { a.play('walk', { speed: 0.8 }); q.going = a.base; return; } if (q.idle > 0.25) turn(h.ry, 6);
+    if (!q.set) return; if (q.idle > 0.6 && (q.nag -= dt) < 0) { const slow = this.m.ps.filter((o) => !this.P.get(o).set), o = slow.length ? this.s.actor(any(slow)) : null; if (o) { a.play('sore', { restart: true, at: o }); q.nag = 4.6; } else q.nag = 3; }
+  }
   spot(p) { const q = this.P.get(p); return { x: q.sx || 0, z: q.sz || 0 }; }
   /** where the hand that throws is right now, or null */
   hand(p, v) { const a = this.s.actor(p), h = a && a.root.visible && a.body && a.body.joints && a.body.joints.handR; return h && h.getWorldPosition ? h.getWorldPosition(v) : null; }
@@ -101,18 +154,19 @@ export class Troop {
   /** hang a thing over somebody's head (null = nothing) */
   carry(p, obj, y = 1.55) { const q = this.P.get(p), a = this.s.actor(p); if (q.load && q.load.parent) q.load.parent.remove(q.load); q.load = obj || null; if (obj && a) { obj.position.set(0, 0, 0); obj.updateMatrixWorld(true); BOX.setFromObject(obj); q.box = { y: BOX.min.y, w: BOX.max.x - BOX.min.x, h: BOX.max.y - BOX.min.y, d: BOX.max.z - BOX.min.z }; obj.position.set(0, y + ((a.body && a.body.tall) || 0), 0); a.root.add(obj); } /* above tall hair, not in it */ }
   frame(dt, t) {
-    this.dt = dt; this.now = t;
+    this.dt = dt; this.now = t; if (this.home) { this.home(); this.home = null; } if (this.gang && !this.gang.still && this.crew.length > 1) { if (this.gang.job) this.lull = 0.6 + 0.8 * Math.random(); else if ((this.lull -= dt * (this.rest ? 4 : 1)) < 0) this.stir(0); } /* it never stays quiet among them for long */
     for (const [p, q] of this.P) {
       const a = this.s.actor(p); q.t += dt; q.hop += dt; q.dust -= dt; if (q.guard > 0) { q.guard -= dt; const u = Math.max(0, q.guard / q.guard0); q.halo.visible = q.guard > 0 && q.mode === 'on' && !this.over; q.halo.position.set(q.g.position.x, 0.031, q.g.position.z); q.halo.scale.setScalar((0.66 + 0.7 * u) * Math.max(1, this.big / 1.55)); q.halo.material.opacity = 0.35 + 0.6 * Math.min(1, u * 3); }
       if (a && q.mode === 'on' && a.body && a.body.joints && a.body.joints.head) { const M = a.body.joints.head.matrixWorld.elements, h = (M[13] - a.root.matrixWorld.elements[13]) / this.big + (a.body.crown || 0.5); if (h < 2) q.high = Math.max(q.high || 0.9, h); }
       if (!q.held) for (let h = dt; h > 0; h -= 0.01) { const k = Math.min(h, 0.01); q.sv += (-q.sq * 300 - q.sv * 17) * k; q.sq += q.sv * k; q.lv += (-q.lf * 230 - q.lv * 15) * k; q.lf += q.lv * k; q.lw += (-q.ls * 230 - q.lw * 15) * k; q.ls += q.lw * k; } if (!a) continue; const y = lim(q.sq, 0.3), B = this.big, z = q.mode === 'on' ? q.st : 0; a.root.scale.set(B * (1 + y * 0.5 - z * 0.35), B * (1 - y - z * 0.25), B * (1 + y * 0.5 + z));
-      if (q.mode === 'leap') { const L = q.L, k = Math.min(1, q.t / L.s); a.root.position.set(L.x0 + (L.x1 - L.x0) * k, L.y0 + (L.y1 - L.y0) * (L.fall ? k * k : k) + Math.sin(k * PI) * L.up, L.z0 + (L.z1 - L.z0) * k); { const q0 = k * PI * 2 * L.spin, c = 0.62 * this.big; a.root.rotation.set(-q0, L.ry, 0); if (L.spin) { a.root.position.y += c * (1 - Math.cos(q0)); a.root.position.z += c * Math.sin(q0); } } /* head over heels round the middle, not round the feet */ if (k >= 1) { a.root.rotation.set(0, 0, 0); q.clip = ''; q.mode = L.then; q.sq = L.then === 'gone' ? 0 : 0.3; q.sv = 0; if (L.then !== 'gone' && Math.abs(L.y1) < 0.2) this.land(L.x1, L.z1, L.hard || 0.7, p); if (L.then === 'gone') a.root.visible = false; else if (L.then === 'sit') { this.act(p, q, 'idle'); a.face('angry'); this.tags.of(p).dim = true; } else { a.face('idle'); this.tags.call(p, 1500); } if (L.end) L.end(); } }
+      if (q.mode === 'wait') { if (this.w.on) this.linger(p, q, a, dt); } else if (q.mode === 'pose') { const r = a.root; r.rotation.x = r.rotation.z = 0; r.rotation.y += Math.atan2(Math.sin(q.turn - r.rotation.y), Math.cos(q.turn - r.rotation.y)) * (1 - Math.exp(-dt * 9)); } else
+      if (q.mode === 'leap') { const L = q.L, k = Math.min(1, q.t / L.s); if (L.b) { L.x1 = L.b.sx; L.z1 = L.b.sz; } a.root.position.set(L.x0 + (L.x1 - L.x0) * k, L.y0 + (L.y1 - L.y0) * (L.fall ? k * k : k) + Math.sin(k * PI) * L.up, L.z0 + (L.z1 - L.z0) * k); { const q0 = k * PI * 2 * L.spin, c = 0.62 * this.big; a.root.rotation.set(-q0, L.ry, 0); if (L.spin) { a.root.position.y += c * (1 - Math.cos(q0)); a.root.position.z += c * Math.sin(q0); } } /* head over heels round the middle, not round the feet */ if (k >= 1) { a.root.rotation.set(0, 0, 0); q.clip = ''; q.mode = L.then; q.sq = L.then === 'gone' ? 0 : 0.3; q.sv = 0; if (L.then !== 'gone' && Math.abs(L.y1) < 0.2) this.land(L.x1, L.z1, L.hard || 0.7, p); if (L.then === 'gone') a.root.visible = false; else if (L.then === 'sit') { this.act(p, q, 'idle'); a.face('angry'); this.tags.of(p).dim = true; } else { a.face('idle'); this.tags.call(p, 1500); } if (L.end) L.end(); } }
       else if (q.mode === 'sit') { a.root.position.y = q.sy + (this.o.bob ? Math.sin(t * 1.7 + q.i * 2) * this.o.bob : 0) + (q.hop < 0.36 ? Math.sin(q.hop / 0.36 * PI) * 0.4 : 0); a.root.rotation.y = q.sr + Math.sin(t * 0.9 + q.i) * 0.25; }
     }
   }
   /** draw somebody where the body is. y: height, tilt: lean */
   put(b, on = true, y = 0) {
-    const p = b.p, q = this.P.get(p), a = this.s.actor(p), show = q.mode === 'on' && (!this.solo || this.solo === p || (!!this.solo.includes && this.solo.includes(p))); q.g.visible = show && on && !this.over; if (a && q.mode === 'on') a.root.visible = show; if (!show || !on || this.over) return; q.still = b.run < 0.08 && !b.stunned ? q.still + this.dt : 0; this.tags.need(p, q.still > 1.8);
+    const p = b.p, q = this.P.get(p), a = this.s.actor(p); if (q.fetch) this.fetch(b, q, a); if (q.mode === 'pose') { q.g.visible = !this.over; q.g.position.set(b.sx, 0, b.sz); q.g.rotation.y = b.sa; return; } const show = q.mode === 'on' && (!this.solo || this.solo === p || (!!this.solo.includes && this.solo.includes(p))); q.g.visible = show && on && !this.over; if (a && q.mode === 'on') a.root.visible = show; if (!show || !on || this.over) return; q.still = b.run < 0.08 && !b.stunned ? q.still + this.dt : 0; this.tags.need(p, q.still > 1.8);
     q.g.position.set(b.sx, 0, b.sz); q.g.rotation.y = b.sa; if (!a) return; const r = a.root, hop = q.hop < 0.36 ? Math.sin(q.hop / 0.36 * PI) * 0.35 : 0, w = this.weight(b, q, p); r.position.set(b.sx + w.x, y + hop, b.sz + w.z); const own = a.body && a.body.moves ? 0.45 : 1; /* a body that leans by itself needs less of ours */ r.rotation.set(lim(q.lf, 0.5) * own, b.sa + (b.stunned && !w.held && own === 1 ? Math.sin(b.stun * 26) * 0.5 : 0), lim(q.ls, 0.42) * own + (b.teeter ? Math.sin(q.t * 11) * 0.13 : 0));
     if (b.teeter && !b.stunned && b.run <= 0.1) this.act(p, q, 'balance', { fade: 0.08 }); else if (b.stunned) this.act(p, q, 'fall', { fade: 0.06 }); else if (b.run > 0.1) this.act(p, q, b.run * b.pace * b.speed < 2.2 ? 'walk' : 'run', { speed: Math.max(0.6, b.run * b.pace * b.speed / (b.run * b.pace * b.speed < 2.2 ? 1.7 : 4.2)), fade: 0.09 }); else this.act(p, q, 'idle', { fade: 0.14 });
   }
@@ -135,10 +189,15 @@ export class Troop {
   leap(p, o) { const q = this.P.get(p), a = this.s.actor(p); this.carry(p, null); q.mode = 'leap'; q.t = 0; q.g.visible = false; q.L = { y0: 0, y1: 0, up: 0, spin: 0, ry: 0, s: 0.8, then: 'on', ...o }; q.clip = ''; if (a) { a.root.visible = true; a.root.position.set(q.L.x0, q.L.y0, q.L.z0); } this.act(p, q, 'fall', { fade: 0.05 }); if (a) a.face('shock'); }
   /** The demonstration plays in a loop. Whoever is in it goes back to where it begins with one bound, instead of being there all of a sudden; the first time they simply stand there. list: [body, x, z, angle] each → how many ms that takes */
   marks(list) {
-    const again = this.marked; this.marked = true; for (const [b, x, z, a] of list) {
-      const q = this.P.get(b.p), n = this.s.actor(b.p), r = n && n.root.position; b.on = true; if (!again || !r || !n.root.visible) { b.put(x, z, a); if (q.mode !== 'on') this.back(b.p); continue; }
-      const x0 = r.x, z0 = r.z, d = Math.hypot(x - x0, z - z0); b.put(x, z, a); if (q.mode === 'on' && d < 0.15) continue; this.leap(b.p, { x0, y0: r.y, z0, x1: x, z1: z, s: 0.42, up: 0.7 + 0.12 * d, ry: Math.atan2(x - x0, z - z0) }); this.act(b.p, q, 'jump', { fade: 0.06 }); n.face('happy');
-    } return again ? 560 : 0;
+    const again = this.marked; let long = 0.42; this.marked = true; for (const [b, x, z, a] of list) {
+      const q = this.P.get(b.p), n = this.s.actor(b.p), r = n && n.root.position; b.on = true; if (q.mode === 'pose') { q.mode = 'on'; q.clip = ''; } if (!again || !r || !n.root.visible) { b.put(x, z, a); if (q.mode !== 'on') this.back(b.p); if (r) { r.set(x, 0, z); n.root.rotation.y = a; } continue; }
+      const x0 = r.x, z0 = r.z, d = Math.hypot(x - x0, z - z0); b.put(x, z, a); if (q.mode === 'on' && d < 0.15) continue; const s = Math.max(0.42, Math.min(0.68, 0.32 + 0.032 * d)); long = Math.max(long, s); this.leap(b.p, { x0, y0: r.y, z0, x1: x, z1: z, s, up: 0.7 + 0.12 * d, ry: Math.atan2(x - x0, z - z0) }); this.act(b.p, q, 'jump', { fade: 0.06 }); n.face('happy');
+    } return again ? long * 1000 + 140 : 0;
+  }
+  /** the demonstration is over: one bound from wherever they are to where the game wants them, and wherever that is by the time they land */
+  fetch(b, q, a) {
+    q.fetch = false; if (!a || !b.on || (q.mode !== 'on' && !(q.mode === 'leap' && q.L.then === 'on'))) return; const r = a.root.position, x0 = r.x, y0 = r.y, z0 = r.z, d = Math.hypot(b.sx - x0, b.sz - z0); a.face('idle'); if (d < 0.2 && Math.abs(y0) < 0.1) return;
+    this.leap(b.p, { x0, y0, z0, x1: b.sx, z1: b.sz, b, s: Math.min(0.75, 0.38 + 0.035 * d), up: 0.6 + 0.12 * d, hard: 0.35, ry: d < 0.2 ? b.sa : Math.atan2(b.sx - x0, b.sz - z0) }); this.act(b.p, q, 'jump', { fade: 0.06 }); a.face('happy');
   }
   /** out: a high bow to a seat outside */
   fling(p, b) { const q = this.P.get(p), k = this.m.ps.length - this.m.alive.length, s = this.o.seat ? this.o.seat(k, q.i) : { x: 0, z: 0 }; Object.assign(q, { sx: s.x, sz: s.z, sy: s.y || 0, sr: s.ry || 0 }); this.leap(p, { x0: b.sx, z0: b.sz, x1: s.x, z1: s.z, y1: s.y || 0, s: 0.9, up: 3.6, spin: 1, then: 'sit' }); this.say(p, 'ouch', 0.6); this.land(b.sx, b.sz, 1, p); this.w.bump(0.16); }
@@ -221,7 +280,7 @@ export class Troop {
     this.s.tween(1500, (_, k) => { const w = a.root.position, u = Math.min(1, k * 2.6); g.position.set(x0 + (w.x + s * 1.05 * K - x0) * u, y0 * (1 - u * u) + 0.12 * u + Math.sin(u * PI) * 0.25, z0 + (w.z + 0.3 * K - z0) * u); g.rotation.y = r + u * 2; });
   }
   /** everybody as they were, once nobody sees them any more */
-  done() { this.s.leave(() => { if (typeof this.halt === 'function') this.halt(); for (const p of this.m.ps) { this.carry(p, null); const a = this.s.actor(p); if (a) { a.quiet = false; a.root.visible = true; a.root.rotation.set(0, 0, 0); a.root.rotation.order = 'XYZ'; a.root.scale.setScalar(1); } } }); }
+  done() { this.calm(); this.s.leave(() => { if (typeof this.halt === 'function') this.halt(); for (const p of this.m.ps) { this.carry(p, null); const a = this.s.actor(p); if (a) { a.quiet = false; a.root.visible = true; a.root.rotation.set(0, 0, 0); a.root.rotation.order = 'XYZ'; a.root.scale.setScalar(1); } } }); }
 }
 /** something thrown in a bow, with a mark where it comes down. c: {x0 z0 x1 z1 t up k}, t: 0 … 1 on its way, k: seconds that takes. from(troop): it stays in the hand until the arm is at the front and is quicker after that, so it comes down when it always did */
 const HOLD = 0.12, HAND = new T.Vector3();
