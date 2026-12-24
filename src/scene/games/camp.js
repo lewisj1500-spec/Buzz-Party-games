@@ -57,7 +57,7 @@ const NESTPIC = {}; const nestTexture = (p) => {
 };
 
 export async function bandits(ctx, m) {
-  const { w, A, make, s, root, rocks, troop, shot } = await clearing(ctx, m, 'store', ['banana', 'gold']), piles = new Map();
+  const { w, A, make, s, root, rocks, troop, shot } = await clearing(ctx, m, 'store', ['banana', 'gold'], { hero: { x: [0.05, 0.15], z: [-2.15, -2.05] } /* the winner's picture looks through between the two baskets in front */ }), piles = new Map();
   // which nests are in use, so that everybody has it equally far to the others; who gets which is drawn afresh every time
   const nests = foot((A && A.json) || {}, 'nest', null) || [], near = (c) => nests.slice().sort((a, b) => Math.hypot(a.x - c[0], a.z - c[1]) - Math.hypot(b.x - c[0], b.z - c[1]))[0] || { x: c[0], z: c[1], r: 1.3 }, draw = (NESTS[m.ps.length] || NESTS[5]).map((i) => [Math.random(), near(HOMES[i])]).sort((a, b) => a[0] - b[0]).map((e) => e[1]);
   const homes = m.ps.map((p, i) => { const q = draw[i]; let r = A && A.dress ? A.dress(q, p) : null; /* the cloth in the home and the one over it */ if (!r) { r = new T.Mesh(new T.PlaneGeometry(4.4, 4.4).rotateX(-PI / 2), new T.MeshBasicMaterial({ map: nestTexture(p), transparent: true, depthWrite: false, toneMapped: false })); r.position.set(q.x, 0.026, q.z); r.renderOrder = 1; root.add(r); } const g = new T.Group(); g.position.set(q.x, 0, q.z); root.add(g); piles.set(p, { g, r, n: 0 }); return { x: q.x, z: q.z, r: 1.5 }; });
