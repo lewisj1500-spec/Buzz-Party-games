@@ -52,7 +52,7 @@ export function body(look, player) {
     update(dt, t) {
       dt = Math.min(dt, 0.1); const k = 1 - Math.exp(-dt * 16), lt = t + who * 0.61; for (let i = 0; i < cur.length; i++) cur[i] += (want[i] - cur[i]) * (first ? 1 : k);
       // the whole body: see monkey-puppet.js. Moods have a say in ears, tail and fists
-      const [up, low, tilt, by0, br0, asym, pu] = cur; FEEL.ear = cur[7]; FEEL.fwd = cur[8]; FEEL.tip = cur[9]; FEEL.lift = cur[18]; FEEL.wag = cur[19]; FEEL.fist = mood === 'angry'; pup.step(dt, FEEL, api.ground, api.hush); const by = Math.min(by0 + pup.brow * 0.032, Math.max(by0, 0.043)), /* higher than that they leave the head */ br = br0 + pup.slant * 0.5, shut = clamp01(pup.lid), wide = Math.max(0, -pup.lid); const joy = (glee += (pup.joy - glee) * k); first = false;
+      const [up, low, tilt, by0, br0, asym, pu] = cur; FEEL.ear = cur[7]; FEEL.fwd = cur[8]; FEEL.tip = cur[9]; FEEL.lift = cur[18]; FEEL.wag = cur[19]; FEEL.fist = mood === 'angry'; FEEL.mood = mood; pup.step(dt, FEEL, api.ground, api.hush); const by = Math.min(by0 + pup.brow * 0.032, Math.max(by0, 0.043)), /* higher than that they leave the head */ br = br0 + pup.slant * 0.5, shut = clamp01(pup.lid), wide = Math.max(0, -pup.lid); const joy = (glee += (pup.joy - glee) * k); first = false;
       // eyes
       blink -= dt; if (blink < -0.16) blink = 1.6 + rnd() * 3.2; const bk = blink < 0 ? Math.sin(Math.min(1, -blink / 0.16) * Math.PI) : 0;
       nextGaze -= dt; if (nextGaze < 0) { nextGaze = 0.7 + rnd() * 2; gaze = rnd() < 0.45 ? [0, 0] : [(rnd() - 0.5) * 0.8, (rnd() - 0.5) * 0.35]; }
