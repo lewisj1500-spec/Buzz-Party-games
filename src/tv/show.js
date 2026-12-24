@@ -112,7 +112,7 @@ export function nameTags(tv, c, players, shown) {
     for (const o of all) o.n.style.transform = `translate(${Math.round(o.x - o.n._w / 2)}px,${Math.round(o.y)}px)`; }); return () => { off(); box.remove(); };
 }
 /** what the air sounds like where a game is played */
-const AIR = { hornets: 'dusk', heist: 'day', creep: 'night', shove: 'water', paint: 'day', chase: 'ravine', vines: 'water' };
+const AIR = { hornets: 'hollow', heist: 'store', creep: 'night', shove: 'water', paint: 'day', chase: 'ravine', vines: 'water' };
 let trip = Math.floor(Math.random() * 3);
 /** the round's name and emblem on the studio's big screen. Returns it, or null */
 export const onScreen = (w, c, o) => { const s = bigScreen(w); if (!s) return null; s.show(o); const off = c.raf((dt) => { s.update(dt); if (!s.root.visible) off(); }); return s; };
@@ -147,13 +147,13 @@ const dress = (w, on) => { const set = w.sets.studio, m = set && set.gate && mou
 const GATE = { pos: [0, 1.75, 1.6], look: [0, 2.15, -9.6], fov: 38 };
 /** leaves close over the picture, the other place is put up behind them, and the passage opens on it. ready(): everything is there, nothing is seen yet */
 async function through(tv, c, set, way, ready, holdFor, build, id) {
-  const w = tv.world, P = w.on ? await passage(w) : null, veil = tv.doors, live = () => c.game.players.filter((p) => !p.gone); let moved = false;
+  const w = tv.world, P = w.on ? await passage(w) : null, veil = tv.doors, live = () => c.game.players.filter((p) => !p.gone), run = c.audio.flight(set); let moved = false; // what the way sounds like, held for as long as it takes
   const swap = async () => { if (moved) return; moved = true; tv.root.dataset.skin = set; tv.pods.classList.add('moving'); if (c.audio.place) c.audio.place(set === 'studio' ? 'studio' : AIR[id] || 'day'); tv.seats(live()); await w.use(set); tv.faces.want(set, live(), 60); tv._send(true); if (build) await build(); };
   try {
-    sfx(c, ['passage', 'swoosh'], { dur: 2.6 }); if (P) { P.look(way); P.prime = 0; w.film = P; await P.close(640); } else { veil.hidden = false; void veil.offsetWidth; veil.classList.add('shut'); await c.wait(420); }
+    if (P) { P.look(way); P.prime = 0; w.film = P; await P.close(640); } else { veil.hidden = false; void veil.offsetWidth; veil.classList.add('shut'); await c.wait(420); }
     c.check(); tv.stage.replaceChildren(); tv.overlay.hidden = true; const t0 = performance.now(), least = c.wait(P ? 850 : 200); least.catch(() => {}); await swap(); if (holdFor) await Promise.race([holdFor, new Promise((r) => setTimeout(r, 9000))]); await least; c.check(); w.way = Math.round(performance.now() - t0);
-    ready(); if (P) { P.prime = 3; await c.wait(120); await P.open(1050); } else { veil.classList.remove('shut'); await c.wait(300); }
-  } finally { await swap(); if (w.film === P) w.film = null; veil.classList.remove('shut'); setTimeout(() => { if (!veil.classList.contains('shut')) veil.hidden = true; }, 450); setTimeout(() => tv.pods.classList.remove('moving'), 700); }
+    ready(); run.open(); if (P) { P.prime = 3; await c.wait(120); await P.open(1050); } else { veil.classList.remove('shut'); await c.wait(300); }
+  } finally { run.stop(); await swap(); if (w.film === P) w.film = null; veil.classList.remove('shut'); setTimeout(() => { if (!veil.classList.contains('shut')) veil.hidden = true; }, 450); setTimeout(() => tv.pods.classList.remove('moving'), 700); }
 }
 /** From the studio into the jungle: the gate opens, everybody runs for it, the camera follows through the leaves, and out of the light drops everybody's monkey, in the same order, with the same name. */
 export async function away(tv, c, x, i, n) {

@@ -15,8 +15,9 @@ In a round: `ctx.music(bed, opts)`, `ctx.sfx(name, opts)`; everything else is on
 | `side` −1 to 1 | Only `duel`: 1 = the runners are ahead (woodwind), −1 = the chaser is (low brass), 0 = both quietly. |
 | `end('win')`, `end('lose')` | The running bed's own ending, in its key, on its next beat. Returns the seconds it takes. A `music(null)` after it lets it ring; a new bed cuts in. Beds with endings are marked **E**. |
 | `hush(true)`, `hush(false)` | Sudden silence and a soft return, for the moment the cat stirs. The bed keeps its place. |
-| `place(name, { vol })` | What the room sounds like, very low, made of random overlapping stretches so it never repeats: `studio` (audience murmur), `day`, `dusk` (crickets), `night` (frogs), `water`, `ravine` (wind). `null` stops. `vol: 0.4` in the studio is an audience holding its breath. |
-| `loop('buzz', { vol, pitch })` | The insects (`swarm`, `boulder`, `sleep`: see the jungle games). Returns `{ set({ vol, pitch }), stop() }`; both 0 to 1, pitch is how angry they are. Call `stop()` when the round ends (put it in `finally`). Safe before there is sound, and safe to stop twice. |
+| `place(name, { vol })` | What the room sounds like, very low, made of random overlapping stretches so it never repeats: `studio` (audience murmur), `day`, `dusk` (crickets), `night` (frogs), `water`, `ravine` (wind), `hollow` (blue dusk: night insects, the hum of a tree full of nests), `store` (a warm late afternoon: a breeze in banana leaves, birds far away). `null` stops. `vol: 0.4` in the studio is an audience holding its breath. |
+| `loop('buzz', { vol, pitch })` | The insects (`swarm`, `boulder`, `sleep`: see the jungle games; `nest`: the one that counts down). Returns `{ set({ vol, pitch }), stop() }`; both 0 to 1, pitch is how angry they are. Call `stop()` when the round ends (put it in `finally`). Safe before there is sound, and safe to stop twice. |
+| `flight('jungle')` | The run through the leaves, held until `open()`. See "The way there". |
 | `preload(['heist', 'heist-win'])` | Decode ahead, for a start without a gap. Otherwise the first start of a bed takes 0.1 to 0.5 s, and the old bed goes on until then. |
 | `speech(true)`, `speech(false)` | **The host starts, the host stops.** Music goes down 10 to 11 dB in about 0.1 s with a dent around 2 kHz, small effects 6 dB, big ones 3 dB; it comes back over about a second after a short breath. `duck()` is the same call. |
 | `speak(clip)` | Plays a recording at −16 LUFS whatever its own level, and does the ducking by itself. Returns `stop()`. Only call `speech()` when speech comes from somewhere else, or to keep the music down between two sentences. |
@@ -142,6 +143,40 @@ A file of its own, `sfx-jungle.mp3` with `src/audio/jungle.js`, so that neither 
 | `victory` | the drums and the whole troop | 1 | 3 | -18, music -2 dB for 0.5 s | `triumph` |
 
 Built by `src/audio/make/sfx_jungle.py` (needs numpy, scipy, soundfile, numba, ffmpeg; `FSD` and `KIT` say where the samples are). With names behind it, it only measures those and writes nothing.
+
+## The way there, the nest, the store
+`sfx-trail.mp3` with `src/audio/trail.js`: played by the same rules as the jungle effects, and fetched with the studio, because the first way through the leaves begins there. Built by `src/audio/make/sfx_trail.py`, which also makes the sound of the places `hollow` and `store`.
+
+- **`flight('jungle' | 'studio')`** → `{ open(), stop() }`: the run through the leaves, made live from small pieces (`src/audio/flight.js`), so it can be as long as a slow television needs. Leaves close in from both sides; then soft feet every 0.365 s (two to each rise and fall of the camera in `passage.js`), leaves and boughs past the left and the right ear, never in a pattern, and air. `open()` is the light: a lift that is highest after 0.8 s, and the place itself comes up under it. On the way to the studio an audience is heard through the leaves, dull at first and clear with the light. `stop()` breaks it off and does nothing after `open()`. Nobody opens it: it ends by itself after 14 s. The old `passage` and `swoosh` play while the file is not there.
+- **`loop('nest', { vol, pitch, left, near, pan })`**: the nest that counts down. `pitch` is the time gone, 0 to 1, and the hum climbs with it evenly: seven semitones and six decibels in all, so half way up is half the time. `left` are the seconds to go: from 5 on something taps inside the paper on every half second, from 2 on every quarter, and the swarm comes close and shakes. If somebody is given more time, send the new numbers: it all follows. Without `left` there are no taps. `near` 0 to 1, `pan` −1 to 1. The old hum plays while the file is not there.
+- **In the store** `grab`, `snatch`, `stash` and `spill` are wicker, wood and fruit by themselves; elsewhere they are what they were.
+- **The hollow tree creaks** every 7 to 18 s, played live, never at the same place twice.
+- `shh`, `gulp` and `snigger` follow the size of the monkey when a `player` is given.
+- **`knows(name)`**: is there a sound or a loop of this name.
+- Measured: the run by itself −24 LUFS (loudest 0.4 s −18.7, true peak −8 dB), under it the music steps back 3 to 4 dB; 25 to 45 ms of processor per second of sound. The nest at `vol: .5` climbs from 190 to 280 Hz and from −34 to −27 dB in twelve of fourteen seconds, the last two are at −24 dB; from 150 Hz to 6 kHz it is level with the music of its round or up to 8 dB over it.
+
+| Name | When | vol | takes | level, dB | until it is there |
+|---|---|---|---|---|---|
+| **The way through the leaves** | | | | | |
+| `leavesin` | leaves close in, from both sides | `flight` | 2 | -21, music -2 dB for 0.5 s | `whoosh` |
+| `brush` | one goes past, left or right | `flight` | 9 | -25 | `swoosh` |
+| `bough` | a bough or a trunk goes past | `flight` | 4 | -23 | `whoosh` |
+| `runstep` | a soft foot on earth, running | `flight` | 6 | -25 | `step` |
+| `lift` | the light: air and leaves rise for 0.7 s and let go | `flight` | 2 | -20, music -3 dB for 0.9 s | `whoosh` |
+| **The nest that counts down** | | | | | |
+| `nestknock` | something taps inside the paper | `loop('nest')` | 5 | -23 | `tock` |
+| **The store** | | | | | |
+| `take` | fruit out of wicker (`grab` in the store) | .6 | 5 | -23 | `pickup` |
+| `swipe` | out of somebody else's arms (`snatch`) | .5 | 3 | -20.5 | `steal` |
+| `tray` | fruit into the woven tray (`stash`) | .8 | 4 | -21, music -1.5 dB for 0.1 s | `bank` |
+| `tumble` | an armful on trodden earth (`spill`); several at once are one | .5 | 3 | -20 | `drop` |
+| **Mouths and a finger, for the scenes before a game** | | | | | |
+| `shh` | air between the teeth, half a second | .8 | 3 | -24 | `swoosh` |
+| `gulp` | one short breath in; several may stop at once | .8 | 4 | -24 | `tap` |
+| `snigger` | behind a paw, through the nose | .8 | 3 | -24 | `chatter` |
+| `boop` | one finger on a nose or on paper | .8 | 4 | -24 | `tap` |
+| **Hands** | | | | | |
+| `palms` | two soft palms meet; no crack. For the moment the hands meet in the picture; nothing calls it yet | .5 | 8 | -27 | `tap` |
 
 ## The phone
 `src/phone/feel.js`: `buzz(kind)` and `blip(kind)`, or both with movement: `moment(root, kind)`, which is what `ctx.fx(p, kind)` does. Three takes of every kind, never the same twice running. iPhones cannot vibrate for a web page, so there the sound and the movement are all there is.
