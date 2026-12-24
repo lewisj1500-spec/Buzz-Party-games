@@ -17,16 +17,16 @@ import { SOLOS, bit } from './monkey-tricks.js';
 export { SOLOS };
 
 const near = (a) => Math.atan2(Math.sin(a), Math.cos(a)), smooth = (u) => { u = u < 0 ? 0 : u > 1 ? 1 : u; return u * u * (3 - 2 * u); }, V = (x, y, z) => new T.Vector3(x, y, z), size = (a) => a.root.scale.x || 1, isMonkey = (a) => !!(a && a.body && a.body.pup && a.body.marks);
-/** half as wide (deep) as somebody stands there, in the world */
-const half = (a) => a.body.marks.half * size(a), deep = (a) => a.body.marks.deep * size(a);
+/** half as wide as somebody stands there; any other of the marks, in the world */
+const half = (a) => a.body.marks.half * size(a), mark = (a, n) => a.body.marks[n] * size(a);
 /** name: [seconds, act of a, act of b, how far apart, special]. apart(a, b, k): metres, k: the mean of their sizes. back: a stands so much further from the audience */
-const side = (more = 0.04) => (a, b, k) => half(a) + half(b) + more * k, face = (more) => (a, b, k) => deep(a) + deep(b) + more * k;
+const side = (more = 0.04) => (a, b, k) => half(a) + half(b) + more * k, arms = (more) => (a, b, k) => mark(a, 'arm') + mark(b, 'arm') + more * k;
 export const PRANKS = {
-  tap: { len: 3.8, a: 'tapA', b: 'tapB', apart: side(0.09), back: 0.12 }, tail: { len: 3, a: 'tailA', b: 'tailB', apart: side(0.24), back: 0.3 }, ear: { len: 2.6, a: 'flickA', b: 'flickB', apart: side(0.13), back: 0.05 }, bunny: { len: 3.6, a: 'bunnyA', b: 'bunnyB', apart: (a, b, k) => 0.34 * k, back: 0.54 },
+  tap: { len: 3.8, a: 'tapA', b: 'tapB', apart: side(0.09), back: 0.12 }, tail: { len: 3, a: 'tailA', b: 'tailB', apart: side(0.24), back: 0.3 }, ear: { len: 2.6, a: 'flickA', b: 'flickB', apart: side(0.13), back: 0.05 }, bunny: { len: 3.6, a: 'bunnyA', b: 'bunnyB', apart: (a, b, k) => 0.34 * k + 0.6 * Math.max(0, mark(a, 'wide') + mark(b, 'wide') - 0.39 * k), back: 0.54 },
   bump: { len: 2.2, a: 'bumpA', b: 'bumpB', apart: side(-0.02), slide: (t) => [0, 0.42 * smooth((t - 0.76) / 0.26)] }, shake: { len: 3.2, a: 'shakeA', b: 'shakeB', apart: side(0.42) }, steal: { len: 3.6, a: 'stealA', b: 'stealB', apart: side(0.06), back: 0.06 }, blow: { len: 2.8, a: 'blowA', b: 'blowB', apart: side(0.12), back: 0.2 },
   pat: { len: 1.9, a: 'patA', b: 'patB', apart: side(0.03), back: 0.06, slide: (t) => [0, 0.3 * smooth((t - 0.54) / 0.24)] },
-  slaps: { len: 3, loop: true, a: 'slaps', b: 'slaps', apart: (a, b, k) => 0.98 * k }, holdoff: { len: 4, loop: true, a: 'holdA', b: 'holdB', apart: (a, b, k) => 0.96 * k, slide: (t) => [0, -0.03 * Math.abs(Math.sin(t * 9))] }, tug: { len: 4.5, loop: true, a: 'tug', b: 'tug', apart: (a, b, k) => 1.2 * k, slide: (t) => { const u = 0.13 * Math.sin(t * Math.PI * 2 / 1.5); return [u, u]; } },
-  shove: { len: 3.3, loop: true, a: 'jostle', b: 'jostle', apart: side(0.07), slide: (t) => { const f = (t / 1.1) % 1, u = f < 0.5 ? smooth((f - 0.2) / 0.2) : 1 - smooth((f - 0.7) / 0.2); return [0.12 * u - 0.06, 0.12 * u - 0.06]; } }, chase: { len: 3.6, a: 'chase', b: 'flee', apart: (a, b, k) => 1.3 * k, ring: true }, noses: { len: 3.6, a: 'noseA', b: 'noseB', apart: face(0.21) }, scold: { len: 3.4, loop: true, a: 'scoldA', b: 'scoldB', apart: side(0.3) }, wrestle: { len: 2.6, a: 'ball', b: 'ball', apart: face(-0.02), roll: true },
+  slaps: { len: 3, loop: true, a: 'slaps', b: 'slaps', apart: arms(-0.28) }, holdoff: { len: 4, loop: true, a: 'holdA', b: 'holdB', apart: (a, b, k) => mark(a, 'arm') + b.body.marks.brow[1] * size(b) + 0.14 * k, slide: (t) => [0, -0.03 * Math.abs(Math.sin(t * 9))] }, tug: { len: 4.5, loop: true, a: 'tug', b: 'tug', apart: arms(0.02), slide: (t) => { const u = 0.13 * Math.sin(t * Math.PI * 2 / 1.5); return [u, u]; } },
+  shove: { len: 3.3, loop: true, a: 'jostle', b: 'jostle', apart: side(-0.03), slide: (t) => { const f = (t / 1.1) % 1, u = f < 0.5 ? smooth((f - 0.2) / 0.2) : 1 - smooth((f - 0.7) / 0.2); return [0.12 * u - 0.06, 0.12 * u - 0.06]; } }, chase: { len: 3.6, a: 'chase', b: 'flee', apart: (a, b, k) => 1.3 * k, ring: true }, noses: { len: 3.6, a: 'noseA', b: 'noseB', apart: (a, b, k) => mark(a, 'nose') + mark(b, 'nose') + 0.105 * k }, scold: { len: 3.4, loop: true, a: 'scoldA', b: 'scoldB', apart: side(0.3) }, wrestle: { len: 2.6, a: 'ball', b: 'ball', apart: (a, b) => 0.76 * (mark(a, 'nose') + mark(b, 'nose')), roll: true },
   help: { len: 2.2, a: 'helpA', b: 'helpB', apart: side(0.3) }, pass: { len: 0.45, a: 'passGive', b: 'passTake', apart: side(0.03) },
 };
 /** which way is right in the picture, on the ground */
@@ -70,7 +70,7 @@ export function prank(world, name, a, b, o = {}) {
     if (/steal|tug/.test(name) && !o.prop) { const x = bit('banana'); o = { ...o, prop: x, mine: true }; if (name === 'steal') b.hold(x, handTo(world, b, a)); else x.scale.setScalar(1.7 * size(a)); J.away = () => { for (const y of [a, b]) for (const h of ['L', 'R']) { const j = y.body.joints['hand' + h]; if (j.userData.held === x) j.userData.held = null; } if (x.parent) x.parent.remove(x); }; if (name === 'tug') { x.visible = false; a.root.parent.add(x); } }
     if (!o.stay) { const to = spot(world, name, a, b); if (to.distanceTo(home) > 0.06) await J.walk(a, to, { how, speed: how === 'sneak' ? 1.25 : 1.5, ry: ryA }); }
     const k = (size(a) + size(b)) / 2, len = p.loop && o.secs ? o.secs : p.len, line = b.root.position.clone().sub(a.root.position).setY(0), apart = line.length() || 1; line.divideScalar(apart); const A0 = a.root.position.clone(), B0 = b.root.position.clone(); let t = 0; const oa = { mate: b, apart: apart / size(a) }, ob = { mate: a, apart: apart / size(b), late: true };
-    if (p.slide) J.every((dt) => { t += dt; const m = p.slide(t); a.root.position.copy(A0).addScaledVector(line, m[0] * k); b.root.position.copy(B0).addScaledVector(line, m[1] * k); });
+    if (p.slide) J.every((dt) => { if (J.stood) return false; t += dt; const m = p.slide(t); a.root.position.copy(A0).addScaledVector(line, m[0] * k); b.root.position.copy(B0).addScaledVector(line, m[1] * k); return true; });
     if (name === 'tug') await tug(J, a, b, o, oa, ob, line, k, len); else if (p.ring) await ring(J, a, b, k, len); else if (p.roll) await roll(J, a, b, line, k, len, oa, ob);
     else {
       J.play(a, p.a, oa); J.play(b, p.b, ob);
@@ -91,7 +91,7 @@ const handTo = (world, a, b) => (b && W.copy(b.root.position).sub(a.root.positio
 async function tug(J, a, b, o, oa, ob, line, k, len) {
   const prop = o.prop || null, at = V(0, 0, 0), mid = () => at.copy(a.root.position).add(b.root.position).multiplyScalar(0.5).setY(a.root.position.y + 0.6 * k), grip = (s) => (i, v) => { const m = mid(); return v.copy(m).addScaledVector(line, s * ((o.grip === undefined ? 0.1 : o.grip) + (i ? 0.1 : 0)) * k); }; let who = null; const over = new Promise((ok) => { J.letgo = (x) => { who = x || a; ok(); }; });
   if (prop) J.every(() => { if (who) return false; prop.position.copy(mid()); if (o.turn !== false) prop.rotation.set(0, Math.atan2(-line.z, line.x), 0); prop.visible = true; return true; });
-  J.play(a, 'tug', { ...oa, grip: grip(-1) }); J.play(b, 'tug', { ...ob, grip: grip(1) }); await Promise.race([J.wait(len), over]); if (J.over) throw CUT; if (!who) who = Math.random() < 0.5 ? a : b; const sits = who === a ? b : a; if (o.onlet) o.onlet(sits, who); if (prop) { if (prop.parent) prop.parent.remove(prop); if (o.mine) prop.scale.setScalar(1); prop.position.set(0, -0.12, 0.05); sits.hold(prop, 'R'); }
+  J.play(a, 'tug', { ...oa, grip: grip(-1) }); J.play(b, 'tug', { ...ob, grip: grip(1) }); await Promise.race([J.wait(len), over]); if (J.over) throw CUT; if (!who) who = Math.random() < 0.5 ? a : b; const sits = who === a ? b : a; J.stood = true; if (o.onlet) o.onlet(sits, who); if (prop) { if (prop.parent) prop.parent.remove(prop); if (o.mine) prop.scale.setScalar(1); prop.position.set(0, -0.12, 0.05); sits.hold(prop, 'R'); }
   J.play(who, 'jeer', { at: sits }); J.play(sits, 'sitdown', { mate: who }); await J.wait(1.7); J.play(who, 'idle'); await J.wait(0.3); if (o.help !== false) { await help(J, who, sits); }
 }
 /** and up again */
