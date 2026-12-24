@@ -1,7 +1,7 @@
 
-## Jungle arenas (`arena_kit.py`, `arena_courtyard.py`, `arena_lagoon.py`, `arena_camp.py`, `arena_ravine.py`)
+## Jungle arenas (`arena_kit.py`, `arena_courtyard.py`, `arena_lagoon.py`, `arena_hollow.py` (Pass It On), `arena_store.py` (Banana Bandits), `arena_ravine.py`)
 Everything is modelled, painted and lit by these scripts: no downloaded models, textures or pictures. Rendered with Blender Cycles.
-Build: `python tools/blender/arena_<name>.py preview | draft | final` (`ARENA_TMP` = folder for the renders, `REUSE=floor,ground,tall,ids` takes renders already there).
+Build: `python tools/blender/arena_<name>.py preview | draft | final` (`ARENA_TMP` = folder for the renders, `REUSE=floor,ground,tall,ids` takes renders already there). The store's cloths: `arena_props.py trays` lets them fall, `arena_store.py cloth 64` takes the light on them, `arena_light.py pack store` puts everything together; the game dyes them itself (`dyed` in `src/scene/sets/arena.js`).
 
 ## The people of the studio (`base_*.py`)
 Based on three film rigs by Blender Studio, all CC-BY: Snow, Rain and Vincent (first version). Credits: `CREDITS.md` in the main folder. The rigs themselves are not in this repository: get them from https://studio.blender.org/characters/ into a folder outside it.

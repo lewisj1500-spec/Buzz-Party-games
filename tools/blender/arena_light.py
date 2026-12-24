@@ -1,14 +1,15 @@
 # The light of the arenas, set after the rays are traced, the way a film crew sets lamps and then grades: every kind of light was rendered by itself (arena_kit.rig_passes),
 # here they get their colour and strength, distance gets its haze, water its depth. One idea for all: a pool of light on the play area, cool shade, quiet edges, no scenery as strong as a player's colour.
-#   RIG=camp python arena_camp.py final        the scene, its .glb and the single lights (minutes)
-#   python arena_light.py look camp out.jpg    how the lamps of camp() look, small and quick
-#   python arena_light.py pack camp            the same, put into assets/models/camp.glb
+#   RIG=store python arena_store.py final      the scene, its .glb and the single lights (minutes)
+#   python arena_light.py look store out.jpg   how the lamps of store() look, small and quick
+#   python arena_light.py pack store           the same, put into assets/models/store.glb
 import os, sys, json, struct, io, math
 import numpy as np
 never = lambda x, y: False
 def box(hx, hy): return lambda x, y: abs(x) < hx and abs(y) < hy
 RIGS = dict(
-    camp=dict(sun=(-.42, .52, .74), soft=4., clear=box(9.5, 5.2)),
+    hollow=dict(sun=(-.38, .50, .78), soft=5., clear=box(9.5, 5.2)),
+    store=dict(sun=(-.78, -.24, .60), soft=2.2, clear=box(9.6, 5.3)),
     lagoon=dict(sun=(.66, .42, .50), soft=1.8, clear=lambda x, y: x * x + y * y < 49, flags=('treeR', 'treeL')),
     courtyard=dict(sun=(-.70, .32, .52), soft=1.4, clear=box(8.4, 4.6)),
     ravine=dict(sun=(-.34, .26, .90), soft=1.6, clear=box(10.5, 4.2)),
@@ -42,18 +43,37 @@ def shafts(v, seed, lean=1.15, f=8.5):
     """slanting light through gaps in the leaves, 0..1"""
     import arena_kit as K; a = (v.u - .1) + (v.v - 1) * lean; n = lambda f, k: np.maximum(0, K.noise(np.stack([a * f, 0 * a, 0 * a + k], -1))); return (n(f, seed) ** 1.2 + .45 * n(f * 2.4, seed + 5)).astype(np.float32)
 
-LANTERNS = [(-11.3, 1.8, 2.3, 1.), (11.4, 2.2, 2.3, 1.), (-5.2, 7.4, 2.3, .9), (4.2, 7.4, 2.3, .9), (-11.2, -6.8, 2.3, .9), (11.3, -6.7, 2.3, .9)]
-def camp(v):
-    """blue hour: the sky is the shade, six lanterns are the key, their light meets over the clearing"""
-    import arena_kit as K; p = pool(v, 7.6, 4.4, .2, .0, 1.1); warm = col(0xffc688); hot = ss(.5, 2., lum(v.lamps)) if v.kind == 'tall' else 0 * v.x
-    soil = .55 * (1 - leafy(v.sky))[..., None] * (1. if v.kind == 'floor' else ss(2.2, .2, np.maximum(np.abs(v.x) - 10.8, np.abs(v.y) - 6.4))[..., None] if v.kind == 'ground' else 0.); a = (v.sky * (col(0x3c86d4) * (1 - soil) + col(0x7f8f8e) * soil) * .74 + v.sun * (col(0x8fc0ff) * (1 - soil) + col(0xd6cdb8) * soil) * .30) * (1 - .8 * p) + (v.sky * .50 + v.sun * 1.05) * warm * p + v.lamps * col(0xffa850) * 3.0
-    a = punch(a, .10, 1.15 if v.kind == 'tall' else 1.45)
-    a = leaves(a, .68, (.52, .92, .74)); a = mixc(a, a * np.array([.60, .62, .58], np.float32), leafy(v.lamps) * ss(.01, .06, lum(v.lamps))); a = mixc(a, col(0xff8a28) * np.clip(lum(v.lamps) * .6, 1.4, 4.)[..., None], hot)
-    if v.kind != 'tall': # the earth the monkeys run on: cooler and darker than any of them, the lanterns' warmth stays round the edge
-        on = ss(1.2, -1.6, np.maximum(np.abs(v.x) - 10.6, np.abs(v.y) - 6.1) + .5 * K.fbm(np.stack([v.x * .5, v.y * .5, 0 * v.x + 5], -1), 3)).astype(np.float32); t = np.array([1.17, .955, .74], np.float32); a = mixc(a, (a * .34 + lum(a)[..., None] * t / (t @ W3) * .66) * .60, on * (1 - .8 * leafy(v.sky)))
-    k = .38 * ss(8, 17, v.y) * (.5 + .5 * ss(.6, .95, v.v)); a = mixc(a, 0 * a + np.array([.012, .034, .062], np.float32), k)
-    for x, y, z, g in LANTERNS: a = a + glow(v, (x, y, z), .035, np.array([.085, .036, .009], np.float32) * g)
-    return a * v.frame(.72, 1.1, .5)
+TX, TY = -1.1, 11.9 # where the hollow tree stands
+STUMPS = [(-2.1, -2.7, .70, .62), (2.9, -3.1, .74, .74)] # x, y, half width, height of the two old stumps' tops
+NESTS = [ # x, y, z of the top, half width, height, light inside, how much is torn off, picture layer, its depth
+    (TX + .34, TY - 1.95, 4.75, .80, 2.05, 1., 0, 'nestA', TY - 2.6), (TX - .46, TY - 1.55, 2.45, .36, .90, .7, 0, 'nestA', TY - 2.6),
+    (TX + 5.0, TY - 2.95, 4.75, .66, 1.62, 1., 0, 'nestB', TY - 3.4), (TX + 6.7, TY - 2.95, 4.55, .45, 1.10, .85, 0, 'nestB', TY - 3.4), (TX + 3.35, TY - 2.55, 4.65, .52, 1.30, .8, .62, 'nestB', TY - 3.4),
+    (-9.6, 11.6, 4.6, .42, 1.05, .5, 0, 'nestC', 11.2), (10.6, 11.2, 4.5, .44, 1.1, .5, 0, 'nestD', 10.8)]
+def even(v):
+    """the ground one runs on without big patches of light and dark, fading out toward its edge, where the next picture begins"""
+    if v.kind != 'floor': return v.sky, v.sun
+    k = ss(.1, 1.6, np.minimum(11 - np.abs(v.x), 6.5 - np.abs(v.y))); return mixc(v.sky, flat(v.sky, .72, .04), k), mixc(v.sun, flat(v.sun, .72, .04), k)
+def hollow(v):
+    """blue dusk: the last light comes down cool between the crowns; warm is only what shines through the paper of the nests and falls on the old wood and the roots before it"""
+    import arena_kit as K; warm = col(0xff9c42); v.sky, v.sun = even(v); e = lum(v.lamps); tall = v.kind == 'tall'; p = pool(v, 11.4, 7.2, 0., -1.6, 2.4); a = v.sky * col(0x5f94cc) * ((.80 if tall else .56) + (.55 if tall else .26) * p) + v.sun * col(0xa8ccff) * (.42 + .28 * p) + v.lamps * warm * 2.0
+    a = punch(a, .09, 1.2 if tall else 1.22 if v.kind == 'floor' else 1.35); a = leaves(a, .62, (.46, .90, .84)); a = mixc(a, a * np.array([.62, .60, .56], np.float32), leafy(v.lamps) * ss(.01, .06, e))
+    if tall: # the paper: grey outside, the light inside shows its layers
+        on = 0 * v.x
+        for x, y, z, R, H, g, *_ in NESTS: on = np.maximum(on, ss(1.35, 1.2, np.hypot(v.x - x, v.y - y) / R) * ss(z - H - .10, z - H - .04, v.z) * ss(z + .08, z + .02, v.z))
+        g = np.clip(e, 0, 2.6); c = mixc(col(0xff6a10) + 0 * a, col(0xffb450) + 0 * a, ss(.25, 1.5, g)); q = ss(.02, .10, e); a = mixc(a, lum(a)[..., None] * np.array([.80, .98, 1.12], np.float32), .55 * (1 - q) * (1 - .6 * leafy(v.sky))) # stone and bark: hardly a colour of their own at this hour
+        a = mixc(a, v.sky * col(0x8fb0d8) * .5 + c * (.02 + .62 * g ** 1.15)[..., None], on.astype(np.float32))
+        for x, y, r, h in STUMPS: cut = ss(r * .97, r * .90, np.hypot(v.x - x, v.y - y)) * ss(h - .07, h - .03, v.z); a = mixc(a, lum(a)[..., None] * np.array([1.36, .95, .60], np.float32), (.8 * cut).astype(np.float32)) # cut wood is never grey
+    else: # the earth one runs on: violet like the end of dusk, quieter than any of the five; near the tree it takes on the warm light
+        on = 0; m = ss(1.4, -1.6, np.maximum(np.abs(v.x) - 10.6, np.abs(v.y) - 6.1) + .5 * K.fbm(np.stack([v.x * .5, v.y * .5, 0 * v.x + 5], -1), 3)).astype(np.float32); t = np.array([.93, .94, 1.30], np.float32); w = ss(.004, .05, e)[..., None]; a = mixc(a, (a * (.34 + .5 * w) + lum(a)[..., None] * t / (t @ W3) * (.66 - .5 * w)) * (.90 + .28 * ss(1., -6., v.y))[..., None], m * (1 - .8 * leafy(v.sky)))
+    k = np.clip(.62 * ss(11.5, 19, v.y) + .20 * ss(8.5, 13, v.y), 0, .8) * (1 - on); a = mixc(a, 0 * a + np.array([.014, .036, .060], np.float32), k.astype(np.float32))
+    for x, y, z, R, H, g, *_ in NESTS: a = a + glow(v, (x, y, z - H * .6), .026 + .04 * R, np.array([.042, .015, .003], np.float32) * g)
+    return a * v.frame(.80, 1.12, .55)
+def store(v):
+    """late afternoon: the sun comes in low from the left and a little from the front, gold on straw and leaves, long blue shade to the right"""
+    import arena_kit as K; tall = v.kind == 'tall'; v.sky, v.sun = even(v); wood = ss(.2, 2.4, np.maximum(np.abs(v.x) - 11.2, np.abs(v.y) - 6.6))[..., None]; a = v.sky * col(0x92b2dc) * (.66 + .50 * wood) + v.sun * col(0xffc27c) * (1.98 + 2.0 * wood); a = leaves(a, .46, (.70, 1., .52)); a = punch(a, .16, 1.15 if tall else 1.30)
+    if not tall: # the clay is pale, but greyer and darker than the yellow player
+        m = ss(1.4, -1.4, np.maximum(np.abs(v.x) - 10.7, np.abs(v.y) - 6.2) + .5 * K.fbm(np.stack([v.x * .5, v.y * .5, 0 * v.x + 5], -1), 3)).astype(np.float32); t = np.array([1.40, .945, .46], np.float32); a = mixc(a, (a * .40 + lum(a)[..., None] * t / (t @ W3) * .60) * 1.04, m * (1 - .8 * leafy(v.sky)))
+    sh = shafts(v, 7.); k = np.clip(.26 * ss(9.5, 17, v.y) + .20 * sh * ss(7.5, 12, v.y), 0, .5); a = mixc(a, 0 * a + np.array([.36, .30, .17], np.float32), k.astype(np.float32)); a = mixc(np.array([.150, .125, .066], np.float32) + 0 * a, a, np.clip(v.al, 0, 1).astype(np.float32)) if v.kind == 'ground' else a; return a * v.frame(.82, 1.14, .68) # beyond the last leaves: haze, never black
 def lagoon(v):
     """teal dusk: a last low sun from the right on the stones, the lake keeps the light of the sky"""
     import arena_kit as K; r_ = np.hypot(v.x, v.y); on = ss(7.3, 6.9, r_) if v.kind != 'tall' else 0 * v.x; side = np.clip(1 + .085 * v.x + .05 * v.y, .4, 1.7)[..., None]; wood = ss(9.5, 11.5, np.hypot(v.x / 1.15, v.y))[..., None]
@@ -102,7 +122,7 @@ def crossing(v):
         mir = dawn(v.u + .035 * q, .88 - v.v + .02 * q); path = np.exp(-((v.u - .522 + .030 * q) / (.016 + .10 * (.44 - v.v))) ** 2) * ss(.12, .40, v.v) * (.72 + .5 * ss(-.2, .5, q)); w = mir * ((.50 + .10 * q) * np.clip(lum(v.sky) * 4.5, .22, 1.))[..., None] + path[..., None] * np.array([.42, .24, .12], np.float32) + np.array([.004, .008, .014], np.float32)
         a = mixc(a, w, wet); k = k * (1 - .80 * wet * ss(58, 34, v.far))
     a = mixc(a, m.astype(np.float32), k.astype(np.float32)); g = np.random.default_rng(1).normal(0, .014, v.x.shape).astype(np.float32); return a * (1 + g)[..., None] * v.frame(.80, 1.14, .55) # a breath of grain: smooth mist shows steps otherwise
-ARENA = dict(camp=dict(light=camp, exp=1.25, rich=1.04, top=(22, 13), floor='floor', q=dict(plants=78)), lagoon=dict(light=lagoon, exp=1.25, rich=1.04, top=(14.1, 14.1), floor='platform', side=(.50, .56, .64)), courtyard=dict(light=courtyard, exp=1.16, rich=1.04, top=(22, 13), floor='floor'), ravine=dict(light=ravine, exp=1.34, rich=1.04, top=(22, 7), floor='floor', view=((0, -17, 8.5), (0, 1.5, 1.2), 34., 1.24)), crossing=dict(light=crossing, exp=1.25, rich=1.14, q=dict(ground=94), view=((0, -20, 5.0), (0, 0, 3.35), 30., 1.26)))
+ARENA = dict(store=dict(light=store, exp=1.2, rich=1.04, top=(22, 13), floor='floor', view=((0, -17.5, 19), (0, .6, 0), 37., 1.3)), hollow=dict(light=hollow, exp=1.25, rich=1.04, top=(22, 13), floor='floor', view=((0, -20, 16), (0, 1, 1.3), 35., 1.3)), lagoon=dict(light=lagoon, exp=1.25, rich=1.04, top=(14.1, 14.1), floor='platform', side=(.50, .56, .64)), courtyard=dict(light=courtyard, exp=1.16, rich=1.04, top=(22, 13), floor='floor'), ravine=dict(light=ravine, exp=1.34, rich=1.04, top=(22, 7), floor='floor', view=((0, -17, 8.5), (0, 1.5, 1.2), 34., 1.24)), crossing=dict(light=crossing, exp=1.25, rich=1.14, q=dict(ground=94), view=((0, -20, 5.0), (0, 0, 3.35), 30., 1.26)))
 
 def strip(n, a, h, x):
     """Run For It, late golden afternoon. n: which depth, a: its linear picture, h: 0 at its foot .. 1 at its top, x: 0..1 along it (it repeats, so nothing here may tell its two ends apart)"""
@@ -191,12 +211,14 @@ def pack(name, base=None):
         x0, x1 = round(p['box'][0] * W), round(p['box'][2] * W); y0, y1 = round((1 - p['box'][3]) * H), round((1 - p['box'][1]) * H); s = (slice(y0, y1), slice(x0, x1)); al = np.where(I[s] == p['i'], al0[s], 0); grow = al > .5
         for _ in range(4): grow = grow | np.roll(grow, 1, 0) | np.roll(grow, -1, 0) | np.roll(grow, 1, 1) | np.roll(grow, -1, 1)
         under = np.where(grow & near[p['i']][I[s]], al0[s], 0); rgb = K.grade(K.bleed(a[s], al, 8), A['exp']); A8 = (np.clip(np.maximum(al, under), 0, 1) * 255).astype(np.uint8); x, y, w, h = p['at']; full = Image.fromarray(np.dstack([rgb, A8])); pic = Image.merge('RGBA', [c.resize((w, h), Image.LANCZOS) for c in full.split()]) if (w, h) != full.size else full; im[y:y + h, x:x + w] = np.asarray(pic); mean.append(rgb.mean((0, 1)))
-    empty = im[..., 3:] == 0; blank = (im[..., :3].max(-1, keepdims=True) == 0) & empty; im[..., :3] = np.where(blank, np.mean(mean, 0).astype(np.uint8), im[..., :3]); new['plants'] = im; swap(name, new, A, base or os.path.join(os.environ.get('ARENA_RAW', K.OUT), name + '.glb'), flags() if name == 'camp' and os.path.exists(os.path.join(d, 'flags.npz')) else None)
-def flags():
-    """the cloths of the camp (arena_props.py flags): their light mixed like camp()'s, all five in one picture"""
-    import arena_kit as K; from PIL import Image; z = np.load(os.path.join(K.TMP, 'camp', 'flags.npz')); out = []
-    for a in z['a']: c = a[..., :3] * col(0x86a8dc) * .55 + a[..., 3:6] * col(0xffd0a0) * 3.9; c = punch(c, .20, 1.08); g = K.grade(c, 1.25).astype(np.float32); out.append(np.dstack([K.bleed(g, a[..., 6], 5).clip(0, 255), a[..., 6] * 255]).astype(np.uint8))
-    n = len(out); U = z['U'].copy(); U[..., 0] = (np.arange(n)[:, None, None] + U[..., 0]) / n; return dict(im=np.hstack(out), V=z['V'], U=U)
+    empty = im[..., 3:] == 0; blank = (im[..., :3].max(-1, keepdims=True) == 0) & empty; im[..., :3] = np.where(blank, np.mean(mean, 0).astype(np.uint8), im[..., :3]); new['plants'] = im; swap(name, new, A, base or os.path.join(os.environ.get('ARENA_RAW', K.OUT), name + '.glb'), cloths() if name == 'store' and os.path.exists(os.path.join(d, 'cloths.npz')) else None)
+def cloths():
+    """the ten cloths of the store (arena_props.py cloths): only the light that lies on them, on white; the game multiplies it with a player's colour"""
+    import arena_kit as K; z = np.load(os.path.join(K.TMP, 'store', 'cloths.npz'), allow_pickle=True); a = z['a'].astype(np.float32); c = a[..., :3] * col(0xdcd3cb) * .68 + a[..., 3:] * col(0xffe2b8) * 1.0; c = np.maximum(c, .15 * col(0xe8d8c8)); h, w = c.shape[:2]; out = np.zeros((h, w, 4), np.uint8); t = h // 2; q = (np.arange(t) + .5) / t; U, V = np.meshgrid(q, q)
+    for r in (0, 1):
+        for n in range(5): # every one as bright as the others: nobody's home is the dark one. And its edge frays
+            s = (slice(r * t, r * t + t), slice(n * t, n * t + t)); b = c[s]; b = b / np.percentile(lum(b), 90) * .86; b = np.where(b > .7, .7 + .3 * (1 - np.exp(-(b - .7) / .3)), b); e = np.minimum(np.minimum(U, 1 - U), np.minimum(V, 1 - V)) - .026 - .010 * K.noise(np.stack([U * 7, V * 7, 0 * U + n * 3 + r * 40], -1)) - .010 * np.abs(K.noise(np.stack([U * 95, V * 95, 0 * U + n * 5 + r], -1))); out[s] = (np.dstack([np.where(b <= .0031308, b * 12.92, 1.055 * np.maximum(b, 1e-6) ** (1 / 2.4) - .055), ss(-.003, .006, e)]).clip(0, 1) * 255).astype(np.uint8)
+    return dict(im=out, V=[np.array(v, float) for v in z['V']], U=[np.array(u, float) for u in z['U']], names=['cloth%d' % i for i in range(5)] + ['banner%d' % i for i in range(5)])
 def swap(name, new, A, base, cloth=None):
     import arena_kit as K; from PIL import Image; b = open(base, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); bin_ = b[28 + n:]; pics = {}
     for m in j['materials']:
@@ -208,15 +230,15 @@ def swap(name, new, A, base, cloth=None):
         if i in pics: f = io.BytesIO(); Image.fromarray(new[pics[i]]).save(f, 'WEBP', quality=A.get('q', {}).get(pics[i], 84), method=6); print('  ', pics[i], new[pics[i]].shape, len(d) // 1024, '->', len(f.getvalue()) // 1024, 'KB'); d = f.getvalue()
         while len(out) % 4: out += b'\0'
         w['byteOffset'], w['byteLength'] = len(out), len(d); out += d
-    if cloth: # the flat cut-outs of the flags give way to real cloth with a picture of its own
+    if cloth: # meshes and a picture of their own
         def view(d, target=None):
             while len(out) % 4: out.extend(b'\0')
             j['bufferViews'].append(dict(buffer=0, byteOffset=len(out), byteLength=len(d), **(dict(target=target) if target else {}))); out.extend(d); return len(j['bufferViews']) - 1
         def acc(a, t, kind, target): a = np.ascontiguousarray(a); j['accessors'].append(dict(bufferView=view(a.tobytes(), target), componentType=kind, count=len(a), type=t, **(dict(min=a.min(0).tolist(), max=a.max(0).tolist()) if t == 'VEC3' else {}))); return len(j['accessors']) - 1
-        f = io.BytesIO(); Image.fromarray(cloth['im']).save(f, 'WEBP', quality=88, method=6); print('   flags', cloth['im'].shape, len(f.getvalue()) // 1024, 'KB'); j['images'].append(dict(bufferView=view(f.getvalue()), mimeType='image/webp')); j['textures'].append(dict(sampler=0, extensions=dict(EXT_texture_webp=dict(source=len(j['images']) - 1)))); j['materials'].append(dict(name='cloth', pbrMetallicRoughness=dict(baseColorTexture=dict(index=len(j['textures']) - 1), metallicFactor=0, roughnessFactor=1), extensions=dict(KHR_materials_unlit={}), doubleSided=True, alphaMode='BLEND'))
-        for i, (P, U) in enumerate(zip(cloth['V'], cloth['U'])):
-            node = [q for q in j['nodes'] if q.get('name') == f'banner{i}'][0]; h, w = P.shape[:2]; at = np.array(node['translation']); g = (np.stack([P[..., 0], P[..., 2], -P[..., 1]], -1) - at).reshape(-1, 3).astype(np.float32); uv = np.stack([U[..., 0], 1 - U[..., 1]], -1).reshape(-1, 2).astype(np.float32); F = K.grid(w, h); F = np.concatenate([F[:, [0, 1, 2]], F[:, [0, 2, 3]]]); n_ = np.zeros_like(g); n_[:, 1] = 1
-            j['meshes'][node['mesh']]['primitives'] = [dict(attributes=dict(POSITION=acc(g, 'VEC3', 5126, 34962), NORMAL=acc(n_, 'VEC3', 5126, 34962), TEXCOORD_0=acc(uv, 'VEC2', 5126, 34962)), indices=acc(F.astype(np.uint16).ravel(), 'SCALAR', 5123, 34963), material=len(j['materials']) - 1)]
+        f = io.BytesIO(); Image.fromarray(cloth['im']).save(f, 'WEBP', quality=88, method=6); print('   cloths', cloth['im'].shape, len(f.getvalue()) // 1024, 'KB'); j['images'].append(dict(bufferView=view(f.getvalue()), mimeType='image/webp')); j['textures'].append(dict(sampler=0, extensions=dict(EXT_texture_webp=dict(source=len(j['images']) - 1)))); j['materials'].append(dict(name='cloth', pbrMetallicRoughness=dict(baseColorTexture=dict(index=len(j['textures']) - 1), metallicFactor=0, roughnessFactor=1), extensions=dict(KHR_materials_unlit={}), doubleSided=True, alphaMode='BLEND'))
+        for name_, P, U in zip(cloth['names'], cloth['V'], cloth['U']):
+            h, w = P.shape[:2]; at = np.array([P[..., 0].mean(), P[..., 1].mean(), 0]); g = (P - at)[..., [0, 2, 1]].reshape(-1, 3).astype(np.float32) * np.float32([1, 1, -1]); uv = np.stack([U[..., 0], 1 - U[..., 1]], -1).reshape(-1, 2).astype(np.float32); F = K.grid(w, h); F = np.concatenate([F[:, [0, 1, 2]], F[:, [0, 2, 3]]]); n_ = np.zeros_like(g); n_[:, 1] = 1
+            j['meshes'].append(dict(name=name_, primitives=[dict(attributes=dict(POSITION=acc(g, 'VEC3', 5126, 34962), NORMAL=acc(n_, 'VEC3', 5126, 34962), TEXCOORD_0=acc(uv, 'VEC2', 5126, 34962)), indices=acc(F.astype(np.uint16).ravel(), 'SCALAR', 5123, 34963), material=len(j['materials']) - 1)])); j['nodes'].append(dict(name=name_, mesh=len(j['meshes']) - 1, translation=[float(at[0]), 0., float(-at[1])])); j['scenes'][0]['nodes'].append(len(j['nodes']) - 1)
     while len(out) % 4: out += b'\0'
     j['buffers'] = [dict(byteLength=len(out))]; t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4); f = os.path.join(K.OUT, name + '.glb'); open(f, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(out)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(out), b'BIN\0') + out); print('wrote', f, os.path.getsize(f) // 1024, 'KB')
 if __name__ == '__main__': sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); globals()[sys.argv[1]](*sys.argv[2:])
