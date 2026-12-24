@@ -124,7 +124,7 @@ export function compose(version, count, make, choose, { short = false, mode = 'm
   return l.filter(Boolean).map(beat);
 }
 /** the opening of one of dirty Vic's evenings (content/evenings.js) → beats as above, and one { roll: [entries], stage: 'roll' }: a word to everybody in turn. N: night() */
-export const tonight = (N, short) => (short ? [N.open[0], N.open[N.open.length - 1]] : N.open).map((x) => (x === 'ROLL' ? { roll: N.roll, stage: 'roll', name: N.open[0].ev } : { line: x, stage: x.stage, name: x.ev }));
+export const tonight = (N, short) => (short ? [N.open[0], N.open[N.open.length - 1]] : N.open).map((x) => (x === 'ROLL' ? { roll: N.roll, stage: 'roll', name: N.open[0].ev } : { line: x, stage: x.stage, card: x.card, name: x.ev }));
 /** the line that a version's first opening starts with */ export const firstBeat = (version) => Object.values(OPENINGS[version].openings)[0][0];
 /** every beat of a version, for the recordings */
 export const allBeats = (version) => { const V = OPENINGS[version], flat = (l) => l.reduce((a, b) => a.concat(b), []); return [...flat(Object.values(V.openings)).filter((x) => typeof x !== 'string'), ...flat(Object.values(V.people)), ...flat(Object.values(V.how))]; };
