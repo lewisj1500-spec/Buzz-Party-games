@@ -22,7 +22,7 @@ export function heard(log, t0) {
 }
 
 /** runs before anything else in the page */
-function before(seed) {
+export function before(seed) {
   const raf = requestAnimationFrame.bind(window), later = setTimeout.bind(window), ids = new Map(), count = new Map(); let open = 0, ms = -1; window.__raf = raf; window.__from = 0;
   // Chance: one row of numbers for every place in the code that asks, and once the film runs a new one every millisecond. So one draw more or less somewhere changes nothing anywhere else.
   Math.random = () => {
@@ -39,12 +39,12 @@ function before(seed) {
   for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) if (C) { const get = C.prototype.getExtension; C.prototype.getExtension = function (n) { return /parallel_shader/.test(n) ? null : get.call(this, n); }; }
 }
 /** the page draws once per picture and not sixty times a second: a TV that shows exactly this film. Runs after the clock has been put in */
-function frames(start) {
+export function frames(start) {
   performance.now = () => Date.now() - start; /* its own would begin with the few ms that loading has really taken */ let q = new Map(), id = 0; window.requestAnimationFrame = (f) => { q.set(++id, f); return id; }; window.cancelAnimationFrame = (i) => { q.delete(i); };
   window.__frame = () => { const now = q, t = performance.now(); q = new Map(); for (const [i, f] of now) { const cancel = window.cancelAnimationFrame; window.cancelAnimationFrame = (k) => { now.delete(k); cancel(k); }; try { f(t); } catch (e) { console.error(e); } window.cancelAnimationFrame = cancel; } };
 }
 /** CSS has a clock of its own: every animation is held and moved on by hand */
-function css() {
+export function css() {
   const mine = new WeakSet(); let last = performance.now(); const tick = () => {
     const t = performance.now(), dt = t - last; last = t; for (const a of document.getAnimations()) { if (!mine.has(a)) { if (a.playState === 'paused') continue; a.pause(); a.currentTime = 0; mine.add(a); continue; } const now = (a.currentTime || 0) + dt, end = a.effect ? a.effect.getComputedTiming().endTime : 0; if (now >= end) a.finish(); else a.currentTime = now; } requestAnimationFrame(tick);
   }; tick();

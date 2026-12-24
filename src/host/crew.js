@@ -9,11 +9,11 @@ import { el } from '../shared/util.js';
 const words = (t) => t.split(/\s+/).length;
 /** ms a card has to be seen whole */ export const readable = (sign) => 1600 + 250 * words(sign);
 /** card up → his eyes find it → he answers */ const LOOK = 400, lookAt = (sign) => LOOK + 110 * Math.max(0, words(sign) - 2);
-/** in the studio the camera goes to them and back: he notices it and it swings round, first · it swings round again · the card is there to be read · his face, before he says a word (scene/chaos/crew.js has the same numbers) */
-const FIRST = 810, AGAIN = 360, FACE = 350, read = (sign) => 1650 + 170 * Math.max(0, words(sign) - 3); /** and at the very end: what they think of his answer; or he has read the last word, and looks at us */ const AFTER = 1700, LOOKS = 1000;
+/** in the studio the camera goes to them and back: he notices it and it turns round, first · a cut to them, again · the card is there to be read · his face, before he says a word (scene/chaos/crew.js has the same numbers) */
+const FIRST = 2150, AGAIN = 200, FACE = 350, read = (sign) => 1650 + 170 * Math.max(0, words(sign) - 3); /** and at the very end: what they think of his answer; or he has read the last word, and looks at us */ const AFTER = 1700, LOOKS = 1000;
 /** ms the card that is up needs to go away before the next one stands there */ const CHANGE = 400;
 /** ms in which nothing happens after his line: that is where the laugh is. Longer when he is slow */ const STILL = { clean: [600, 700], dirty: [0, 700, 850, 1000] };
-/** ms for one of tonight's exchanges */ const TONIGHT = { scores: 15000, bridge: 15000, intro: 12000, finale: 24000, end: 15000 };
+/** ms for one of tonight's exchanges */ const TONIGHT = { scores: 16400, bridge: 16400, intro: 13400, finale: 25400, end: 16400 };
 const still = () => STILL[evening.version][evening.stage] || 700;
 
 /** The card at the edge of the screen. One at a time; the next one comes out from behind it */

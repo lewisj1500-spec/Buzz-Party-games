@@ -1,5 +1,6 @@
 // Vic against his crew: who stands where, the card, and the pictures. What is said, and when, comes from host/crew.js, one call for every beat (set.crew). Sandra, Gary and whoever drives the camera never say a word.
-// An exchange: he sees something behind our camera, the camera swings round, and there is what he sees: the crew on the floor beside the seats, the card no larger than cards are (SEES). Then a cut back to him, who thinks about it, and answers past the lens. Never a card in front of our nose.
+// An exchange: he sees something behind our camera, the camera turns round without any hurry, and there is what he sees: the crew on the floor beside the seats, the card no larger than cards are (SEES). Then a cut back to him, who thinks about it, and answers past the lens. Never a card in front of our nose.
+// It turns once in an exchange, so that we know where they are. From then on it is cut and cut again, like any two people who talk: more turns than one make us seasick.
 // A card that nobody answers is held up in the background of whatever picture is on, by somebody who hopes to be noticed; if there is no room for it there, it doesn't come at all.
 import * as T from '../vendor/three.js';
 import { Actor } from '../actor.js';
@@ -18,7 +19,8 @@ import { R as WHEEL } from '../wheel.js';
 const MARK = [2.95, 0, -3.2], OVER = { pos: [1.0, 1.82, -1.2], look: [2.52, 1.41, -2.95], fov: 24.5, face: [1.4, -1.5] }, TWO = { pos: [3.75, 1.6, -0.6], look: [2.44, 1.505, -2.7], fov: 33.5, face: [3.4, 0.2] };
 /** where they stand while he argues with them: whoever holds the card in front, the other one a step behind; both look at him (HIM) */ const FRONT = [6.0, 0, 0.35], BEHIND = [6.95, 0, 0.1], HIM = [2, -2.4];
 /** the same camera, turned round to them */ const SEES = { look: [5.5, 1.36, -0.8], fov: 43 };
-/** seconds: he notices it before we do · the swing · his face before he answers · and the end of it: what they think of him, or he looks at us */ const NOTICE = 0.45, SWING = 0.36, BEAT = 0.35, AFTER = 0.3;
+/** seconds: he notices it before we do · the turn, a third of a circle: gently away, gently there · his face before he answers · and the end of it: what they think of him, or he looks at us · and as long the picture stays with him after the last word, unless somebody wants another one */ const NOTICE = 0.45, SWING = 1.7, BEAT = 0.35, AFTER = 0.3, STAY = 0.9;
+/** how it turns: nothing jerks at either end, and it takes longer to come to rest than to get going */ const TURN = (k) => { const q = Math.pow(k, 0.9); return (q * q * (3 - 2 * q) + q * q * q * (q * (q * 6 - 15) + 10)) / 2; };
 
 /** → null as long as the two have no bodies of their own: somebody a player can be must never turn up as staff. ?standin tries it all the same */
 export async function crew({ world, set, it }) {
@@ -42,14 +44,17 @@ export async function crew({ world, set, it }) {
     const first = body(by); X.men = [first, first === A.sandra ? A.gary : A.sandra].map((a, i) => { clean(a); const p = i ? BEHIND : FRONT; a.root.position.set(...p); a.root.rotation.y = Math.atan2(HIM[0] - p[0], HIM[1] - p[2]); a.root.visible = true; snap(a, 'idle'); return { a, up: false }; });
     if (by === 'camera') { const p = first.root.position, y = first.root.rotation.y; rig.position.set(p.x + 0.33 * Math.sin(y), 0, p.z + 0.33 * Math.cos(y)); rig.rotation.y = y; rig.visible = true; }
   }
-  const him = () => { if (X.at === 'him') return; X.at = 'him'; world.shot(set.shots.host, 0); }, them = () => { if (X.at === 'them') return; const fast = X.at === 'him'; X.at = 'them'; if (fast) cam.turn(cam.on(SEES.look, 0.5, 0.5, SEES.fov), SWING * 1000, 'whip'); else cam.cut(cam.on(SEES.look, 0.5, 0.5, SEES.fov)); };
+  const him = () => { if (X.at === 'him') return; X.at = 'him'; world.shot(set.shots.host, 0); }, them = () => {
+    if (X.at === 'them') return; const v = cam.on(SEES.look, 0.5, 0.5, SEES.fov), first = X.at === 'him' && !X.turned && !X.cut; X.at = 'them'; X.turned = true; if (!first || world.cam.pos.distanceTo(lens) > 0.05) { cam.cut(v); return; }
+    const from = cam.here(); world.fly((k) => { if (k >= 1) return cam.shot(v); const m = cam.mix(from, v, TURN(k)); m.fov += 7 * Math.sin(Math.PI * k) ** 2; /* a little wider on the way, so less rushes past */ return cam.shot(m); }, SWING * 1000, (k) => k);
+  };
   /** he looks at us: did you see that? */ const us = () => { X.eyes = null; host.react('take', { fade: 0.25 }); };
   /** the other one has an opinion, too, and keeps it to himself */ const MEANWHILE = { gary: ['shrug', 'nod', 'sigh'], sandra: ['facepalm', 'headshake', 'watch', 'sigh'] }, aside = (by) => { const c = X.men.find((q) => q.a !== body(by)), n = c.a === A.gary ? 'gary' : 'sandra', l = MEANWHILE[n]; if (!c.up) c.a.react(l[(it.asides = (it.asides || 0) + 1) % l.length]); };
   function sign(o) {
     X.plan.length = 0; if (!X.men) arrive(o.by); const c = X.men.find((q) => q.a === body(o.by)), other = X.men.find((q) => q !== c); X.on = c; X.eyes = () => P.set(c.a.root.position.x, 1.35, c.a.root.position.z);
     const show = () => { if (other.up) { other.up = false; other.a.react('signdrop'); } if (c.up) { give(c.a, 'back', o.sign, o.by); c.a.react('signnext'); } else { c.a.body.sign.out = true; give(c.a, 'front', o.sign, o.by); c.a.react('signup'); } c.up = true; };
-    let t = 0; if (!X.at) { /* first of all he sees something back there */ him(); t = NOTICE; host.react('readsign', { at: P.set(FRONT[0], 1.35, FRONT[2]).clone(), stay: 0.9 }); if (host.body.joiner) host.body.joiner.cut(0); }
-    if (t) { later(t - 0.1, show); later(t, them); } else { show(); them(); } later(t + SWING + 0.75, () => aside(o.by));
+    let t = 0; X.cut = !!o.cut; if (!X.at) { /* first of all he sees something back there */ him(); t = NOTICE; host.react('readsign', { at: P.set(FRONT[0], 1.35, FRONT[2]).clone(), stay: 0.9 }); if (host.body.joiner) host.body.joiner.cut(0); }
+    /* the card goes up while we are still on our way to it */ if (t) { later(t + (o.cut ? -0.1 : 0.55), show); later(t, them); } else { show(); them(); } later(t + (t && !o.cut ? SWING : 0) + 0.9, () => aside(o.by));
     /* and then him again, before he says a word: that is the joke. If he has nothing more to say, he looks at us */ const back = o.next ? o.next / 1000 - BEAT : o.last ? o.ms / 1000 + t : 0; if (back) later(back, () => { him(); if (o.next) X.eyes = () => head(c.a); else us(); });
   }
   function line(o) {
@@ -64,7 +69,7 @@ export async function crew({ world, set, it }) {
   const mute = (on) => { if (on === still) return; still = on; if (on) hush(); if (!U.uSay) return; if (on) { words = U.uSay.value; U.uSay.value = DARK; } else { U.uSay.value = words; words = null; } }, hush = () => { const b = bigScreen(world); if (b && b.root.visible) b.blank(); };
   const cam = operator(world);
   function begin(o) { const p = world.pan ? world.pan.b : world.cam; X = { own: true, men: null, plan: [], at: '', on: null, eyes: null, was: { pos: p.pos.toArray(), look: p.look.toArray(), fov: p.fov } }; it.eye = lens; if (/scores|bridge/.test(o.place)) mute(true); /* elsewhere the name of the round stands there, and it stays */ }
-  function end() { const x = X; X = null; it.eye = null; mute(false); for (const n in A) clean(A[n]); rig.visible = false; if (x.at && world.cam.pos.distanceTo(lens) < 0.05) world.shot(x.was, 0); }
+  function end() { const x = X; X = null; it.eye = null; mute(false); for (const n in A) clean(A[n]); rig.visible = false; if (!x.at || world.cam.pos.distanceTo(lens) > 0.05) return; if (x.at !== 'him' || world.pan) { world.shot(x.was, 0); return; } /* nobody else wants a picture yet: he keeps his a little, instead of half a second of the old one */ const mine = world.cam; later2(STAY, () => { if (!X && world.set === set && world.cam === mine && !world.pan) world.shot(x.was, 0); }); }
 
   // ---- the picture is somebody else's: they stand at the back of it
   const tv = world.canvas.parentNode, eye = new T.PerspectiveCamera(), E = new T.Vector3(), box = (pts) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const q of pts) { if (!q) return null; a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[0]); d = Math.max(d, q[1]); } return [a, b, c, d]; };

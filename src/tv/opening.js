@@ -77,8 +77,8 @@ export async function opening(tv, c, players, host) {
 function told(x, host, [sign, by, n], m, ms) {
   const { c, set } = x, crew = host.crew, id = 'open:' + sign, here = () => crew.large(true); /* are they in the building yet? */
   if (n !== undefined && n + 2 < m.length) { /* in the middle of what he is saying: her card is what makes him say the next word */
-    const on = Math.max(200, m[n + 1] - 1500), back = m[n + 2] - 60; if (back - on < 1700) return; let up = false;
-    x.when(on, () => { up = here() && set.crew({ on: true, sign, by, own: true, place: 'open', ms: back - on, next: back - on + 350, first: true, last: false, exchange: id }) === true; }); const off = () => { if (up) { up = false; set.crew({ on: false, own: true, place: 'open' }); } }; x.when(back + 500, off); x.bin(off); return; }
+    const on = Math.max(200, m[n + 1] - 1500), back = m[n + 2] - 60; if (back - on < 1700) return; let up = false; /* only with time to spare does the camera turn round to her: otherwise it cuts */ const cut = back - on < 3700;
+    x.when(on, () => { up = here() && set.crew({ on: true, sign, by, own: true, cut, place: 'open', ms: back - on, next: back - on + 350, first: true, last: false, exchange: id }) === true; }); const off = () => { if (up) { up = false; set.crew({ on: false, own: true, place: 'open' }); } }; x.when(back + 500, off); x.bin(off); return; }
   const at = Math.max(0, ms - 250), X = { id, beats: [{ sign, by }] }, secs = crew.secs(X, true); if (n !== undefined) return;
   x.when(at, () => { if (!here()) return; const smile = sign === 'SMILE'; x.hold(at + secs + (smile ? 1500 : 200)); if (!x.dirty) set.pin({ at: PLACE, step: true }); if (smile) x.when(at + secs - 450, () => x.react('trysmile')); return crew.play(X, c, { own: true, place: 'open' }); });
 }
