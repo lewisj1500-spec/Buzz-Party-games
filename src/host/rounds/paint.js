@@ -4,7 +4,7 @@ import { Knockout } from './_mini.js';
 import { Walk } from './_walk.js';
 import { stickLesson } from './_lesson.js';
 import { stageBanner } from '../../tv/kit.js';
-import { caption } from '../../scene/games/_craft.js';
+import { pause, caption } from '../../scene/games/_craft.js';
 import { yard, W, D } from '../../scene/games/paint.js';
 
 const ROLL = 0.56, C = 0.16, NX = Math.round(2 * W / C), NZ = Math.round(2 * D / C), THROW = 4.1, SPLAT = 1.42, REST = 1500, FLY = 0.42, UP = 750; // ms on your feet again before the next bomb counts
@@ -47,8 +47,8 @@ export default {
     const say = () => { for (const b of B) if (m.is(b.p)) { const v = Math.round(pct(b.i)); if (v !== b.shown) { b.shown = v; m.ui.text(b.p, v + '%'); } } S.share(B.map((b) => pct(b.i))); }, rank = () => B.filter((b) => m.is(b.p)).sort((a, b) => sum[b.i] - sum[a.i]);
     try {
       await stickLesson(ctx, m, w, { word: 'Walk to paint', go: 'Paint', show: async (c) => {
-        const x = c.body; only = c.p; S.troop.only(c.p); x.put(-4.4, 1.4, 1.4); await c.go(1, 0, 750); await c.go(0.7, -0.7, 500); c.phone.word('Throw'); c.go(1, 0, 0); await ctx.wait(120); await c.press(); await c.go(1, 0.1, 700); await c.go(0, 0, 350);
-      }, begin: () => { S.troop.only(null); only = null; wipe(); B.forEach(place); }, tries: 8000 });
+        const x = c.body, wait = pause(ctx, c); only = c.p; S.troop.only(c.p); bombs.splice(0).forEach((q) => S.bombs.end(q)); wipe(); c.phone.word('Walk to paint'); x.lx = 1e9; await wait(S.troop.marks([[x, -4.4, 1.4, 1.4]])); await c.go(1, 0, 750); await c.go(0.7, -0.7, 500); c.phone.word('Throw'); await c.go(1, 0, 120); await c.press(); await c.go(1, 0.1, 700); await c.go(0, 0, 350);
+      }, begin: () => { S.troop.only(null); only = null; bombs.splice(0).forEach((q) => S.bombs.end(q)); wipe(); B.forEach(place); }, tries: 8000 });
       safe = false; wipe(); for (const b of B) { place(b); w.phone(b.p, {}); w.cool(b.p, 0); } bombs.splice(0).forEach((c) => S.bombs.end(c));
       w.live = true; S.troop.play(); const began = T(), cuts = CUTS[n] || CUTS[5]; potAt = began + 4000; let c = 0, tick = 0;
       while (!m.over()) {

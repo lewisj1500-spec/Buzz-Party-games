@@ -181,6 +181,8 @@ export function glow(color, size = 1, k = 0.8) {
   if (!HALO) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.18, 'rgba(255,255,255,.55)'); q.addColorStop(0.5, 'rgba(255,255,255,.14)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); HALO = new T.CanvasTexture(c); }
   const s = new T.Sprite(new T.SpriteMaterial({ map: HALO, color, transparent: true, opacity: k, blending: T.AdditiveBlending, depthWrite: false, fog: false })); s.scale.setScalar(size); return s;
 }
+/** Waiting inside a demonstration: it may be cut short as soon as everybody is ready. Whoever plays it in a loop hands in c.wait, which throws at that moment; every start of a demonstration and begin() after it clear up whatever they find */
+export const pause = (ctx, c) => (ms) => (c.wait ? c.wait(ms) : ctx.wait(ms));
 /** the one caption under the players; nothing to say, no slab. Show one before m.finish() */
 export const caption = (m, t) => { m.ui.said = t; m.ui.head(t, ''); const q = m.ui.node.querySelector('.sign'); if (q) q.style.visibility = t ? '' : 'hidden'; };
 /** the little notes under the cards go (Out!, a reason) before the points come up in the same place */

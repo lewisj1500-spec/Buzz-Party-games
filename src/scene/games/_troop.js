@@ -28,6 +28,15 @@ export const mark = (kind, color, a = 0.9) => { const x = new T.Mesh(shapes()[ki
 /** the camera for whoever has won, where a game has no Troop: at = where they stand, k: their size (1.55 = 1), n: how many, rise: how much higher the camera is than for the others */
 export function heroShot(w, at, k, n = 1, rise = 1) { const far = 6.75 * k * (1 + (n - 1) * 0.3), h = EYE * k * rise, F = 540 / Math.tan(FOV * PI / 360), off = w._fr ? w._fr[1] : 0; return { pos: [at.x, at.y + h, at.z + far], look: [at.x, at.y + h - Math.tan(Math.atan2(h, far) - Math.atan((FEET - 540 - off) / F)) * far, at.z], fov: FOV }; }
 
+/**
+ * What the others get up to behind the winner in the closing picture. Whoever stages it sets antics.fn = (o) => stop; without it they are sad where they stand.
+ * It is called once a round, as soon as everybody has reached their place, about 2 s after the end and 4 s before the leaves close, in the games where the others are in that picture (not in Run For It and Look Out Below).
+ *   o.losers   from left to right in the picture: { p the player, a their actor, x, y, z their place, yaw (looking at the camera past the winner), side -1 left | 1 right of the winner, at metres from the winner, afloat: only head and arms are over the water }
+ *   o.winners  { p, a } · o.K the size of the picture, 1 = a monkey of 1.55 · o.ms until the leaves close, in the game's own time · o.show tween, later, air, sparks of the Show · o.world (low, strain: keep it simple)
+ *   o.act(p, clip, how) plays a clip so that the Troop knows of it; faces, looks and reactions go to the actor itself
+ * The picture is framed for their places: stay within half a metre times K of them, never nearer to the camera, feet on the ground when it ends. stop() is called behind the closed leaves. Everybody gets their turn alike, whoever it is
+ */
+export const antics = { fn: null };
 export class Troop {
   constructor(s, m, o = {}) {
     this.s = s; this.m = m; this.w = s.w; this.o = o; this.big = o.size || 1.55; this.root = this.w.add(new T.Group()); this.solo = null; this.over = false; const G = shapes();
@@ -124,6 +133,13 @@ export class Troop {
   }
   /** through the air. o: {x0 y0 z0 x1 y1 z1, s: seconds, up: height of the bow, spin: turns, fall: gathers speed, then: 'on' | 'sit' | 'gone', end} */
   leap(p, o) { const q = this.P.get(p), a = this.s.actor(p); this.carry(p, null); q.mode = 'leap'; q.t = 0; q.g.visible = false; q.L = { y0: 0, y1: 0, up: 0, spin: 0, ry: 0, s: 0.8, then: 'on', ...o }; q.clip = ''; if (a) { a.root.visible = true; a.root.position.set(q.L.x0, q.L.y0, q.L.z0); } this.act(p, q, 'fall', { fade: 0.05 }); if (a) a.face('shock'); }
+  /** The demonstration plays in a loop. Whoever is in it goes back to where it begins with one bound, instead of being there all of a sudden; the first time they simply stand there. list: [body, x, z, angle] each → how many ms that takes */
+  marks(list) {
+    const again = this.marked; this.marked = true; for (const [b, x, z, a] of list) {
+      const q = this.P.get(b.p), n = this.s.actor(b.p), r = n && n.root.position; b.on = true; if (!again || !r || !n.root.visible) { b.put(x, z, a); if (q.mode !== 'on') this.back(b.p); continue; }
+      const x0 = r.x, z0 = r.z, d = Math.hypot(x - x0, z - z0); b.put(x, z, a); if (q.mode === 'on' && d < 0.15) continue; this.leap(b.p, { x0, y0: r.y, z0, x1: x, z1: z, s: 0.42, up: 0.7 + 0.12 * d, ry: Math.atan2(x - x0, z - z0) }); this.act(b.p, q, 'jump', { fade: 0.06 }); n.face('happy');
+    } return again ? 560 : 0;
+  }
   /** out: a high bow to a seat outside */
   fling(p, b) { const q = this.P.get(p), k = this.m.ps.length - this.m.alive.length, s = this.o.seat ? this.o.seat(k, q.i) : { x: 0, z: 0 }; Object.assign(q, { sx: s.x, sz: s.z, sy: s.y || 0, sr: s.ry || 0 }); this.leap(p, { x0: b.sx, z0: b.sz, x1: s.x, z1: s.z, y1: s.y || 0, s: 0.9, up: 3.6, spin: 1, then: 'sit' }); this.say(p, 'ouch', 0.6); this.land(b.sx, b.sz, 1, p); this.w.bump(0.16); }
   /** gone from sight until back() */
@@ -135,7 +151,7 @@ export class Troop {
   /** The end, one picture: whoever has won stands in front, large, whole, both feet and both hands in it, seen from below their own eyes, so nobody is higher. The others run up and look on from a few steps behind, small, at
    *  both sides, each of them whole. Several winners stand side by side. Nobody is under the board at the top, no stone in front of anybody. o.afloat: Map(player → {x, y, z}) for those who stay where they are */
   win(who, b, o = {}) {
-    tidy(this.m); const l = [].concat(who).filter((p) => p && this.P.has(p)), K = this.big / 1.55, rest = [], float = o.afloat || new Map(); this.over = true; this.alone = l.length === 1; /* the big sign says who it is */ this.tags.names();
+    tidy(this.m); const l = [].concat(who).filter((p) => p && this.P.has(p)), K = this.big / 1.55, rest = [], float = o.afloat || new Map(); this.over = true; this.ended = this.s.ctx.t(); this.alone = l.length === 1; /* the big sign says who it is */ this.tags.names();
     for (const [p, q] of this.P) { q.g.visible = false; if (q.halo) q.halo.visible = false; const a = this.s.actor(p); if (!a || l.includes(p) || (q.mode === 'gone' && !float.has(p))) continue; const r = a.root.position, L = q.mode === 'leap' ? q.L : null; if (float.has(p) || (L && L.then === 'gone')) { if (!L) { a.face('sad'); this.act(p, q, 'sad'); } continue; } a.face('sad'); rest.push({ p, q, a, L, x: L ? L.x1 : r.x, z: L ? L.z1 : r.z, y: L ? L.y1 : r.y, sat: q.mode === 'sit' || (L && L.then === 'sit') }); if (!L) this.act(p, q, 'sad'); }
     if (!l.length) return; const S = this.stage(l.length, rest.length, b, K), { at, ux, uz, half } = S, yaw = Math.atan2(ux, uz), spot = (g, d) => ({ x: at.x + uz * g - ux * d, z: at.z - ux * g - uz * d });
     l.forEach((p, i) => {
@@ -153,7 +169,13 @@ export class Troop {
       const cx = at.x + ux * far + uz * mid, cz = at.z + uz * far - ux * mid, h = EYE * K, pitch = Math.atan2(h, far) - Math.atan((FEET - 540 - off) / F), sp = Math.sin(pitch), cp = Math.cos(pitch), c = spot(mid, 0); shot = { pos: [cx, h, cz], look: [c.x, h - Math.tan(pitch) * far, c.z], fov: FOV };
       if (must.every(([x, y, z, r, top]) => { const vx = x - cx, vy = y - h, vz = z - cz, along = -(vx * ux + vz * uz), dep = along * cp - vy * sp, px = 960 + F * (vx * uz - vz * ux) / dep, py = 540 + off - F * (along * sp + vy * cp) / dep, w = F * r / dep; return px - w > 36 && px + w < 1884 && py < 985 && (!top || py > (Math.abs(px - 960) < wide + w ? top : 206)); })) break;
     }
-    this.w.shot(shot, 1300); rest.forEach((e, i) => { const t = take[i]; if (t) this.join(e, t, S, i); });
+    this.w.shot(shot, 1300); const there = rest.map((e, i) => ({ e, t: take[i] })).filter((o) => o.t).map(({ e, t }) => ({ p: e.p, a: e.a, x: t.x, y: 0, z: t.z, yaw: this.gaze(S, t), side: t.g < 0 ? -1 : 1, at: t.g })); let left = there.length; rest.forEach((e, i) => { const t = take[i]; if (t) this.join(e, t, S, i, () => { if (!--left) this.play_up(l, there); }); });
+    if (!left && float.size) this.s.later(1100, () => this.play_up(l, [...float].map(([p, e]) => ({ p, a: this.s.actor(p), x: e.x, y: e.y, z: e.z, yaw: this.P.get(p).sr, side: e.x < at.x ? -1 : 1, at: e.x - at.x, afloat: true }))));
+  }
+  /** everybody stands where they belong: now the others may get up to something, see antics */
+  play_up(l, list) {
+    if (!antics.fn || !list.length) return; this.m.antics = true; const o = { show: this.s, world: this.w, K: this.big / 1.55, winners: l.map((p) => ({ p, a: this.s.actor(p) })), losers: list.filter((e) => e.a).sort((a, b) => a.at - b.at), ms: Math.max(0, 5900 - (this.s.ctx.t() - this.ended)), act: (p, name, x) => this.act(p, this.P.get(p), name, x) };
+    try { this.halt = antics.fn(o); } catch (e) { console.error(e); }
   }
   /** Where the winner stands, and from where one looks: not too far from where they are, with nothing in front of them and room for the others behind. n: winners, m: others */
   stage(n, m, b, K) {
@@ -171,20 +193,22 @@ export class Troop {
     }
     return best || { at: { x: lim(b.sx, 4), z: Math.min(0, b.sz) }, ux: 0, uz: 1, far, half, slots: [] };
   }
+  /** which way somebody at the place t looks: past the winner, towards the camera */
+  gaze({ at, ux, uz }, t) { const k = 4 * this.big / 1.55; return Math.atan2(at.x - t.x + ux * k, at.z - t.z + uz * k); }
   /** one of the others on the way to the place t behind the winner */
-  join(e, t, S, i) {
-    const { p, q, a, L } = e, { at, ux, uz, half } = S, K = this.big / 1.55, s = t.g < 0 ? -1 : 1, yaw = Math.atan2(at.x - t.x + ux * 4 * K, at.z - t.z + uz * 4 * K), end = () => { a.face('sad'); this.act(p, q, 'sad'); };
+  join(e, t, S, i, then) {
+    const { p, q, a, L } = e, { at, ux, uz, half } = S, K = this.big / 1.55, s = t.g < 0 ? -1 : 1, yaw = this.gaze(S, t), end = () => { a.face('sad'); this.act(p, q, 'sad'); then(); };
     const start = (wait) => {
-      q.mode = 'end'; this.tags.of(p).dim = false; let { x, y, z } = e; const out = this.o.hidden && e.sat; if (out) { /* their seat is out of sight, and it is on the camera's side: they come in from the wings */ const g = t.g + s * (3.4 + 0.5 * i) * K; x = at.x + uz * g - ux * 3 * K; z = at.z - ux * g - uz * 3 * K; y = 0; a.root.visible = false; }
+      q.mode = 'end'; this.tags.of(p).dim = false; let { x, y, z } = e; const out = this.o.hidden && e.sat; if (out) { /* their seat is out of sight, and it is on the camera's side: they come in from the wings, from where the camera cannot see them yet */ for (let g = Math.abs(t.g) + (3.4 + 0.5 * i) * K, n = 0; n < 9; n++, g += 0.7 * K) { x = at.x + uz * g * s - ux * 3 * K; z = at.z - ux * g * s - uz * 3 * K; if (Math.abs(this.w.project(V(x, 0.8, z)).x - 960) > 1060) break; } y = 0; a.root.visible = false; }
       const near = (x - at.x) * ux + (z - at.z) * uz, off = (x - at.x) * uz - (z - at.z) * ux, w = half + 0.9 * K; let c = null; const put = (g, d) => ({ x: at.x + uz * g - ux * d, z: at.z - ux * g - uz * d });
       if (near > -w && off * s < w) c = off * s < 0 && near < w ? put(t.g * 0.2, (3 + Math.max(0, near)) * 1.6 * K) : put(s * (Math.abs(t.g) + 2 * K), Math.min(0, -near) * 0.4); // behind the winner's back, or round the outside: never between them and the camera
-      this.trot(p, a, { x, y, z, hop: e.sat && !out }, c, t, yaw, wait, 2050 - wait, end, out);
+      const past = near > 1.5 * K; /* they have to get past the camera: at once, and quick about it */ if (past) wait = Math.min(wait, 40); this.trot(p, a, { x, y, z, hop: e.sat && !out, past }, c, t, yaw, wait, 2050 - wait, end, out);
     };
     if (!L) start(e.sat && this.o.hidden ? 560 + i * 90 : 90 + i * 110); else { const was = L.end; L.end = () => { if (was) was(); start(100); }; }
   }
   /** a run from f to t in a soft bow (c pulls it aside), over whatever lies in the way, and a turn to yaw at the end of it */
   trot(p, a, f, c, t, yaw, wait, most, end, late) {
-    const q = this.P.get(p), r = a.root, rocks = this.o.rocks || [], m = c || { x: (f.x + t.x) / 2, z: (f.z + t.z) / 2 }, len = (Math.hypot(m.x - f.x, m.z - f.z) + Math.hypot(t.x - m.x, t.z - m.z) + Math.hypot(t.x - f.x, t.z - f.z)) / 2, ms = Math.max(280, Math.min(most, 220 + len * 118)), from = r.rotation.y, turn = (u, v, k) => u + (((v - u + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI) * k;
+    const q = this.P.get(p), r = a.root, rocks = this.o.rocks || [], m = c || { x: (f.x + t.x) / 2, z: (f.z + t.z) / 2 }, len = (Math.hypot(m.x - f.x, m.z - f.z) + Math.hypot(t.x - m.x, t.z - m.z) + Math.hypot(t.x - f.x, t.z - f.z)) / 2, ms = Math.max(280, Math.min(most, 220 + len * (f.past ? 88 : 118))), from = r.rotation.y, turn = (u, v, k) => u + (((v - u + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI) * k;
     const lift = (x, z) => rocks.reduce((v, o) => Math.max(v, (o.low ? 0.4 : 0.35 + 0.6 * o.r) * soft(0, 0.9, o.r + 0.75 - Math.hypot(o.x - x, o.z - z))), 0), y0 = f.y || 0, hop = f.hop || Math.abs(y0) > 0.05; let on = false; if (len < 0.25) { r.position.set(t.x, 0, t.z); r.rotation.set(0, yaw, 0); end(); return; }
     this.s.tween(ms, (_, k) => {
       if (!on) { on = true; r.visible = true; this.act(p, q, 'run', { speed: lim(len / ms * 238, 1.9), fade: 0.09 }); if (!late) this.s.air.puff({ at: { x: f.x, y: 0, z: f.z }, n: 3, v: [0, 0.4, 0], s: 0.6, size: 0.45, color: this.ground(p) }); } const e = 0.55 * k + 0.45 * k * k * (3 - 2 * k), n = 1 - e, x = n * n * f.x + 2 * n * e * m.x + e * e * t.x, z = n * n * f.z + 2 * n * e * m.z + e * e * t.z, way = Math.atan2(n * (m.x - f.x) + e * (t.x - m.x), n * (m.z - f.z) + e * (t.z - m.z)), u = Math.min(1, len * e / 1.2);
@@ -197,7 +221,7 @@ export class Troop {
     this.s.tween(1500, (_, k) => { const w = a.root.position, u = Math.min(1, k * 2.6); g.position.set(x0 + (w.x + s * 1.05 * K - x0) * u, y0 * (1 - u * u) + 0.12 * u + Math.sin(u * PI) * 0.25, z0 + (w.z + 0.3 * K - z0) * u); g.rotation.y = r + u * 2; });
   }
   /** everybody as they were, once nobody sees them any more */
-  done() { this.s.leave(() => { for (const p of this.m.ps) { this.carry(p, null); const a = this.s.actor(p); if (a) { a.quiet = false; a.root.visible = true; a.root.rotation.set(0, 0, 0); a.root.rotation.order = 'XYZ'; a.root.scale.setScalar(1); } } }); }
+  done() { this.s.leave(() => { if (typeof this.halt === 'function') this.halt(); for (const p of this.m.ps) { this.carry(p, null); const a = this.s.actor(p); if (a) { a.quiet = false; a.root.visible = true; a.root.rotation.set(0, 0, 0); a.root.rotation.order = 'XYZ'; a.root.scale.setScalar(1); } } }); }
 }
 /** something thrown in a bow, with a mark where it comes down. c: {x0 z0 x1 z1 t up k}, t: 0 … 1 on its way, k: seconds that takes. from(troop): it stays in the hand until the arm is at the front and is quicker after that, so it comes down when it always did */
 const HOLD = 0.12, HAND = new T.Vector3();

@@ -8,7 +8,7 @@ const SHOT = { pos: [0, 11.6, 15], look: [0, 0.2, -0.4], fov: 36 };
 export const SIZE = [5.8, 4.6, 3.4, 2.32];
 const PI = Math.PI, /** metres of ground to be seen on every side of them */ AROUND = 1.9, WET = -0.95, WARN = 2.6, AFLOAT = -1.45, STONE = ['#d6cfbe', '#b4ab98'], BIG = 1.7, MODEL = 7;
 /** whoever is out floats at the side, two left and two right, and comes along when the platform gets smaller */
-const seat = (k, size = SIZE[0], end = false) => { const right = k % 2 ? 1 : -1, back = k > 2; if (end) { const r = size + (back ? 1.45 : 1.2), x = Math.min(r * 0.97, back ? 2.15 : 3.5); return { x: right * x, z: -Math.sqrt(r * r - x * x) }; } /* the winner's picture: in a bow behind the stone, everybody's face free */ return { x: right * (size + (back ? 1.5 : 2)), z: back ? -1.9 : 1.5, y: AFLOAT, ry: -right * (back ? 1.1 : 1.9) }; };
+const seat = (k, size = SIZE[0], end = false) => { const right = k % 2 ? 1 : -1, back = k > 2; if (end) { const r = size + (back ? 1.45 : 1.2), x = Math.min(r * 0.97, back ? 2.15 : 3.5); return { x: right * x, z: -Math.sqrt(r * r - x * x), y: AFLOAT + (size > 3 ? 0.32 : 0.08) }; } /* the winner's picture: in a bow behind the stone, everybody's face free */ return { x: right * (size + (back ? 1.5 : 2)), z: back ? -1.9 : 1.5, y: AFLOAT, ry: -right * (back ? 1.1 : 1.9) }; };
 
 /** where the joints of the painted slabs run, ring by ring from the outside in (radians) */
 const JOINTS = [[0.056, 0.353, 0.764, 1.073, 1.331, 1.724, 1.972, 2.391, 2.653, 3.094, 3.303, 3.761, 4.062, 4.355, 4.678, 4.97, 5.371, 5.716, 5.96], [0.026, 0.654, 0.999, 1.527, 2.138, 2.452, 3.081, 3.508, 3.975, 4.572, 4.896, 5.528, 5.829], [0.251, 0.795, 1.507, 2.126, 2.597, 3.198, 3.88, 4.308, 4.92, 5.515, 5.972]];
@@ -62,7 +62,7 @@ export async function lagoon(ctx, m) {
     if ((r.dust -= dt) > 0) return; r.dust = w.low ? 0.3 : 0.13; const c = JOINTS[i], a = c[Math.floor(Math.random() * c.length)], x = Math.cos(a), z = Math.sin(a), q = SIZE[i]; // dust out of the joints, grit over the edge
     s.air.puff({ at: { x: x * (q - Math.random() * 1.1), y: 0, z: z * (q - Math.random() * 1.1) }, n: 1, v: [0, 0.7, 0], s: 0.4, size: 0.4 + 0.3 * r.shake, color: ['#a58d6c', '#8a7354'] }); s.sparks.burst({ at: V(x * q, -0.05, z * q), n: 3, v: [x * 1.1, 0.5, z * 1.1], s: 0.5, color: ['#6a5138', '#8a7250', '#4a3a28'], size: 0.05, life: 0.7 });
   }); });
-  s.every((dt) => { const f = 1 - Math.exp(-dt / (over ? 0.55 : 1.1)); for (const [p, k] of out) { const q = troop.P.get(p), a = s.actor(p), g = seat(k, left, over); if (q.mode !== 'sit' || !a) continue; q.sx += (g.x - q.sx) * f; q.sz += (g.z - q.sz) * f; a.root.position.x = q.sx; a.root.position.z = q.sz; if (A && !w.low && (q.wave = (q.wave || 0) - dt) < 0) { q.wave = 1.3; A.splash(q.sx, q.sz, 0.4); } } }); // the water never stands still round them
+  s.every((dt) => { const f = 1 - Math.exp(-dt / (over ? 0.55 : 1.1)); for (const [p, k] of out) { const q = troop.P.get(p), a = s.actor(p), g = seat(k, left, over); if (q.mode !== 'sit' || !a) continue; q.sx += (g.x - q.sx) * f; q.sz += (g.z - q.sz) * f; q.sy += (g.y - q.sy) * f; a.root.position.x = q.sx; a.root.position.z = q.sz; if (A && !w.low && (q.wave = (q.wave || 0) - dt) < 0) { q.wave = 1.3; A.splash(q.sx, q.sz, 0.4); } } }); // the water never stands still round them
   w.shot(SHOT, 0);
   return {
     troop, nuts, WET, /** pushing off */ kick(x, z, dx, dz) { s.air.puff({ at: { x: x + dx * 0.3, y: 0, z: z + dz * 0.3 }, n: 4, v: [dx * 2.6, 0.5, dz * 2.6], s: 0.7, size: 0.5, color: STONE }); }, /** the camera stays with whoever is still in, the ground round them (so that everybody sees how near the edge is) and those who float and throw */
@@ -79,7 +79,7 @@ export async function lagoon(ctx, m) {
     /** the winner stands on the stone. The others look on out of the water behind it; as long as nearly all of the platform is there they climb out and stand on it */
     win(l, b) {
       const all = left > 5; troop.o.hero = { x: [-left * 0.2, left * 0.2], z: all ? [1.4, 2.4] : [left * 0.1, left * 0.32] }; troop.o.disc = left - 0.5; const afloat = new Map(); over = !all;
-      if (all) out.clear(); else for (const [p, k] of out) { const g = seat(k, left, true), q = troop.P.get(p); if (q.mode !== 'sit') continue; afloat.set(p, { x: g.x, y: AFLOAT, z: g.z }); q.sr = Math.atan2(-g.x, 2.5 - g.z); }
+      if (all) out.clear(); else for (const [p, k] of out) { const g = seat(k, left, true), q = troop.P.get(p); if (q.mode !== 'sit') continue; afloat.set(p, { x: g.x, y: g.y, z: g.z }); q.sr = Math.atan2(-g.x, 2.5 - g.z); }
       for (const p of l) { const q = troop.P.get(p), a = s.actor(p); if (q.mode === 'on' || !a) continue; /* still in the water: up and out */ const x = (a.root.position.x < 0 ? -1 : 1) * (left + 0.6); a.root.position.set(x, -1.5, 0.4); splash(x, 0.4, 1); }
       troop.win(l, b, { afloat });
     },

@@ -1,7 +1,7 @@
 // Run For It: everybody sprints along a cliff path from left to right with a boulder right behind. Buzzer = jump. Trip three times and the boulder rolls you up. Later there are hives to leave alone: whoever jumps then, meets the bees.
 import { Knockout, err } from './_mini.js';
 import { lesson } from './_lesson.js';
-import { caption, tell, names } from '../../scene/games/_craft.js';
+import { pause, caption, tell, names } from '../../scene/games/_craft.js';
 import { trail } from '../../scene/games/chase.js';
 
 const AIR = 640, HIGH = 1.8, GRACE = 130, BORN = 12; // ms in the air, metres up, ms a press may arrive late, where obstacles appear
@@ -50,7 +50,7 @@ export default {
     try {
       S.start(); speed = want; // the demonstration: one jumps, one doesn't
       await lesson(ctx, m, { word: 'Jump!', go: 'Run!', turn: 'You try!', tries: 7000,
-        show: async (b) => { const [a, z] = [m.ps[0], m.ps[m.ps.length - 1]]; await ctx.wait(500); for (let i = 0; i < 2; i++) { const o = add(false); while (o.x - S.x(z) > speed * AIR * 0.0005) await ctx.wait(20); b.down(); jump(z, T()); for (const p of m.ps) if (p !== z && (p !== a || i)) { const gap = (o.x - S.x(p)) / speed * 1000 - AIR * 0.5; ctx.wait(Math.max(0, gap)).then(() => jump(p, T()), () => {}); } if (!i && a !== z) { late.add(a); } await ctx.wait(1500); } late.clear(); },
+        show: async (b) => { const wait = pause(ctx, b), [a, z] = [m.ps[0], m.ps[m.ps.length - 1]]; late.clear(); await wait(500); for (let i = 0; i < 2; i++) { const o = add(false); while (o.x - S.x(z) > speed * AIR * 0.0005) await wait(20); b.down(); jump(z, T()); for (const p of m.ps) if (p !== z && (p !== a || i)) { const gap = (o.x - S.x(p)) / speed * 1000 - AIR * 0.5; ctx.wait(Math.max(0, gap)).then(() => jump(p, T()), () => {}); } if (!i && a !== z) { late.add(a); } await wait(1500); } late.clear(); },
         begin: () => { live = true; late.clear(); m.ps.forEach((p) => h.set(p, pad(p))); let n = 0; const drip = () => { if (!live || !safe) return; if (n++ < 5) add(false); ctx.wait(1350).then(drip, () => {}); }; drip(); },
         tried: (p) => late.has(p), end: () => { live = false; for (const o of obs) S.drop(o); obs = []; } });
       safe = false; live = true; began = T(); S.play(); let next = began + 150, two = false, sudden = false, n = 0, heard = 0; S.chase();

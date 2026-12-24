@@ -1,5 +1,5 @@
 // Two clearings of the same size: the hollow tree where the hornets live (Hornets: a nest full of them, passed on by touch) and the monkeys' own store with five homes (Banana Bandits: carry, bank and steal).
-import { T, K, V, Show, ease } from './_craft.js';
+import { T, K, V, Show, ease, glow } from './_craft.js';
 import { Troop, Throws, mark } from './_troop.js';
 import { PLAYER_LOOKS, PLAYER_SIGNS } from '../../shared/brand.js';
 import { arena, ARENA_SHOT } from '../sets/arena.js';
@@ -21,27 +21,30 @@ async function clearing(ctx, m, place, names, o = {}) {
   const troop = new Troop(s, m, { seat, size: 1.72, step: 'earth', ground: EARTH, rocks, hidden: true, ...o }); const shot = (A && A.shot) || ARENA_SHOT; w.shot(shot, 0); return { w, A, make, s, root, rocks, troop, shot };
 }
 
-/** the shade of the swarm on the ground, with an ember edge: none of the five colours, so that nobody takes it for a player's ring */
-let SHADE = null; const swarmShade = () => {
-  if (!SHADE) { const n = 128, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), im = g.createImageData(n, n); for (let j = 0, i = 0; j < n; j++) for (let k = 0; k < n; k++, i += 4) { const r = Math.hypot((k + 0.5) / n * 2 - 1, (j + 0.5) / n * 2 - 1), rim = Math.exp(-Math.pow((r - 0.78) / 0.075, 2)), dark = 0.5 * Math.max(0, 1 - Math.pow(r / 0.86, 4)), a = Math.min(1, rim * 0.85 + dark * (1 - rim)); im.data[i] = 30 + 196 * rim; im.data[i + 1] = 16 + 70 * rim; im.data[i + 2] = 8 + 12 * rim; im.data[i + 3] = 255 * a; } g.putImageData(im, 0, 0); SHADE = new T.CanvasTexture(c); SHADE.colorSpace = T.SRGBColorSpace; SHADE.userData.shared = true; }
-  const x = new T.Mesh(new T.PlaneGeometry(3.4, 3.4).rotateX(-PI / 2), new T.MeshBasicMaterial({ map: SHADE, transparent: true, depthWrite: false, toneMapped: false })); x.renderOrder = 2; return x;
+/** The fuse: a dark groove in the ground round whoever has the nest. From the side nearest to us on, clockwise, it fills with embers; when they meet there, where nobody stands in front of it, the nest bursts. It is the true time that is left, never a guess: whoever holds
+ *  the nest can plan their last second, and nobody goes out without having seen it come. Ember, none of the five colours, so that nobody takes it for a player's ring */
+const R0 = 1.2, R1 = 1.54, STEPS = 160; let GROOVE = null; const fuse = () => {
+  if (!GROOVE) { const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), im = g.createImageData(n, n), k = R0 / R1; for (let j = 0, i = 0; j < n; j++) for (let q = 0; q < n; q++, i += 4) { const r = Math.hypot((q + 0.5) / n * 2 - 1, (j + 0.5) / n * 2 - 1); im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = 255 * Math.max(0, Math.min(1, (r - k) / 0.03, (0.99 - r) / 0.03)); } g.putImageData(im, 0, 0); GROOVE = new T.CanvasTexture(c); GROOVE.anisotropy = 4; GROOVE.userData.shared = true; }
+  const o = new T.Group(), ring = (color, a, order) => { const x = new T.Mesh(new T.RingGeometry(R0, R1, STEPS, 1, -PI / 2, 2 * PI).rotateX(-PI / 2), new T.MeshBasicMaterial({ map: GROOVE, color, transparent: true, opacity: a, depthWrite: false, toneMapped: false })); x.renderOrder = order; o.add(x); return x; }, bed = ring(0x140b06, 0.72, 2), fire = ring(0xe0611c, 1, 3), tip = glow('#ffb054', 1.1, 0.9), A = new T.Color(0xc9541a), B = new T.Color(0xffa23a); bed.position.y = 0.033; fire.position.y = 0.036; tip.position.y = 0.12; tip.renderOrder = 4; o.add(tip);
+  /** u: how much of the time has gone, 0 to 1 */
+  return { o, set(u) { const n = Math.round(STEPS * u), q = -PI / 2 - 2 * PI * u, r = (R0 + R1) / 2; fire.geometry.setDrawRange((STEPS - n) * 6, n * 6); fire.material.color.copy(A).lerp(B, u * u); tip.position.x = Math.cos(q) * r; tip.position.z = -Math.sin(q) * r; tip.scale.setScalar(0.7 + 0.7 * u * u); } };
 };
 
 export async function hornets(ctx, m) {
   const { w, A, make, s, root, rocks, troop, shot } = await clearing(ctx, m, 'hollow', ['nest', 'skin']), nest = make.nest(), throws = new Throws(root, () => make.skin()).from(troop); nest.scale.setScalar(1.25);
   // the swarm: little dots with a trail of their own round whoever carries it
   const N = w.low ? 18 : 34, pos = new Float32Array(N * 3), geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); const bees = new T.Points(geo, new T.PointsMaterial({ color: 0x1c1206, size: 0.17, sizeAttenuation: true, transparent: true })); bees.frustumCulled = false; bees.renderOrder = 7; root.add(bees);
-  const amber = new T.Points(geo, new T.PointsMaterial({ color: 0xf0a020, size: 0.09, sizeAttenuation: true, transparent: true })); amber.frustumCulled = false; amber.renderOrder = 8; root.add(amber); const hot = swarmShade(); hot.visible = false; root.add(hot);
-  const st = { p: null, k: 0, wild: 0, x: 0, y: 2, z: 0 };
+  const amber = new T.Points(geo, new T.PointsMaterial({ color: 0xf0a020, size: 0.09, sizeAttenuation: true, transparent: true })); amber.frustumCulled = false; amber.renderOrder = 8; root.add(amber); const ring = fuse(), hot = ring.o; hot.visible = false; root.add(hot); const skin = []; nest.traverse((x) => { if (!x.isMesh || !x.material || !x.material.color) return; const was = x.material, M = (x.material = was.clone()); M.onBeforeCompile = was.onBeforeCompile; M.customProgramCacheKey = was.customProgramCacheKey; skin.push([M, was.color.clone()]); });
+  const st = { p: null, k: 0, u: 0, seen: 0, wild: 0, x: 0, y: 2, z: 0 };
   s.every((dt, t) => {
-    const a = st.p && s.actor(st.p); if (a) { const r = a.root.position; st.x += (r.x - st.x) * Math.min(1, dt * 12); st.y += (r.y + 2.5 - st.y) * Math.min(1, dt * 12); st.z += (r.z - st.z) * Math.min(1, dt * 12); hot.position.set(r.x, 0.032, r.z); const b = 1 + st.k * 0.2 * (0.5 + 0.5 * Math.sin(t * (6 + st.k * 16))); hot.scale.set(b, 1, b); hot.material.opacity = 0.6 + 0.4 * st.k; nest.rotation.z = Math.sin(t * (20 + st.k * 40)) * (0.03 + 0.14 * st.k); nest.scale.setScalar(1.25 + st.k * 0.45); }
+    const a = st.p && s.actor(st.p); if (a) { const r = a.root.position; st.x += (r.x - st.x) * Math.min(1, dt * 12); st.y += (r.y + 2.5 - st.y) * Math.min(1, dt * 12); st.z += (r.z - st.z) * Math.min(1, dt * 12); const f = hot.visible ? Math.min(1, dt * 16) : 1; hot.position.x += (r.x - hot.position.x) * f; hot.position.z += (r.z - hot.position.z) * f; st.seen += (st.u - st.seen) * (hot.visible && Math.abs(st.u - st.seen) < 0.5 ? Math.min(1, dt * 12) : 1); ring.set(st.seen); /* the nest says the same: it swells, trembles and begins to glow */ nest.rotation.z = Math.sin(t * (20 + st.k * 40)) * (0.03 + 0.14 * st.k); nest.scale.setScalar(1.25 + st.k * 0.6); for (const [M, c] of skin) M.color.setRGB(c.r * (1 + st.k * 1.1), c.g * (1 + st.k * 0.25), c.b * (1 - st.k * 0.35)); }
     hot.visible = !!a && !troop.over; st.wild = Math.max(0, st.wild - dt * 0.7); const R = 0.5 + st.k * 0.45 + st.wild * 5;
     for (let i = 0; i < N; i++) { const q = i * 2.399, f = 2.2 + (i % 5) * 0.55 + st.k * 4, u = t * f + q, v = t * (f * 0.7) + q * 1.7; pos[i * 3] = st.x + Math.cos(u) * R * (0.7 + 0.3 * Math.sin(v * 1.3)); pos[i * 3 + 1] = st.y + Math.sin(v) * R * 0.55 + st.wild; pos[i * 3 + 2] = st.z + Math.sin(u) * R * (0.7 + 0.3 * Math.cos(v)); } geo.attributes.position.needsUpdate = true; bees.visible = amber.visible = !!st.p || st.wild > 0.05;
   });
   return {
     troop, throws, rocks, make, st, watch(list) { troop.follow(shot, list, { keep: (x, z) => [Math.max(-W, Math.min(W, x)), Math.max(-D, Math.min(D, z))] }); },
-    give(p) { const from = st.p; st.p = p; if (from && from !== p) troop.carry(from, null); if (p) { nest.visible = true; troop.carry(p, nest, 1.86); troop.squash(p, 0.18); } else nest.visible = false; }, heat(k) { st.k = k; },
-    burst(p) { const a = s.actor(p), r = a ? a.root.position : V(0, 0, 0); s.sparks.burst({ at: V(r.x, r.y + 2.3, r.z), n: w.low ? 14 : 30, v: [0, 1.5, 0], s: 4, color: ['#b89a6a', '#8a7048', '#d2b67c'], size: 0.1, flat: true, life: 0.7 }); troop.carry(p, null); st.p = null; st.k = 0; st.wild = 1; w.bump(0.3); },
+    give(p) { const from = st.p; st.p = p; if (from && from !== p) troop.carry(from, null); if (p) { nest.visible = true; troop.carry(p, nest, 1.86); troop.squash(p, 0.18); } else nest.visible = false; }, /** u: how much of the time has gone, 0 to 1 */ heat(u) { st.u = u; st.k = u * u; },
+    burst(p) { const a = s.actor(p), r = a ? a.root.position : V(0, 0, 0); s.sparks.burst({ at: V(r.x, r.y + 2.3, r.z), n: w.low ? 14 : 30, v: [0, 1.5, 0], s: 4, color: ['#b89a6a', '#8a7048', '#d2b67c'], size: 0.1, flat: true, life: 0.7 }); troop.carry(p, null); st.p = null; st.k = st.u = 0; st.wild = 1; w.bump(0.3); },
     lay(c) { c.g = make.skin(); c.g.position.set(c.x1, 0.02, c.z1); c.g.rotation.y = Math.random() * 6; root.add(c.g); }, lift(c) { if (c.g) root.remove(c.g); }, done() { troop.done(); },
   };
 }

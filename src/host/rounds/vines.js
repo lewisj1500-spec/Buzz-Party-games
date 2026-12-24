@@ -2,7 +2,7 @@
 // Runner's buzzer: turn round. Everybody else's: let go. A miss that lands on the trunk leaves mush, and mush is slow. Nobody runs for ever: legs get heavy with every second up there. Sixty seconds, the last ten count double, most seconds wins.
 import { Mini, rnd } from './_mini.js';
 import { lesson } from './_lesson.js';
-import { caption } from '../../scene/games/_craft.js';
+import { pause, caption } from '../../scene/games/_craft.js';
 import { canopy } from '../../scene/games/vines.js';
 
 const LONG = 60, LAST = 10, EDGE = 5, LOG = 6.2, WATER = -1.5, FALL = 13, THROW = 5, WIDE = 0.72, HEAD = 1.75, PACE = 5, SLOW = 0.5, MUSH = 4500, SAFE = 800, TIRED = 0.5, EARLY = 240, CLOSE = 0.42, GROW = [0, 0, 550, 750, 900, 1000]; // EARLY: a press this many ms too soon waits and counts, CLOSE: metres past the runner that count as close. seconds, metres, metres a second, downwards: gravity and the first push, share of the pace left after ten seconds; ms until the next fruit by number of players
@@ -48,8 +48,8 @@ export default {
       const him = m.ps.find((p) => !p.bot) || m.ps[0], foe = m.ps.find((p) => p !== him); crown(foe); land = safe = 0;
       await lesson(ctx, m, { word: 'Drop!', go: 'Go!', turn: 'You try!', tries: 6000,
         show: async (b) => { // the first one misses, the second one hits, and is the runner now
-          await ctx.wait(400); live = true; b.down(); drop(him); await ctx.wait(900); const t0 = T(); while (runner !== him && T() - t0 < 3600) { await ctx.wait(20); if (T() < (armed.get(him) || 0)) continue; const a = S.hand(him), tt = until(a.y, THROW), q = bounce(x + dir * pace() * tt); if (Math.abs(a.x + a.vx * 0.55 * tt - q) < 0.3 || T() - t0 > 2800) { b.down(); drop(him); await ctx.wait(700); } }
-          if (runner !== him) crown(him, x); b.word('Turn!'); await ctx.wait(900); for (let i = 0; i < 2; i++) { b.down(); turn(); await ctx.wait(520); } await ctx.wait(200); live = false; },
+          const wait = pause(ctx, b); if (runner !== foe) { live = false; clear(); armed.clear(); crown(foe, x); await wait(land - T() + 500); } b.word('Drop!'); land = safe = 0; await wait(400); live = true; b.down(); drop(him); await wait(900); const t0 = T(); while (runner !== him && T() - t0 < 3600) { await wait(20); if (T() < (armed.get(him) || 0)) continue; const a = S.hand(him), tt = until(a.y, THROW), q = bounce(x + dir * pace() * tt); if (Math.abs(a.x + a.vx * 0.55 * tt - q) < 0.3 || T() - t0 > 2800) { b.down(); drop(him); await wait(700); } }
+          if (runner !== him) crown(him, x); b.word('Turn!'); await wait(900); for (let i = 0; i < 2; i++) { b.down(); turn(); await wait(520); } await wait(200); live = false; },
         begin: () => { live = true; tried.clear(); m.ps.forEach((p) => h.set(p, pad(p))); }, tried: (p) => tried.has(p), end: () => { live = false; } });
       clear(); armed.clear(); for (const p of m.ps) { time.set(p, 0); say(p); } const first = m.ps[Math.floor(Math.random() * m.ps.length)]; if (first !== runner) { crown(first, 0); await ctx.wait(700); } m.ps.forEach((p) => h.set(p, pad(p))); land = 0; safe = T() + SAFE; hot = live = true; S.play(); const began = T(); let tick = 0;
       for (;;) {

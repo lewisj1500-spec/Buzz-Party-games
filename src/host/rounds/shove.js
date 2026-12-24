@@ -3,7 +3,7 @@
 import { Knockout } from './_mini.js';
 import { Walk } from './_walk.js';
 import { stickLesson } from './_lesson.js';
-import { caption, tell } from '../../scene/games/_craft.js';
+import { pause, caption, tell } from '../../scene/games/_craft.js';
 import { lagoon, SIZE } from '../../scene/games/shove.js';
 
 /** seconds: when each ring goes (after the third only a small stone is left and every shove decides), when the edge stops helping, when everybody is down to one life, when it has to be over */
@@ -46,7 +46,7 @@ export default {
     });
     try {
       const him = m.ps.find((x) => !x.bot) || m.ps[0], foe = B.find((b) => b.p !== him); S.troop.only([him, foe.p]);
-      await stickLesson(ctx, m, w, { word: 'Walk', go: 'Shove', show: async (c) => { for (const b of B) if (b !== c.body && b !== foe) b.on = false; c.body.put(-1.3, 1.2, Math.PI / 2); foe.put(4.75, 0.2, -Math.PI / 2); await c.go(0.96, -0.2, 950); await c.go(0, 0, 200); c.phone.word('Shove'); foe.put(c.body.x + 1.7, c.body.z - 0.2, -Math.PI / 2); c.body.a = Math.PI / 2; await ctx.wait(150); size = Math.hypot(foe.x, foe.z) + 0.8; await c.press(); await ctx.wait(1500); size = SIZE[0]; }, begin: () => { S.troop.only(null); for (const b of B) { const q = S.troop.P.get(b.p); if (q.mode !== 'on') S.troop.back(b.p); place(b); } }, tries: 8000 });
+      await stickLesson(ctx, m, w, { word: 'Walk', go: 'Shove', show: async (c) => { const wait = pause(ctx, c); size = SIZE[0]; S.troop.only([him, foe.p]); for (const b of B) if (b !== c.body && b !== foe) b.on = false; c.phone.word('Walk'); await wait(S.troop.marks([[c.body, -1.3, 1.2, Math.PI / 2], [foe, 4.75, 0.2, -Math.PI / 2]])); await c.go(0.96, -0.2, 950); await c.go(0, 0, 200); c.phone.word('Shove'); foe.put(c.body.x + 1.7, c.body.z - 0.2, -Math.PI / 2); c.body.a = Math.PI / 2; await wait(150); size = Math.hypot(foe.x, foe.z) + 0.8; await c.press(); await wait(1500); size = SIZE[0]; for (let i = 0; i < 30 && !foe.on; i++) await wait(60); }, begin: () => { size = SIZE[0]; S.troop.only(null); for (const b of B) { const q = S.troop.P.get(b.p); if (q.mode !== 'on') S.troop.back(b.p); place(b); } }, tries: 8000 });
       await ctx.wait(60); for (const b of B) { if (S.troop.P.get(b.p).mode !== 'on') S.troop.back(b.p); place(b); w.phone(b.p, {}); w.cool(b.p, 0); } nuts.splice(0).forEach((c) => S.nuts.end(c)); safe = false; S.watch(() => B.filter((b) => m.is(b.p) && b.on)); w.live = true; S.troop.play(); began = T(); let k = 0, two = false, last = false;
       while (!m.over()) {
         await ctx.wait(70); const t = (T() - began) / 1000; if (k < 3 && t > DROPS[k] - 2.6 && loose !== k + 1) { loose = k + 1; S.shake(k); S.troop.names(); ctx.sfx('rumble', { vol: 0.6 }); caption(m, 'Move in'); }
