@@ -7,7 +7,7 @@ export const W = 10.5, D = 6.1, HOMES = [[-9, -4.6], [9, 4.4], [9, -4.6], [-9, 4
 const NESTS = { 2: [0, 1], 3: [3, 1, 4], 4: [0, 1, 2, 3], 5: [0, 1, 2, 3, 4] };
 const PI = Math.PI, EARTH = ['#a08a66', '#83704f'], ROCKS = [{ x: -4.6, z: -0.6, r: 1.1 }, { x: 4.6, z: -0.8, r: 1.1 }, { x: -1.9, z: 3.2, r: 0.8 }, { x: 2.2, z: 3.1, r: 0.8 }];
 /** footprints from the arena's notes, whatever they were filed under */
-export const foot = (j, kind, plan) => { const l = Array.isArray(j[kind + 's']) ? j[kind + 's'] : Object.keys(j).filter((k) => k.indexOf(kind) === 0 && j[k] && typeof j[k] === 'object').map((k) => j[k]); const o = l.map((e) => ({ x: e.x, z: e.z, r: e.r || e.radius })).filter((e) => e.r && isFinite(e.x + e.z)); return o.length ? o : plan; };
+export const foot = (j, kind, plan) => { const many = j[kind + 's'] || j[kind + 'es'], l = Array.isArray(many) ? many : Object.keys(j).filter((k) => k.indexOf(kind) === 0 && j[k] && typeof j[k] === 'object').map((k) => j[k]); const o = l.map((e) => ({ x: e.x, z: e.z, r: e.r || e.radius })).filter((e) => e.r && isFinite(e.x + e.z)); return o.length ? o : plan; };
 /** a detailed prop from Blender, or a plain stand-in when it cannot be loaded. Gives back a maker of copies */
 export async function props(names) {
   let M = null; try { M = await import('./_props.js'); } catch (e) { M = null; } const out = {};

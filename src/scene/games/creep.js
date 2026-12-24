@@ -4,7 +4,7 @@ import { Troop, Throws } from './_troop.js';
 import { arena } from '../sets/arena.js';
 import { props, foot } from './camp.js';
 export const START = -8.8, BOWL = 8.3, LANE = 2.9, CREEP_SHOT = { pos: [-0.5, 11.6, 16.2], look: [-0.5, 0.7, -0.9], fov: 35 };
-const PI = Math.PI, AT = [8.2, 0.55, -3.7], BUSH = [{ x: -3.6, z: 1.5, r: 0.8 }, { x: 0.4, z: -1.6, r: 0.8 }, { x: 4.2, z: 1.4, r: 0.8 }];
+const PI = Math.PI, AT = [8.2, 0.55, -3.7], /** what the ravine has standing in the way, bushes and boulders (assets/models/ravine.json) */ BUSH = [[-6.6, -2.7, 0.7], [-5.2, -0.1, 0.62], [-6.4, 2.5, 0.66], [-2.4, -1.5, 0.7], [-1.6, 1.7, 0.62], [1.3, -2.8, 0.64], [1.9, 0.1, 0.7], [1.6, 2.8, 0.66], [4.9, -1.6, 0.62], [5, 1.7, 0.66]].map(([x, z, r]) => ({ x, z, r }));
 /** a plain cat until the real one is there: a body, a head and two lamps for eyes */
 function plain() {
   const root = new T.Group(), fur = { c: 0xb57a32, c2: 0xe2b063, seg: 24 }, body = K.mesh([K.geo(K.ball(1, fur), { scale: [1.5, 0.62, 0.8], at: [0.5, 0.5, 0] })]), head = K.mesh([K.ball(0.62, fur)]), eye = new T.MeshBasicMaterial({ color: 0xffb52e, toneMapped: false }); head.position.set(-1.1, 0.5, 0.3); for (const z of [-0.2, 0.25]) { const e = new T.Mesh(new T.SphereGeometry(0.11, 14, 10), eye); e.position.set(-0.52, 0.16, z + 0.05); head.add(e); e.visible = false; } root.add(body, head);
