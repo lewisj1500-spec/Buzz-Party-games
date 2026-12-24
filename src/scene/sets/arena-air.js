@@ -5,11 +5,13 @@
 // A weak TV (world.low) gets the shade only. A struggling one (world.strain) loses the near leaves, mist and light first, then the rest; the shade always stays.
 // Colours of what is laid over the picture are plain screen colours: the picture underneath is graded already.
 import * as T from '../vendor/three.js';
+import { edges, pieces } from './arena-edge.js';
 
 const sh = (s) => new T.Color(s).convertLinearToSRGB(), rgb = (hex) => { const c = sh(hex); return [c.r, c.g, c.b]; }, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), step = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
-/* Per arena. mist: [u, v, metres from the camera, width, height, colour, strength] in screen shares; bank: [x, foot, z, half width, half height, colour, strength] mist that stands upright in the arena, always behind the play area (its foot clear of the ground, or the ground would cut it); shaft: [u0, v0, u1, v1, width, metres, strength]; motes: [how many, u0, u1, v0, v1, near, far] ; leaves: [x, z, fall from, to] ;
-   beam: [x at the top, x at the foot, z, half width, strength] a shaft that stands upright behind the play area, for the arenas seen from above; foot: [y, y] mist and light are gone below the first and whole above the second, so that no plane is ever cut by the ground;
-   water: {y, is: glsl for "this is water" 0..1 (p = world point), blue: open water is the blue in the picture, and the reflection stays this many dots (of 448) away from banks, logs and leaves, sky: colour of the reflection, k: its strength, glint: the sun's}; still: cards among the plants that are stone or wood; hang: [z, y] cards nearer and higher than this hang down;
+/* Per arena. mist: [u, v, metres from the camera, width, height, colour, strength] in screen shares; bank: [x, foot, z, half width, half height, colour, strength] mist that stands upright in the arena, always behind the play area (its foot clear of the ground, or the ground would cut it); shaft: [u0, v0, u1, v1, width, metres, strength]; motes: [how many, u0, u1, v0, v1, near, far, strength]; leaves: [x, z, fall from, to] ;
+   beam: [x at the top, x at the foot, z, half width, strength, height of the top] a shaft that stands upright behind the play area, for the arenas seen from above; foot: [y, y] mist and light are gone below the first and whole above the second, so that no plane is ever cut by the ground;
+   water: {y, is: glsl for "this is water" 0..1 (p = world point), blue: open water is the blue in the picture, and the reflection stays this many dots (of 448) away from banks, logs and leaves, sky: colour of the reflection, k: its strength, glint: the sun's}; still: cards among the plants that are stone or wood; hang: [z, y] cards nearer and higher than this hang down; rack: [x, z] cards with fruit hanging from a beam: only the middle moves, below the beam;
+   glow: [x, y, z, size, strength] what is lit from inside and breathes; pool: [x, z, half width, half depth, strength] its light on the ground; swarm: [x, y, z, radius] a hornet on its rounds; flies: [how many, x0, x1, y0, y1, z0, z1] fireflies in a box; tints: colours of the falling leaf;
    near: corners [x, y, size, turn, which leaf] in screen shares from the middle; cool: colour of the shade underfoot */
 const PLACES = {
   courtyard: {
@@ -24,6 +26,14 @@ const PLACES = {
     cool: 0x070d1a, bank: [[-6, 0.5, -10.6, 11, 2.1, 0x3f6480, 0.18], [9, 0.5, -11.2, 9, 1.9, 0x3a5c78, 0.15]], shaft: [], sunny: 0xffd890, fire: 16, leaves: [[-6.4, -7.4, 6]], near: [], leaf: 0x050b10,
     lamps: [[-11.2, 2.15, -2], [11.3, 2.15, -2.4], [-5.1, 2.15, -7.6], [4.1, 2.15, -7.6], [-11.1, 2.15, 6.6], [11.2, 2.15, 6.5]],
     still: '-14.4,-11.1 15.8,-7.3 5.3,-8.8 -5.2,-8.6 11.4,-8.6 -11.1,-8.2 10.6,-7.9 -13.5,-1.8 -12.7,-1 12.7,0.2 13.6,1.8 -5.4,-7.1 4.5,-7.1 11.7,-1.9 -11.6,-1.5 11.4,7 -11.3,7.1 2.1,-6.2 -10.6,-5.2 10.4,-5.2 -10.5,3.8 10.5,3.8' },
+  hollow: { // warm is only what shines out of the nests, everything of ours round them is blue
+    cool: 0x040c1e, foot: [0, 0.55], bank: [[-7, -0.45, -7.9, 7.5, 1.1, 0x4d6f94, 0.21], [6.4, -0.45, -8.1, 8, 1.1, 0x456488, 0.2]], shaft: [], sunny: 0x9cc4ff, leaf: 0x050b10, near: [], leaves: [[-5.6, -8.2, 6], [6.6, -8, 6]], tints: [0x59603a, 0x6a5a34],
+    glow: [[-0.76, 3.6, -8.95, 1.7, 0.26], [-1.56, 1.95, -9.75, 0.9, 0.18], [3.9, 3.85, -8.1, 1.45, 0.26], [5.6, 3.9, -8.35, 1.05, 0.22], [2.25, 3.9, -8.7, 1.0, 0.16], [-9.6, 4, -11.1, 1.05, 0.17], [10.6, 3.9, -10.7, 1.05, 0.17]], pool: [[-0.9, -7.9, 2.9, 1.7, 0.075], [4.4, -8, 2.6, 1.3, 0.045]],
+    swarm: [[-0.8, 3.4, -8.3, 1.9], [-0.8, 3, -8.3, 1.3], [-1.2, 5, -8.6, 2.6], [3.9, 3.6, -7.9, 1.5], [4.6, 3.8, -8, 2.2], [5.6, 3.7, -7.9, 1.2], [2.6, 4.6, -8, 1.7]], flies: [18, -15, 15, 0.7, 3.4, -13.5, -9.6], hang: [-8.4, 1.5],
+    still: '-4.1,-16.1 3.3,-15.8 -12,-14.9 20.7,-14.9 11.4,-14.9 -7.5,-13.8 7.4,-13.4 -14.5,-13.1 -9.5,-11.2 10.5,-10.8 -5.8,-9.9 9.6,-9.8 -14.8,-9.5 -9.8,-9.6 0.1,9.7 -0.8,-9.3 -0.7,-9.5 14.3,-8.9 4.1,-8.6 4,-8.5 -4.9,-8.3 -17.5,-4.2 17.3,-3.6 -13.8,-2.7 14.4,-1.9 -13.1,-1.5 13.3,-0.4' },
+  store: {
+    cool: 0x1a0f06, foot: [0.1, 1.5], bank: [[-4, 0.4, -10.8, 13, 2.2, 0xd9b988, 0.05]], beam: [[-13.6, -9.8, -9.4, 0.9, 0.36, 6.2], [-9.7, -5.9, -9.7, 0.6, 0.27, 6.2], [-6.4, -2.7, -10, 1.05, 0.32, 6.2], [0.6, 4.1, -10.3, 0.75, 0.2, 6.2]], sunny: 0xffd08a, motes: [30, 0, 0.72, 0.8, 1, 25, 28.5, 0.7], leaves: [[-8.4, -8.6, 7], [7.4, -8.8, 7]], tints: [0x9a7f34, 0x7d8038], near: [], leaf: 0x0d0f08, rack: [[-4.56, -7.73], [4.56, -7.76]],
+    still: '-9.5,-9.7 10.1,-9.4 -16.8,-9.2 17.3,-8.3 -1.7,-7.6 1.8,-7.6 -7.2,-7.3 7.3,-7.3 0,-6.7 -8.9,-6 9,-6 -14.9,-5.7 15,-5.1 -12.2,-1.8 12.3,-1.7 -12.2,-0.2 12.4,0 -13.7,0.4 13.8,0.6 -12,1.3 12.1,1.5 -12.7,1.8 12.7,2.1 -15,4.2 14.7,4.4 -11.6,5 -9.2,5 11.8,5 9.2,5 -5.7,7.7 5.8,7.8 -4.9,8' },
   ravine: {
     cool: 0x0d1420, mist: [[0.36, 0.62, 24, 1.1, 0.28, 0xb9c1a0, 0.15], [0.75, 0.68, 26, 0.9, 0.3, 0xc6c9a4, 0.13]], shaft: [[0.18, 1.02, 0.62, 0.62, 0.12, 22, 0.1], [0.42, 1.02, 0.8, 0.66, 0.08, 22, 0.08]], sunny: 0xffe9b0, motes: [22, 0.15, 0.85, 0.5, 0.9, 16, 22], leaves: [[-3.6, -4.6, 6], [5, -4.4, 6]], near: [[-1, -1, 0.28, 0, 0], [1, -1, 0.28, 0, 1]], leaf: 0x080f0a, hang: [-7, 3.4],
     still: '5.6,-19 0.2,-11.8 10.4,-6 -9.1,-5.1 4.5,-4.9 11.1,-4.1 -11.6,-3 11.6,-1.2 -12.1,-0.7 11.5,1.4' },
@@ -40,7 +50,7 @@ let NOISE = null;
 function noise() {
   if (NOISE) return NOISE; const n = 128, d = new Uint8Array(n * n * 4), W = []; let s = 77; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, PI2 = Math.PI * 2;
   for (let i = 0; i < 9; i++) W.push([Math.round((r() - 0.5) * 12) || 2, Math.round((r() - 0.5) * 12) || 3, r() * PI2]); const C = []; for (let i = 0; i < 7; i++) C.push([Math.round((r() - 0.5) * 6) || 1, Math.round((r() - 0.5) * 6) || 1, r() * PI2]);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let a = 0, b = 0, c = 0; for (const w of W) { const l = Math.hypot(w[0], w[1]), k = Math.cos((w[0] * x + w[1] * y) / n * PI2 + w[2]); a += k * w[0] / l; b += k * w[1] / l; } for (const w of C) c += Math.sin((w[0] * x + w[1] * y) / n * PI2 + w[2] + 1.3 * Math.sin((x * w[1] - y * w[0]) / n * PI2)); const q = (y * n + x) * 4; d[q] = 127.5 + a * 26; d[q + 1] = 127.5 + b * 26; d[q + 2] = 127.5 + c * 26; d[q + 3] = 255; }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let a = 0, b = 0, c = 0; for (const w of W) { const l = Math.hypot(w[0], w[1]), k = Math.cos((w[0] * x + w[1] * y) / n * PI2 + w[2]); a += k * w[0] / l; b += k * w[1] / l; } for (const w of C) c += Math.sin((w[0] * x + w[1] * y) / n * PI2 + w[2] + 1.3 * Math.sin((x * w[1] - y * w[0]) / n * PI2)); const q = (y * n + x) * 4; d[q] = clamp(127.5 + a * 26, 0, 255); d[q + 1] = clamp(127.5 + b * 26, 0, 255); d[q + 2] = clamp(127.5 + c * 26, 0, 255); d[q + 3] = 255; }
   NOISE = new T.DataTexture(d, n, n, T.RGBAFormat); NOISE.wrapS = NOISE.wrapT = T.RepeatWrapping; NOISE.magFilter = T.LinearFilter; NOISE.minFilter = T.LinearMipmapLinearFilter; NOISE.generateMipmaps = true; NOISE.needsUpdate = true; NOISE.userData.shared = true; return NOISE;
 }
 /** where the picture shows open water: red = nothing but water, green = the lake with the leaves that float on it. Both are a little smaller than the truth and soft, so that no bank, log or fern is ever touched */
@@ -82,17 +92,22 @@ function wetten(m, L, U) {
   }; m.customProgramCacheKey = () => 'water ' + o.is + o.k + !!seen; m.needsUpdate = true;
 }
 /** plants that stir. Every card in the mesh is a piece of its own: standing ones move at the top, hanging ones at the bottom, stone and wood not at all */
+const stones = (L) => (L.still || '').split(' ').filter(Boolean).map((s) => s.split(',').map(Number));
 function weights(mesh, L) {
-  const g = mesh.geometry; if (g.attributes.aStir) return; const P = g.attributes.position, I = g.index, n = P.count, up = new Int32Array(n), w = new Float32Array(n), at = mesh.position, still = (L.still || '').split(' ').filter(Boolean).map((s) => s.split(',').map(Number)), box = new Map(); for (let i = 0; i < n; i++) up[i] = i;
-  const top = (i) => { while (up[i] !== i) { up[i] = up[up[i]]; i = up[i]; } return i; }; for (let i = 0; i < I.count; i += 3) { const a = top(I.getX(i)), b = top(I.getX(i + 1)), c = top(I.getX(i + 2)), m = Math.min(a, b, c); up[a] = up[b] = up[c] = m; }
-  const seen = new Uint8Array(n); for (let i = 0; i < I.count; i++) { const v = I.getX(i); if (seen[v]) continue; seen[v] = 1; const r = top(v); let b = box.get(r); if (!b) box.set(r, (b = { lo: 1e9, hi: -1e9, x: 0, z: 0, n: 0 })); const y = P.getY(v); b.lo = Math.min(b.lo, y); b.hi = Math.max(b.hi, y); b.x += P.getX(v); b.z += P.getZ(v); b.n++; }
-  for (const b of box.values()) { b.x = b.x / b.n + at.x; b.z = b.z / b.n + at.z; b.k = still.some((s) => Math.abs(s[0] - b.x) < 0.13 && Math.abs(s[1] - b.z) < 0.13) || b.z < -26 ? 0 : clamp((b.hi - b.lo) / 1.3); b.hang = !!L.hang && b.z > L.hang[0] && b.lo > L.hang[1]; }
-  for (let i = 0; i < n; i++) if (seen[i]) { const b = box.get(top(i)), k = (P.getY(i) - b.lo) / Math.max(0.05, b.hi - b.lo); w[i] = b.k * Math.pow(b.hang ? 1 - k : k, 1.4) * (b.hang ? 1.5 : 1); } g.setAttribute('aStir', new T.BufferAttribute(w, 1));
+  const g = mesh.geometry; if (g.attributes.aStir) return; const P = g.attributes.position, n = P.count, w = new Float32Array(n), at = mesh.position, still = stones(L), { of, seen, box } = pieces(g);
+  for (const b of box.values()) { b.x += at.x; b.z += at.z; b.k = still.some((s) => Math.abs(s[0] - b.x) < 0.13 && Math.abs(s[1] - b.z) < 0.13) || b.z < -26 ? 0 : clamp((b.hi - b.lo) / 1.3); b.hang = !!L.hang && b.z > L.hang[0] && b.lo > L.hang[1]; b.rack = !!L.rack && L.rack.some((s) => Math.abs(s[0] - b.x) < 0.3 && Math.abs(s[1] - b.z) < 0.3); }
+  for (let i = 0; i < n; i++) if (seen[i]) { const b = box.get(of[i]), k = (P.getY(i) - b.lo) / Math.max(0.05, b.hi - b.lo); const x = P.getX(i); w[i] = b.rack ? 1.7 * step(0.5, 1.3, Math.min(x - b.x0, b.x1 - x)) * step(1, 0.5, k) * step(0.2, 0.45, k) : b.k * Math.pow(b.hang ? 1 - k : k, 1.4) * (b.hang ? 1.5 : 1); } g.setAttribute('aStir', new T.BufferAttribute(w, 1));
 }
 function stir(m, U) {
   m.onBeforeCompile = (s) => { s.uniforms.uAirT = U.uAirT; s.vertexShader = 'attribute float aStir; uniform float uAirT;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
     { vec3 q = (modelMatrix * vec4(position, 1.0)).xyz; float a = uAirT * 0.8 + q.x * 0.35 + q.z * 0.5; transformed.x += aStir * (sin(a) * 0.05 + sin(a * 2.3 + q.x * 1.7 + q.y * 1.3) * 0.022); transformed.y += aStir * sin(a * 1.4 + q.x * 2.1) * 0.014; }`); };
   m.customProgramCacheKey = () => 'stir'; m.needsUpdate = true;
+}
+/** a cloth tied at its four corners (aStir: 0 there, 2 in the middle) fills with the breeze and sinks again, and the light on it goes with it */
+function billow(m, U) {
+  m.onBeforeCompile = (s) => { s.uniforms.uAirT = U.uAirT; s.vertexShader = 'attribute float aStir; uniform float uAirT; varying float vAirB;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    { vec3 q = (modelMatrix * vec4(position, 1.0)).xyz; float a = uAirT * 1.15 + q.x * 1.1 + q.z * 0.7, b = uAirT * 0.47 + q.x * 0.21; float lift = 0.65 + 0.35 * sin(b); transformed.y += aStir * (0.055 * sin(b * 1.3) + 0.03 * lift * sin(a)); transformed.x += aStir * 0.014 * sin(b); vAirB = aStir * lift * cos(a) * 0.05; }`);
+    s.fragmentShader = 'varying float vAirB;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= 1.0 + vAirB;'); }; m.customProgramCacheKey = () => 'billow'; m.needsUpdate = true;
 }
 /** the endless path is made of long pictures: they bend in the shader. down: which side is loose */
 function sway(m, U, down) {
@@ -109,11 +124,13 @@ class Float {
     const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, toneMapped: false, fog: false, uniforms: U,
       vertexShader: `attribute vec3 aX; attribute vec3 aY; attribute vec2 aUv; attribute vec4 aC; attribute vec4 aK; uniform float uAirT; varying vec2 vQ; varying vec4 vC; varying vec3 vK; varying float vH;
         void main() { vQ = aUv; vC = aC; vK = aK.xyz; float s = aK.y, t = uAirT; vec3 c = position, X = aX, Y = aY; vec3 R = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), W = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
-          if (aK.x > 1.5) { X = R * aK.w; Y = W * aK.w; }
+          if (aK.x > 1.5 && aK.w > 0.0) { X = R * aK.w; Y = W * aK.w; }
           if (aK.x > 1.5 && aK.x < 2.5) { c += vec3(sin(t * 0.11 + s * 40.0) * 0.9 + t * 0.0, sin(t * 0.09 + s * 70.0) * 0.6, sin(t * 0.07 + s * 23.0) * 0.6); vC.a *= 0.35 + 0.65 * smoothstep(-0.2, 0.9, sin(t * 0.33 + s * 90.0)); }
           else if (aK.x > 2.5 && aK.x < 3.5) { c += vec3(sin(t * 0.23 + s * 40.0) * 1.1 + sin(t * 0.61 + s * 9.0) * 0.3, sin(t * 0.31 + s * 70.0) * 0.35, sin(t * 0.19 + s * 23.0) * 0.8); float b = sin(t * (0.5 + s * 0.35) + s * 60.0); vC.a *= smoothstep(0.1, 0.95, b); }
           else if (aK.x > 3.5 && aK.x < 4.5) { float P = 17.0 + s * 6.0, f = fract(t / P + s) * P / 7.0; float a = f * 6.3 + s * 9.0, roll = sin(a * 1.1) * 1.1, turn = t * 0.5 + s * 20.0; c.y += aK.z * (1.0 - f) + 0.03; c.x += sin(a) * 0.45 + f * 0.8; c.z += cos(a * 0.7) * 0.3;
             X = vec3(cos(turn) * cos(roll), sin(roll), sin(turn) * cos(roll)) * aK.w; Y = vec3(-sin(turn), sin(a * 0.9) * 0.35, cos(turn)) * aK.w * 1.7; vC.a *= step(f, 1.0) * smoothstep(0.0, 0.05, f) * smoothstep(1.0, 0.97, f); vK.z = roll; }
+          else if (aK.x > 5.5) { float a = t * (0.5 + s * 0.45) * (fract(s * 7.0) < 0.5 ? -1.0 : 1.0) + s * 50.0, q = aK.z * (0.75 + 0.25 * sin(t * 0.37 + s * 20.0)); c += vec3(cos(a) * q, sin(a * 1.7 + s * 9.0) * q * 0.3 + sin(t * 2.3 + s * 60.0) * 0.06, sin(a) * q * 0.55); float way = dot(vec3(-sin(a), 0.0, cos(a) * 0.55) * (fract(s * 7.0) < 0.5 ? -1.0 : 1.0), R); X = R * aK.w * (way < 0.0 ? -1.0 : 1.0); Y = W * aK.w; }
+          else if (aK.x > 4.5 && aK.z > 0.0) vC.a *= 0.62 + 0.4 * sin(t * 0.85 + s * 6.0) * (0.75 + 0.25 * sin(t * 0.31 + s * 17.0));
           else if (aK.x > 4.5) { float fl = 0.86 + 0.07 * sin(t * 2.1 + s * 30.0) + 0.05 * sin(t * 5.3 + s * 50.0) * sin(t * 0.7 + s * 11.0) + 0.04 * sin(t * 0.43 + s * 80.0); vC.a *= fl; }
           vec3 P0 = c + X * aUv.x + Y * aUv.y; vH = P0.y; gl_Position = projectionMatrix * viewMatrix * vec4(P0, 1.0); if (vC.a < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
       fragmentShader: `uniform sampler2D uAirN; uniform float uAirT; uniform vec2 uFoot; varying vec2 vQ; varying vec4 vC; varying vec3 vK; varying float vH;
@@ -123,7 +140,8 @@ class Float {
           else if (vK.x < 2.5) { float d = 1.0 - smoothstep(0.0, 1.0, length(q)); a = vC.a * d * d; }
           else if (vK.x < 3.5) { float d = length(q); a = vC.a * (smoothstep(0.2, 0.06, d) + 0.32 * pow(max(0.0, 1.0 - d), 2.5)); }
           else if (vK.x < 4.5) { float w = abs(q.x) - 0.8 * (1.0 - q.y * q.y) * (0.75 - 0.25 * q.y); a = vC.a * smoothstep(0.06, -0.06, w); lay = 1.0; c *= 0.72 + 0.4 * abs(vK.z) + 0.12 * step(0.0, q.x); }
-          else { float d = max(0.0, 1.0 - length(q)); a = vC.a * d * d * (0.6 + 0.4 * d); }
+          else if (vK.x < 5.5) { float d = max(0.0, 1.0 - length(q)); a = vC.a * d * d * (0.6 + 0.4 * d); }
+          else { float body = length((q - vec2(0.0, -0.08)) * vec2(1.25, 3.2)), wing = length((q - vec2(-0.05, 0.42)) * vec2(1.9, 2.6)); a = smoothstep(1.0, 0.45, body); c *= 0.3 + 0.9 * smoothstep(0.35, 0.65, abs(fract(q.x * 1.9 + 0.2) - 0.5) * 2.0); c += vec3(0.10, 0.09, 0.08) * (1.0 - a); a = vC.a * max(a, 0.3 * smoothstep(1.0, 0.3, wing)); lay = 1.0; }
           if (vK.x < 1.5) a *= smoothstep(uFoot.x, uFoot.y, vH); gl_FragColor = vec4(c * a, a * lay); }` });
     const o = new T.Mesh(g, m); o.frustumCulled = false; return o;
   }
@@ -143,7 +161,7 @@ export function air(world, name, { root, parts, shot, sun, inside, floor }) {
   const spot = (x, z, r, a) => { if (n < LOTS && a > 0.01) spots[n++].set(x, z, r, a); }, over = inside || (() => true);
   const feet = (a) => { const r = a.root, J = a.body && a.body.joints; if (!r.visible || !r.parent || !J || !J.footL || !J.footR || !J.hips) return; const s = r.scale.y; J.hips.getWorldPosition(V); if (!over(V.x, V.z)) return; const hx = V.x, hz = V.z; J.footL.getWorldPosition(V); J.footR.getWorldPosition(W); const low2 = Math.min(V.y, W.y) / s - 0.06, up = 1 - step(0.02, 0.9, low2), mx = (hx * 2 + V.x + W.x) / 4, mz = (hz * 2 + V.z + W.z) / 4; if (up <= 0) return; spot(mx, mz, s * (0.62 + 0.2 * (1 - up)), 0.6 * up * up); spot(V.x, V.z + 0.05 * s, s * 0.34, 0.75 * (1 - step(0.09, 0.42, V.y / s))); spot(W.x, W.z + 0.05 * s, s * 0.34, 0.75 * (1 - step(0.09, 0.42, W.y / s))); };
   // ---- the rest
-  let bits = null, big = 0, near = null, stirred = [];
+  let bits = null, big = 0, near = null;
   const cam = new T.PerspectiveCamera(shot.fov, 16 / 9, 0.1, 200); cam.position.set(...shot.pos); cam.lookAt(...shot.look); cam.updateMatrixWorld(); const R = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), Up = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 1), F = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 2).negate(), H = Math.tan(shot.fov * Math.PI / 360);
   const spotAt = (u, v, d) => new T.Vector3().copy(cam.position).addScaledVector(F, d).addScaledVector(R, (u - 0.5) * 2 * H * 16 / 9 * d).addScaledVector(Up, (v - 0.5) * 2 * H * d); let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   if (!low) {
@@ -151,11 +169,15 @@ export function air(world, name, { root, parts, shot, sun, inside, floor }) {
     for (const [u, v, d, w, h, c, a] of L.mist || []) { const s = H * d; Q.put(spotAt(u, v, d).toArray(), R.clone().multiplyScalar(w * s * 16 / 9).toArray(), Up.clone().multiplyScalar(h * s).toArray(), [...rgb(c), a], [0, rnd(), w * 16 / 9 / h, 0]); }
     for (const [x, y, z, w, h, c, a] of L.bank || []) Q.put([x, y + h, z], [w, 0, 0], [0, h, 0], [...rgb(c), a], [0, rnd(), w / h, 0]);
     for (const [u0, v0, u1, v1, w, d, a] of L.shaft || []) { const p = spotAt(side(u0), v0, d), q = spotAt(side(u1), v1, d), y = p.clone().sub(q).multiplyScalar(0.5), x = y.clone().normalize().cross(F).multiplyScalar(w * 2 * H * d); Q.put(p.add(q).multiplyScalar(0.5).toArray(), x.toArray(), y.toArray(), [...sunny, a], [1, rnd(), 0, 0]); }
-    for (const [x0, x1, z, w, a] of L.beam || []) { const s = sun[0] > 0 ? -1 : 1; Q.put([s * (x0 + x1) / 2, 4.9, z], [w, 0, 0], [s * (x0 - x1) / 2, 4.7, 0], [...sunny, a], [1, rnd(), 0, 0]); }
+    for (const [x0, x1, z, w, a, top = 9.6] of L.beam || []) { const s = sun[0] > 0 ? -1 : 1; Q.put([s * (x0 + x1) / 2, top / 2 + 0.1, z], [w, 0, 0], [s * (x0 - x1) / 2, top / 2 - 0.1, 0], [...sunny, a], [1, rnd(), 0, 0]); }
     for (const [x, y, z] of L.lamps || []) { const s = rnd(); Q.put([x, y, z], [0, 0, 0], [0, 0, 0], [1, 0.7, 0.34, 0.36], [5, s, 0, 1.15]); }
-    big = Q.idx.length; const [m, u0, u1, v0, v1, d0, d1] = L.motes || [0]; for (let i = 0; i < m; i++) Q.put(spotAt(side(u0 + (u1 - u0) * rnd()), v0 + (v1 - v0) * rnd(), d0 + (d1 - d0) * rnd()).toArray(), [0, 0, 0], [0, 0, 0], [...sunny, 0.42], [2, rnd(), 0, (0.035 + 0.04 * rnd()) * d1 / 24]);
+    for (const [x, y, z, k, a] of L.glow || []) Q.put([x, y, z], [0, 0, 0], [0, 0, 0], [1, 0.6, 0.26, a], [5, rnd(), 1, k]);
+    for (const [x, z, w, d, a] of L.pool || []) Q.put([x, 0.05, z], [w, 0, 0], [0, 0, -d], [1, 0.62, 0.3, a], [5, 0.2, 1, 0]);
+    big = Q.idx.length; const [m, u0, u1, v0, v1, d0, d1, lit = 0.42] = L.motes || [0]; for (let i = 0; i < m; i++) Q.put(spotAt(side(u0 + (u1 - u0) * rnd()), v0 + (v1 - v0) * rnd(), d0 + (d1 - d0) * rnd()).toArray(), [0, 0, 0], [0, 0, 0], [...sunny, lit], [2, rnd(), 0, (0.035 + 0.04 * rnd()) * d1 / 24]);
     for (let i = 0; i < (L.fire || 0); i++) { const k = i / L.fire * 6.283 + rnd() * 0.3, x = Math.cos(k) * (11.6 + rnd() * 1.6), z = Math.sin(k) * (7.2 + rnd()) - 0.6; Q.put([x, 0.9 + rnd() * 1.1, Math.min(z, 6.4)], [0, 0, 0], [0, 0, 0], [0.92, 1, 0.5, 0.85], [3, rnd(), 0, 0.3]); }
-    for (const [x, z, h] of L.leaves || []) Q.put([x, 0, z], [0, 0, 0], [0, 0, 0], [...rgb(rnd() < 0.5 ? 0x8a7a34 : 0x6f7f35), 1], [4, rnd(), h, 0.12]);
+    if (L.flies) { const [k, x0, x1, y0, y1, z0, z1] = L.flies; for (let i = 0; i < k; i++) Q.put([x0 + (x1 - x0) * (i + rnd()) / k, y0 + (y1 - y0) * rnd(), z0 + (z1 - z0) * rnd()], [0, 0, 0], [0, 0, 0], [0.86, 1, 0.52, 0.75], [3, rnd(), 0, 0.26]); }
+    for (const [x, y, z, k] of L.swarm || []) Q.put([x, y, z], [0, 0, 0], [0, 0, 0], [0.93, 0.62, 0.26, 0.9], [6, rnd(), k, 0.125]);
+    for (const [x, z, h] of L.leaves || []) Q.put([x, 0, z], [0, 0, 0], [0, 0, 0], [...rgb((L.tints || [0x8a7a34, 0x6f7f35])[rnd() < 0.5 ? 0 : 1]), 1], [4, rnd(), h, 0.12]);
     bits = Q.mesh(U); bits.name = 'air'; bits.renderOrder = L.order === undefined ? 7 : L.order; root.add(bits);
     if (L.near && L.near.length) {
       const a = [], b = [], ixn = []; L.near.forEach(([x, y, s, turn, k], i) => { for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { a.push(x, y, s); b.push(x < 0 ? u : 1 - u, v, (k + (x < 0 ? u : 1 - u)) / 2, i); } void turn; ixn.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
@@ -163,7 +185,7 @@ export function air(world, name, { root, parts, shot, sun, inside, floor }) {
       near = new T.Mesh(gn, new T.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false, side: T.DoubleSide, uniforms: { map: { value: nearLeaves() }, uAirT: now, uC: { value: sh(L.leaf) }, uF: { value: new T.Vector2(1, 1) }, uZ: { value: 1 } }, vertexShader: `attribute vec4 aB; uniform float uAirT; uniform float uZ; uniform vec2 uF; varying vec3 vQ;
         void main() { float sx = -sign(position.x), a = sin(uAirT * 0.6 + aB.w * 2.0) * 0.022 + sin(uAirT * 0.27 + aB.w) * 0.02; vec2 q = vec2(abs(aB.x - step(0.0, position.x)) , aB.y); q = vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a)) - vec2(0.5, 0.3); q *= position.z * 2.0; vQ = vec3(aB.z, aB.y, aB.w < 0.5 ? uF.x : uF.y); gl_Position = vec4(vec2(position.x + sx * q.x * 0.5625, position.y + q.y) * uZ, 0.0, 1.0); }`, fragmentShader: 'uniform sampler2D map; uniform vec3 uC; varying vec3 vQ; void main() { vec4 t = texture2D(map, vQ.xy); gl_FragColor = vec4(uC * (0.55 + 1.9 * t.g), smoothstep(0.1, 0.9, t.a) * 0.96 * vQ.z); }' })); near.name = 'air near'; near.frustumCulled = false; near.renderOrder = 20; root.add(near);
     }
-    for (const k in parts) { const o = parts[k]; if (/^(plants|banner\d|bush\d)/.test(k) && o.isMesh && o.material.transparent) { weights(o, L); stir(o.material, U); stirred.push(o); } } if (name === 'chase') { for (const [k, d] of [['canopy', true], ['bank', false], ['verge', false]]) if (parts[k]) sway(parts[k].material, U, d); }
+    for (const k in parts) { const o = parts[k]; if (/^(plants|banner\d|bush\d)/.test(k) && o.isMesh && o.material.transparent) { weights(o, L); if (name === 'store' && k !== 'plants') billow(o.material, U); else stir(o.material, U); } } if (name === 'chase') { for (const [k, d] of [['canopy', true], ['bank', false], ['verge', false]]) if (parts[k]) sway(parts[k].material, U, d); }
     const w = L.water, o = w && (parts.water || parts.ground); if (o) { wetten(o.material, w, U); U.uAirSky.value.set(w.sky); const G = new T.Vector3(sun[0], 0, sun[2]).normalize().multiplyScalar(0.42).setY(0.9).normalize(); if (name === 'crossing') G.set(G.x * 0.6, 0.35, -0.9).normalize(); U.uAirG.value.set(G.x, G.y, G.z, w.glint); }
   }
   let nth = 0; const B = {
@@ -187,5 +209,5 @@ export function air(world, name, { root, parts, shot, sun, inside, floor }) {
     if (near && near.visible) { // never over anybody: they fade while somebody is close to that corner
       const f = near.material.uniforms.uF.value; let l = 1, q = 1; for (const a of world.actors.values()) { if (!a.root.visible) continue; V.copy(a.root.position); V.y += 0.7; V.project(camera); if (V.y > 0) continue; const y = Math.max(0, V.y + 1); l = Math.min(l, step(0.28, 0.5, Math.hypot(V.x + 1, y * 0.75))); q = Math.min(q, step(0.28, 0.5, Math.hypot(V.x - 1, y * 0.75))); } f.x += (l - f.x) * 0.06; f.y += (q - f.y) * 0.06; near.material.uniforms.uZ.value = clamp(1 + (shotFar - camera.position.distanceTo(W.set(...shot.look))) * 0.004, 1, 1.12); }
   }; const shotFar = Math.hypot(shot.pos[0] - shot.look[0], shot.pos[1] - shot.look[1], shot.pos[2] - shot.look[2]);
-  void stirred; return B;
+  edges(world, name, { root, parts, shot, still: stones(L).concat(L.rack || []) }); return B;
 }
