@@ -136,10 +136,10 @@ export function mischief(world, actors, o = {}) {
 /** is c in the way from a to b */
 const between = (a, b, c, r) => { const x = b.x - a.x, z = b.z - a.z, l = x * x + z * z || 1, u = ((c.x - a.x) * x + (c.z - a.z) * z) / l; return u > 0 && u < 1 && Math.hypot(a.x + x * u - c.x, a.z + z * u - c.z) < r; };
 /** these need the place around b */
-const WIDE = /chase|wrestle|tug/;
+const WIDE = /chase|wrestle/;
 /** what each of them likes best */
 const WAYS = [
-  { solo: ['sly', 'plot', 'nyah', 'bum', 'whistle'], duo: ['tap', 'steal', 'ear', 'bump'] }, { solo: ['sniff', 'strut', 'boxer', 'sly'], duo: ['bump', 'holdoff', 'noses', 'shake'] }, { solo: ['nyah', 'handstand', 'boxer', 'snigger'], duo: ['tail', 'ear', 'slaps', 'chase'] }, { solo: ['scratch', 'sniff', 'bum', 'whistle'], duo: ['bump', 'bunny', 'pat', 'shove'] },
+  { solo: ['sly', 'plot', 'nyah', 'bum', 'whistle'], duo: ['tap', 'steal', 'ear', 'bump'] }, { solo: ['sniff', 'strut', 'boxer', 'sly'], duo: ['bump', 'holdoff', 'noses', 'shake'] }, { solo: ['nyah', 'handstand', 'boxer', 'snigger'], duo: ['tail', 'ear', 'slaps', 'chase'] }, { solo: ['scratch', 'sniff', 'bum', 'whistle'], duo: ['bump', 'bunny', 'tug', 'shove'] },
   { solo: ['whistle', 'scratch', 'huff', 'idea'], duo: ['tap', 'scold', 'shake', 'ear'] }, { solo: ['snigger', 'nyah', 'bum', 'handstand'], duo: ['bunny', 'blow', 'tail', 'wrestle'] }, { solo: ['idea', 'plot', 'huffhair', 'shush'], duo: ['blow', 'tap', 'scold', 'steal'] }, { solo: ['huffhair', 'sly', 'strut', 'plot'], duo: ['shake', 'bunny', 'noses', 'pat'] },
-  { solo: ['scratch', 'whistle', 'sniff', 'sly'], duo: ['steal', 'pat', 'tap', 'shove'] }, { solo: ['huffhair', 'strut', 'whistle', 'nyah'], duo: ['blow', 'scold', 'tail', 'pat'] }, { solo: ['boxer', 'strut', 'nyah', 'handstand'], duo: ['noses', 'bump', 'holdoff', 'bunny'] }, { solo: ['whistle', 'snigger', 'idea', 'handstand'], duo: ['ear', 'slaps', 'chase', 'blow'] },
+  { solo: ['scratch', 'whistle', 'sniff', 'sly'], duo: ['steal', 'pat', 'tap', 'shove'] }, { solo: ['huffhair', 'strut', 'whistle', 'nyah'], duo: ['blow', 'scold', 'tail', 'pat'] }, { solo: ['boxer', 'strut', 'nyah', 'handstand'], duo: ['noses', 'bump', 'holdoff', 'tug'] }, { solo: ['whistle', 'snigger', 'idea', 'handstand'], duo: ['ear', 'slaps', 'chase', 'blow'] },
 ];
