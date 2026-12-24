@@ -83,6 +83,8 @@ Lewis, 24 December: "some of the animation and camera pans are a bit janky". So,
 - **No whips.** There is no blur, so anything over 1.6 picture heights a second is a row of single pictures: `world.shot` and `operator().turn` make a cut of it. To the other side of the room: `arrive(world, to, ms)` in `src/scene/travel.js`, a cut to the last metre of a crane.
 - **A slow move goes on until the cut, or it comes to rest.** It never stops dead. Right after a cut it may already be on its way (`run(ms, 0, 900)`).
 - **A cut is a step**: another place, another person, or at least 1.5 times as large or as small. Otherwise no cut, the camera moves over (`frame()` in `src/tv/opening.js`, `closeOn`, `reading`). No picture is shorter than 1.2 s.
+- **A camera that runs after something** picture by picture (`heights.js`, `finale.js`, `along` in `_sketches.js`) uses `trail(x, v, to, dt)` from `world.js`: soft off the mark, never past it, the same on a slow machine. Never `x += (to - x) * k`, that sets off at full speed.
+- Whoever has been standing at the back of a picture "all along" is put there inside `unseen(world, f)` (`travel.js`), in the same tick as the cut; a moment later everybody sees them pop up.
 - While the camera is quick (`world.sweeping`) nothing is compiled, built or resized (`src/scene/ahead.js`, `_strained`), for two and a half seconds at the most.
 - Check it: `node tools/motion.mjs out.jsonl --secs 440 --play …`, then `python3 tools/motion.py out.jsonl --cam` (HARD, FAST, JUMP, SHORT, BROKEN, OFF), and `node --test tools/camera.test.mjs`. And look at it.
 

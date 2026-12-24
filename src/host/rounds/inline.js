@@ -38,7 +38,7 @@ export default {
         }
         const any = res.some((r) => r.hits), hero = res.find((r) => r.all), fool = res.filter((r) => !r.p.gone && !r.all && r.l.length).sort((a, b) => a.hits - b.hits)[0]; ctx.sfx(any ? 'right' : 'wrong'); ctx.world.cue(any ? 'applause' : 'gasp'); await ctx.wait(hero ? 1400 : 600);
         if (fool) { pit.close(fool.p, { d: 4.6, h: 1.3, y: 0.95, off: -0.3, ms: 240 }); await ctx.wait(150); pit.bury(fool.p); ctx.sfx('crash', { delay: 0.5 }); ctx.world.cue('laugh'); await ctx.wait(1700); }
-        else if (hero) { pit.close(hero.p, { d: 5.2, h: 1.5, y: 1.1 }); ctx.world.cue('cheer'); await ctx.wait(1000); }
+        else if (hero) { pit.close(hero.p, { d: 5.2, h: 1.5, y: 1.1 }); ctx.world.cue('cheer'); await ctx.wait(1250); }
         if (n < qs.length - 1 && (fool || hero)) { pit.clear(); await ctx.wait(750); }
       }
     } finally { pit.end(); }

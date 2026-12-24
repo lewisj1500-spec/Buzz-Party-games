@@ -1,7 +1,6 @@
 // How grown-ups move. clips.js was written for monkeys (short legs, big heads, always bouncing); these are the same names for the people of the studio, and only they use them (people.js).
 // Every move is a table of moments. A person arrives at a moment, stays there, and goes on to the next one: the holding still is what gives it weight.
 // Wrists are places, not angles: [out to that side, up, towards the audience] from the middle of the shoulders, in arm's lengths. The feet stay where they are (people.js puts them there); only the hips are said here.
-import { CLIPS } from '../clips.js';
 const s = Math.sin, PI = Math.PI, mix = (a, b, k) => a + (b - a) * k, soft = (u) => u * u * u * (u * (6 * u - 15) + 10);
 /** a moment: m(seconds, left wrist, right wrist, {hx: weight to the left, up: height of the hips, roll, bow, turn, tilt of the chest, nod, look, cock of the head, c: fists [L, R], w: turn of the wrists [L, R], v: wrists bent outwards, so that the palms meet, aim: index finger}) */
 const KEYS = ['hx', 'up', 'roll', 'bow', 'turn', 'tilt', 'nod', 'look', 'cock'], m = (t, L, R, b = {}) => ({ t, L, R, b: KEYS.map((k) => b[k] || 0), c: b.c || [0.3, 0.3], w: b.w || [0, 0], v: b.v || 0, aim: b.aim || 0 });
@@ -67,6 +66,23 @@ CHEER.forEach((o) => fit(o, 'cheer')); SAD.forEach((o) => fit(o, 'sad'));
 // it moved: up on the toes, ready to go, a quick look over the shoulder at what is coming, and the brow wiped once it is over
 const FLEE = [m(0, two(0.45, -0.45, 0.4), two(0.45, -0.45, 0.4), { up: -0.05, bow: 0.2, nod: -0.1, c: F }), m(0.16, two(0.45, -0.3, 0.45), two(0.45, -0.3, 0.45), { up: 0.03, bow: 0.12, nod: -0.12, c: F }), m(0.32, two(0.46, -0.4, 0.42), two(0.46, -0.4, 0.42), { hx: 0.02, up: -0.05, bow: 0.2, nod: -0.08, turn: -0.15, look: -0.35, c: F }), m(0.5, two(0.45, -0.3, 0.45), two(0.45, -0.34, 0.42), { up: 0.025, bow: 0.12, turn: -0.42, look: -0.95, nod: -0.04, c: F }), m(0.85, two(0.46, -0.38, 0.42), two(0.46, -0.4, 0.4), { hx: -0.03, up: -0.05, bow: 0.16, turn: -0.45, look: -1, nod: 0, c: F }), m(1.35, two(0.46, -0.6, 0.3), two(0.22, 0.42, 0.36), { hx: 0.03, up: -0.03, bow: -0.02, turn: 0.05, look: 0.1, nod: -0.1, c: [0.4, 0.2], w: [0, 0.8] }), m(1.8, two(0.46, -0.62, 0.3), two(0.42, 0.38, 0.28), { hx: 0.035, up: -0.02, bow: -0.06, look: -0.1, nod: -0.14, c: [0.4, 0.2], w: [0, 0.8] }), m(2.4, HIP, two(0.5, -0.6, 0.3), { hx: 0.035, up: -0.03, bow: 0.12, nod: 0.06, c: [0.4, 0.3] }), m(3.2, HIP, two(0.5, -0.62, 0.3), { hx: 0.035, up: -0.03, bow: 0.02, turn: -0.2, look: -0.7, c: [0.4, 0.3] }), m(4, HIP, two(0.5, -0.6, 0.3), { hx: 0.035, up: -0.03, bow: 0.12, nod: 0.06, c: [0.4, 0.3] })];
 /** the clips of one person. k: 0-4 the contestants in the order of PLAYER_LOOKS, 5 the presenter */
+/** one stride of one leg, from the moment its foot comes down until it does again: [when, thigh, knee, foot], forwards is minus. Down in front, under the body with a soft knee, pushed off behind, heel up, knee through */
+const STRIDE = [[0, -0.50, 0.28, 0], [0.14, -0.26, 0.72, -0.12], [0.33, 0.36, 0.30, 0.45], [0.5, 0.24, 1.2, 0.6], [0.68, -0.36, 1.6, 0.35], [0.86, -0.76, 0.95, 0.05]];
+/** that table at u, without a corner anywhere */ function leg(u, i) {
+  const n = STRIDE.length, at = (j) => STRIDE[(j + n) % n], x = (j) => at(j)[0] + Math.floor(j / n); let j = 0; while (j < n - 1 && u >= STRIDE[j + 1][0]) j++; const x0 = x(j), x1 = x(j + 1), h = x1 - x0, k = (u - x0) / h, a = at(j)[i], b = at(j + 1)[i], ma = (b - at(j - 1)[i]) / (x1 - x(j - 1)) * h, mb = (at(j + 2)[i] - a) / (x(j + 2) - x0) * h, k2 = k * k, k3 = k2 * k;
+  return (2 * k3 - 3 * k2 + 1) * a + (k3 - 2 * k2 + k) * ma + (3 * k2 - 2 * k3) * b + (k3 - k2) * mb;
+}
+/** everybody runs their own way: metres of up and down, how far the arms swing, how far out, how bent, how much they lean into it, length of the stride */
+const RUNS = [[0.034, 0.75, 0.26, 1.45, 0.7, 1.05], [0.048, 0.62, 0.42, 1.35, 1, 0.9], [0.026, 0.42, 0.20, 1.95, 1.25, 0.8], [0.030, 0.62, 0.18, 1.5, 0.9, 1.15], [0.022, 0.55, 0.16, 1.7, 0.45, 0.95]];
+/** grown-ups on their way: as many strides as it takes for how fast they really go, so they set off with short ones; the hips stay nearly level, the knees give way under them */
+function dashes(P, t, kind) {
+  const [bob, swing, out, bent, lean, len] = RUNS[kind % RUNS.length], q = P.st, v = Math.min(9, P.pace || 0), k = Math.min(1, 0.4 + v / 6), dt = Math.max(0, Math.min(0.1, t - (q.ran === undefined ? t : q.ran))); q.ran = t; q.stride = ((q.stride === undefined ? 0.8 + 0.1 * kind : q.stride) + dt * Math.min(2.5, Math.max(0.8, v / (1.15 + 0.3 * v) / len))) % 1;
+  let high = 0; const f = Math.cos((q.stride - 0.92) * 2 * PI), late = Math.cos((q.stride - 0.98) * 2 * PI), half = (q.stride % 0.5) * 2, bow = (0.06 + 0.022 * v) * lean;
+  for (const [S, u] of [['L', q.stride], ['R', (q.stride + 0.5) % 1]]) { const a = leg(u, 1) * k, b = 0.12 + (leg(u, 2) - 0.12) * k; P('leg' + S, a); P('shin' + S, b); P('foot' + S, leg(u, 3) * k); high = Math.max(high, Math.cos(a) + Math.cos(a + b)); }
+  /* the hips where they belong, whatever the legs are doing: settle() in people.js puts the lower foot on the floor and adds the rest */ const air = Math.max(0, (-0.036 - bob * k * Math.cos((half - 0.26) * 2 * PI) - 0.4 * (high - 2)) / 0.85); P.move('gait', 0, 1, 0); P.move('hips', 0, air - 0.56 + 0.28 * high, 0);
+  P('hips', 0.3 * bow, -0.14 * k * f, 0.03 * k * Math.sin(q.stride * 2 * PI)); P('spine', 0.4 * bow, 0.10 * k * f, 0); P('chest', 0.6 * bow, 0.30 * k * f, 0); P('head', -0.75 * bow, -0.16 * k * f, 0);
+  for (const [S, d, w, l] of [['L', 1, f, late], ['R', -1, -f, -late]]) { P('arm' + S, 0.12 + swing * k * w, 0, d * out); P('fore' + S, -bent + 0.26 * k * l); }
+}
 /** who came later moves by the table of somebody of the same temper, until the recordings are there (mocap.js) */
 const LIKE = { 6: 1, 7: 4, 8: 3, 9: 1, 10: 3, 11: 0, 12: 1, 13: 4, 14: 1 };
 export function moves(kind = 0) {
@@ -82,8 +98,8 @@ export function moves(kind = 0) {
     laugh: { loop: true, len: 1.9, f: (t, P) => { play(P, LAUGH, t, 0); const q = s(t * 24); P('chest', 0.022 * q); P('spine', 0.012 * q); P.face('happy'); } },
     point: { len: 1.3, f: (t, P) => { play(P, POINT, t); } },
     tada: { len: 1.5, f: (t, P) => { play(P, TADA, t); P.face('happy'); } },
-    /** at a desk nobody runs on the spot: they would if they could. On the way somewhere it is a real run */
-    run: { loop: true, f: (t, P) => { if (P.going) { CLIPS.run.f(t, P); return; } play(P, FLEE, t, 2.4); P.face(t < 1.2 ? 'shock' : 'idle'); } },
+    /** at a desk nobody runs on the spot: they would if they could. On the way somewhere it is a real run, see dashes */
+    run: { loop: true, f: (t, P) => { if (P.going) { dashes(P, t, k); return; } play(P, FLEE, t, 2.4); P.face(t < 1.2 ? 'shock' : 'idle'); } },
     wave: { len: 1.5, f: (t, P) => { const k2 = Math.max(0, Math.min(1, (t - 0.2) / 0.25, (1.5 - t) / 0.3)); play(P, WAVE, t, undefined, { add: (Z, x) => (Z === 'R' ? [0.16 * k2 * s(x * 11), 0, 0] : [0, 0, 0]) }); P.face('happy'); } },
     press: { len: 1, f: (t, P) => play(P, PRESS, t, undefined, { late: 0 }) },
   };

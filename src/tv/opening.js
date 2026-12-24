@@ -175,8 +175,8 @@ async function pushed(x) {
   const t0 = c.t(); let k = 0; const place = () => { k = Math.min(1, (c.t() - t0) / MS); const q = -FAR * (1 - k) * (1 - 0.12 * k), a = spot(q), b = spot(q - 0.6), y = H.root.position.y; set.pin({ at: a, to: [a[0] + R[0] * 3, 1.5, a[1] + R[1] * 3], step: true, turn: k > 0.05 }); H.root.rotation.x = -0.13 + 0.025 * Math.sin((c.t() - t0) / 105); S.root.position.set(b[0], y, b[1]); S.root.rotation.y = ry; };
   place(); const off = c.raf(place); H.root.rotation.order = 'YXZ'; x.bin(() => { H.root.rotation.x = 0; H.root.rotation.order = 'XYZ'; }); while (k < 1) await c.wait(30); off();
   // ---- there: he tips forward a little and stands
-  const s0 = c.t(), sway = c.raf(() => { const t = (c.t() - s0) / 1000; H.root.rotation.x = t > 1 ? 0 : -0.13 * Math.exp(-7 * t) * Math.cos(9 * t); }); set.pin({ at: PLACE, step: true, turn: true }); H.play('idle'); x.react('unaware', { stay: 2.6 }); S.play('idle'); S.root.rotation.y = ry - 0.55; await c.wait(420); S.react('tightsmile'); await c.wait(1400); sway(); H.root.rotation.x = 0;
-  S.play('walk'); const z = spot(-FAR - 1); S.go(new T.Vector3(z[0], S.root.position.y, z[1]), 1700, { ry: ry + Math.PI, ease: 'linear' }).then(() => S._home && S._home(), () => {}); await c.wait(600);
+  const s0 = c.t(), sway = c.raf(() => { const t = (c.t() - s0) / 1000; H.root.rotation.x = t > 1 ? 0 : -0.13 * Math.exp(-7 * t) * Math.cos(9 * t); }); set.pin({ at: PLACE, step: true, turn: true }); H.play('idle'); x.react('unaware', { stay: 2.6 }); S.play('idle'); S.go(S.root.position.clone(), 480, { ry: ry - 0.55 }); await c.wait(420); S.react('tightsmile'); await c.wait(920); S.go(S.root.position.clone(), 560, { ry: ry - Math.PI }); /* round on her feet, and then off */ await c.wait(480); sway(); H.root.rotation.x = 0;
+  S.play('walk'); const z = spot(-FAR - 1); S.go(new T.Vector3(z[0], S.root.position.y, z[1]), 1700, { ry: ry - Math.PI, ease: 'walk' }).then(() => S._home && S._home(), () => {}); await c.wait(600);
 }
 const DIRTY = {
   any: { before: (x) => still(x, 1, 500) },

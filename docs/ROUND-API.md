@@ -43,7 +43,7 @@ A round is wrapped: skip/quit makes the next `ctx.wait/ask/screen` throw AbortEr
 
 ### In front of every round
 1. **Scene**, 4 to 7 s: quiz rounds in `src/tv/moods.js` (`SCENES[id](s)`, `s` = the toolkit at the top of that file; pictures for the big screen in `moods-subjects.js`), jungle games in `src/scene/games/_sketches.js`. No entry = the plain announcement. A phone can skip it once the room has seen it.
-2. **Ready**: a sign on the TV and one button on every phone (`src/host/ready.js`, `src/tv/ready.js`, `src/phone/widgets/ready.js`). Its words come from `src/content/briefs.js`: a new round needs an entry there. `lesson()`/`stickLesson()` run their demonstration behind the sign.
+2. **Ready**: a sign on the TV and one button on every phone (`src/host/ready.js`, `src/tv/ready.js`, `src/phone/widgets/ready.js`). Always the same three parts in the same places: **Aim** (how to win, how to go out), **What to do** (two or three steps beside the drawn phone), **Scoring** (numbers first). The words come from `src/content/briefs.js`: a new round needs an entry there, and `tools/briefs.test.mjs` checks that nothing is too long, that every button named on a sign exists and that the numbers are the ones in the round: change a prize in a round and it tells you which sign is wrong. `lesson()`/`stickLesson()` run their demonstration behind the sign.
 `?ready=0` leaves step 2 out (single rounds on film). Look at them with `node tools/moods.mjs --rounds dibs,tune` (every scene to its end and cut off in the middle, no pictures), `tools/ready.mjs` (missing and dropped phones) and `tools/ready-sheet.mjs` (does every word fit on every phone).
 
 ### Phone api

@@ -2,7 +2,7 @@
 // The picture: the board with question and answers takes the left third (x 56-696, css/modes.css), the tubes everything to the right of it, whole people from the cream to the lid.
 // 'open' the tubes grow and the camera rises with them into that picture · 'race' everybody at their real height · 'focus' whoever is out, or the last one up, large and alone in the light: the neighbours would only be bodies without heads. Two who do not stand side by side: everybody, as in the race · the win: the winner's glass sinks away. The crown and the paper wait for the end of the show (glory.js).
 // Everything is built from a few repeated pieces, one draw call each. Metres.
-import { T } from '../world.js';
+import { T, trail } from '../world.js';
 import { Stations, tint, slabs } from './brass.js';
 import { part, melt, dice } from '../sets/studio-geo.js';
 import { bulbs } from '../sets/studio-wall.js';
@@ -83,7 +83,7 @@ export function lifts(ctx) {
   const host = set.host; if (host) stand.add(host.root); ctx.signal.addEventListener('abort', () => { if (host && home) home.add(host.root); const b = bigScreen(w); if (b) b.off(); }, { once: true });
 
   // ---- camera ----
-  let mode = 'race', stage = 1, who = [], snap = true, won = null, free = false, grown = 1, burst = 0; const home1 = { x: MID - (SEE - 960) / PX, y: BASE - 0.07 + 540 / PX, px: PX }, cam = { ...home1 };
+  let mode = 'race', stage = 1, who = [], snap = true, won = null, free = false, grown = 1, burst = 0; const home1 = { x: MID - (SEE - 960) / PX, y: BASE - 0.07 + 540 / PX, px: PX }, cam = { ...home1 }, going = { x: 0, y: 0, px: 0 };
   const ROOM = TOP - HEAD - BASE - DIP, rise = (k) => k * k * (3 - 2 * k);
   /** close on people who stand side by side, and on nobody else */
   const alone = () => { if (mode !== 'focus' || free || won) return false; const at = who.map((p) => ctx.players.indexOf(p)).filter((i) => i >= 0); return at.length > 0 && Math.max(...at) - Math.min(...at) === at.length - 1; };
@@ -102,7 +102,7 @@ export function lifts(ctx) {
     const n = ctx.players.length; if (!n) return; if (plan !== n) draw(n);
     UN.uT.value = t % 3600; UN.uPx.value = 540 * (w.scale || 1); UN.uUp.value = won ? 1 : Math.min(1, stage * 0.25); if (grown < 1) grown = Math.min(1, grown + dt / 2.1);
     if (set.cue && !won) set.cue('spot', { x: MID, z: 0, ms: 1500 }); // the house lights stay down until somebody has won
-    if (!free) { const to = aim(), k = snap ? 1 : Math.min(1, dt * 7); snap = false; for (const q in cam) cam[q] += (to[q] - cam[q]) * k; shoot(); } const b = bigScreen(w); if (b) b.update(dt);
+    if (!free) { const to = aim(); if (snap) { Object.assign(cam, to); going.x = going.y = going.px = 0; } else trail(cam, going, to, dt); snap = false; shoot(); } const b = bigScreen(w); if (b) b.update(dt);
     dressed.userData.top.position.y = lidY() + 0.02;
     // the host comes to the foot of the stage when it is over
     if (host) { const r = host.root.position; stand.scale.setScalar(0.95); stand.position.set(-4.1 - r.x * 0.95, 0.3 - r.y * 0.95, 0.3 - r.z * 0.95); stand.visible = !!won; /* while they play he is only heard: his place in the picture belongs to the answers */ }
@@ -121,13 +121,14 @@ export function lifts(ctx) {
       glass.put(x, y0 + len / 2, 0, { sy: len }); gleam.put(x, y0 + len / 2, RAD * 0.8, { sy: len }); if (st.open < 0.5) bars.put(x, y0, 0, { sy: end - y0 }); for (let k = 1; k < 8; k++) { const y = y0 + k * 0.6; if (y < y0 + len - 0.1) hoops.put(x, y, 0); } if (st.open < 0.6) { lids.put(x, up, 0, { s: 1 - st.open }); lamp.put(x, up + 0.42, 0, { s: 1 - st.open, c: st.out ? dark : st.lit }); }
     }
     if (st.wt < 0 || st.wt > 0.3) st.y += (st.goal - st.y) * Math.min(1, dt * (st.goal > st.y ? 3.2 : 7));
+    if (st.hit > 0) { /* the weight pushes the head down with it */ st.hit -= dt; st.sq += (0.62 - st.sq) * Math.min(1, dt / 0.024); st.sv = 0; }
     st.shake *= Math.exp(-4 * dt); st.glow *= Math.exp(-2.5 * dt); for (let n = Math.ceil(dt / 0.04), h = dt / n; n > 0; n--) { st.sv += ((1 - st.sq) * 160 - st.sv * 9) * h; st.sq = Math.max(0.45, Math.min(1.3, st.sq + st.sv * h)); } /* in small steps: on a slow TV they stayed flat */
     if (st.out) { // up to the chest in it, bobbing
-      st.t = (st.t || 0) + dt; st.at = BASE + 0.5 * Math.max(0, 1 - st.t * 4) - 0.42 + Math.sin(t * 2.2 + i) * 0.03 + 0.5 * Math.max(0, Math.sin(Math.min(1, st.t * 1.6) * PI)); a.root.position.set(x, st.at, 0); a.root.rotation.y = 0; a.root.scale.setScalar(1); return;
+      st.t = (st.t || 0) + dt; const leap = 0.5 * Math.max(0, Math.sin(Math.min(1, st.t * 1.6) * PI)); st.leap = st.leap === undefined || leap < st.leap ? leap : st.leap + (leap - st.leap) * (1 - Math.exp(-dt * 26)); /* pressed: up at once, but not there at once */ st.at = BASE + 0.5 * Math.max(0, 1 - st.t * 4) - 0.42 + Math.sin(t * 2.2 + i) * 0.03 + st.leap; a.root.position.set(x, st.at, 0); a.root.rotation.y = 0; a.root.scale.setScalar(1); return;
     }
     const danger = st.low && Math.sin(t * 13) > 0, jx = Math.sin(t * 60) * st.shake * 0.05 + (st.low ? Math.sin(t * 34) * 0.01 : 0), y = BASE + DIP + st.y * rise(grown), rising = st.goal - st.y > 0.05; st.at = y;
     a.root.position.set(x + jx, y, 0); a.root.rotation.y = first ? a.root.rotation.y * 0.9 : 0; a.root.scale.set(2 - st.sq, st.sq, 2 - st.sq);
-    if (st.wt >= 0) { const was = st.wt; st.wt += dt; const e = st.wt; if (was < 0.3 && e >= 0.3) { st.sq = 0.62; st.shake = 1; pop(st, gold, 12, HEAD); w.bump(0.2); } if (e > 1.1) st.wt = -1; else if (!hide) ton.put(x, y + 1.85 * st.sq + (e < 0.3 ? (1 - e / 0.3) * Math.max(0.2, end - y - 2) : 0) + Math.max(0, e - 0.75) * 6, 0, { s: 0.9, ry: e }); }
+    if (st.wt >= 0) { const was = st.wt; st.wt += dt; const e = st.wt; if (was < 0.3 && e >= 0.3) { st.hit = 0.05; st.shake = 1; pop(st, gold, 12, HEAD); w.bump(0.2); } if (e > 1.1) st.wt = -1; else if (!hide) ton.put(x, y + 1.85 * st.sq + (e < 0.3 ? (1 - e / 0.3) * Math.max(0.2, end - y - 2) : 0) + Math.max(0, e - 0.75) * 6, 0, { s: 0.9, ry: e }); }
     if (hide) return; const c = danger ? hot : rising || st.glow > 0.15 ? white : st.lit; plates.put(x + jx, y, 0); edge.put(x + jx, y - 0.045, 0, { rx: PI / 2, c }); piston.put(x, (y0 + y - 0.24) / 2, 0, { sy: Math.max(0.01, y - 0.24 - y0), sx: rising ? 1.5 : 1, sz: rising ? 1.5 : 1, c: danger ? hot : st.lit });
     light.put(x, y0 + (end - y0) / 2, -RAD * 0.75, { sx: RAD * 1.9, sy: end - y0, c: col.copy(danger ? hot : st.lit).lerp(white, 0.35 + 0.4 * Math.min(1, st.glow)).multiplyScalar(pale) });
     if (rising && Math.random() < dt * 18) pop(st, st.lit, 1, -0.3);

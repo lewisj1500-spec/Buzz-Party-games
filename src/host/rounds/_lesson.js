@@ -12,7 +12,7 @@ function warm(ctx) { const g = ctx.game, l = (g.warmed = g.warmed || new Set()),
 /** the sign, with run(stage) again and again behind it. Its sounds are for the first time, later they are far away */
 async function behind(ctx, o, run) {
   const sfx = ctx.sfx, fx = ctx.fx; let n = 0; ctx.fx = () => {}; ctx.sfx = (name, q) => sfx.call(ctx, name, { ...q, vol: ((q && q.vol) || 1) * (n ? 0.3 : 0.8) });
-  try { await ask(ctx, { ready: o.ready ? (p) => o.ready(p) : null, behind: async (s) => { for (;;) { await run(s); n++; if (o.between) o.between(); await s.wait(REST); } } }); } finally { ctx.sfx = sfx; ctx.fx = fx; }
+  try { await ask(ctx, { ready: o.ready ? (p) => o.ready(p) : null, behind: async (s) => { const w = ctx.world; if (w.missing().length) await Promise.race([w.full(), s.wait(20000)]); /* somebody's body is still being made: the sign is up, the demonstration begins when there is somebody to see */ for (;;) { await run(s); n++; if (o.between) o.between(); await s.wait(REST); } } }); } finally { ctx.sfx = sfx; ctx.fx = fx; }
 }
 
 /** the big drawn buzzer. down(ms) presses it (and holds it that long), word(text) says what it does */

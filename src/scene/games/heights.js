@@ -1,7 +1,7 @@
 // Head Room: a row of greenhouses, one each, and everybody inside is standing on a big spring. Five steps of spring and you go through the glass.
 // The picture is the one of the finale: the board with question and answers takes the left third (css/modes.css, mode 'lift'), the greenhouses everything to the right of it, whole people from the floor to above the roof.
 // One draw call per piece. Metres; everything stands on the studio floor.
-import { T } from '../world.js';
+import { T, trail } from '../world.js';
 import { Stations, tint, slabs } from './brass.js';
 import { part, melt } from '../sets/studio-geo.js';
 
@@ -32,12 +32,12 @@ export function springs(ctx) {
   const names = slabs(ctx), bits = [], stand = new T.Group(), staff = [set.host, set.bongo].filter(Boolean); w.add(stand); for (const a of staff) stand.add(a.root); ctx.signal.addEventListener('abort', () => { if (home) for (const a of staff) home.add(a.root); }, { once: true });
 
   // ---- layout and camera ----
-  let mode = 'race', who = [], snap = true, over = false; const wide = { x: -(SEE - 960) / PX, y: FOOT + 540 / PX, px: PX }, cam = { ...wide };
+  let mode = 'race', who = [], snap = true, over = false; const wide = { x: -(SEE - 960) / PX, y: FOOT + 540 / PX, px: PX }, cam = { ...wide }, going = { x: 0, y: 0, px: 0 };
   const U = () => [0, 1.7, 1.6, 1.42, 1.2, 0.99][Math.min(5, ctx.players.length)], X = (i) => (i - (ctx.players.length - 1) / 2) * U();
   const aim = () => { const live = mode === 'race' ? [] : who.filter((p) => ctx.players.includes(p)); if (!live.length) return wide; const xs = live.map((p) => s.of(p).x), a = Math.min(...xs), b = Math.max(...xs), px = Math.min(345, 1160 / (b - a + 1.15)), y = live.reduce((q, p) => q + s.of(p).y, 0) / live.length; return { x: (a + b) / 2 - (SEE - 960) / px, y: Math.max(y + (live.some((p) => s.of(p).out) ? 1.12 : 0.98), FOOT + 540 / px), px }; };
   const bdX = (x) => 960 + (x - cam.x) * cam.px, bdY = (y) => 540 - (y - cam.y) * cam.px;
   w.tick((dt, t) => {
-    const to = aim(), k = snap ? 1 : Math.min(1, dt * 7), n = ctx.players.length, u = U(); snap = false; for (const q in cam) cam[q] += (to[q] - cam[q]) * k;
+    const to = aim(), n = ctx.players.length, u = U(); if (snap) { Object.assign(cam, to); going.x = going.y = going.px = 0; } else trail(cam, going, to, dt); snap = false;
     const d = 11 * Math.pow(215 / cam.px, 0.6); w.pan = null; const cy = cam.y - (w._fr ? w._fr[1] : 0) / cam.px; w.cam.pos.set(cam.x, cy, d); w.cam.look.set(cam.x, cy, 0); w.cam.fov = 2 * Math.atan(540 / (cam.px * d)) * 180 / PI;
     if (set.host) { const r = set.host.root.position; stand.scale.setScalar(0.95); stand.position.set(cam.x + (376 - 960) / cam.px - r.x * 0.95, FOOT + 0.06 - r.y * 0.95, 0.3 - r.z * 0.95); } stand.visible = over; /* while they play he is only heard: his place in the picture belongs to the answers */
     for (let i = 0; i <= n; i++) { const x = X(0) + (i - 0.5) * u; post.put(x, EAVE / 2, -D, { sy: EAVE }); if (!i || i === n) post.put(x, EAVE / 2, D, { sy: EAVE }); }

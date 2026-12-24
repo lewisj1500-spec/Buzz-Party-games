@@ -133,7 +133,7 @@ export const MOVES = {
   /** set by the puppet whenever the ground is gone below somebody who stands or runs */
   air: { feet: FREE, into: 0.12, f(p, t, e) { aloft(p, e, e.vy); } },
   /** off the ground at once when the game lifts the body; a hop of its own when it does not */
-  jump: { feet: FREE, into: 0.1, f(p, t, e) {
+  jump: { feet: FREE, into: 0.16, f(p, t, e) {
     if (e.up) { aloft(p, e, e.vy); p.mood = 'happy'; return; } const h = hop(t, 0.12, 0.42), k = key(t, 0, 0.3, 0.07, 1, 0.14, 0, 0.52, 0, 0.6, 1, 0.8, 0), u = (t - 0.12) / 0.42, q = p.q; if (h > 0) { aloft(p, e, 8 * (1 - 2 * u)); q[HY] = 0.42 * h; q[FT + FY] += 0.42 * h; q[FT + FN + FY] += 0.42 * h; } else { body(p, -0.03 - 0.13 * k, 0.2 * k + 0.05, 0.12 * k, 0.25 * k + 0.1); q[KP] = -0.12 * k; feet(p, 0.12, 0.02, 0.16, 0.3); arms(p, 0.75 * k - 0.1, 0.3 + 0.2 * k, -0.5); q[SQ] = -0.07 * k; } p.mood = 'happy';
   } },
   /** no ground: rowing with everything. Ground: sat down hard, legs in the air, or flat on the hands when it came from behind */

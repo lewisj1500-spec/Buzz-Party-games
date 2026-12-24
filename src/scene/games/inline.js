@@ -33,7 +33,7 @@ export class Parcels extends Floor {
   base(p) { const v = super.home(p, 0.1); v.x += 0.34; return v; }
   start() { for (const [, l] of this.piles) for (const b of l) if (b) { b.held = b.o.on = false; b.sign = -1; this.spare.push(b); } this.piles = new Map(); this.follow = false; this.busy = new Set(); this.asking(0); this.each((a) => { a.pressClip = 'throw'; }); this.line(0, 'idle'); }
   /** the last one lies still: back to everybody, on their feet again, and the trolleys are cleared before anybody is asked anything */
-  clear() { this.view({ size: 258, y: 890, h: 2.1, ms: 0 }); for (const [, l] of this.piles) l.forEach((b) => b && this.toss(b, 0.5)); this.piles = new Map(); this.busy = new Set(); this.line(450, 'idle'); }
+  clear() { this.asking(0); /* the picture of the next question already: start() cuts to the same one, and nobody sees it */ for (const [, l] of this.piles) l.forEach((b) => b && this.toss(b, 0.5)); this.piles = new Map(); this.busy = new Set(); this.line(450, 'idle'); }
   /** the floor to themselves: closer, and everybody keeps to their column as the camera comes in */
   tally() { this.w.cue('lights'); this.blank(); this.view({ size: 258, y: 890, h: 2.1, ms: 500 }); this.follow = true; }
   pile(p) { let l = this.piles.get(p); if (!l) this.piles.set(p, (l = [])); return l; }

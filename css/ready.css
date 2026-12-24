@@ -8,6 +8,7 @@
 .down .h-cap .down{opacity:1}.down .h-cap .up{opacity:0}
 .h-cap b{position:absolute;left:0;right:0;top:4.05em;text-align:center;font:900 2.6em/1 Gabarito,Archivo,sans-serif;top:1.75em;letter-spacing:-.02em;white-space:nowrap;color:var(--k);transform:scaleY(.86);transition:transform .1s}.h-cap b.long{font-size:2.1em;top:2.3em}.down .h-cap b{transform:translateY(.28em) scaleY(.82)}
 .k-buzz .h-cap{top:11em;left:1em;width:18em;height:15.1em}.k-buzz .h-cap b{font-size:3em;top:1.65em}.k-buzz .h-cap b.long{font-size:2.3em;top:2.2em}
+.k-buzz .h-cap b.two{left:2em;right:2em;top:1.72em;white-space:normal;line-height:.95}
 .wide .h-cap{left:auto;right:3.4em;top:3.2em;width:14.2em;height:13.2em}.wide .h-cap b{font-size:2.5em;top:1.85em}.wide .h-cap b.long{font-size:2em;top:2.4em}
 .h-bar{position:absolute;left:1.2em;right:1.2em;height:4.2em;border-radius:1em;background:url(../assets/phone/a-bar.webp) center/104% 112%}
 .h-bar::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border-radius:.9em;background:url(../assets/phone/a-barlit.webp) center/104% 112%,#ffcf7d;background-blend-mode:multiply;opacity:0}.mine .h-bar::before{background-color:var(--c)}.h-bar.on::before{opacity:1}.h-bar.on{transform:translateY(.15em) scale(.985)}
@@ -39,14 +40,24 @@
 .h-thumb.l{left:7.400em;top:7.300em;transform:translate(calc(var(--x)*2.8em),calc(var(--y)*2.8em)) rotate(30deg);transition:transform .16s ease-out}.h-thumb.r{right:7.300em;top:10.800em;transform:rotate(-30deg);transition:transform .09s}.wide.down .h-thumb.r{transform:translateY(-1.9em) rotate(-30deg)}
 .h-word{height:1.25em;margin-top:.62em;text-align:center;font:900 3.3em/1.25 Gabarito,Archivo,sans-serif;white-space:nowrap}.h-word:empty{display:none}
 
+/* ---- the three parts of the sign, on the TV and on the phones (src/shared/brief.js). Sizes in em of the part ---- */
+.br{min-width:0;text-align:left}.br h3{display:flex;align-items:center;margin:0 0 .28em;font-size:.72em;font-weight:800;line-height:1.15;letter-spacing:0;text-transform:none;white-space:nowrap;color:var(--hi)}.br h3::after{content:"";flex:1 1 0;height:2px;margin-left:.6em;border-radius:1px;background:currentColor;opacity:.42}
+.br p,.br ol,.br li{margin:0;padding:0;list-style:none}.br-aim p{font-weight:700;line-height:1.1}.br-aim p:first-of-type{font-weight:900}.br-aim p+p{margin-top:.14em}
+.br-do ol{display:flex;flex-direction:column}.br-do li{position:relative;padding-left:.72em;font-weight:700;line-height:1.1}.br-do li+li{margin-top:.42em}.br-do li::before{content:"";position:absolute;left:.04em;top:.36em;width:.36em;height:.36em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9bf,#d39a4b 60%,#8a5a20)}
+.br-key{display:inline-block;padding:0 .3em;border-radius:.26em;font-weight:900;line-height:1.08;white-space:nowrap;color:#2b1a06;background:linear-gradient(180deg,#f6c98b,#dc9450);box-shadow:0 .06em 0 #7d4a18;text-shadow:none}
+.br-cells{display:flex}.br-c{flex:1 1 0;min-width:min-content;padding-right:.62em}.places .br-c{padding-right:.42em}.br-c b{display:block;font-size:1.18em;font-weight:900;line-height:1.06;white-space:nowrap;color:var(--hi)}.br-c span{display:block;font-size:.72em;font-weight:700;line-height:1.08}.br-c.less b{color:#ff9f86}.br-cells .br-c:last-child{padding-right:0}
+.br-do li,.br-c span,.br-note{text-wrap:balance}
+.br-note{font-size:.72em;font-weight:700;line-height:1.1;margin-top:.32em!important}
+
 /* ---- the sign on the TV ---- */
 .rd{position:absolute;z-index:6;left:44px;top:30px;width:832px;height:916px;pointer-events:none}
 .rd-hang{position:relative;height:100%;display:flex;flex-direction:column;justify-content:center;animation:hang .62s var(--in) both}
 .rd.go .rd-hang{transition:transform .42s cubic-bezier(.6,0,.9,.4),opacity .2s .22s;animation:none;transform:translateY(-1080px);opacity:0}
 .rd-name{position:relative;z-index:2;flex:none;height:116px;display:flex;align-items:center;justify-content:center}.rd-name b{font-weight:800;font-stretch:118%;letter-spacing:-.02em;line-height:1;white-space:nowrap;text-shadow:0 2px 0 rgba(0,4,14,.55),0 6px 22px rgba(0,4,14,.45)}
-.rd-body{position:relative;flex:none;height:672px;padding:88px 46px 56px 58px}.rd-hands{position:absolute;left:56px;top:96px}.rd-hands .hands{font-size:12.6px}
-.rd-say{height:480px;margin-left:270px;display:flex;flex-direction:column;justify-content:center}.rd-do{font-size:46px;font-weight:700;line-height:1.06}.rd-do p+p{margin-top:.72em}
-.rd-end{margin-top:44px;padding-top:34px;position:relative;font-size:40px;font-weight:700;line-height:1.08;color:var(--hi)}.rd-end span{display:block}.rd-end::before{content:"";position:absolute;left:0;top:0;width:150px;height:4px;border-radius:2px;background:currentColor;opacity:.55}
+.rd-body{position:relative;flex:none;height:844px;padding:66px 52px 44px}.rd-say{display:flex;flex-direction:column;height:100%}
+/* the three parts, always in the same places: Aim on top, What to do with the drawn phone in the middle, Scoring below */
+.rd .br h3{font-size:30px}.rd .br-aim{flex:none;height:152px}.rd-mid{position:relative;flex:1 1 0;min-height:0;margin:8px 0 12px;padding:46px 0 0 190px}.rd .br-do{height:100%}.rd .br-do h3{position:absolute;left:0;right:0;top:0}.rd-hands{position:absolute;left:5px;top:50px}.rd-hands .hands{font-size:8.200px}
+.rd .br-do ol{height:100%;justify-content:space-evenly}.rd .br-do li+li{margin-top:0}.rd .br-score{flex:none;height:196px}.rd .br-c span,.rd .br-note{font-size:29px}
 .rd-crew{position:absolute;z-index:7;left:28px;right:28px;bottom:26px;display:flex;justify-content:center;pointer-events:none;animation:up .5s .2s var(--in) backwards}.rd-crew.go{transition:transform .3s .3s cubic-bezier(.6,0,.9,.4),opacity .2s .38s;transform:translateY(140px);opacity:0}
 .rd-p{position:relative;flex:0 1 356px;min-width:0;height:84px;margin:0 9px;display:flex;align-items:center;font-size:40px;font-weight:700;line-height:1;white-space:nowrap}
 .rd-p>*{position:relative}.rd-p .tok{--s:58px;margin:0 14px 0 14px;flex:none}.rd-lamp{position:absolute!important;left:0;top:0;right:0;bottom:0;border-radius:18px;background:var(--c);opacity:0;transition:opacity .1s}
@@ -54,9 +65,9 @@
 .rd-p{color:var(--soft)}.rd-p .tok{opacity:.62}.rd-p.on{color:var(--k)}.rd-p.on .tok,.rd-p.on .rd-lamp{opacity:1}.rd-p.on .rd-lamp{transition:none}.rd-p.on .tok{background:rgba(0,0,0,.14)}.rd-p.lost{opacity:.4}
 .rd-tick{position:absolute!important;z-index:2;right:-8px;top:-16px;width:46px;height:46px;padding:7px;border-radius:50%;color:#2a1606;background:linear-gradient(180deg,#fff6df,#f3c476);box-shadow:0 0 0 3px #7d5420,0 4px 10px rgba(2,3,10,.5);opacity:0;transform:scale(.3) rotate(-30deg)}.rd-tick svg{width:100%;height:100%}.rd-p.on .rd-tick{opacity:1;transform:none;transition:transform .22s cubic-bezier(.2,1.7,.4,1),opacity .06s}
 .rd-p.hit{animation:rd-hit .26s ease-out}@keyframes rd-hit{0%{transform:scale(.93)}55%{transform:scale(1.035)}100%{transform:none}}
-/* a game played sideways: the phone lies above the words */
-.rd.wide .rd-body{height:726px;padding:66px 58px 56px}.rd.wide .rd-hands{left:0;right:0;top:66px;display:flex;justify-content:center}.rd.wide .hands{font-size:13px}.rd.wide .h-word{position:absolute;left:0;right:0;top:20.600em;font-size:1em;height:auto;margin:0}.rd.wide .h-word::first-line{font-size:38px}
-.rd.wide .rd-say{height:288px;margin:334px 0 0;text-align:center}.rd.wide .rd-do p+p{margin-top:.22em}.rd.wide .rd-end{margin-top:18px;padding-top:20px}.rd.wide .rd-end::before{left:50%;margin-left:-75px}
+/* a game played sideways: the phone lies on top of the steps, and beside it stands what the thumbs are doing */
+.rd.wide .rd-mid{padding:222px 0 0}.rd.wide .hands{clip-path:inset(-1em -50em -1.1em -1.4em)}.rd.wide .h-word{position:absolute;left:383px;top:0;width:330px;height:164px;margin:0;display:flex;align-items:center;font-size:46px;line-height:1.04;white-space:normal;text-align:left;color:var(--hi)}.rd.wide .h-word:empty{display:none}
+[data-skin=jungle] .rd .br-score{height:168px}
 
 /* studio: the board and the plate it is named on */
 [data-skin=studio] .rd-body{border:1px solid transparent;border-image:url(../assets/tv/panel.webp) 90 fill/62px stretch;filter:drop-shadow(0 20px 26px rgba(2,3,10,.5));margin-top:-44px}
@@ -66,7 +77,7 @@
 .rd-rope{position:absolute;top:-300px;bottom:60px;width:26px;background:url(../assets/tv/drop.webp) 0 0/26px auto repeat-y;filter:drop-shadow(0 6px 6px rgba(3,6,2,.5))}.rd-rope.l{left:96px}.rd-rope.r{right:96px}
 [data-skin=jungle] .rd-hang{animation-name:sway;animation-duration:.8s;transform-origin:50% -300px}
 [data-skin=jungle] .rd-name{color:#fbeed0;margin:0 18px -16px;height:126px;border:1px solid transparent;border-image:url(../assets/tv/plank.webp) 60 150 60 150 fill/44px 110px 44px 110px stretch;filter:drop-shadow(0 10px 10px rgba(3,6,2,.5))}
-[data-skin=jungle] .rd-body{color:#fbeed0;background:url(../assets/tv/boards.webp) center/100% 100% no-repeat;filter:drop-shadow(0 14px 16px rgba(3,6,2,.5));text-shadow:0 2px 3px rgba(18,8,2,.75)}[data-skin=jungle] .rd-end{color:#ffd98f}
+[data-skin=jungle] .rd-body{color:#fbeed0;background:url(../assets/tv/boards.webp) center/100% 100% no-repeat;filter:drop-shadow(0 14px 16px rgba(3,6,2,.5));text-shadow:0 2px 3px rgba(18,8,2,.75);--hi:#ffd98f;height:806px;padding:50px 58px 46px}
 [data-skin=jungle] .rd-p{border-radius:22px;background:url(../assets/tv/tag.webp) 0 0/100% 100% no-repeat,#231a12;background-clip:border-box;padding:0 6px}[data-skin=jungle] .rd-lamp{left:9px;top:9px;right:9px;bottom:9px;border-radius:12px;z-index:0}[data-skin=jungle] .rd-p::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:url(../assets/tv/tag.webp) 0 0/100% 100% no-repeat;pointer-events:none}
 /* while it stands there: nothing else on the left, and the host speaks under the picture */
 .pods.behind,#tv[data-ready="1"] .lanes{visibility:hidden}#tv[data-ready="1"] .bubble{left:890px;right:40px;bottom:134px;max-width:980px}

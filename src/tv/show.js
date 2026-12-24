@@ -28,7 +28,7 @@ export const card = (p, small) => el('div.who', token(p), el('div', el('small', 
 const SORT = { jungle: 'Jungle game', game: 'Studio game', subject: 'Questions on', opener: 'Opening round', finale: 'The finale' };
 export const sortName = (x) => SORT[x.sort] || (x.round && x.round.kind === 'mini' ? 'Jungle game' : 'Studio game');
 /** one line for games that teach by showing and so carry no text */
-const RULES = { vines: 'Hit the runner and take over. Longest on the log wins.', chase: 'Jump what comes at you. Last one running wins.', paint: 'Walk to paint the floor. Most of it in your colour wins.', shove: 'Push the others off the edge. Last one on wins.', hornets: 'Whoever has the nest passes it on, fast.', heist: 'Carry bananas home. The fullest store wins.', creep: 'Move while he is not looking.', stroll: 'Walk and look around.' };
+const RULES = { vines: 'Hit the runner and take over. Longest on the log wins.', chase: 'Jump the logs, not the bees. Last one running wins.', paint: 'Walk to paint the floor. Least paint goes out.', shove: 'Push the others off the edge. Last one on wins.', hornets: 'Pass the nest on before it bursts. Last one left wins.', heist: 'Carry bananas home. The fullest nest wins.', creep: 'Fetch a fruit while the cat sleeps. Last one left wins.', stroll: 'Walk and look around.' };
 const rule = (r) => (r.how && r.how[0]) || RULES[r.id] || (r.kind === 'mini' ? 'Last one standing wins.' : ''), V = (x, y, z) => new T.Vector3(x, y, z);
 export const act = (tv, p, clip, mood, o) => { const a = tv.world.actor(p); if (a) { a.play(clip, o); if (mood) a.face(mood); } };
 

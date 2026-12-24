@@ -202,7 +202,7 @@ export function air(world, name, { root, parts, shot, sun, inside, floor }) {
     for (const a of world.actors.values()) { const r = a.root, y = r.position.y, was = wasUp.get(a); wasUp.set(a, y); if (!r.visible || was === undefined) continue; if (was > WY && y <= WY) B.splash(r.position.x, r.position.z, 1.3); else if (was < WY && y >= WY) B.splash(r.position.x, r.position.z, 0.7); else if (y < WY && y > WY - 1.1) { const s = (sat.get(a) || 0) + dt; if (s > 2.6) { sat.set(a, 0); B.splash(r.position.x, r.position.z, 0.45); } else sat.set(a, s); } }
   });
   let had = 0; dark.onBeforeRender = (r, scene, camera) => {
-    now.value = world.time - t0; n = 0; for (const a of world.actors.values()) feet(a);
+    now.value = world.time - t0; n = 0; for (const a of world.actors.values()) if (!a.body.ghost) feet(a); /* no shadow of somebody whose body is still being made */
     for (let i = things.length - 1; i >= 0; i--) { const q = things[i]; if (!q.o.parent) { things.splice(i, 1); continue; } if (!q.o.visible) continue; q.o.getWorldPosition(V); if (over(V.x, V.z)) spot(V.x, V.z, q.r * (1 + Math.max(0, V.y) * 0.25), 0.6 / (1 + Math.max(0, V.y - q.r) * 1.6)); }
     for (let i = n; i < had; i++) spots[i].w = 0; had = n;
     const s = world.strain || 0; if (s > 0) { if (near) near.visible = false; if (bits) { bits.geometry.setDrawRange(big, Infinity); if (s > 1) bits.visible = false; } if (s > 1) U.uAirOn.value = 0; }

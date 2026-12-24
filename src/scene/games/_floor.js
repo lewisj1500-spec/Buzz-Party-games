@@ -38,10 +38,10 @@ export class Floor extends Show {
   home(p, z = 0) { const l = this.lens || { size: 268, z: 0, d: 7.5 }; return V((this.px(p) - 960) / l.size * (l.z + l.d - z) / l.d, 0, z); }
   each(fn) { this.ctx.players.forEach((p, i) => { const a = this.actor(p); if (a) fn(a, p, i); }); }
   /** everyone back to their place, facing out; except those in this.off */
-  line(ms = 500, clip) { if (clip) this.idle = clip; this.each((a, p) => { if (this.off.has(p)) return; a.lookAt(null).face('idle'); a.root.rotation.x = 0; a.root.visible = true; if (ms) { this.move(p, this.home(p), ms, { ry: 0, e: ease.io, end: () => { const b = this.actor(p); if (b) b.play(this.idle); } }); a.play('run'); } else { this.still(p); a.put(this.home(p), 0).play(this.idle); } }); }
+  line(ms = 500, clip) { if (clip) this.idle = clip; this.each((a, p) => { if (this.off.has(p)) return; a.lookAt(null).face('idle'); const x0 = a.root.rotation.x; if (ms && Math.abs(x0) > 0.3) this.tween(ms * 0.8, (k) => { const b = this.actor(p); if (b) b.root.rotation.x = x0 * (1 - k); }); /* somebody upside down turns over on the way */ else a.root.rotation.x = 0; a.root.rotation.z = 0; a.root.visible = true; if (ms) { this.move(p, this.home(p), ms, { ry: 0, e: ease.io, end: () => { const b = this.actor(p); if (b) b.play(this.idle); } }); a.play('run'); } else { this.still(p); a.put(this.home(p), 0).play(this.idle); } }); }
   confetti(at, n = 40, colors) { if (this.w.on) confetti(this.w, at, { n: this.low ? n / 3 | 0 : n, colors, power: 0.75 }); }
   puff(at, color, size = 1.6) { if (this.w.on) puff(this.w, at, color, { size, n: this.low ? 5 : 12 }); }
   stars(at, size = 1.2) { if (this.w.on) stars(this.w, at, { size }); }
   /** put everything borrowed from the studio back; call in finally */
-  end() { this.high(false); this.each((a) => { a.pressClip = null; a.quiet = false; a.root.rotation.x = 0; a.root.scale.setScalar(1); a.root.visible = true; }); this.w.cue('floor', { on: false }); }
+  end() { this.high(false); this.each((a) => { a.pressClip = null; a.quiet = false; a.root.rotation.x = 0; a.root.scale.setScalar(1); a.root.visible = true; }); this.w.cue('floor', { on: false }); this.w.shot('front', 0); /* step, desk and podiums are back under everybody from one picture to the next: behind a cut */ }
 }

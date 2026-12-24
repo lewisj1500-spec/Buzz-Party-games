@@ -47,8 +47,8 @@ let turnId = 0;
 export const fresh = (a) => { if (a && a.base && /^(cheer|sad)$/.test(a.base.name)) a.play(a.base.name, { restart: true, fade: 0, skip: a.base.name === 'cheer' ? 0.5 : 0.14 }); }; // glad: cut on the way up. In the wide picture the arms were in the air a moment ago, from the very beginning they would be folded again
 /** where everybody stands across the board in that picture, left to right */
 export function across(n) { const r = row(n), turn = Math.atan((r.look[0] - r.pos[0]) / r.pos[2]), k = 540 * K / Math.tan(r.fov * Math.PI / 360); return Array.from({ length: n }, (_, i) => Math.round(960 + k * Math.tan(Math.atan(((i - (n - 1) / 2) * GAP - r.pos[0]) / r.pos[2]) - turn))); }
-/** that picture standing still: from wherever the slow move has got to, gently */
-export function hold(world, n, ms = 500, top) { turnId++; world.shot(row(n, top), ms); }
+/** that picture standing still: from wherever the slow move has got to it runs out there, without a rush */
+export function hold(world, n, ms = 500, top) { turnId++; world.shot(row(n, top), ms && Math.max(ms, 1400)); }
 /** f puts something into the picture that was just cut to (arrive, drift) before anybody has seen it: somebody at the back who has been there all along. It runs as if the camera were still on its way to where that picture ends */
 export function unseen(world, f) { const g = world.cam.goes; if (!world.on || world.pan || !g) return f(); world.pan = { b: { pos: new T.Vector3(...g.pos), look: new T.Vector3(...g.look), fov: g.fov } }; try { return f(); } finally { world.pan = null; } }
 /** cut to a, then drift to b, for as long as the picture stands: it sets off gently and comes to rest gently if nothing cuts it off (settle: it is already on its way at the cut and only comes to rest). The cut has to be drawn before the drift starts: the set moves its people about on a cut only */

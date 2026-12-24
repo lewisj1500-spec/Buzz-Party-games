@@ -6,7 +6,7 @@ import { scene } from '../../scene/games/swan.js';
 const PLACE = ['The lagoon', 'The rapids', 'The waterfall'], RED = 0.6, STOP = 75000;
 /** k = voyage, with no ceiling: ticks shorten, water climbs quicker and in bigger gulps, and she tips sooner after the first jump */
 const tick = (k) => 190 + 430 * Math.pow(0.86, k), rise = (k) => 0.055 + 0.007 * k, gulp = (k) => Math.min(0.4, 0.12 + 0.05 * k), tip = (k) => 330 + 620 * Math.pow(0.8, k);
-// a duel is two lives each, or it would be over in one jump
+// A duel is two lives each, or it would be over in one jump, and sinking together costs both of them one.
 export default {
   id: 'swan', name: 'Abandon Raft', kind: 'mini', min: 1, secs: 48, tag: 'nerve',
   how: ['First to jump is out. So is anyone who sinks!', 'Last one standing wins!'], practice: { dome: { label: 'Jump!' } },
@@ -32,7 +32,8 @@ export default {
         sailing = false; m.ui.head('', ''); const early = Math.min(...jumps.values()), chicken = m.solo ? [...jumps.keys()].filter(() => water < RED) : [...jumps].filter(([, ms]) => ms === early).map(([p]) => p), sunk = crew.length === 2 && jumps.size ? [] : aboard.slice(); let outs = [...chicken, ...sunk].filter((p) => m.is(p)); hush = true;
         if (sunk.length) { ctx.sfx('crash'); S.level(1); if (place === 3) S.over(sunk); else S.sink(sunk); }
         if (again > 1 && chicken.length && chicken.length < crew.length) outs = chicken; // twice nobody was left: from now on she lets the swimmers back on
-        if (outs.length && !m.spare(outs)) { // that would be everybody. Once: again, and faster. After that she keeps them
+        const both = m.most > 1 && crew.length === 2 && outs.length === 2; if (both && crew.every((p) => m.left.get(p) < 2)) drowned = true; // a duel: going down together costs both a life, and the last one takes them both. Without that nobody would ever have a reason to jump
+        if (outs.length && !both && !m.spare(outs)) { // that would be everybody. Once: again, and faster. After that she keeps them
           if (jumps.size || again < 2) { again++; if (place === 3) { await ctx.wait(400); S.plunge(sunk); await ctx.wait(800); } else await ctx.wait(1000); m.ps.forEach((p) => pad(p, 'Again!')); await stageBanner(ctx, 3, '', { ms: 900, title: jumps.size || again < 2 ? 'Again!' : 'Again! Last mercy!' }); continue; }
           drowned = true;
         }

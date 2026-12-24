@@ -70,11 +70,11 @@ async function asleep(tv, c, { node, list, top, lead, H, big, react, knows, stag
   if (S) {
     const to = [X + 0.42, z - 0.3], from = [X + 3.9, z - 0.75], way = Math.atan2(to[0] - from[0], to[1] - from[1]), HOLD = { y: 1.16, z: 0.36 };
     S.root.visible = true; S.put(new T.Vector3(from[0], 0, from[1]), way).play('push', { ...HOLD, fade: 0 }); S.update(0.016, 0); if (held()) { cloth.hold(hands[0], hands[1]); cloth.root.visible = true; }
-    const there = S.go(new T.Vector3(to[0], 0, to[1]), 2900, { ry: way, ease: 'linear' }); await c.wait(2150); big.blank(); w.shot(two, 0); await there; S.play('idle'); S.root.rotation.y = -0.95;
+    const there = S.go(new T.Vector3(to[0], 0, to[1]), 2900, { ry: way, ease: 'arrive' }); await c.wait(2150); big.blank(); w.shot(two, 0); await there; S.play('idle'); S.go(S.root.position.clone(), 460, { ry: -0.95 });
     let fell = false; const lay = () => { if (fell || c.signal.aborted) return; fell = true; cloth.lay(H, 700); }; try { S.react('blanket', { mark: (n) => { if (n === 'drop') lay(); } }); } catch (e) { console.error('blanket', e); } await c.wait(2000); lay(); await c.wait(1300);
     // she sees the red light on the camera
     S.lookAt(null); { const r0 = S.root.rotation.y, r1 = Math.atan2(two.pos[0] - to[0], two.pos[2] - to[1]), stop = c.raf((dt, t) => { S.root.rotation.y = r0 + (r1 - r0) * smooth(Math.min(1, t / 350)); }); try { S.react('tightsmile'); } catch (e) { console.error('smile', e); } await c.wait(2100); stop(); }
-    S.play('walk'); S.go(new T.Vector3(X + 5, 0, z - 0.75), 3000, { ry: Math.PI / 2 + 0.03, ease: 'linear' }).then(() => S._home && S._home(), () => {});
+    S.go(S.root.position.clone(), 460, { ry: Math.PI / 2 + 0.03 }).then(() => { S.play('walk'); return S.go(new T.Vector3(X + 5, 0, z - 0.75), 3000, { ry: Math.PI / 2 + 0.03, ease: 'walk' }); }).then(() => S._home && S._home(), () => {});
   } else { cloth.lay(H, 0); cloth.root.visible = true; await c.wait(1600); }
   // ---- the picture that stays. One lamp after the other; the last one is theirs
   const mid = X / 2, lamp = (dim) => set.cue('spot', { x: mid, z, ms: 1e8, dim }); big.blank(); drift(w, last(0.5, 0.97), last(-0.5, 1), 15000); lamp(0.85); for (const p of top) { const a = w.actor(p); if (a) a.play('idle').face('happy').lookAt(H); } await c.wait(900);

@@ -5,8 +5,9 @@
 // Who plays which part is drawn afresh every time, so nobody is always the fool. Time is the clock of the game: pause stops it.
 // Add a scene: an entry in SCENES below. Its play() is a plain list of moments (await k.till(2.4)), 0 = the leaves are nearly open; k.sign() is the payoff. The short version is the same scene, run ahead to S.short while nobody sees it.
 import { T, K, V, Show, ease } from './_craft.js';
+import { pushOff } from '../actor.js';
 import { prop, bigCat } from './_props.js';
-import { glide, sweep } from '../world.js';
+import { glide, sweep, trail } from '../world.js';
 import { glb } from '../glb.js';
 import { within } from '../../shared/fetch.js';
 import { PRANKS, gap, mischief } from '../cast/monkey-mischief.js';
@@ -116,17 +117,17 @@ class Skit {
   /** everybody in the lower half: the sign comes */
   all(o) { return this.shot(this.ps, { high: 4, up: 3, feet: 0.95, top: 0.45, sign: true, ...o }); }
   cut(a, b, s = 3) { this.view = { a, b: b || a, t: 0, s }; this.down = a.down || 0; this.see(0); return this; }
-  move(b, s = 1) { const c = this.w.cam, v = { pos: V(...b.pos), look: V(...b.look), fov: b.fov }; s = Math.min(s + 0.6, Math.max(s, 1.25 * sweep(c, v))); /* never in a rush: world.js */ this.view = { a: { pos: c.pos.toArray(), look: c.look.toArray(), fov: c.fov, down: this.down }, b, t: 0, s }; return this; }
+  move(b, s = 1) { const c = this.w.cam, v = { pos: V(...b.pos), look: V(...b.look), fov: b.fov }; s = Math.min(s + 0.6, Math.max(s, 1.5 * sweep(c, v))); /* never in a rush: world.js */ this.view = { a: { pos: c.pos.toArray(), look: c.look.toArray(), fov: c.fov, down: this.down }, b, t: 0, s }; return this; }
   /** goes along with something: f() says what the picture should be by now */
-  along(f, quick = 4) { this.view = { f, quick }; return this; }
+  along(f, quick = 4) { const c = this.w.cam; this.view = { f, quick, x: [...c.pos.toArray(), ...c.look.toArray(), c.fov], v: [] }; return this; }
   see(dt) {
-    const v = this.view, c = this.w.cam; if (!v) return; if (v.f) { const b = v.f(), e = 1 - Math.exp(-dt * v.quick); this.w.shot({ pos: mix(c.pos.toArray(), b.pos, e), look: mix(c.look.toArray(), b.look, e), fov: c.fov + (b.fov - c.fov) * e }, 0); return; }
+    const v = this.view; if (!v) return; if (v.f) { const b = v.f(), x = v.x; trail(x, v.v, [...b.pos, ...b.look, b.fov], dt, v.quick * 1.6); this.w.shot({ pos: x.slice(0, 3), look: x.slice(3, 6), fov: x[6] }, 0); return; }
     v.t += dt; const k = v.t >= v.s ? 1 : v.t / v.s, e = glide(k), y0 = v.a.down || 0, y1 = Math.max(this.down, v.b.down || 0), y = y0 + (y1 - y0) * e; if (y !== this.down) { this.down = y; this.w.frame(0, Math.round(y), 1); } this.w.shot({ pos: mix(v.a.pos, v.b.pos, e), look: mix(v.a.look, v.b.look, e), fov: v.a.fov + (v.b.fov - v.a.fov) * e }, 0);
   }
 
   step(dt) {
     this.t += dt; for (const j of this.jobs.slice()) if (j[0] <= this.t) { this.jobs.splice(this.jobs.indexOf(j), 1); j[1](); }
-    for (const [p, m] of [...this.mv]) { const a = this.a(p); if (!a) { this.mv.delete(p); continue; } m.t += dt; const k = Math.min(1, m.t / m.s), e = (m.o.e || pace)(k); a.root.position.set(m.x0 + (m.x - m.x0) * e, m.y0 + (m.y - m.y0) * e + (m.o.arc ? Math.sin(k * PI) * m.o.arc : 0), m.z0 + (m.z - m.z0) * e); if (m.o.ry !== undefined && k > 0.72) this.yaw.set(p, m.o.ry); if (k >= 1) { this.mv.delete(p); if (m.o.then !== null) this.play(p, m.o.then || 'idle'); m.ok(); } }
+    for (const [p, m] of [...this.mv]) { const a = this.a(p); if (!a) { this.mv.delete(p); continue; } m.t += dt; const k = Math.min(1, m.t / m.s), own = m.o.arc > 0.3 && m.o.clip !== 'fall', u = own ? pushOff(k, m.s) : k, e = (m.o.e || pace)(m.o.e === ease.lin ? u : k); a.root.position.set(m.x0 + (m.x - m.x0) * e, m.y0 + (m.y - m.y0) * e + (m.o.arc ? Math.sin(u * PI) * m.o.arc : 0), m.z0 + (m.z - m.z0) * e); if (m.o.ry !== undefined && k > 0.72) this.yaw.set(p, m.o.ry); if (k >= 1) { this.mv.delete(p); if (m.o.then !== null) this.play(p, m.o.then || 'idle'); m.ok(); } }
     for (const [p, y] of this.yaw) { const a = this.a(p); if (!a) continue; const d = near(y - a.root.rotation.y); a.root.rotation.y += clamp(d * (1 - Math.exp(-dt * 11)), -11 * dt, 11 * dt); }
     this.voices(dt); this.see(dt);
   }

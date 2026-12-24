@@ -1,9 +1,10 @@
-// The sign before every game: what it is called, what you do, what the hands do, how it ends, and who is ready. It stands on the left and the picture moves over, so whoever is waiting behind it stays in view.
+// The sign before every game: what it is called, then always the same three parts in the same places (Aim, What to do with the drawn phone beside it, Scoring), and who is ready. It stands on the left and the picture moves over, so whoever is waiting behind it stays in view.
 // Studio: a walnut board with brass. Jungle: boards on two ropes. Looks: css/ready.css. When it comes and goes: src/host/ready.js
 import * as T from '../scene/vendor/three.js';
-import { el, token, fit, words } from './kit.js';
+import { el, token, fit } from './kit.js';
 import { glide } from '../scene/world.js';
-import { hands, sideways } from '../shared/hands.js';
+import { hands, sideways, shrink } from '../shared/hands.js';
+import { parts } from '../shared/brief.js';
 
 const ROOM = [900, 1896], LIFE = 1.95, WIDE = 0.52, IN = 760, OUT = 580 /* it is gone after OFF (host/ready-rules.js) */; // ROOM: what the sign leaves free, from x to x. LIFE, WIDE: how tall people are, and half a podium, in metres
 /** how the picture has to lie so that everybody stands beside the sign, whole, the host too: [px right, px down, scale], see World.frame */
@@ -18,11 +19,10 @@ function beside(w, jungle) {
 const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.6l5.2 5.4L20 6.6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 export function board(c, b) {
-  const tv = c.tv, w = c.world, jungle = tv.root.dataset.skin === 'jungle', H = hands(b.hands), name = el('b', b.name), lines = b.do.map((t) => el('p', t)), end = b.end ? el('div.rd-end', el('span', b.end)) : null, crew = el('div.rd-crew'), seats = new Map();
-  const say = el('div.rd-do', lines), node = el('div', { className: 'rd' + (sideways(b.hands) ? ' wide' : '') }, el('div.rd-hang', jungle ? [el('i.rd-rope.l'), el('i.rd-rope.r')] : null, el('div.rd-name', name), el('div.rd-body', el('div.rd-hands', H.node), el('div.rd-say', say, end))));
-  tv.root.append(node, crew); tv.root.dataset.ready = '1'; tv.pods.classList.add('behind'); fit(name, name.parentNode.clientWidth - 110, 84); const room = say.clientWidth; /* all lines alike, and as large as they go together */ /* and each on one line: that is why they are short, see briefs.js */ let size = lines.length > 2 ? 46 : 54; lines.forEach((p, i) => { words(p, b.do[i], room, { max: size, min: 40 }); size = Math.min(size, parseFloat(p.style.fontSize)); }); lines.forEach((p, i) => words(p, b.do[i], room, { max: size, min: Math.min(size, 40) }));
-  if (end) words(end.firstChild, b.end, room, { max: 44, min: 34 });
-  const all = end ? [...lines, end.firstChild] : lines, thin = Math.min(...all.map((n) => parseFloat(n.style.fontStretch) || 100)); if (thin < 100) for (const n of all) n.style.fontStretch = thin + '%'; // one cut of letters for the whole sign
+  const tv = c.tv, w = c.world, jungle = tv.root.dataset.skin === 'jungle', H = hands(b.hands), name = el('b', b.name), crew = el('div.rd-crew'), seats = new Map();
+  const part = parts(b), say = el('div.rd-say', part.aim, el('div.rd-mid', el('div.rd-hands', H.node), part.todo), part.score), node = el('div', { className: 'rd' + (sideways(b.hands) ? ' wide' : '') }, el('div.rd-hang', jungle ? [el('i.rd-rope.l'), el('i.rd-rope.r')] : null, el('div.rd-name', name), el('div.rd-body', say)));
+  tv.root.append(node, crew); tv.root.dataset.ready = '1'; tv.pods.classList.add('behind'); fit(name, name.parentNode.clientWidth - 110, 84);
+  /* each part as large as it goes in its place, and never smaller than 36: the words are kept short for that, see briefs.js */ shrink(part.aim, 46, 36); shrink(part.todo, 40, 36); const row = part.score.querySelector('.br-cells'); if (row) shrink(row, 46, 34, (px) => { for (const v of row.querySelectorAll('b')) v.style.fontSize = px + 'px'; });
   // the picture makes room, and comes back
   const was = (w._fr || [0, 0, 1]).slice(), to = w.on ? beside(w, jungle) : was; let slide = null, cur = was;
   const move = (there, ms = IN) => { if (slide) slide(); const from = cur, t0 = c.t(); slide = c.raf(() => { const k = Math.min(1, (c.t() - t0) / ms), e = glide(k); cur = from.map((v, i) => v + (there[i] - v) * e); w.frame(...cur); return k < 1; }); };

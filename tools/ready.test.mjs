@@ -1,7 +1,6 @@
-// The step before every game: who holds it up and who doesn't. The same with real pages: node tools/ready.mjs
+// The step before every game: who holds it up and who doesn't. The same with real pages: node tools/ready.mjs. The words on the sign: tools/briefs.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { missing, enough, mayStart, CALL, ANY, Enough, soft } from '../src/host/ready-rules.js';
-import { BRIEFS, briefOf } from '../src/content/briefs.js';
 const P = (name, o = {}) => ({ name, up: true, bot: false, gone: false, ...o }), bot = (n) => P('Robot ' + n, { bot: true });
 
 test('two phones and three robots: all five have to be ready', () => {
@@ -18,11 +17,6 @@ test('only robots have pressed: nobody may start without the people', () => { co
 test('somebody never presses: first the starter may go on, later everybody who is ready', () => {
   const l = [P('Lewis'), P('Sam'), P('Priya')], on = new Set([l[0], l[2]]); assert.deepEqual(mayStart(l, on, l[0], CALL - 1), []); assert.deepEqual(mayStart(l, on, l[0], CALL), [l[0]]); assert.deepEqual(mayStart(l, on, l[0], ANY), [l[0], l[2]]);
   assert.deepEqual(mayStart(l, on, l[1], CALL), []); /* the starter is the one who is missing */ assert.deepEqual(mayStart(l, on, l[1], ANY), [l[0], l[2]]); on.add(l[1]); assert.deepEqual(mayStart(l, on, l[0], ANY), []);
-});
-test('every game says in three short lines what to do, how to score and how to lose', () => {
-  const kinds = ['buzz', 'bars', 'order', 'buzzbars', 'barsbuzz', 'type', 'stick'];
-  for (const [id, b] of Object.entries(BRIEFS)) { assert.ok(b.do.length >= 1 && b.do.length <= 2, id); for (const t of [...b.do, b.end]) { assert.ok(t.length <= (t === b.end || b.hands.k === 'stick' ? 28 : 23), `${id}: ${t}`); assert.ok(!/[.]$/.test(t), `${id}: ${t}`); } assert.ok(kinds.includes(b.hands.k), id); }
-  assert.deepEqual(briefOf({ id: 'new', name: 'New', how: ['Do this.', 'Or that.'] }).do, ['Do this.']);
 });
 test('a demonstration that is cut short: who waits for it is told, where nobody waits nothing is heard, and real mistakes stay loud', async () => {
   const loud = [], on = (e) => loud.push(e); process.removeAllListeners('unhandledRejection'); process.on('unhandledRejection', on);

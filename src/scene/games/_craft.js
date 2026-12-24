@@ -4,6 +4,7 @@ import * as K from '../props.js';
 import { shapeSvg } from '../../shared/print.js';
 import { ANSWERS, ANSWER_LOOKS } from '../../shared/brand.js';
 import { el } from '../../shared/util.js';
+import { pushOff } from '../actor.js';
 
 export { T, K };
 export const V = (x, y, z) => new T.Vector3(x, y, z);
@@ -95,7 +96,7 @@ export class Show {
   /** walk, hop or tumble somewhere. o: {arc, ry, delay, e, spin, end}. A newer move of the same player replaces the old one */
   move(p, to, ms, o = {}) {
     const a = this.actor(p); if (!a) return; const old = this.moves.get(p); if (old) this.jobs.delete(old); let from = null, r0 = 0;
-    const j = this.tween(ms, (k, raw) => { const b = this.actor(p); if (!b) return; if (!from) { from = b.root.position.clone(); r0 = b.root.rotation.y; } b.root.position.lerpVectors(from, to, k); if (o.arc) b.root.position.y += Math.sin(raw * Math.PI) * o.arc; if (o.ry !== undefined) b.root.rotation.y = r0 + (o.ry - r0) * Math.min(1, raw * (o.turn || 4)); if (o.spin) b.root.rotation.x = o.spin * raw * Math.PI * 2; }, { delay: o.delay, e: o.e || ease.lin, end: o.end });
+    const j = this.tween(ms, (k, raw) => { const b = this.actor(p); if (!b) return; if (!from) { from = b.root.position.clone(); r0 = b.root.rotation.y; } const u = o.arc > 0.3 && !o.spin ? pushOff(raw, ms / 1000) : raw; b.root.position.lerpVectors(from, to, o.e ? k : u); if (o.arc) b.root.position.y += Math.sin(u * Math.PI) * o.arc; if (o.ry !== undefined) b.root.rotation.y = r0 + (o.ry - r0) * Math.min(1, raw * (o.turn || 4)); if (o.spin) b.root.rotation.x = o.spin * raw * Math.PI * 2; }, { delay: o.delay, e: o.e || ease.lin, end: o.end });
     this.moves.set(p, j); return j;
   }
   still(p) { const j = this.moves.get(p); if (j) { this.jobs.delete(j); this.moves.delete(p); } }

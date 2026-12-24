@@ -7,18 +7,19 @@ import { briefOf } from '../content/briefs.js';
 import { board } from '../tv/ready.js';
 import { CALL, ANY, OFF, AGAIN, ROBOT, GO, missing, enough, mayStart, Enough, soft } from './ready-rules.js';
 
+const count = (c) => c.players.filter((p) => !p.gone).length;
 export const skipped = (c) => c.game.params.get('ready') === '0' || !!c.round.toy;
 
 /** a monkey that snaps to attention: scene/cast/monkey-mischief.js */
 let attention = null, asked = false;
 function learn() { if (asked) return; asked = true; import('../scene/cast/monkey-mischief.js').then((m) => { attention = m.ready || null; }, () => {}); }
 
-export async function ready(c) { if (skipped(c)) return; if (c.round.shown) { c.brief = briefOf(c.round); return; } await ask(c); }
+export async function ready(c) { if (skipped(c)) return; if (c.round.shown) { c.brief = briefOf(c.round, count(c)); return; } await ask(c); }
 
 export async function ask(c, o = {}) {
-  const game = c.game, w = c.world, b = c.brief || briefOf(c.round), side = !!c.round.side, snd = (n, q) => game.audio.sfx(n, q), pressed = new Set(), robots = new Set(), t0 = c.t(), sign = board(c, b); c.brief = null; if (w.name === 'jungle') learn(); if (game.host && game.host.ahead) { game.host.ahead(['waiting']); game.host.ahead(['allready'], { all: true, room: GO }); } /* else his word as they set off comes without a voice */
+  const game = c.game, w = c.world, b = c.brief || briefOf(c.round, count(c)), side = !!c.round.side, snd = (n, q) => game.audio.sfx(n, q), pressed = new Set(), robots = new Set(), t0 = c.t(), sign = board(c, b); c.brief = null; if (w.name === 'jungle') learn(); if (game.host && game.host.ahead) { game.host.ahead(['waiting']); game.host.ahead(['allready'], { all: true, room: GO }); } /* else his word as they set off comes without a voice */
   let go = false, may = [], called = -1e9, now, key = ''; const over = new Promise((r) => { now = r; });
-  const props = (p) => { const l = missing(c.players, pressed).filter((q) => q !== p), names = l.map((q) => q.name); return { name: b.name, do: b.do, end: b.end, hands: b.hands, side, s: pressed.has(p) ? 'on' : 'ask', miss: names, go: may.includes(p) ? `Start without ${l.length > 1 ? `${l.length} players` : names.join('')}` : '' }; };
+  const props = (p) => { const l = missing(c.players, pressed).filter((q) => q !== p), names = l.map((q) => q.name); return { name: b.name, aim: b.aim, do: b.do, score: b.score, hands: b.hands, side, s: pressed.has(p) ? 'on' : 'ask', miss: names, go: may.includes(p) ? `Start without ${l.length > 1 ? `${l.length} players` : names.join('')}` : '' }; };
   const tell = () => { const k = [...pressed].map((p) => p.id).join() + '|' + missing(c.players, pressed).map((p) => p.id + p.name).join() + '|' + may.map((p) => p.id).join(); if (k === key || go) return; key = k; for (const p of c.players) if (h.who.has(p) && !p.gone) h.set(p, props(p)); };
   const check = () => { if (go || !enough(c.players, pressed)) return; go = true; now(); };
   const press = (p) => { if (go || pressed.has(p)) return; pressed.add(p); sign.on(p); snd('lockin', { player: p.look, vol: 0.75 }); if (!p.bot) game.fx(p, 'tick'); cheer(p); tell(); check(); };

@@ -32,7 +32,7 @@ export function rate(q, list, live) {
 export const points = (score, best) => Math.max(RULES.least, Math.round((100 - score) * RULES.per / 10) * 10) + (best ? RULES.best : 0);
 
 export default {
-  id: 'obscure', name: 'Deep End', kind: 'quiz', min: 1, secs: 140, how: ['Give a right answer nobody else thinks of.', 'The obvious ones go out first.'],
+  id: 'obscure', name: 'Deep End', kind: 'quiz', min: 1, secs: 140, how: ['Give a right answer nobody else thinks of.', 'The rarer the answer, the more points.'],
   async play(ctx) {
     const bank = fresh('obscure', PROMPTS, RULES.prompts), t0 = ctx.t();
     try { for (let i = 0; i < bank.length; i++) { if (i && ctx.t() - t0 > ctx.time(RULES.late, 'patience')) break; await dive(ctx, bank[i], i, bank.length); } floor(ctx); await ctx.wait(500); } finally { calm(ctx); }
@@ -47,7 +47,7 @@ async function dive(ctx, q, nth, of) {
   root.classList.add('de'); ps.forEach((p, i) => { const text = el('span'), mark = el('em'), c = el('div.de-key', { style: { width: w + 'px', left: Math.max(16, Math.min(1904 - w, xs[i] - w / 2)) + 'px', transform: `translateY(${HANG}px)` } }, text, mark); cols.set(p, { c, text, num: mark }); });
   const put = (p, score) => { cols.get(p).c.style.transform = `translateY(${(HANG + (100 - score) / 100 * SINK).toFixed(1)}px)`; }, set = (p, s) => { cols.get(p).c.dataset.s = s; }, say = (p, t) => { const c = cols.get(p); words(c.text, t, w - 46, { max: 42, lines: 3, h: 112 }); if (!c.c.isConnected) root.append(c.c); };
   const level = (v) => { num.textContent = Math.round(v); lamps.forEach((l, i) => l.classList.toggle('dead', Math.abs(i - 15.5) > v / 100 * 16)); };
-  await aloud(ctx, 'obscure', q.q, 'The rarer, the better', nth, root); ctx.screen(root); fact(root, 'The obvious ones go out first. The numbers are our judge’s estimate'); wide(ctx, nth, ms, LOW); ctx.look('Read the prompt on the TV');
+  await aloud(ctx, 'obscure', q.q, 'The rarer, the better', nth, root); ctx.screen(root); fact(root, 'The rarer, the more points. The numbers are our judge’s estimate'); wide(ctx, nth, ms, LOW); ctx.look('Read the prompt on the TV');
 
   // ---- everybody types at once; the screen only knows who is done
   ctx.music('think'); for (const p of ps) act(ctx, p, 'think', 'think');

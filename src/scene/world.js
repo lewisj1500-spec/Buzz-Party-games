@@ -25,6 +25,8 @@ export const run = (ms, up = 600, down = 700) => { const a = Math.min(0.5, up / 
 const soft = (k) => glide(k), PEAK = 1.62 /* how much faster than its average such a move is in the middle */, MOST = 1.6; // picture heights a second. Without blur anything faster is a row of single pictures: world.shot() makes a cut of it
 /** how much of the picture goes by between two views, in picture heights */
 export const sweep = (a, b) => { const u = a.look.clone().sub(a.pos), v = b.look.clone().sub(b.pos), deg = 180 / Math.PI; return (u.angleTo(v) * deg + Math.atan(a.pos.distanceTo(b.pos) / Math.max(2, v.length())) * deg) / b.fov + Math.abs(Math.log(b.fov / a.fov)); };
+/** a camera that runs after something by itself, picture by picture: sets off softly, arrives softly, never past it. x, v: where it is and how fast (both are changed), to: where it should be by now, w: how quick (9: there in half a second). Exact for any dt */
+export const trail = (x, v, to, dt, w = 9) => { const n = Math.exp(-w * dt); for (const q in to) { const d = x[q] - to[q], u = (v[q] || 0) + w * d; x[q] = to[q] + (d + u * dt) * n; v[q] = (u - w * (d + u * dt)) * n; } };
 export class World {
   /** ?gfx=off: everything works but nothing is drawn (fast logic tests). ?gfx=low: old TVs; chosen by itself on TV browsers, sticks, phones and tablets. ?gfx=high: full, whatever the machine. ?res=0.5: fixed sharpness */
   constructor(canvas, clock, params) {
