@@ -24,6 +24,7 @@ Dirty Vic is the exception: a line of his with {colour} in it is recorded whole,
 
 1. `node tools/script.mjs --new > lines.json`: what is still missing. `--count` only counts, `--thin` names banks with few lines, `--direct` adds the directions.
 2. Record. Cut into one file per line, named `<id>.wav`.
+   Drunk lines are written in normal spelling. A slur that is spelled out ("shcores") comes back as another word ("shores"). The drink goes into the direction: `[very drunk] [slurring, …]`, in the last rounds `[hammered] [slurring, words sliding together, …]`, and into pace, repeats and stops.
 3. `python3 tools/pack-voice.py <folder> [<folder> …] vic` trims, levels, compresses and rewrites `src/content/voiced-vic.js`. Pages can be added one after the other; it says which to listen to and what is still missing.
 4. When nothing is missing: `VOICE_PACK = 'vic'`. An exchange with the crew that lacks one recording is left out whole.
 5. `node tools/script.mjs --stale` names recordings no line uses any more.

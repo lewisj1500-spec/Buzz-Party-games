@@ -22,14 +22,14 @@ export const DIRTY = {
       ["There was a ding. A ding's good.", 'all', "[drunk] [slurring] There was a ding. [pleased] A ding's good."],
     ],
     '3': [
-      ["{colour}, yes. Go on. Have it.", 'one', "[very drunk, slurring heavily, words running together] yesh. [mumbling] Go on. [hiccups] Have it."],
-      ["Was that a yes? That was a yes.", 'all', "[very drunk, slurring heavily, words running together] Was that a yesh? [to somebody else] That... that wash a YESH."],
+      ["{colour}, yes. Go on. Have it.", 'one', "[very drunk] [slurring] yes. [mumbling] Go on. [hiccups] Have it."],
+      ["Was that a yes? That was a yes.", 'all', "[very drunk] [slurring] Was that a yes? [to somebody else] That... that was a YES."],
       ["{colour}, right! Right? Right.", 'one', "[very drunk, slurring heavily, words running together] RIGHT! [confused] Right? [relieved] Right."],
-      ["{colour}, that's... good. That's good.", 'one', "[very drunk, slurring heavily, words running together] thass... thass... [searching] good. Thass good."],
-      ["Yes! Sorry. Nodded off.", 'all', "[very drunk, slurring heavily, words running together] [shouting] YESH! [quietly] Shorry. Nodded off."],
-      ["{colour}, correct. I'd have said the same. I wasn't asked.", 'one', "[very drunk, slurring heavily, words running together] correct. [confidentially] I'd have said the shame. [sadly] I washn't asked."],
-      ["Somebody's got something right. Well done, somebody.", 'all', "[very drunk, slurring heavily, words running together] Shomebody's got... [hiccups] got shomethin' right. [kindly] Well done, shomebody."],
-      ["Ding! I do the dings now.", 'all', "[very drunk, slurring heavily, words running together] [delighted] DING! [proudly] I do the dingsh now."],
+      ["{colour}, that's... good. That's good.", 'one', "[very drunk] [slurring] that's... that's... [searching] good. That's good."],
+      ["Yes! Sorry. Nodded off.", 'all', "[very drunk] [slurring, shouting] YES! [quietly] Sorry. Nodded off."],
+      ["{colour}, correct. I'd have said the same. I wasn't asked.", 'one', "[very drunk] [slurring] correct. [confidentially] I'd have said the same. [sadly] I wasn't asked."],
+      ["Somebody's got something right. Well done, somebody.", 'all', "[very drunk] [slurring] Somebody's got... [hiccups] got something right. [kindly] Well done, somebody."],
+      ["Ding! I do the dings now.", 'all', "[very drunk] [slurring, delighted] DING! [proudly] I do the dings now."],
     ],
   },
   wrong: {
@@ -53,12 +53,12 @@ export const DIRTY = {
     ],
     '3': [
       ["{colour}, no. No. What did I say? No.", 'one', "[very drunk, slurring heavily, words running together] no. [losing the thread] No. What did I... what did I say? No."],
-      ["Wrong. Wrong, wrong, wrong. Wrong.", 'all', "[very drunk, slurring heavily, words running together] Wrong. Wrong, wrong, wrong. [humming it] Wroooong."],
-      ["{colour}, that's the wrong one. There's a right one. It's one of the others.", 'one', "[very drunk, slurring heavily, words running together] thass the wrong one. [helpfully] There's a right one. S'one o' the... one o' the othersh."],
-      ["{colour}, oh, for fuck's sake.", 'one', "[very drunk, slurring heavily, words running together] oh, fer FUCK'S shake."],
+      ["Wrong. Wrong, wrong, wrong. Wrong.", 'all', "[very drunk] [slurring] Wrong. Wrong, wrong, wrong. [humming it, long and drawn out] Wrooong."],
+      ["{colour}, that's the wrong one. There's a right one. It's one of the others.", 'one', "[very drunk] [slurring] that's the wrong one. [helpfully] There's a right one. It's one of the... one of the others."],
+      ["{colour}, oh, for fuck's sake.", 'one', "[very drunk] [slurring] oh, for FUCK'S sake."],
       ["Nope. Nope.", 'all', "[very drunk, slurring heavily, words running together] Nope. [enjoying the word] NOPE."],
-      ["{colour}, that's wrong, and it was wrong when you pressed it.", 'one', "[very drunk, slurring heavily, words running together] thass wrong, an' it wash wrong when you PRESHED it."],
-      ["Who said that? Stop saying that.", 'all', "[very drunk, slurring heavily, words running together] [sternly] Who shaid that? [hiccups] Shtop shayin' that."],
+      ["{colour}, that's wrong, and it was wrong when you pressed it.", 'one', "[very drunk] [slurring] that's wrong, and it was wrong when you PRESSED it."],
+      ["Who said that? Stop saying that.", 'all', "[very drunk] [slurring, sternly] Who said that? [hiccups] Stop saying that."],
     ],
   },
   allright: {
@@ -73,9 +73,9 @@ export const DIRTY = {
       ["That's everybody! I'd have got that.", 'all', "[drunk] [shouting] That's EVERYBODY! [quietly] I'd have got that."],
     ],
     '3': [
-      ["All of you? At the same time?", 'all', "[very drunk, slurring heavily, words running together] [amazed] All o' you? At the shame... the shame TIME?"],
-      ["Everybody's right. Everybody's always fucking right.", 'all', "[very drunk, slurring heavily, words running together] Ev'rybody's right. [bitterly] Ev'rybody's always fuckin' RIGHT."],
-      ["Full marks. What for?", 'all', "[very drunk, slurring heavily, words running together] [mumbling] Full marksh. [waking up] What fer?"],
+      ["All of you? At the same time?", 'all', "[very drunk] [slurring, amazed] All of you? At the same... the same TIME?"],
+      ["Everybody's right. Everybody's always fucking right.", 'all', "[very drunk] [slurring] Everybody's right. [bitterly] Everybody's always fucking RIGHT."],
+      ["Full marks. What for?", 'all', "[very drunk] [slurring, mumbling] Full marks. [waking up] What for?"],
     ],
   },
   allwrong: {
@@ -90,9 +90,9 @@ export const DIRTY = {
       ["Is it me? Did I read it wrong? No. It's you.", 'all', "[drunk] [worried, slurring] Is it me? Did I read it wrong? [relieved] No. It's you."],
     ],
     '3': [
-      ["Nobody got it. We're all in this together.", 'all', "[very drunk, slurring heavily, words running together] Nobody got it. [warmly] We're all in thish... all in thish together."],
-      ["All wrong. Every one. That's my lot, that is.", 'all', "[very drunk, slurring heavily, words running together] All wrong. Ev'ry one. [proudly] Thass MY lot, that ish."],
-      ["Wrong, wrong, wrong... how many of you are there?", 'all', "[very drunk, slurring heavily, words running together] [counting] Wrong, wrong, wrong... [lost] how many o' you ARE there?"],
+      ["Nobody got it. We're all in this together.", 'all', "[very drunk] [slurring] Nobody got it. [warmly] We're all in this... all in this together."],
+      ["All wrong. Every one. That's my lot, that is.", 'all', "[very drunk] [slurring] All wrong. Every one. [proudly] That's MY lot, that is."],
+      ["Wrong, wrong, wrong... how many of you are there?", 'all', "[very drunk] [slurring, counting] Wrong, wrong, wrong... [lost] how many of you ARE there?"],
     ],
   },
   streak: {
@@ -105,8 +105,8 @@ export const DIRTY = {
       ["{colour}, you're on a roll! Ooh. I could eat a roll.", 'one', "[drunk] you're on a roll! [distracted] Ooh. I could eat a roll."],
     ],
     '3': [
-      ["{colour}, you're still going? I'm not.", 'one', "[very drunk, slurring heavily, words running together] yer shtill goin'? [admiringly] [hiccups] I'm not."],
-      ["{colour}, that's... some. That's some in a row.", 'one', "[very drunk, slurring heavily, words running together] thass... [counting] thass shome. Thass shome in a row."],
+      ["{colour}, you're still going? I'm not.", 'one', "[very drunk] [slurring] you're still going? [admiringly] [hiccups] I'm not."],
+      ["{colour}, that's... some. That's some in a row.", 'one', "[very drunk] [slurring] that's... [counting] that's some. That's some in a row."],
     ],
   },
   leader: {
@@ -121,9 +121,9 @@ export const DIRTY = {
       ["{colour}, you're in front. I don't know how, I've been watching.", 'one', "[drunk] you're in front. [sincerely] I don't know how, I've been watching."],
     ],
     '3': [
-      ["{colour}, you're first. First what?", 'one', "[very drunk, slurring heavily, words running together] yer firsht. [confused] Firsht WHAT?"],
-      ["{colour}, it's you. It's you, isn't it? Sandra! It's this one!", 'one', "[very drunk, slurring heavily, words running together] s'you. S'you, innit? [shouting] Shandra! S'THISH one!"],
-      ["{colour}, winning! Somebody stop them!", 'one', "[very drunk, slurring heavily, words running together] winnin'! [alarmed] Shomebody... shomebody SHTOP them!"],
+      ["{colour}, you're first. First what?", 'one', "[very drunk] [slurring] you're first. [confused] First WHAT?"],
+      ["{colour}, it's you. It's you, isn't it? Sandra! It's this one!", 'one', "[very drunk] [slurring] it's you. It's you, isn't it? [shouting] Sandra! It's THIS one!"],
+      ["{colour}, winning! Somebody stop them!", 'one', "[very drunk] [slurring] winning! [alarmed] Somebody... somebody STOP them!"],
     ],
   },
   last: {
@@ -138,9 +138,9 @@ export const DIRTY = {
       ["{colour}, you're losing. Have you tried pressing the right ones?", 'one', "[drunk] you're losing. [kindly] Have you tried pressing the right ones?"],
     ],
     '3': [
-      ["{colour}, you're last. Come here. No, don't, I'll go over.", 'one', "[very drunk, slurring heavily, words running together] yer lasht. [tenderly] Come here. [alarmed] No, don't, I'll... I'll go over."],
-      ["{colour}, last. Is it last? Which way up is it?", 'one', "[very drunk, slurring heavily, words running together] lasht. [squinting] Izzit lasht? [hiccups] Which way up izzit?"],
-      ["{colour}, you're shit at this. I mean that as a friend.", 'one', "[very drunk, slurring heavily, words running together] yer shit at thish. [sincerely] I mean that ash a friend."],
+      ["{colour}, you're last. Come here. No, don't, I'll go over.", 'one', "[very drunk] [slurring] you're last. [tenderly] Come here. [alarmed] No, don't, I'll... I'll go over."],
+      ["{colour}, last. Is it last? Which way up is it?", 'one', "[very drunk] [slurring] last. [squinting] Is it last? [hiccups] Which way up is it?"],
+      ["{colour}, you're shit at this. I mean that as a friend.", 'one', "[very drunk] [slurring] you're shit at this. [sincerely] I mean that as a friend."],
     ],
   },
   lastagain: {
@@ -155,9 +155,9 @@ export const DIRTY = {
       ["{colour}, last. I'd have gone home by now.", 'one', "[drunk] last. [cheerfully] I'd have gone home by now."],
     ],
     '3': [
-      ["{colour}, last again. You're the only one I can rely on.", 'one', "[very drunk, slurring heavily, words running together] lasht again. [sincerely] Yer the only one... the only one I can rely on."],
-      ["{colour}, you're still down there? Hello!", 'one', "[very drunk, slurring heavily, words running together] yer shtill down there? [waving] HELLO!"],
-      ["{colour}, last. Budge up.", 'one', "[very drunk, slurring heavily, words running together] lasht. [mumbling] Budge up."],
+      ["{colour}, last again. You're the only one I can rely on.", 'one', "[very drunk] [slurring] last again. [sincerely] You're the only one... the only one I can rely on."],
+      ["{colour}, you're still down there? Hello!", 'one', "[very drunk] [slurring] you're still down there? [waving] HELLO!"],
+      ["{colour}, last. Budge up.", 'one', "[very drunk] [slurring] last. [mumbling] Budge up."],
     ],
   },
   newleader: {
@@ -170,8 +170,8 @@ export const DIRTY = {
       ["{colour}, you've gone top! When did that happen?", 'one', "[drunk] you've gone TOP! [confused] When did that happen?"],
     ],
     '3': [
-      ["{colour}, you've overtaken somebody. That one. The one that's sulking.", 'one', "[very drunk, slurring heavily, words running together] you've overtaken shomebody. [pointing] That one. [hiccups] The one thass SHULKIN'."],
-      ["{colour}, new leader! Or you're the old one.", 'one', "[very drunk, slurring heavily, words running together] new leader! [unsure] Or... or yer the old one."],
+      ["{colour}, you've overtaken somebody. That one. The one that's sulking.", 'one', "[very drunk] [slurring] you've overtaken somebody. [pointing] That one. [hiccups] The one that's SULKING."],
+      ["{colour}, new leader! Or you're the old one.", 'one', "[very drunk] [slurring] new leader! [unsure] Or... or you're the old one."],
     ],
   },
   leadlost: {
@@ -182,8 +182,8 @@ export const DIRTY = {
       ["{colour}, you were winning! I told everybody you were winning.", 'one', "[drunk] you were WINNING! [disappointed] I told everybody you were winning."],
     ],
     '3': [
-      ["{colour}, you've dropped it. Where is it?", 'one', "[very drunk, slurring heavily, words running together] you've dropped it. [looking on the floor] Where... where izzit?"],
-      ["{colour}, what have you done? You had it. It was yours.", 'one', "[very drunk, slurring heavily, words running together] wha' 'ave you done? You HAD it. [upset] It wash YOURS."],
+      ["{colour}, you've dropped it. Where is it?", 'one', "[very drunk] [slurring] you've dropped it. [looking on the floor] Where... where is it?"],
+      ["{colour}, what have you done? You had it. It was yours.", 'one', "[very drunk] [slurring] what have you done? You HAD it. [upset] It was YOURS."],
     ],
   },
   comeback: {
@@ -196,7 +196,7 @@ export const DIRTY = {
       ["{colour}, you were dead. You were properly dead.", 'one', "[drunk] you were dead. [impressed] You were properly dead."],
     ],
     '3': [
-      ["{colour}, you were down there, and now you're up there. Stop it.", 'one', "[very drunk, slurring heavily, words running together] you were down there, an' now yer... yer up there. [queasy] Shtop it."],
+      ["{colour}, you were down there, and now you're up there. Stop it.", 'one', "[very drunk] [slurring] you were down there, and now you're... you're up there. [queasy] Stop it."],
     ],
   },
   runaway: {
@@ -209,7 +209,7 @@ export const DIRTY = {
     ],
     '3': [
       ["{colour}, you've won! Not yet? Well, hurry up.", 'one', "[very drunk, slurring heavily, words running together] you've WON! [corrected] Not yet? [irritated] Well, hurry UP."],
-      ["{colour}, slow down. There's people back there.", 'one', "[very drunk, slurring heavily, words running together] shlow down. [hiccups] There's people back there."],
+      ["{colour}, slow down. There's people back there.", 'one', "[very drunk] [slurring] slow down. [hiccups] There's people back there."],
     ],
   },
   photofinish: {
@@ -220,8 +220,8 @@ export const DIRTY = {
       ["Look how close that is! I can't see it, but look!", 'all', "[drunk] [excited, slurring] Look how close that is! [squinting] I can't see it, but LOOK!"],
     ],
     '3': [
-      ["They're all the same. Are they all the same?", 'all', "[very drunk, slurring heavily, words running together] [suspicious] They're all the shame. Are they... are they all the SHAME?"],
-      ["It's very, very... that.", 'all', "[very drunk, slurring heavily, words running together] S'very, very... [holding up two fingers] that."],
+      ["They're all the same. Are they all the same?", 'all', "[very drunk] [slurring, suspicious] They're all the same. Are they... are they all the SAME?"],
+      ["It's very, very... that.", 'all', "[very drunk] [slurring] It's very, very... [holding up two fingers] that."],
     ],
   },
   robbed: {
@@ -234,8 +234,8 @@ export const DIRTY = {
       ["{colour}, did you see that? The little shits!", 'one', "[drunk] did you SEE that? [outraged] The little SHITS!"],
     ],
     '3': [
-      ["{colour}, you had loads. You had loads, and now you've got... that.", 'one', "[very drunk, slurring heavily, words running together] you had loadsh. You had LOADSH, an' now you've got... [giving up] that."],
-      ["{colour}, somebody's robbed you. They've had my keys as well.", 'one', "[very drunk, slurring heavily, words running together] shomebody's ROBBED you. [patting his pockets] They've had my keysh ash well."],
+      ["{colour}, you had loads. You had loads, and now you've got... that.", 'one', "[very drunk] [slurring] you had loads. You had LOADS, and now you've got... [giving up] that."],
+      ["{colour}, somebody's robbed you. They've had my keys as well.", 'one', "[very drunk] [slurring] somebody's ROBBED you. [patting his pockets] They've had my keys as well."],
     ],
   },
   levy: {
@@ -247,7 +247,7 @@ export const DIRTY = {
       ["Somebody's getting points! Somebody isn't.", 'all', "[drunk] [cheerfully] Somebody's getting points! [losing interest] Somebody isn't."],
     ],
     '3': [
-      ["It's all moving. Everything's moving.", 'all', "[very drunk, slurring heavily, words running together] [alarmed] S'all movin'. [holding on] EV'RYTHIN'S movin'."],
+      ["It's all moving. Everything's moving.", 'all', "[very drunk] [slurring, alarmed] It's all moving. [holding on] EVERYTHING'S moving."],
     ],
   },
   prize: {
@@ -263,8 +263,8 @@ export const DIRTY = {
     ],
     '3': [
       ["{colour}, there's prizes. When did we get prizes?", 'one', "[very drunk, slurring heavily, words running together] there's prizes. [surprised] When did... when did we get PRIZES?"],
-      ["{colour}, take whatever you want. Take the desk.", 'one', "[very drunk, slurring heavily, words running together] take whatever you want. [hiccups] [grandly] Take the DESHK."],
-      ["{colour}, pick a... a present. It's your birthday. Is it?", 'one', "[very drunk, slurring heavily, words running together] pick a... pick a... [searching] a present. S'your birthday. [confused] Izzit?"],
+      ["{colour}, take whatever you want. Take the desk.", 'one', "[very drunk] [slurring] take whatever you want. [hiccups] [grandly] Take the DESK."],
+      ["{colour}, pick a... a present. It's your birthday. Is it?", 'one', "[very drunk] [slurring] pick a... pick a... [searching] a present. It's your birthday. [confused] Is it?"],
     ],
   },
   halfway: {
@@ -283,12 +283,12 @@ export const DIRTY = {
   },
   beforefinale: {
     '3': [
-      ["It's the final! Is it? It's the final!", 'all', "[very drunk, slurring heavily, words running together] [shouting] S'the FINAL! [quietly] Izzit? [shouting] S'the FINAL!"],
-      ["Ladies and gentlemen, the final. Somebody else do the rest.", 'all', "[very drunk, slurring heavily, words running together] [grandly] Ladiesh an' gentlemen... the final. [mumbling] Shomebody else do the resht."],
-      ["This is the big one. Who's got my glass?", 'all', "[very drunk, slurring heavily, words running together] Thish ish the big one. [looking round] [hiccups] Who's got my glash?"],
-      ["One more round, and I've not been sick.", 'all', "[very drunk, slurring heavily, words running together] [proudly] One more round, an' I've not been shick."],
-      ["Last round. Don't fuck it up.", 'all', "[very drunk, slurring heavily, words running together] Lasht round. [very seriously] Don't... don't FUCK it up."],
-      ["It's the final. What happens in the final?", 'all', "[very drunk, slurring heavily, words running together] S'the final. [whispers] Wha' happens... wha' happens in the final?"],
+      ["It's the final! Is it? It's the final!", 'all', "[hammered] [slurring, words sliding together, shouting] It's the FINAL! [quietly] Is it? [shouting] It's the FINAL!"],
+      ["Ladies and gentlemen, the final. Somebody else do the rest.", 'all', "[hammered] [slurring, words sliding together, grandly] Ladies and gentlemen... the final. [mumbling] Somebody else do the rest."],
+      ["This is the big one. Who's got my glass?", 'all', "[hammered] [slurring, words sliding together] This is the big one. [looking round] [hiccups] Who's got my glass?"],
+      ["One more round, and I've not been sick.", 'all', "[hammered] [slurring, words sliding together, proudly] One more round, and I've not been sick."],
+      ["Last round. Don't fuck it up.", 'all', "[hammered] [slurring, words sliding together] Last round. [very seriously] Don't... don't FUCK it up."],
+      ["It's the final. What happens in the final?", 'all', "[hammered] [slurring, words sliding together] It's the final. [whispers] What happens... what happens in the final?"],
     ],
     '12': [
       ["It's the final. Try to make it quick.", 'all', "[grand for one second] It's the FINAL. [flat] Try to make it quick."],
@@ -296,9 +296,9 @@ export const DIRTY = {
   },
   tie: {
     '3': [
-      ["It's a draw! What do we do with a draw?", 'all', "[very drunk, slurring heavily, words running together] [shouting] S'a DRAW! [baffled] Wha' do we DO with a draw?"],
-      ["They've both won. They can't both win. Sandra!", 'all', "[very drunk, slurring heavily, words running together] They've both won. [irritated] They can't BOTH win. [calling out] Shandra!"],
-      ["Same points. That's not right, is it?", 'all', "[very drunk, slurring heavily, words running together] Shame points. [suspicious] Thass... [hiccups] thass not right, izzit?"],
+      ["It's a draw! What do we do with a draw?", 'all', "[hammered] [slurring, words sliding together, shouting] It's a DRAW! [baffled] What do we DO with a draw?"],
+      ["They've both won. They can't both win. Sandra!", 'all', "[hammered] [slurring, words sliding together] They've both won. [irritated] They can't BOTH win. [calling out] Sandra!"],
+      ["Same points. That's not right, is it?", 'all', "[hammered] [slurring, words sliding together] Same points. [suspicious] That's... [hiccups] that's not right, is it?"],
     ],
     '12': [
       ["It's a draw. One more, then. Come on.", 'all', "[flat] It's a DRAW. [irritated] One more, then. Come ON."],
@@ -306,11 +306,11 @@ export const DIRTY = {
   },
   winner: {
     '3': [
-      ["{colour}, you've won! I said so. I said so all night. Didn't I, Sandra?", 'one', "[very drunk, slurring heavily, words running together] you've WON! I said so. I said so all night. [shouting] Didn't I, SHANDRA?"],
-      ["{colour}, it's you! Who are you?", 'one', "[very drunk, slurring heavily, words running together] s'YOU! [quietly] Who are you?"],
-      ["{colour}, you've won! I'm so proud, and I don't know why.", 'one', "[very drunk, slurring heavily, words running together] you've WON! [choked up] I'm so proud, an'... an' I dunno why."],
-      ["{colour}, you've won the whole thing! And it's worth fuck all!", 'one', "[very drunk, slurring heavily, words running together] you've won the whole thing! [sincerely] An' s'worth FUCK all!"],
-      ["{colour}, winner! Everybody else, fuck off!", 'one', "[very drunk, slurring heavily, words running together] WINNER! [shouting] Ev'rybody else, fuck OFF!"],
+      ["{colour}, you've won! I said so. I said so all night. Didn't I, Sandra?", 'one', "[hammered] [slurring, words sliding together] you've WON! I said so. I said so all night. [shouting] Didn't I, SANDRA?"],
+      ["{colour}, it's you! Who are you?", 'one', "[hammered] [slurring, words sliding together] it's YOU! [quietly] Who are you?"],
+      ["{colour}, you've won! I'm so proud, and I don't know why.", 'one', "[hammered] [slurring, words sliding together] you've WON! [choked up] I'm so proud, and... and I don't know why."],
+      ["{colour}, you've won the whole thing! And it's worth fuck all!", 'one', "[hammered] [slurring, words sliding together] you've won the whole thing! [sincerely] And it's worth FUCK all!"],
+      ["{colour}, winner! Everybody else, fuck off!", 'one', "[hammered] [slurring, words sliding together] WINNER! [shouting] Everybody else, fuck OFF!"],
     ],
     '12': [
       ["{colour}, you've won. Well done. You can go home.", 'one', "[formally] you've WON. [flat] Well done. You can go home."],
@@ -318,12 +318,12 @@ export const DIRTY = {
   },
   goodbye: {
     '3': [
-      ["Good night! Morning? Good night.", 'all', "[very drunk, slurring heavily, words running together] Good night! [confused] Mornin'? [firmly] Good NIGHT."],
-      ["That's it. Go home. You are home.", 'all', "[very drunk, slurring heavily, words running together] Thass it. Go home. [hiccups] [realising] You ARE home."],
-      ["Thank you for coming. Don't come again.", 'all', "[very drunk, slurring heavily, words running together] [warmly] Thank you fer comin'. [just as warmly] Don't come again."],
-      ["Good night! Somebody get the lights.", 'all', "[very drunk, slurring heavily, words running together] [shouting] GOOD NIGHT! [mumbling] Shomebody get the lightsh."],
+      ["Good night! Morning? Good night.", 'all', "[hammered] [slurring, words sliding together] Good night! [confused] Morning? [firmly] Good NIGHT."],
+      ["That's it. Go home. You are home.", 'all', "[hammered] [slurring, words sliding together] That's it. Go home. [hiccups] [realising] You ARE home."],
+      ["Thank you for coming. Don't come again.", 'all', "[hammered] [slurring, words sliding together, warmly] Thank you for coming. [just as warmly] Don't come again."],
+      ["Good night! Somebody get the lights.", 'all', "[hammered] [slurring, words sliding together, shouting] GOOD NIGHT! [mumbling] Somebody get the lights."],
       ["I've been Vic Fanfare. Have I?", 'all', "[very drunk, slurring heavily, words running together] [grandly] I've been Vic Fanfare. [unsure] Have I?"],
-      ["Are you still here? Go on. Fuck off home.", 'all', "[very drunk, slurring heavily, words running together] Are you shtill here? [gently] Go on. Fuck off home."],
+      ["Are you still here? Go on. Fuck off home.", 'all', "[hammered] [slurring, words sliding together] Are you still here? [gently] Go on. Fuck off home."],
     ],
     '12': [
       ["That's it. Good night. Put your glasses in the sink.", 'all', "[relieved] That's it. Good night. [practical] Put your glasses in the SINK."],
@@ -340,9 +340,9 @@ export const DIRTY = {
       ["{colour}, winner! Drinks are on you.", 'one', "[drunk] WINNER! [slurring] Drinks are on you."],
     ],
     '3': [
-      ["{colour}, you've won something. Ask Sandra.", 'one', "[very drunk, slurring heavily, words running together] you've won shomethin'. [kindly] Ashk... ashk Shandra."],
-      ["{colour}, that was you, was it? Fucking hell.", 'one', "[very drunk, slurring heavily, words running together] that wash you, wash it? [impressed] Fuckin' HELL."],
-      ["{colour}, you've won. I had my eyes shut, but well done.", 'one', "[very drunk, slurring heavily, words running together] you've won. [confidentially] I had my eyesh shut, but well done."],
+      ["{colour}, you've won something. Ask Sandra.", 'one', "[very drunk] [slurring] you've won something. [kindly] Ask... ask Sandra."],
+      ["{colour}, that was you, was it? Fucking hell.", 'one', "[very drunk] [slurring] that was you, was it? [impressed] Fucking HELL."],
+      ["{colour}, you've won. I had my eyes shut, but well done.", 'one', "[very drunk] [slurring] you've won. [confidentially] I had my eyes shut, but well done."],
     ],
   },
   minibad: {
@@ -354,8 +354,8 @@ export const DIRTY = {
       ["So that's nobody, then. Nobody... one.", 'all', "[drunk] [slurring] So that's nobody, then. [writing it down] Nobody... one."],
     ],
     '3': [
-      ["Who won? Nobody? Good for them.", 'all', "[very drunk, slurring heavily, words running together] Who won? [listening] Nobody? [sincerely] Good fer them."],
-      ["Everybody lost! Same again?", 'all', "[very drunk, slurring heavily, words running together] [cheerfully] Ev'rybody LOSHT! [hiccups] [hopefully] Shame again?"],
+      ["Who won? Nobody? Good for them.", 'all', "[very drunk] [slurring] Who won? [listening] Nobody? [sincerely] Good for them."],
+      ["Everybody lost! Same again?", 'all', "[very drunk] [slurring, cheerfully] Everybody LOST! [hiccups] [hopefully] Same again?"],
     ],
   },
   out: {
@@ -379,11 +379,11 @@ export const DIRTY = {
     '3': [
       ["Where did that one go?", 'all', "[very drunk, slurring heavily, words running together] [confused] Where did... where did that one go?"],
       ["Bye! Bye bye! Bye!", 'all', "[very drunk, slurring heavily, words running together] [waving] Bye! Bye bye! BYE!"],
-      ["Look at that. Lying down.", 'all', "[very drunk, slurring heavily, words running together] [enviously] Look at that. [sighing] Lyin' down."],
-      ["Splat. Splat.", 'all', "[very drunk, slurring heavily, words running together] Shplat. [pleased] SHPLAT."],
-      ["That's everybody. No, it isn't.", 'all', "[very drunk, slurring heavily, words running together] Thass ev'rybody. [looking again] No... no, it isn't."],
-      ["Who was that? Never liked them.", 'all', "[very drunk, slurring heavily, words running together] Who wash that? [shrugging it off] [hiccups] Never liked them."],
-      ["Somebody pick that up.", 'all', "[very drunk, slurring heavily, words running together] [mumbling] Shomebody pick that up."],
+      ["Look at that. Lying down.", 'all', "[very drunk] [slurring, enviously] Look at that. [sighing] Lying down."],
+      ["Splat. Splat.", 'all', "[very drunk] [slurring] Splat. [pleased] SPLAT."],
+      ["That's everybody. No, it isn't.", 'all', "[very drunk] [slurring] That's everybody. [looking again] No... no, it isn't."],
+      ["Who was that? Never liked them.", 'all', "[very drunk] [slurring] Who was that? [shrugging it off] [hiccups] Never liked them."],
+      ["Somebody pick that up.", 'all', "[very drunk] [slurring, mumbling] Somebody pick that up."],
     ],
   },
   outwho: {
@@ -394,7 +394,7 @@ export const DIRTY = {
       ["{colour}, that was you! You're out!", 'one', "[drunk] that was YOU! [cheerfully] You're OUT!"],
     ],
     '3': [
-      ["{colour}, you're out. It's alright. Nobody was watching.", 'one', "[very drunk, slurring heavily, words running together] yer OUT. [kindly] S'a'right. Nobody wash watchin'."],
+      ["{colour}, you're out. It's alright. Nobody was watching.", 'one', "[very drunk] [slurring] you're OUT. [kindly] It's alright. Nobody was watching."],
     ],
   },
   lasttwo: {
@@ -408,7 +408,7 @@ export const DIRTY = {
     ],
     '3': [
       ["There's two. There's definitely two.", 'all', "[very drunk, slurring heavily, words running together] There's two. [squinting] There's... there's DEFINITELY two."],
-      ["Come on! One of you fall over!", 'all', "[very drunk, slurring heavily, words running together] [shouting] Come ON! One o' you fall OVER!"],
+      ["Come on! One of you fall over!", 'all', "[very drunk] [slurring, shouting] Come ON! One of you fall OVER!"],
     ],
   },
   sinking: {
@@ -420,7 +420,7 @@ export const DIRTY = {
       ["Get your feet up!", 'all', "[drunk] [shouting] Get your FEET up!"],
     ],
     '3': [
-      ["Are we sinking? Is it just you? It's just you.", 'all', "[very drunk, slurring heavily, words running together] [worried] Are we shinkin'? Izzit jus' you? [relieved] S'jus' you."],
+      ["Are we sinking? Is it just you? It's just you.", 'all', "[very drunk] [slurring, worried] Are we sinking? Is it just you? [relieved] It's just you."],
     ],
   },
   spare: {
@@ -431,7 +431,7 @@ export const DIRTY = {
       ["Everybody went! So who's... no. Go again.", 'all', "[drunk] [slurring] Everybody went! So who's... [giving up] no. Go again."],
     ],
     '3': [
-      ["Everybody's out. Nobody's out. Go again.", 'all', "[very drunk, slurring heavily, words running together] Ev'rybody's out. Nobody's out. [exhausted] Go again."],
+      ["Everybody's out. Nobody's out. Go again.", 'all', "[very drunk] [slurring] Everybody's out. Nobody's out. [exhausted] Go again."],
     ],
   },
   waiting: {
@@ -443,16 +443,16 @@ export const DIRTY = {
       ["{colour}, there's one button. One.", 'one', "[slowly, patient] there's one BUTTON. [flat] ONE."],
     ],
     '2': [
-      ["{colour}, press it! Press it, press it, press it!", 'one', "[drunk] PRESS it! [slurring] Pressitpressitpressit."],
+      ["{colour}, press it! Press it, press it, press it!", 'one', "[drunk] PRESS it! [slurring] Press it, press it, press it."],
       ["{colour}, you've not pressed yours. I can see you.", 'one', "[drunk] you've not pressed yours. [narrowing his eyes] I can SEE you."],
       ["{colour}, what are you doing? Is it your mum?", 'one', "[drunk] what are you doing? [interested] Is it your mum?"],
       ["{colour}, press Ready, or I'm coming round there. No, I'm not.", 'one', "[drunk] press Ready, or I'm coming round there. [thinking about it] No, I'm not."],
     ],
     '3': [
-      ["{colour}, are you waiting for me? I'm waiting for you.", 'one', "[very drunk, slurring heavily, words running together] are you waitin' fer me? [surprised] I'M waitin' fer YOU."],
-      ["{colour}, press the... thing. With your thing.", 'one', "[very drunk, slurring heavily, words running together] presh the... presh the... [searching] thing. With your thing."],
+      ["{colour}, are you waiting for me? I'm waiting for you.", 'one', "[very drunk] [slurring] are you waiting for me? [surprised] I'M waiting for YOU."],
+      ["{colour}, press the... thing. With your thing.", 'one', "[very drunk] [slurring] press the... press the... [searching] thing. With your thing."],
       ["{colour}, go on. You can do it. They can't do it.", 'one', "[very drunk, slurring heavily, words running together] go on. [encouragingly] You can DO it. [quietly] They can't do it."],
-      ["{colour}, press it for me, would you? It's too loud.", 'one', "[very drunk, slurring heavily, words running together] presh it fer me, would you? [wincing] S'too LOUD."],
+      ["{colour}, press it for me, would you? It's too loud.", 'one', "[very drunk] [slurring] press it for me, would you? [wincing] It's too LOUD."],
     ],
   },
   allready: {
@@ -469,10 +469,10 @@ export const DIRTY = {
       ["All of you? Without being told?", 'all', "[drunk] [slurring] All of you? [impressed] Without being told?"],
     ],
     '3': [
-      ["Go! Was that right?", 'all', "[very drunk, slurring heavily, words running together] [shouting] GO! [quietly] Wash that right?"],
-      ["Ready, steady... the other one.", 'all', "[very drunk, slurring heavily, words running together] Ready, shteady... [losing it] the other one."],
+      ["Go! Was that right?", 'all', "[very drunk] [slurring, shouting] GO! [quietly] Was that right?"],
+      ["Ready, steady... the other one.", 'all', "[very drunk] [slurring] Ready, steady... [losing it] the other one."],
       ["Off you go. Wake me up after.", 'all', "[very drunk, slurring heavily, words running together] [mumbling] Off you go. [yawning] Wake me up after."],
-      ["Are we going? We're going!", 'all', "[very drunk, slurring heavily, words running together] [excited] Are we goin'? [hiccups] We're GOIN'!"],
+      ["Are we going? We're going!", 'all', "[very drunk] [slurring, excited] Are we going? [hiccups] We're GOING!"],
     ],
   },
   spin: {
@@ -487,9 +487,9 @@ export const DIRTY = {
       ["{colour}, you're last, you poor sod. Have a spin.", 'one', "[drunk] you're last, you poor sod. [kindly] Have a spin."],
     ],
     '3': [
-      ["{colour}, spin that. I'll hold this.", 'one', "[very drunk, slurring heavily, words running together] shpin that. [holding on to the desk] I'll hold thish."],
+      ["{colour}, spin that. I'll hold this.", 'one', "[very drunk] [slurring] spin that. [holding on to the desk] I'll hold this."],
       ["{colour}, your go on the... round thing.", 'one', "[very drunk, slurring heavily, words running together] your go on the... on the... [searching] round thing."],
-      ["{colour}, spin it slowly. Slower than that.", 'one', "[very drunk, slurring heavily, words running together] shpin it SHLOWLY. [queasy] Shlower than that."],
+      ["{colour}, spin it slowly. Slower than that.", 'one', "[very drunk] [slurring] spin it SLOWLY. [queasy] Slower than that."],
     ],
   },
   wheel_held: {
@@ -500,7 +500,7 @@ export const DIRTY = {
       ["It's stopped! I haven't.", 'all', "[drunk] [slurring] It's stopped! [looking at the floor] I haven't."],
     ],
     '3': [
-      ["Don't touch it. It's asleep.", 'all', "[very drunk, slurring heavily, words running together] [whispers] Don't touch it. S'ashleep."],
+      ["Don't touch it. It's asleep.", 'all', "[very drunk] [slurring, whispers] Don't touch it. It's asleep."],
     ],
   },
   wheel_nudge: {
@@ -526,9 +526,9 @@ export const DIRTY = {
       ["Don't feed them! Oh. It's you.", 'all', "[drunk] [shouting after them] Don't feed them! [realising] Oh. It's you."],
     ],
     '3': [
-      ["You're going? Already?", 'all', "[very drunk, slurring heavily, words running together] [hurt] Yer goin'? ALREADY?"],
+      ["You're going? Already?", 'all', "[very drunk] [slurring, hurt] You're going? ALREADY?"],
       ["Off you go. Ring me when you get there.", 'all', "[very drunk, slurring heavily, words running together] Off you go. [waving] Ring me... [hiccups] ring me when you get there."],
-      ["It's the trees one. Go to the trees.", 'all', "[very drunk, slurring heavily, words running together] [mumbling] S'the treesh one. Go t' the treesh."],
+      ["It's the trees one. Go to the trees.", 'all', "[very drunk] [slurring, mumbling] It's the trees one. Go to the trees."],
       ["The monkeys are back. Nobody move.", 'all', "[very drunk, slurring heavily, words running together] [whispers] The monkeys are back. [louder] Nobody MOVE."],
     ],
   },
@@ -544,9 +544,9 @@ export const DIRTY = {
       ["Right, concentrate. Me, I mean.", 'all', "[drunk] [slurring] Right, concentrate. [long breath] Me, I mean."],
     ],
     '3': [
-      ["It's questions now. I've lost the answers.", 'all', "[very drunk, slurring heavily, words running together] [confidentially] S'queshtions now. I've losht the ANSWERS."],
-      ["The next round is... is that an M?", 'all', "[very drunk, slurring heavily, words running together] The nexsht round ish... [reading] ish that an M?"],
-      ["Next! What is next?", 'all', "[very drunk, slurring heavily, words running together] [shouting] NEXSHT! [quietly] What ISH nexsht?"],
+      ["It's questions now. I've lost the answers.", 'all', "[very drunk] [slurring, confidentially] It's questions now. I've lost the ANSWERS."],
+      ["The next round is... is that an M?", 'all', "[very drunk] [slurring] The next round is... [reading] is that an M?"],
+      ["Next! What is next?", 'all', "[very drunk] [slurring, shouting] NEXT! [quietly] What IS next?"],
       ["Another round? Oh, go on, then.", 'all', "[very drunk, slurring heavily, words running together] Another round? [brightening] Oh, go ON, then."],
     ],
   },
@@ -562,9 +562,9 @@ export const DIRTY = {
       ["There's leaves everywhere. Gary! Leaves!", 'all', "[drunk] [slurring] There's leaves EVERYWHERE. [shouting] Gary! LEAVES!"],
     ],
     '3': [
-      ["Look who it is! Who is it?", 'all', "[very drunk, slurring heavily, words running together] [overjoyed] Look who it ISH! [quietly] Who izzit?"],
-      ["You were gone for ages. Were you?", 'all', "[very drunk, slurring heavily, words running together] You were gone fer AGES. [unsure] Were you?"],
-      ["I've not touched anything.", 'all', "[very drunk, slurring heavily, words running together] [guilty] I've not... [hiccups] I've not touched anythin'."],
+      ["Look who it is! Who is it?", 'all', "[very drunk] [slurring, overjoyed] Look who it IS! [quietly] Who is it?"],
+      ["You were gone for ages. Were you?", 'all', "[very drunk] [slurring] You were gone for AGES. [unsure] Were you?"],
+      ["I've not touched anything.", 'all', "[very drunk] [slurring, guilty] I've not... [hiccups] I've not touched anything."],
     ],
   },
   grill: {
@@ -578,7 +578,7 @@ export const DIRTY = {
     ],
     '3': [
       ["{colour}, who brought you?", 'one', "[very drunk, slurring heavily, words running together] who brought YOU?"],
-      ["{colour}, say something. That's enough.", 'one', "[very drunk, slurring heavily, words running together] shay shomethin'. [listening] Thass enough."],
+      ["{colour}, say something. That's enough.", 'one', "[very drunk] [slurring] say something. [listening] That's enough."],
     ],
   },
   grill_lead: {
@@ -591,8 +591,8 @@ export const DIRTY = {
       ["{colour}, you're clever. Can you do a tax return?", 'one', "[drunk] you're clever. [leaning in] Can you do a tax return?"],
     ],
     '3': [
-      ["{colour}, you're the clever one. What day is it?", 'one', "[very drunk, slurring heavily, words running together] yer the clever one. [urgently] Wha' day izzit?"],
-      ["{colour}, you're winning, so you're in charge. Sandra! They're in charge!", 'one', "[very drunk, slurring heavily, words running together] yer winnin', so yer in charge. [shouting, relieved] Shandra! They're in CHARGE!"],
+      ["{colour}, you're the clever one. What day is it?", 'one', "[very drunk] [slurring] you're the clever one. [urgently] What day is it?"],
+      ["{colour}, you're winning, so you're in charge. Sandra! They're in charge!", 'one', "[very drunk] [slurring] you're winning, so you're in charge. [shouting, relieved] Sandra! They're in CHARGE!"],
     ],
   },
   grill_last: {
@@ -605,8 +605,8 @@ export const DIRTY = {
       ["{colour}, what are you good at? Take your time.", 'one', "[drunk] what are you good at? [waiting] Take your time."],
     ],
     '3': [
-      ["{colour}, give me your phone. Give it here. No. Too far.", 'one', "[very drunk, slurring heavily, words running together] gimme your phone. [reaching] Give it here. [giving up] No. Too far."],
-      ["{colour}, come and work here. You'd fit right in.", 'one', "[very drunk, slurring heavily, words running together] come an' work here. [sincerely] You'd fit right in."],
+      ["{colour}, give me your phone. Give it here. No. Too far.", 'one', "[very drunk] [slurring] give me your phone. [reaching] Give it here. [giving up] No. Too far."],
+      ["{colour}, come and work here. You'd fit right in.", 'one', "[very drunk] [slurring] come and work here. [sincerely] You'd fit right in."],
     ],
   },
   noanswer: {
@@ -621,8 +621,8 @@ export const DIRTY = {
       ["{colour}, hello? Hello?", 'one', "[drunk] hello? [knocking on the desk] HELLO?"],
     ],
     '3': [
-      ["{colour}, nothing? Good. Don't let them tell you what to do.", 'one', "[very drunk, slurring heavily, words running together] nuthin'? [respectfully] Good. Don't let them tell you wha' t' do."],
-      ["{colour}, are you... is that one switched on?", 'one', "[very drunk, slurring heavily, words running together] are you... are you... [peering] ish that one shwitched on?"],
+      ["{colour}, nothing? Good. Don't let them tell you what to do.", 'one', "[very drunk] [slurring] nothing? [respectfully] Good. Don't let them tell you what to do."],
+      ["{colour}, are you... is that one switched on?", 'one', "[very drunk] [slurring] are you... are you... [peering] is that one switched on?"],
     ],
   },
   early: {
@@ -633,7 +633,7 @@ export const DIRTY = {
       ["{colour}, you pressed that before I'd finished! I'd not started.", 'one', "[drunk] you pressed that before I'd FINISHED! [realising] I'd not started."],
     ],
     '3': [
-      ["{colour}, that was fast. Do it again, slower.", 'one', "[very drunk, slurring heavily, words running together] that wash fasht. [dizzy] Do it again, shlower."],
+      ["{colour}, that was fast. Do it again, slower.", 'one', "[very drunk] [slurring] that was fast. [dizzy] Do it again, slower."],
     ],
   },
   late: {
@@ -644,7 +644,7 @@ export const DIRTY = {
       ["{colour}, what were you waiting for? Me?", 'one', "[drunk] what were you waiting for? [sincerely] Me?"],
     ],
     '3': [
-      ["{colour}, we've moved on. Sandra, have we moved on?", 'one', "[very drunk, slurring heavily, words running together] we've moved on. [shouting] Shandra, have we moved on?"],
+      ["{colour}, we've moved on. Sandra, have we moved on?", 'one', "[very drunk] [slurring] we've moved on. [shouting] Sandra, have we moved on?"],
     ],
   },
   herd: {
@@ -655,8 +655,8 @@ export const DIRTY = {
       ["All of you! The same one! You absolute twats.", 'all', "[drunk] [laughing] ALL of you! The SAME one! [wheezing] You absolute TWATS."],
     ],
     '3': [
-      ["You all said it, so it's right. It's not right?", 'all', "[very drunk, slurring heavily, words running together] You ALL said it, so s'right. [listening] S'not right?"],
-      ["Everybody wrong. Same wrong. Like a family.", 'all', "[very drunk, slurring heavily, words running together] Ev'rybody wrong. Shame wrong. [touched] Like a FAMILY."],
+      ["You all said it, so it's right. It's not right?", 'all', "[very drunk] [slurring] You ALL said it, so it's right. [listening] It's not right?"],
+      ["Everybody wrong. Same wrong. Like a family.", 'all', "[very drunk] [slurring] Everybody wrong. Same wrong. [touched] Like a FAMILY."],
     ],
   },
   lone: {
@@ -679,7 +679,7 @@ export const DIRTY = {
       ["{colour}, that's not a word. Is that a word?", 'one', "[drunk] that's not a word. [unsure] Is that a word?"],
     ],
     '3': [
-      ["{colour}, that's the best answer all night! Is it right? Oh.", 'one', "[very drunk, slurring heavily, words running together] thass the BESHT answer all night! [listening] Izzit right? [disappointed] Oh."],
+      ["{colour}, that's the best answer all night! Is it right? Oh.", 'one', "[very drunk] [slurring] that's the BEST answer all night! [listening] Is it right? [disappointed] Oh."],
     ],
   },
   byfriend: {
@@ -692,8 +692,8 @@ export const DIRTY = {
       ["{colour}, don't stand for that. Get them.", 'one', "[drunk] don't stand for that. [loud whisper] GET them."],
     ],
     '3': [
-      ["{colour}, who did that? Was it you? Was it you?", 'one', "[very drunk, slurring heavily, words running together] who did that? [pointing round the room] Wash it you? Wash it YOU?"],
-      ["{colour}, they got you from behind, the bastards.", 'one', "[very drunk, slurring heavily, words running together] they got you from behind, the BASHTARDS."],
+      ["{colour}, who did that? Was it you? Was it you?", 'one', "[very drunk] [slurring] who did that? [pointing round the room] Was it you? Was it YOU?"],
+      ["{colour}, they got you from behind, the bastards.", 'one', "[very drunk] [slurring] they got you from behind, the BASTARDS."],
     ],
   },
   selfout: {
@@ -724,11 +724,11 @@ export const DIRTY = {
       ["I'm counting them, Sandra. That's... I'm counting them.", 'self', "[drunk] [slurring] I'm counting them, Sandra. [checking] That's... I'm counting them."],
     ],
     '3': [
-      ["I'm stopping after this one. After the next one.", 'self', "[very drunk, slurring heavily, words running together] I'm shtoppin' after thish one. [thinking] After the... after the NEXSHT one."],
-      ["It's empty. It was full when I met it.", 'self', "[very drunk, slurring heavily, words running together] [hurt] S'empty. [sadly] It wash full when I met it."],
+      ["I'm stopping after this one. After the next one.", 'self', "[very drunk] [slurring] I'm stopping after this one. [thinking] After the... after the NEXT one."],
+      ["It's empty. It was full when I met it.", 'self', "[very drunk] [slurring, hurt] It's empty. [sadly] It was full when I met it."],
       ["I can't feel my... what are they called?", 'self', "[very drunk, slurring heavily, words running together] I can't feel my... my... [searching] what are they called?"],
-      ["Is this mine? Yes.", 'self', "[very drunk, slurring heavily, words running together] Ish thish mine? [drinks, gulping] Yesh."],
-      ["There's a straw in this. Look at that. A straw.", 'self', "[very drunk, slurring heavily, words running together] [mumbling] There's a shtraw in thish. [admiring] Look at that. A SHTRAW."],
+      ["Is this mine? Yes.", 'self', "[very drunk] [slurring] Is this mine? [drinks, gulping] Yes."],
+      ["There's a straw in this. Look at that. A straw.", 'self', "[very drunk] [slurring, mumbling] There's a straw in this. [admiring] Look at that. A STRAW."],
     ],
   },
   aside: {
@@ -747,11 +747,11 @@ export const DIRTY = {
       ["The neighbours love me. They've stopped knocking.", 'self', "[drunk] [slurring] The neighbours love me. [thinking] They've stopped knocking."],
     ],
     '3': [
-      ["I slept in the car last night. It wasn't my car.", 'self', "[very drunk, slurring heavily, words running together] I shlept in the car lasht night. [thinking] It washn't MY car."],
-      ["I love this song. There isn't one.", 'self', "[very drunk, slurring heavily, words running together] [blissful] I love thish shong. [listening] There ISN'T one."],
-      ["I'm going to ring her. That's a remote control.", 'self', "[very drunk, slurring heavily, words running together] I'm gonna RING her. [squinting] Thass... thass a remote control."],
-      ["Nobody tells you when it's going badly. Oh. They do. They're holding it up.", 'self', "[very drunk, slurring heavily, words running together] Nobody tells you when s'goin' badly. [looking up] Oh. They do. They're holdin' it up."],
-      ["These aren't my shoes.", 'self', "[very drunk, slurring heavily, words running together] [mumbling] These aren't my shoesh."],
+      ["I slept in the car last night. It wasn't my car.", 'self', "[very drunk] [slurring] I slept in the car last night. [thinking] It wasn't MY car."],
+      ["I love this song. There isn't one.", 'self', "[very drunk] [slurring, blissful] I love this song. [listening] There ISN'T one."],
+      ["I'm going to ring her. That's a remote control.", 'self', "[very drunk] [slurring] I'm gonna RING her. [squinting] That's... that's a remote control."],
+      ["Nobody tells you when it's going badly. Oh. They do. They're holding it up.", 'self', "[very drunk] [slurring] Nobody tells you when it's going badly. [looking up] Oh. They do. They're holding it up."],
+      ["These aren't my shoes.", 'self', "[very drunk] [slurring, mumbling] These aren't my shoes."],
     ],
   },
   huh: {
@@ -765,7 +765,7 @@ export const DIRTY = {
     ],
     '3': [
       ["What? What?", 'self', "[very drunk, slurring heavily, words running together] What? [louder] WHAT?"],
-      ["I'm not cleaning that up.", 'self', "[very drunk, slurring heavily, words running together] [mumbling] I'm not cleanin' that up."],
+      ["I'm not cleaning that up.", 'self', "[very drunk] [slurring, mumbling] I'm not cleaning that up."],
     ],
   },
   join: {
@@ -912,8 +912,8 @@ export const DIRTY = {
   },
   intro_finale: {
     '3': [
-      ["It's the final! Right answers, you go up. Hit the bottom, you're out. Last one up wins the lot!", 'all', "[very drunk, slurring heavily, words running together] [shouting] S'the FINAL! Right answers, you go UP. [hiccups] Hit the bottom, yer OUT. Las' one up wins the LOT!"],
-      ["Be right, and you go up. Don't be, and you... oh. Last one up wins the show.", 'all', "[very drunk, slurring heavily, words running together] Be RIGHT, an' you go up. Don't be, an' you... [following it down] oh. Las' one up wins the show."],
+      ["It's the final! Right answers, you go up. Hit the bottom, you're out. Last one up wins the lot!", 'all', "[hammered] [slurring, words sliding together, shouting] It's the FINAL! Right answers, you go UP. [hiccups] Hit the bottom, you're OUT. Last one up wins the LOT!"],
+      ["Be right, and you go up. Don't be, and you... oh. Last one up wins the show.", 'all', "[hammered] [slurring, words sliding together] Be RIGHT, and you go up. Don't be, and you... [following it down] oh. Last one up wins the show."],
     ],
   },
   intro_paint: {
@@ -980,7 +980,7 @@ export const DIRTY = {
       ["{colour}, top answer! I was going to say that.", 'one', "[drunk] TOP answer! [proudly] I was going to say that."],
     ],
     '3': [
-      ["{colour}, that's the big one! It went... ding.", 'one', "[very drunk, slurring heavily, words running together] thass the BIG one! It went... it went... [happily] ding."],
+      ["{colour}, that's the big one! It went... ding.", 'one', "[very drunk] [slurring] that's the BIG one! It went... it went... [happily] ding."],
     ],
   },
   h5_miss: {
@@ -992,7 +992,7 @@ export const DIRTY = {
       ["{colour}, it's not on the board! I've looked.", 'one', "[drunk] it's not on the board! [checking behind him] I've LOOKED."],
     ],
     '3': [
-      ["{colour}, no. It's not there. It's not ANYwhere.", 'one', "[very drunk, slurring heavily, words running together] no. S'not there. [hiccups] S'not ANYwhere."],
+      ["{colour}, no. It's not there. It's not ANYwhere.", 'one', "[very drunk] [slurring] no. It's not there. [hiccups] It's not ANYwhere."],
       ["{colour}, that should be up there. Put it up there, Gary! No?", 'one', "[very drunk, slurring heavily, words running together] that should be up there. [shouting] Put it UP there, Gary! [listening] No?"],
     ],
   },
@@ -1004,7 +1004,7 @@ export const DIRTY = {
       ["{colour}, that's two! I counted! You're out!", 'one', "[drunk] that's TWO! [slurring] I counted! You're out!"],
     ],
     '3': [
-      ["{colour}, that's you. Two. Out.", 'one', "[very drunk, slurring heavily, words running together] thass you. [holding up three fingers] Two. OUT."],
+      ["{colour}, that's you. Two. Out.", 'one', "[very drunk] [slurring] that's you. [holding up three fingers] Two. OUT."],
     ],
   },
   boardclear: {
@@ -1038,8 +1038,8 @@ export const DIRTY = {
       ["{colour}, ooh. Ooh. Listen to you.", 'one', "[drunk] ooh. [impressed, slurring] OOH. Listen to you."],
     ],
     '3': [
-      ["{colour}, I've never heard of it. It's beautiful.", 'one', "[very drunk, slurring heavily, words running together] I've never heard o' it. [sincerely] S'BEAUTIFUL."],
-      ["{colour}, that's right? That's right? Fucking hell.", 'one', "[very drunk, slurring heavily, words running together] thass right? [amazed] THASS right? Fuckin' HELL."],
+      ["{colour}, I've never heard of it. It's beautiful.", 'one', "[very drunk] [slurring] I've never heard of it. [sincerely] It's BEAUTIFUL."],
+      ["{colour}, that's right? That's right? Fucking hell.", 'one', "[very drunk] [slurring] that's right? [amazed] THAT'S right? Fucking HELL."],
     ],
   },
   deepbad: {
@@ -1050,7 +1050,7 @@ export const DIRTY = {
       ["Yeah, alright. We all know that one.", 'all', "[drunk] [slurring] Yeah, alright. We ALL know that one."],
     ],
     '3': [
-      ["Correct. Boring.", 'all', "[very drunk, slurring heavily, words running together] Correct. [yawning] Borin'."],
+      ["Correct. Boring.", 'all', "[very drunk] [slurring] Correct. [yawning] Boring."],
     ],
   },
   de_same: {
@@ -1061,7 +1061,7 @@ export const DIRTY = {
       ["Two of you! The same! You've ruined it for each other!", 'all', "[drunk] [slurring] Two of you! The SAME! [delighted] You've RUINED it for each other!"],
     ],
     '3': [
-      ["You said that. And you said that. So stop it.", 'all', "[very drunk, slurring heavily, words running together] You said that. An' YOU said that. [pointing] So SHTOP it."],
+      ["You said that. And you said that. So stop it.", 'all', "[very drunk] [slurring] You said that. And YOU said that. [pointing] So STOP it."],
     ],
   },
   de_none: {
@@ -1072,8 +1072,8 @@ export const DIRTY = {
       ["Nobody got any! There's hundreds of them!", 'all', "[drunk] [laughing] Nobody got ANY! [impressed] There's HUNDREDS of them!"],
     ],
     '3': [
-      ["None of those are things.", 'all', "[very drunk, slurring heavily, words running together] None o' those are THINGS."],
-      ["Nobody. We'll say no more about it.", 'all', "[very drunk, slurring heavily, words running together] Nobody. [whispering] We'll shay no more 'bout it."],
+      ["None of those are things.", 'all', "[very drunk] [slurring] None of those are THINGS."],
+      ["Nobody. We'll say no more about it.", 'all', "[very drunk] [slurring] Nobody. [whispering] We'll say no more about it."],
     ],
   },
   fox_volunteer: {
@@ -1084,7 +1084,7 @@ export const DIRTY = {
       ["{colour}, you volunteered! You mad bastard.", 'one', "[drunk] you VOLUNTEERED! [admiring, slurring] You mad bastard."],
     ],
     '3': [
-      ["{colour}, you're the fox. Good luck. They're dead.", 'one', "[very drunk, slurring heavily, words running together] yer the FOXSH. [saluting] Good luck. [quietly] They're dead."],
+      ["{colour}, you're the fox. Good luck. They're dead.", 'one', "[very drunk] [slurring] you're the FOX. [saluting] Good luck. [quietly] They're dead."],
     ],
   },
   fox_chosen: {
@@ -1095,7 +1095,7 @@ export const DIRTY = {
       ["{colour}, it's you! They all said you! They hate you!", 'one', "[drunk] it's YOU! They all said you! [cheerfully] They HATE you!"],
     ],
     '3': [
-      ["{colour}, you're the fox. I didn't vote. I did vote.", 'one', "[very drunk, slurring heavily, words running together] yer the fox. I didn't vote. [thinking] I did vote."],
+      ["{colour}, you're the fox. I didn't vote. I did vote.", 'one', "[very drunk] [slurring] you're the fox. I didn't vote. [thinking] I did vote."],
     ],
   },
   foxclose: {
@@ -1107,7 +1107,7 @@ export const DIRTY = {
     ],
     '3': [
       ["{colour}, don't look round. Oh, shit.", 'one', "[very drunk, slurring heavily, words running together] don't look round. [looking round] Oh, SHIT."],
-      ["{colour}, they're going to get you! They're going to get you!", 'one', "[very drunk, slurring heavily, words running together] they're gonna GET you! [excited] They're gonna... they're gonna GET you!"],
+      ["{colour}, they're going to get you! They're going to get you!", 'one', "[very drunk] [slurring] they're gonna GET you! [excited] They're gonna... they're gonna GET you!"],
     ],
   },
   fox_double: {
@@ -1118,7 +1118,7 @@ export const DIRTY = {
       ["Double points! And one for me.", 'all', "[drunk] [shouting] DOUBLE points! [quietly, holding up his glass] And one for me."],
     ],
     '3': [
-      ["Double. That's two. Each. Two.", 'all', "[very drunk, slurring heavily, words running together] Double. [checking] Thass two. Each. [hiccups] Two."],
+      ["Double. That's two. Each. Two.", 'all', "[very drunk] [slurring] Double. [checking] That's two. Each. [hiccups] Two."],
     ],
   },
   foxaway: {
@@ -1140,8 +1140,8 @@ export const DIRTY = {
       ["{colour}, they got you! Ooh. They really got you.", 'one', "[drunk] they GOT you! [wincing] Ooh. They really got you."],
     ],
     '3': [
-      ["{colour}, you're caught. You were such a good fox.", 'one', "[very drunk, slurring heavily, words running together] yer CAUGHT. [sadly] You were such a good fox."],
-      ["{colour}, dead. That's a dead fox.", 'one', "[very drunk, slurring heavily, words running together] dead. [flat] Thass a dead fox."],
+      ["{colour}, you're caught. You were such a good fox.", 'one', "[very drunk] [slurring] you're CAUGHT. [sadly] You were such a good fox."],
+      ["{colour}, dead. That's a dead fox.", 'one', "[very drunk] [slurring] dead. [flat] That's a dead fox."],
     ],
   },
   bl_liar: {
@@ -1152,8 +1152,8 @@ export const DIRTY = {
       ["{colour}, you lied! To your friends! And they bought it!", 'one', "[drunk] you LIED! [delighted] To your FRIENDS! And they BOUGHT it!"],
     ],
     '3': [
-      ["{colour}, that was you? I believed that.", 'one', "[very drunk, slurring heavily, words running together] that wash YOU? [betrayed] I BELIEVED that."],
-      ["{colour}, you're a liar. A lovely, lovely liar.", 'one', "[very drunk, slurring heavily, words running together] yer a LIAR. [warmly] A lovely... lovely liar."],
+      ["{colour}, that was you? I believed that.", 'one', "[very drunk] [slurring] that was YOU? [betrayed] I BELIEVED that."],
+      ["{colour}, you're a liar. A lovely, lovely liar.", 'one', "[very drunk] [slurring] you're a LIAR. [warmly] A lovely... lovely liar."],
     ],
   },
   bl_fooled: {
@@ -1164,7 +1164,7 @@ export const DIRTY = {
       ["{colour}, no! That was a lie! Look at you!", 'one', "[drunk] no! That was a LIE! [laughing] Look at you!"],
     ],
     '3': [
-      ["{colour}, it's not real. None of it's real.", 'one', "[very drunk, slurring heavily, words running together] s'not real. [gently] None o' s'real."],
+      ["{colour}, it's not real. None of it's real.", 'one', "[very drunk] [slurring] it's not real. [gently] None of it's real."],
     ],
   },
   bl_nobody: {
@@ -1175,7 +1175,7 @@ export const DIRTY = {
       ["The true one was there! Nobody wanted it!", 'all', "[drunk] [slurring] The true one was THERE! [pointing] Nobody WANTED it!"],
     ],
     '3': [
-      ["Nobody. You'd believe anything, you lot.", 'all', "[very drunk, slurring heavily, words running together] Nobody. [impressed] You'd believe ANYTHIN', you lot."],
+      ["Nobody. You'd believe anything, you lot.", 'all', "[very drunk] [slurring] Nobody. [impressed] You'd believe ANYTHING, you lot."],
     ],
   },
   bl_all: {
@@ -1187,7 +1187,7 @@ export const DIRTY = {
       ["All of you! I was enjoying the lies.", 'all', "[drunk] [slurring] ALL of you! [disappointed] I was enjoying the lies."],
     ],
     '3': [
-      ["Everybody's right. Nobody's lying. Bollocks.", 'all', "[very drunk, slurring heavily, words running together] Ev'rybody's right. Nobody's lyin'. [suspicious] BOLLOCKS."],
+      ["Everybody's right. Nobody's lying. Bollocks.", 'all', "[very drunk] [slurring] Everybody's right. Nobody's lying. [suspicious] BOLLOCKS."],
     ],
   },
   bt_big: {
@@ -1198,7 +1198,7 @@ export const DIRTY = {
       ["{colour}, how many? Oh, this'll be good.", 'one', "[drunk] HOW many? [laughing] Oh, this'll be GOOD."],
     ],
     '3': [
-      ["{colour}, that's a lot. I've not got that many.", 'one', "[very drunk, slurring heavily, words running together] thass a LOT. [counting on his fingers] I've not... I've not GOT that many."],
+      ["{colour}, that's a lot. I've not got that many.", 'one', "[very drunk] [slurring] that's a LOT. [counting on his fingers] I've not... I've not GOT that many."],
       ["{colour}, bollocks. Go on, then.", 'one', "[very drunk, slurring heavily, words running together] BOLLOCKS. [cheerfully] Go ON, then."],
     ],
   },
@@ -1210,7 +1210,7 @@ export const DIRTY = {
       ["That's tiny! That's a tiny, tiny number!", 'all', "[drunk] [slurring] That's TINY! That's a tiny, tiny NUMBER!"],
     ],
     '3': [
-      ["That's not many. That's fine. I couldn't do any.", 'all', "[very drunk, slurring heavily, words running together] Thass not many. [kindly] Thass fine. I couldn't do any."],
+      ["That's not many. That's fine. I couldn't do any.", 'all', "[very drunk] [slurring] That's not many. [kindly] That's fine. I couldn't do any."],
     ],
   },
   bt_kept: {
@@ -1221,7 +1221,7 @@ export const DIRTY = {
       ["{colour}, you did it! Shut up! They did it!", 'one', "[drunk] you DID it! [to the rest] Shut up! They DID it!"],
     ],
     '3': [
-      ["{colour}, you did all of them! I lost count, but you did all of them!", 'one', "[very drunk, slurring heavily, words running together] you did all o' them! I losht count, but you did ALL o' them!"],
+      ["{colour}, you did all of them! I lost count, but you did all of them!", 'one', "[very drunk] [slurring] you did all of them! I lost count, but you did ALL of them!"],
     ],
   },
   bt_short: {
@@ -1232,7 +1232,7 @@ export const DIRTY = {
       ["{colour}, that's not what you said! That's not even near what you said!", 'one', "[drunk] that's not what you SAID! [delighted] That's not even NEAR what you said!"],
     ],
     '3': [
-      ["{colour}, is that it? You promised.", 'one', "[very drunk, slurring heavily, words running together] ish that it? [disappointed] You PROMISHED."],
+      ["{colour}, is that it? You promised.", 'one', "[very drunk] [slurring] is that it? [disappointed] You PROMISED."],
     ],
   },
   pt_out: {
@@ -1243,7 +1243,7 @@ export const DIRTY = {
       ["{colour}, you've got nothing! You've got a dot!", 'one', "[drunk] you've got NOTHING! [slurring] You've got a DOT!"],
     ],
     '3': [
-      ["{colour}, where's yours? Is it that bit? Oh. Out.", 'one', "[very drunk, slurring heavily, words running together] where's yours? [looking] Izzit that bit? [hiccups] Oh. Out."],
+      ["{colour}, where's yours? Is it that bit? Oh. Out.", 'one', "[very drunk] [slurring] where's yours? [looking] Is it that bit? [hiccups] Oh. Out."],
     ],
   },
   pt_bombed: {
@@ -1265,7 +1265,7 @@ export const DIRTY = {
       ["{colour}, look at all that! What are you doing Thursday? I've got a hallway.", 'one', "[drunk] look at all THAT! [slurring] What are you doing Thursday? I've got a hallway."],
     ],
     '3': [
-      ["{colour}, you win. It's all that colour. Is it me?", 'one', "[very drunk, slurring heavily, words running together] you win. S'ALL that colour. [blinking] Izzit me?"],
+      ["{colour}, you win. It's all that colour. Is it me?", 'one', "[very drunk] [slurring] you win. It's ALL that colour. [blinking] Is it me?"],
     ],
   },
   sh_sink: {
@@ -1276,7 +1276,7 @@ export const DIRTY = {
       ["In the water! Oh, that's cold!", 'all', "[drunk] [delighted] In the WATER! [laughing] Oh, that's cold!"],
     ],
     '3': [
-      ["Can they swim? We'll find out.", 'all', "[very drunk, slurring heavily, words running together] Can they shwim? [shrugging] We'll find out."],
+      ["Can they swim? We'll find out.", 'all', "[very drunk] [slurring] Can they swim? [shrugging] We'll find out."],
     ],
   },
   sh_crumble: {
@@ -1287,8 +1287,8 @@ export const DIRTY = {
       ["The floor's going! Move!", 'all', "[drunk] [shouting] The FLOOR'S going! MOVE!"],
     ],
     '3': [
-      ["Is that the floor? Is that our floor?", 'all', "[very drunk, slurring heavily, words running together] [holding on] Ish that the floor? [alarmed] Ish that OUR floor?"],
-      ["It's getting smaller. Or it's further away.", 'all', "[very drunk, slurring heavily, words running together] S'gettin' shmaller. [squinting] Or s'further away."],
+      ["Is that the floor? Is that our floor?", 'all', "[very drunk] [slurring, holding on] Is that the floor? [alarmed] Is that OUR floor?"],
+      ["It's getting smaller. Or it's further away.", 'all', "[very drunk] [slurring] It's getting smaller. [squinting] Or it's further away."],
     ],
   },
   sh_win: {
@@ -1299,7 +1299,7 @@ export const DIRTY = {
       ["{colour}, you pushed them all off! You're horrible!", 'one', "[drunk] you pushed them ALL off! [admiring] You're HORRIBLE!"],
     ],
     '3': [
-      ["{colour}, you're the only one left. It's lonely, isn't it?", 'one', "[very drunk, slurring heavily, words running together] yer the only one left. [sadly] S'lonely, innit?"],
+      ["{colour}, you're the only one left. It's lonely, isn't it?", 'one', "[very drunk] [slurring] you're the only one left. [sadly] It's lonely, isn't it?"],
     ],
   },
   hn_start: {
@@ -1310,7 +1310,7 @@ export const DIRTY = {
       ["{colour}, you've got the hornets! Don't look at me!", 'one', "[drunk] you've got the HORNETS! [backing away] Don't look at ME!"],
     ],
     '3': [
-      ["{colour}, what's that you've got? Oh, no. No, no. Put it down.", 'one', "[very drunk, slurring heavily, words running together] wass that you've got? [peering] Oh, no. No, no. Put it DOWN."],
+      ["{colour}, what's that you've got? Oh, no. No, no. Put it down.", 'one', "[very drunk] [slurring] what's that you've got? [peering] Oh, no. No, no. Put it DOWN."],
     ],
   },
   hn_burst: {
@@ -1321,7 +1321,7 @@ export const DIRTY = {
       ["{colour}, bang! Oh, that's in your ears.", 'one', "[drunk] BANG! [wincing] Oh, that's in your EARS."],
     ],
     '3': [
-      ["{colour}, you're full of hornets. Sit over there.", 'one', "[very drunk, slurring heavily, words running together] yer full o' HORNETS. [hiccups] Shit over there."],
+      ["{colour}, you're full of hornets. Sit over there.", 'one', "[very drunk] [slurring] you're full of HORNETS. [hiccups] Sit over there."],
       ["{colour}, it went off! It really went off!", 'one', "[very drunk, slurring heavily, words running together] it went off! [impressed] It really went OFF!"],
     ],
   },
@@ -1344,7 +1344,7 @@ export const DIRTY = {
       ["Gold! There's a gold one! Get it!", 'all', "[drunk] [shouting] GOLD! There's a GOLD one! GET it!"],
     ],
     '3': [
-      ["That one's gone off. It's gold? Get it!", 'all', "[very drunk, slurring heavily, words running together] That one's gone off. [corrected] S'GOLD? GET it!"],
+      ["That one's gone off. It's gold? Get it!", 'all', "[very drunk] [slurring] That one's gone off. [corrected] It's GOLD? GET it!"],
     ],
   },
   hs_steal: {
@@ -1366,7 +1366,7 @@ export const DIRTY = {
       ["Down! Get the bananas!", 'all', "[drunk] [delighted] DOWN! [shouting] Get the BANANAS!"],
     ],
     '3': [
-      ["Down they go. It's nice down there.", 'all', "[very drunk, slurring heavily, words running together] Down they go. [comfortably] S'nice down there."],
+      ["Down they go. It's nice down there.", 'all', "[very drunk] [slurring] Down they go. [comfortably] It's nice down there."],
     ],
   },
   hs_win: {
@@ -1389,7 +1389,7 @@ export const DIRTY = {
     ],
     '3': [
       ["I counted them twice. I didn't count them.", 'all', "[very drunk, slurring heavily, words running together] I counted them twice. [admitting it] I didn't... I didn't count them."],
-      ["It's a draw. Everybody put the bananas back.", 'all', "[very drunk, slurring heavily, words running together] S'a draw. [firmly] Ev'rybody put the bananas BACK."],
+      ["It's a draw. Everybody put the bananas back.", 'all', "[very drunk] [slurring] It's a draw. [firmly] Everybody put the bananas BACK."],
     ],
   },
   cr_caught: {
@@ -1400,7 +1400,7 @@ export const DIRTY = {
       ["{colour}, it saw you! Oh, it really saw you.", 'one', "[drunk] it SAW you! [wincing] Oh, it really saw you."],
     ],
     '3': [
-      ["{colour}, you were so close! You weren't. You were nowhere near.", 'one', "[very drunk, slurring heavily, words running together] you were so CLOSHE! [thinking] You weren't. You were nowhere near."],
+      ["{colour}, you were so close! You weren't. You were nowhere near.", 'one', "[very drunk] [slurring] you were so CLOSE! [thinking] You weren't. You were nowhere near."],
     ],
   },
   cr_pebble: {
@@ -1412,7 +1412,7 @@ export const DIRTY = {
     ],
     '3': [
       ["Shhh! Shhhh!", 'all', "[very drunk, slurring heavily, words running together] [shouting] SHHH! [much louder] SHHHH!"],
-      ["It's awake. Hello, puss.", 'all', "[very drunk, slurring heavily, words running together] [whispers] S'awake. [whispering, sweetly] Hello, pussh."],
+      ["It's awake. Hello, puss.", 'all', "[very drunk] [slurring, whispers] It's awake. [whispering, sweetly] Hello, puss."],
     ],
   },
   cr_short: {
@@ -1423,7 +1423,7 @@ export const DIRTY = {
       ["There's not enough! Somebody's going to cry!", 'all', "[drunk] [slurring] There's not enough! [excited] Somebody's going to CRY!"],
     ],
     '3': [
-      ["That's all there is. It's always all there is.", 'all', "[very drunk, slurring heavily, words running together] Thass all there ish. [sadly] S'always all there ish."],
+      ["That's all there is. It's always all there is.", 'all', "[very drunk] [slurring] That's all there is. [sadly] It's always all there is."],
     ],
   },
   cr_win: {
@@ -1434,7 +1434,7 @@ export const DIRTY = {
       ["{colour}, you did it! You did it. Shh.", 'one', "[drunk] you DID it! [loud whisper] You did it. Shh."],
     ],
     '3': [
-      ["{colour}, you win. The cat's furious.", 'one', "[very drunk, slurring heavily, words running together] you win. [hiccups] The cat's FURIOUSH."],
+      ["{colour}, you win. The cat's furious.", 'one', "[very drunk] [slurring] you win. [hiccups] The cat's FURIOUS."],
     ],
   },
   ch_trip: {
@@ -1457,7 +1457,7 @@ export const DIRTY = {
       ["{colour}, bees! Bees!", 'one', "[drunk] BEES! [waving his arms] BEES!"],
     ],
     '3': [
-      ["{colour}, that's bees. That's where they live. You went up there.", 'one', "[very drunk, slurring heavily, words running together] thass BEESH. Thass where they live. [baffled] You went UP there."],
+      ["{colour}, that's bees. That's where they live. You went up there.", 'one', "[very drunk] [slurring] that's BEES. That's where they live. [baffled] You went UP there."],
     ],
   },
   ch_out: {
@@ -1468,7 +1468,7 @@ export const DIRTY = {
       ["{colour}, it went right over you! Did you see it?", 'one', "[drunk] it went right OVER you! [delighted] Did you SEE it?"],
     ],
     '3': [
-      ["{colour}, you're under that. Hello?", 'one', "[very drunk, slurring heavily, words running together] yer under that. [knocking on it] Hello?"],
+      ["{colour}, you're under that. Hello?", 'one', "[very drunk] [slurring] you're under that. [knocking on it] Hello?"],
     ],
   },
   ch_win: {
@@ -1479,7 +1479,7 @@ export const DIRTY = {
       ["{colour}, you outran it! I'm shattered.", 'one', "[drunk] you OUTRAN it! [out of breath] I'm shattered."],
     ],
     '3': [
-      ["{colour}, you can stop now. Stop! They've not stopped.", 'one', "[very drunk, slurring heavily, words running together] you can shtop now. [shouting] SHTOP! [quietly] They've not shtopped."],
+      ["{colour}, you can stop now. Stop! They've not stopped.", 'one', "[very drunk] [slurring] you can stop now. [shouting] STOP! [quietly] They've not stopped."],
     ],
   },
   clap: {
@@ -1493,7 +1493,7 @@ export const DIRTY = {
     ],
     '3': [
       ["Clap. Quietly.", 'all', "[very drunk, slurring heavily, words running together] CLAP. [stopping them, wincing] Quietly."],
-      ["Are they clapping? Is that for me?", 'all', "[very drunk, slurring heavily, words running together] Are they clappin'? [touched] Ish that... ish that fer ME?"],
+      ["Are they clapping? Is that for me?", 'all', "[very drunk] [slurring] Are they clapping? [touched] Is that... is that for ME?"],
     ],
   },
   gag_clock: {
@@ -1514,7 +1514,7 @@ export const DIRTY = {
       ["Take it, then. I've got another one.", 'self', "[drunk] [slurring] Take it, then. [quietly, pleased] I've got another one."],
     ],
     '3': [
-      ["Give it back. Sandra. Sandra. Give it.", 'self', "[very drunk, slurring heavily, words running together] Give it BACK. [begging] Shandra. Shandra. GIVE it."],
+      ["Give it back. Sandra. Sandra. Give it.", 'self', "[very drunk] [slurring] Give it BACK. [begging] Sandra. Sandra. GIVE it."],
     ],
   },
   gag_coffee: {
@@ -1523,13 +1523,13 @@ export const DIRTY = {
       ["What's in this? Nothing?", 'self', "[drunk] [tasting it] What's in this? [shocked] NOTHING?"],
     ],
     '3': [
-      ["It's hot. Why's it hot?", 'self', "[very drunk, slurring heavily, words running together] S'hot. [accusing] Why's it HOT?"],
+      ["It's hot. Why's it hot?", 'self', "[very drunk] [slurring] It's hot. [accusing] Why's it HOT?"],
     ],
   },
   gag_steer: {
     '3': [
-      ["I know where I'm going, Gary. Oh. That way.", 'self', "[very drunk, slurring heavily, words running together] I know where I'm GOIN', Gary. [being turned round] Oh. That way."],
-      ["Don't push. I'm the host.", 'self', "[very drunk, slurring heavily, words running together] Don't pussh. [grandly] I'm the HOSHT."],
+      ["I know where I'm going, Gary. Oh. That way.", 'self', "[very drunk] [slurring] I know where I'm GOING, Gary. [being turned round] Oh. That way."],
+      ["Don't push. I'm the host.", 'self', "[very drunk] [slurring] Don't push. [grandly] I'm the HOST."],
     ],
   },
   gag_light: {
@@ -1545,7 +1545,7 @@ export const DIRTY = {
       ["That's come off. Gary, that's come off.", 'self', "[drunk] [slurring] That's come off. [handing it over] Gary, that's come off."],
     ],
     '3': [
-      ["That says something else now.", 'self', "[very drunk, slurring heavily, words running together] That shays... that shays shomethin' else now."],
+      ["That says something else now.", 'self', "[very drunk] [slurring] That says... that says something else now."],
     ],
   },
   gag_music: {
@@ -1561,12 +1561,12 @@ export const DIRTY = {
       ["There's a monkey behind me. Nobody look.", 'self', "[drunk] [whispers, slurring] There's a monkey behind me. Nobody look."],
     ],
     '3': [
-      ["Is that Gary? That's not Gary.", 'self', "[very drunk, slurring heavily, words running together] Ish that Gary? [peering] Thass not Gary."],
+      ["Is that Gary? That's not Gary.", 'self', "[very drunk] [slurring] Is that Gary? [peering] That's not Gary."],
     ],
   },
   gag_chair: {
     '3': [
-      ["Faster!", 'self', "[very drunk, slurring heavily, words running together] [delighted, shouting] FASHTER!"],
+      ["Faster!", 'self', "[very drunk] [slurring, delighted, shouting] FASTER!"],
       ["I live here now.", 'self', "[very drunk, slurring heavily, words running together] [settling down] I live here now."],
     ],
   },
@@ -1575,7 +1575,7 @@ export const DIRTY = {
       ["Who moved that?", 'self', "[drunk] [slurring] Who moved that?"],
     ],
     '3': [
-      ["That desk moved. You all saw that.", 'all', "[very drunk, slurring heavily, words running together] That deshk MOVED. [appealing to the room] You all SHAW that."],
+      ["That desk moved. You all saw that.", 'all', "[very drunk] [slurring] That desk MOVED. [appealing to the room] You all SAW that."],
     ],
   },
   gag_doze: {
@@ -1583,7 +1583,7 @@ export const DIRTY = {
       ["I wasn't asleep. I was thinking.", 'self', "[drunk] [startled] I wasn't asleep. I was thinking."],
     ],
     '3': [
-      ["Is it Thursday?", 'self', "[very drunk, slurring heavily, words running together] [waking up] Izzit Thursday?"],
+      ["Is it Thursday?", 'self', "[very drunk] [slurring, waking up] Is it Thursday?"],
     ],
   },
   gag_cards: {
@@ -1594,12 +1594,12 @@ export const DIRTY = {
       ["I've dropped them. They're all in the wrong order.", 'self', "[drunk] [slurring] I've dropped them. [on his knees] They're all in the wrong ORDER."],
     ],
     '3': [
-      ["This one's blank. This one's blank as well.", 'self', "[very drunk, slurring heavily, words running together] Thish one's blank. [turning it over] Thish one's blank ash well."],
+      ["This one's blank. This one's blank as well.", 'self', "[very drunk] [slurring] This one's blank. [turning it over] This one's blank as well."],
     ],
   },
   gag_crown: {
     '3': [
-      ["The winner is... me.", 'self', "[very drunk, slurring heavily, words running together] [grandly] The WINNER ish... [putting it on, delighted] ME."],
+      ["The winner is... me.", 'self', "[very drunk] [slurring, grandly] The WINNER is... [putting it on, delighted] ME."],
     ],
   },
   gag_curtain: {
@@ -1615,7 +1615,7 @@ export const DIRTY = {
       ["That wasn't me. That was a bit me.", 'self', "[drunk] [slurring] That wasn't me. [looking at the floor] That was a bit me."],
     ],
     '3': [
-      ["Gary, who's your friend? It's a mop?", 'self', "[very drunk, slurring heavily, words running together] Gary, who's your friend? [listening] S'a MOP?"],
+      ["Gary, who's your friend? It's a mop?", 'self', "[very drunk] [slurring] Gary, who's your friend? [listening] It's a MOP?"],
     ],
   },
 };

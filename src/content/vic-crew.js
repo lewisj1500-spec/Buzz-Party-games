@@ -44,11 +44,11 @@ export const CREW = {
     ],
     '3': [
       [{ sign: "GO HOME" }, ["Can I?", "[very drunk, slurring heavily] [hopefully] CAN I?"]],
-      [{ sign: "WHO IS WINNING?" }, ["Are we playing something?", "[very drunk, slurring heavily] [surprised] Are we playin' shomethin'?"]],
-      [{ sign: "THE CAMERA IS ON" }, ["Is it? Turn it off, then.", "[very drunk, slurring heavily] IZZIT? [helpfully] Turn it off, then."]],
-      [{ sign: "PUT YOUR SHOE ON" }, ["It is on.", "[very drunk, slurring heavily] [patiently] It ISH on."], { sign: "ON YOUR FOOT" }],
+      [{ sign: "WHO IS WINNING?" }, ["Are we playing something?", "[very drunk] [slurring, surprised] Are we playing something?"]],
+      [{ sign: "THE CAMERA IS ON" }, ["Is it? Turn it off, then.", "[very drunk] [slurring] IS IT? [helpfully] Turn it off, then."]],
+      [{ sign: "PUT YOUR SHOE ON" }, ["It is on.", "[very drunk] [slurring, patiently] It IS on."], { sign: "ON YOUR FOOT" }],
       [{ sign: "PLEASE STOP" }, ["Nearly finished.", "[very drunk, slurring heavily] [reassuring] Nearly finished."]],
-      [{ sign: "WAKE UP" }, ["I'm up. I'm up. What is it?", "[very drunk, slurring heavily] [startled] I'm up. I'm UP! [mumbling] Wha' ish it?"]],
+      [{ sign: "WAKE UP" }, ["I'm up. I'm up. What is it?", "[very drunk] [slurring, startled] I'm up. I'm UP! [mumbling] What is it?"]],
     ],
   },
 };
