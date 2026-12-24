@@ -168,7 +168,7 @@ export function puppet(o) {
     } else if (on === MOVES.idle || on === MOVES.carry || on === MOVES.vine) {
       if (me.hey) { attO = me.hey; attT = 1.3; me.hey = null; }
       attT -= dt; if (attT < 0) { attT = 1 + rnd() * 2.2 * min(1.6, TT.shift / 3); attO = null; attX = attY = 0; const r = rnd(); if (r < 0.55) { let best = 0.4; for (let i = 0; i < ALL.length; i++) { const a = ALL[i]; if (a === me || abs(a.t - me.t) > 0.3) continue; const X = a.x - me.x, Z = a.z - me.z, l = sqrt(X * X + Z * Z); if (l > 14 || l < 0.2) continue; const s = (0.5 + a.v) * (0.5 + rnd()) / (1 + l * 0.15); if (abs(near(Math.atan2(X, Z) - yaw)) < 1.9 && s > best) { best = s; attO = a; } } } else if (r < 0.8) { attX = (rnd() - 0.5) * 1.5; attY = (rnd() - 0.6) * 0.3; } }
-      if (attO) { x = clamp(near(Math.atan2(attO.x - me.x, attO.z - me.z) - yaw), -1.15, 1.15); y = 0; } else { x = attX; y = attY; }
+      if (attO) { /* neck, chest and back make 1.27 of it. Whoever stands towards the audience keeps three quarters of their face there: the eyes go the rest of the way */ const h = near(Math.atan2(attO.x - me.x, attO.z - me.z) - yaw), mine = eyed ? near(yaw - view) : 9, open = abs(mine) < 1; x = clamp(h, open ? -0.9 - mine : -1.2, open ? 0.9 - mine : 1.2) / 1.27; q[EX] += clamp(h - x * 1.27, -0.36, 0.36); y = 0; } else { x = attX; y = attY; }
     }
     const k = e.does && e.does !== DO.mate ? 0.3 : 1; x *= k; spring(S, 14, x, 150, 21, dt); headY += (y - headY) * (1 - exp(-dt * 9)); api.eyeX = clamp((x - S[14]) * 0.7, -0.4, 0.4); api.eyeY = clamp(y * 0.4, -0.25, 0.25); const h = S[14]; q[KW] += h * 0.95; q[KP] += headY + 0.05 * abs(S[15]) * 0.12; q[CW] += h * 0.24; q[SW] += h * 0.08;
   }
