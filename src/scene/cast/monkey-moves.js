@@ -6,7 +6,7 @@ export const HX = 0, HY = 1, HZ = 2, HP = 3, HW = 4, HR = 5, SP = 6, SW = 7, SR 
   FT = 15, FX = 0, FY = 1, FZ = 2, FP = 3, FW = 4, FK = 5, FN = 6, // foot: ankle (0 = sole on the ground), pitch, toes out, knee out
   AR = 27, AS = 0, AT = 1, AO = 2, AE = 3, AW = 4, AI = 5, AB = 6, AC = 7, AN = 8, // arm: swing, twist, out, elbow, wrist, wrist sideways, elbow sideways, fingers curled
   TL = 43, TW = 44, SQ = 45, // tail up, tail wag, stretch (+) and squash (-)
-  EX = 46, EY = 47, LD = 48, WK = 49, BH = 50, BS = 51, JW = 52, SM = 53, GZ = 54, N = 55; // face, on top of the mood: eyes to the left, eyes up, lids shut (1) or wide (-), wink (1 left, -1 right), brows up, brows worried (+) or cross (-), jaw open, corners of the mouth up, how far to look at whoever is cheering (below 0: the other way)
+  EX = 46, EY = 47, LD = 48, WK = 49, BH = 50, BS = 51, JW = 52, SM = 53, GZ = 54, TN = 55, LC = 56, LM = 57, N = 58; // face, on top of the mood: eyes to the left, eyes up, lids shut (1) or wide (-), wink (1 left, -1 right), brows up, brows worried (+) or cross (-), jaw open, corners of the mouth up, how far to look at whoever is cheering (below 0: the other way); whole body turned round, head to the camera, head to the other one of a pair (below 0: away)
 export const STAND = 1, FREE = 0, GAIT = 2, ROOT = 0, CHEST = 1, HEAD = 2, HIPS = 3;
 const PI = Math.PI, TAU = PI * 2, s = Math.sin, c = Math.cos, abs = Math.abs, max = Math.max, min = Math.min, exp = Math.exp;
 export const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, frac = (x) => x - Math.floor(x);

@@ -2,12 +2,12 @@
 // An act is made of keys { s: second it starts, w: how hard it pulls (24 = a snap, 10 = a sigh), the pose, hop: [height, seconds], spin: 1, live(p, x, k, e): what goes on during it (x: seconds since it began, k: 0-1 fades it in and out) }.
 // Every number of the body follows the keys like a weight on a spring, so it overshoots a little, settles, and never jumps, however short a key is. Turned into plain arrays once for each monkey; nothing is created per frame.
 import * as T from '../vendor/three.js';
-import { N, HX, HY, HZ, HP, HW, HR, SP, SW, SR, CP, CW, CR, KP, KW, KR, FT, FN, FY, FP, AR, AN, AC, AW, TL, TW, SQ, EX, EY, LD, WK, BH, BS, JW, SM, GZ, CHEST, HEAD, HIPS, FREE, STAND, clamp, smooth, frac } from './monkey-moves.js';
+import { N, HX, HY, HZ, HP, HW, HR, SP, SW, SR, CP, CW, CR, KP, KW, KR, FT, FN, FY, FP, AR, AN, AC, AW, TL, TW, SQ, EX, EY, LD, WK, BH, BS, JW, SM, GZ, TN, LC, LM, CHEST, HEAD, HIPS, FREE, STAND, clamp, smooth, frac } from './monkey-moves.js';
 
 const PI = Math.PI, s = Math.sin, c = Math.cos, abs = Math.abs, max = Math.max, min = Math.min, exp = Math.exp, HN = 16, N2 = N + 2 * HN;
 // who follows how late, how much it swings past, what it is: 0 face, 1 hips, 2 back, 3 head, 4 shoulder, 5 elbow, 6 wrist, 7 fingers, 8 tail, 9 foot, 10 a hand on its way to a place, 11 how much it goes there
 const LAG = [-0.12, 0, 0.03, 0.06, 0.02, 0.05, 0.085, 0.05, 0.12, 0, 0.03, 0], ZETA = [0.95, 0.6, 0.62, 0.64, 0.62, 0.56, 0.5, 0.8, 0.5, 0.98, 0.68, 0.97], KIND = new Uint8Array(N2);
-for (let i = 0; i < N2; i++) KIND[i] = i < SP ? 1 : i < KP ? 2 : i < FT ? 3 : i < AR ? 9 : i < TL ? [4, 4, 4, 5, 6, 6, 5, 7][(i - AR) % AN] : i < EX ? (i === SQ ? 1 : 8) : i < N ? 0 : (i - N) % HN === 0 ? 11 : 10;
+for (let i = 0; i < N2; i++) KIND[i] = i < SP ? 1 : i < KP ? 2 : i < FT ? 3 : i < AR ? 9 : i < TL ? [4, 4, 4, 5, 6, 6, 5, 7][(i - AR) % AN] : i < EX ? (i === SQ ? 1 : 8)   : i < N ? (i === TN ? 1 : i > TN ? 3 : 0) : (i - N) % HN === 0 ? 11 : 10;
 /** how far a weight on a spring has got x seconds after the pull: 0 → a little past 1 → 1 */
 const pull = (x, w, z) => { if (x <= 0) return 0; const k = Math.sqrt(1 - z * z), a = w * k * x; return 1 - exp(-z * w * x) * (c(a) + z / k * s(a)); };
 
@@ -16,10 +16,10 @@ const pull = (x, w, z) => { if (x <= 0) return 0; const k = Math.sqrt(1 - z * z)
 const A = (swing, out, elbow, curl = 0.35, o = {}) => ({ swing, out, elbow, curl, ...o });
 /** a hand at a place: whose space, x (outwards) y z, where the fingers point, where the palm looks, where the elbow goes, how curled the fingers, how much longer the arm */
 const H = (space, x, y, z, f, n, el, curl = 0.3, long = 1) => ({ ik: 1, space, x, y, z, f, n, el, curl, long });
-const NAMES = { hx: HX, hy: HY, hz: HZ, hp: HP, hw: HW, hr: HR, sp: SP, sw: SW, sr: SR, cp: CP, cw: CW, cr: CR, kp: KP, kw: KW, kr: KR, tl: TL, tw: TW, sq: SQ, ex: EX, ey: EY, ld: LD, wk: WK, bh: BH, bs: BS, jw: JW, sm: SM, gz: GZ };
+const NAMES = { hx: HX, hy: HY, hz: HZ, hp: HP, hw: HW, hr: HR, sp: SP, sw: SW, sr: SR, cp: CP, cw: CW, cr: CR, kp: KP, kw: KW, kr: KR, tl: TL, tw: TW, sq: SQ, ex: EX, ey: EY, ld: LD, wk: WK, bh: BH, bs: BS, jw: JW, sm: SM, gz: GZ, tn: TN, lc: LC, lm: LM };
 const BASE = { hy: -0.045, hp: 0.08, sp: 0.05, cp: 0.06, kp: 0, tl: 1.1, tw: 1, B: A(-0.1, 0.25, -0.5), F: [0.125, 0, 0.01, 0, 0.2, 0.28] };
 /** the same pose in the mirror */
-const M = (p) => { const o = { ...p, L: p.R, R: p.L, l: p.r, r: p.l }; for (const k of ['hx', 'hw', 'hr', 'sw', 'sr', 'cw', 'cr', 'kw', 'kr', 'ex', 'wk']) if (p[k]) o[k] = -p[k]; return o; };
+const M = (p) => { const o = { ...p, L: p.R, R: p.L, l: p.r, r: p.l }; for (const k of ['hx', 'hw', 'hr', 'sw', 'sr', 'cw', 'cr', 'kw', 'kr', 'ex', 'wk', 'tn']) if (p[k]) o[k] = -p[k]; return o; };
 function draw(p) {
   const q = new Float32Array(N2), P = { ...BASE, ...p }; for (const k in NAMES) if (P[k]) q[NAMES[k]] = P[k];
   for (let i = 0; i < 2; i++) {
@@ -34,10 +34,11 @@ function rebase(q, i) {
   set(h + 2, V(q[h + 2] * d, q[h + 3], q[h + 4]).applyQuaternion(Q).add(P).sub(pc).applyQuaternion(un)); for (const o of [h + 5, h + 8]) set(o, V(q[o] * d, q[o + 1], q[o + 2]).applyQuaternion(Q).applyQuaternion(un)); q[h + 1] = CHEST;
 }
 /** an act as plain arrays. loop: the key it goes back to when len is over (none = it ends there) */
-function make(d) {
+function make(d, side = 1) {
+  if (side < 0) d = { ...d, keys: d.keys.map(M) };
   const K = d.keys.map((k) => ({ s: k.s, w: k.w, hop: k.hop || null, spin: k.spin || 0, live: k.live || null, mood: k.mood || '', q: draw(k) })), n = K.length;
   for (let i = 0; i < 2; i++) { const h = N + i * HN, sp = K.filter((k) => k.q[h]).map((k) => k.q[h + 1]); if (sp.some((x) => x !== sp[0])) for (const k of K) rebase(k.q, i); if (sp.length) K.forEach((k, j) => { if (k.q[h]) return; let u = null; for (let g = 1; g < n && !u; g++) { const a = K[j - g], b = K[(j + g) % n]; u = b && b.q[h] ? b : a && a.q[h] ? a : null; } if (u) for (let x = 1; x < HN; x++) k.q[h + x] = u.q[h + x]; }); }
-  return { K, n, loop: d.loop === undefined ? -1 : d.loop, len: d.len, r: new Float64Array(12 * 5) };
+  return { K, n, over: d.over || null, still: !!d.still, loop: d.loop === undefined ? -1 : d.loop, len: d.len, r: new Float64Array(12 * 5) };
 }
 /** key number g of an act that goes round: which one it is */
 const which = (a, g) => (g < 0 ? 0 : g < a.n ? g : a.loop < 0 ? a.n - 1 : a.loop + (g - a.loop) % (a.n - a.loop)), start = (a, g) => (g < a.n ? a.K[max(0, g)].s : a.loop < 0 ? 1e9 : a.K[which(a, g)].s + Math.floor((g - a.loop) / (a.n - a.loop)) * (a.len - a.K[a.loop].s));
@@ -54,7 +55,7 @@ function act(a, p, t, e) {
     const gg = m - j; if (gg < 0) break; const k = a.K[which(a, gg)], x = t - start(a, gg); if (k.hop) { const u = (x - 0.05) / k.hop[1]; if (u > 0 && u < 1) { const h = 4 * u * (1 - u) * k.hop[0]; q[HY] += h; q[FT + FY] += h; q[FT + FN + FY] += h; q[FT + FP] += 0.7 * s(PI * u); q[FT + FN + FP] += 0.7 * s(PI * u); q[SQ] += 0.05 * c(u * PI * 2); if (k.spin) p.spin = PI * 2 * k.spin * smooth(u); } else if (u >= 1) { /* down: the body goes on sinking as fast as it came, and the knees take it up */ const v = x - 0.05 - k.hop[1]; q[HY] -= 3 * k.hop[0] / k.hop[1] * v * exp(-v * SOFT); q[CP] += 0.5 * v * exp(-v * 9); } }
     if (k.live && j < 3) { const w = smooth(x / 0.16) * (j > 1 ? 1 - smooth((t - start(a, gg + 1)) / 0.16) : 1); if (w > 0.002) k.live(p, x, w, e); }
   }
-  q[KW] += 0.02 * s(t * 1.9 + e.who); q[KR] += 0.018 * s(t * 1.3); q[CP] += 0.012 * s(t * 2.3); p.mood = a.K[which(a, max(0, g))].mood;
+  if (a.over) a.over(p, t, e); if (!a.still) { q[KW] += 0.02 * s(t * 1.9 + e.who); q[KR] += 0.018 * s(t * 1.3); q[CP] += 0.012 * s(t * 2.3); } p.mood = a.K[which(a, max(0, g))].mood;
 }
 
 // ---- things that go on during a key
@@ -182,3 +183,5 @@ const ACTS = { cheer: (e) => CHEER[e.who % 8](e), clap: CLAP, laugh: LAUGH, wave
 const actOf = (e, name) => e.acts[name] || (e.acts[name] = make(ACTS[name](e))), move = (name, feet, into, len) => ({ feet, into, len, /** its time begins when it does */ own: true, f(p, t, e) { act(actOf(e, name), p, t, e); if (!p.mood) p.mood = name !== 'sad' ? 'happy' : 'sad'; } });
 /** the same shape as the moves of monkey-moves.js. cheer and dance leave the ground, the others keep their feet where they are */
 export const ACTED = { cheer: move('cheer', FREE, 0.2), dance: move('dance', FREE, 0.3), clap: move('clap', STAND, 0.26), sad: move('sad', STAND, 0.24), laugh: move('laugh', STAND, 0.16, 1.8), wave: move('wave', STAND, 0.16, 1.65) };
+// for the pranks and quarrels (monkey-tricks.js)
+export { A, H, M, BASE, make, act, claps, haha, fizz, bob, pats, flutter, both, onHip, onBelly, palms };

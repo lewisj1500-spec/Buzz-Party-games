@@ -8,6 +8,7 @@ import { MOODS, nums } from './tribe-face.js';
 import { fetchMonkey, monkeyData, monkeyMat } from './monkey-skin.js';
 import { plait } from './plait.js';
 import { puppet } from './monkey-puppet.js';
+import { LIKE } from './monkey-tricks.js';
 
 // standing about: hips forward and sideways, chest, -, -, -, tempo. Arms, left then right: forward (-), out, bend of the elbow (-)
 const HABIT = [[0.02, 0.09, -0.02, 0, 0, 0, 1.7], [-0.04, 0, -0.16, 0, 0, 0, 1.2], [0.04, 0, 0.05, 0, 0, 0, 5.2], [-0.16, 0.03, 0.02, 0, 0, 0, 1.4], [0.1, -0.03, 0.12, 0, 0, 0, 0.9],
@@ -46,8 +47,8 @@ export function body(look, player) {
   let seed = who * 1.7 + 0.3, want = nums({ ...M.idle, ...REST[who] }), mood = 'idle', talk = false, blink = 1 + seed % 3, gaze = [0, 0], look2 = [0, 0], nextGaze = 1, glee = 0, first = true; const own = { ...M.idle, ...REST[who] }, rnd = () => { seed = (seed * 16.807 + 0.137) % 1; return seed; };
   const hang = J.plait ? plait(J) : null, cur = want.slice(), FEEL = { ear: 0, fwd: 0, tip: 0, lift: 1, wag: 0.5, fist: false };
   const pup = puppet({ J, rest: rig.rest, root: rig.root, belly: bd.belly, skull: bd.skull, who, habit: HABIT[who], arms: ARMS[who], stretch: (s, k) => stretch(s, k) });
-  const api = { palm: [0, 0, 1], /** a game that lays the arm out itself (vines.js) takes the length and the twist away, as far as k (0-1) */ plain(s, k) { stretch(s, 1 + (long[s] - 1) * (1 - k)); for (const n of ['roll', 'turn']) J[n + s].quaternion.slerp(QA.identity(), k); }, root: rig.root, joints: rig.joints, rest: rig.rest, moves: pup.moves, joiner: pup.joiner, /** metres a second at which the ground runs away to the left under somebody who runs on the spot (Run For It); 0 = none */ ground: 0, /** a game in which nobody may move: true = like a statue */ hush: false, tris: { all: D.h.t }, tall: D.h.tall || 0, hangs: !!hang, /** height of the top of the hair above the head joint, in body units (times root.scale = metres): for name tags. On all fours it goes down with the head */ crown: crownOf(D), talk(on) { talk = !!on; }, /** no blink for the next s seconds (portraits) */ awake(s) { blink = s; },
-    face(m) { mood = M[m] ? m : 'idle'; want = nums(mood === 'idle' ? own : M[mood]); },
+  const api = { palm: [0, 0, 1], /** a game that lays the arm out itself (vines.js) takes the length and the twist away, as far as k (0-1) */ plain(s, k) { stretch(s, 1 + (long[s] - 1) * (1 - k)); for (const n of ['roll', 'turn']) J[n + s].quaternion.slerp(QA.identity(), k); }, root: rig.root, joints: rig.joints, rest: rig.rest, moves: pup.moves, /** where a paw of somebody else finds what (monkey-tricks.js) */ marks: pup.marks, pup, joiner: pup.joiner, /** metres a second at which the ground runs away to the left under somebody who runs on the spot (Run For It); 0 = none */ ground: 0, /** a game in which nobody may move: true = like a statue */ hush: false, tris: { all: D.h.t }, tall: D.h.tall || 0, hangs: !!hang, /** height of the top of the hair above the head joint, in body units (times root.scale = metres): for name tags. On all fours it goes down with the head */ crown: crownOf(D), talk(on) { talk = !!on; }, /** no blink for the next s seconds (portraits) */ awake(s) { blink = s; },
+    face(m) { mood = M[m] ? m : M[LIKE[m]] ? LIKE[m] : 'idle'; want = nums(mood === 'idle' ? own : M[mood]); },
     update(dt, t) {
       dt = Math.min(dt, 0.1); const k = 1 - Math.exp(-dt * 16), lt = t + who * 0.61; for (let i = 0; i < cur.length; i++) cur[i] += (want[i] - cur[i]) * (first ? 1 : k);
       // the whole body: see monkey-puppet.js. Moods have a say in ears, tail and fists
