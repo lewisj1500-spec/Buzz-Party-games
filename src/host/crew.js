@@ -1,7 +1,7 @@
 // Vic against his crew: which exchange, and its rhythm. Nobody ever hears the crew: they answer with cards, hands and faces, so there is no recording of them anywhere. Words: content/vic-crew.js.
 // Every beat is handed to the studio in one call, set.crew({ sign, by, on, ms, … }) (docs/STAGE.md, "The evening"): the camera swings round to them, or they stand at the back of the picture. Cards are small there and never in front of anything. Only without the 3D a flat one slides in at the edge of the screen; with it, what the studio has no room for doesn't happen.
 // An exchange is played whole or not at all: never twice in a show nor within the next two, and not with a hole in it where a recording is missing. When there is one is decided by gags.js.
-import { crewOf, signsOf } from '../content/lines.js';
+import { crewOf, signsOf, night } from '../content/lines.js';
 import { evening } from './evening.js';
 import { cueCard } from '../tv/marker.js';
 import { el } from '../shared/util.js';
@@ -13,6 +13,7 @@ const words = (t) => t.split(/\s+/).length;
 const FIRST = 810, AGAIN = 360, FACE = 350, read = (sign) => 1650 + 170 * Math.max(0, words(sign) - 3); /** and at the very end: what they think of his answer; or he has read the last word, and looks at us */ const AFTER = 1700, LOOKS = 1000;
 /** ms the card that is up needs to go away before the next one stands there */ const CHANGE = 400;
 /** ms in which nothing happens after his line: that is where the laugh is. Longer when he is slow */ const STILL = { clean: [600, 700], dirty: [0, 700, 850, 1000] };
+/** ms for one of tonight's exchanges */ const TONIGHT = { scores: 15000, bridge: 15000, intro: 12000, finale: 24000, end: 15000 };
 const still = () => STILL[evening.version][evening.stage] || 700;
 
 /** The card at the edge of the screen. One at a time; the next one comes out from behind it */
@@ -43,25 +44,30 @@ export class Crew {
   /** ms from one card to the next beat. large: the studio's own pictures */
   _up(B, i, large) { const b = B[i], next = B[i + 1], again = B.slice(0, i).some((q) => q.sign); if (!large) return next && !next.sign ? lookAt(b.sign) : readable(b.sign) + (again ? CHANGE : 0); return (i ? (B[i - 1].sign ? CHANGE + 500 : AGAIN) : FIRST) + (next && !next.sign ? read(b.sign) + FACE : readable(b.sign) + (next ? 0 : LOOKS)); }
   /** ms it takes, as things stand. own: at a place where the camera may move */
-  secs(x, own = false) { const B = x.beats, h = this.host, large = this.large(own); return B.reduce((t, b, i) => t + (b.sign ? this._up(B, i, large) : h.secs(b) + (large && i === B.length - 1 ? AFTER : still())), 0) + 300; }
+  secs(x, own = false) { const B = x.beats, h = this.host, large = this.large(own); return B.reduce((t, b, i) => t + (b.wait ? b.wait : b.sign ? this._up(B, i, large) : h.secs(b) + (large && i === B.length - 1 ? AFTER : still())), 0) + 300; }
   /** an exchange for this stage that fits into the time and can be heard whole → or null */
-  pick(room = 1e9, own = false, lax = 0) { if (this._studio() && !this.large(true)) return null; /* they aren't in the building yet */ const l = this._now(crewOf(evening.version).filter((x) => x.beats.every((b) => b.sign || this.host.ready(b)) && this.secs(x, own) <= room), lax); return l.length ? l[Math.floor(this.dir.rnd() * l.length)] : null; }
+  pick(room = 1e9, own = false, lax = 0) { if (this._studio() && !this.large(true)) return null; /* they aren't in the building yet */ const l = this._now(crewOf(evening.version).filter((x) => x.beats.every((b) => b.sign || b.wait || this.host.ready(b)) && this.secs(x, own) <= room), lax); return l.length ? l[Math.floor(this.dir.rnd() * l.length)] : null; }
+  /** One of tonight's own (content/evenings.js) for this place: they come before all others, and may take longer (TONIGHT). What a level had left over may still come one level later → exchange or null */
+  special(place, own = false) {
+    const e = evening, N = e.night && night(e.night); if (!N || !TONIGHT[place] || (this._studio() && !this.large(true))) return null; const lv = /^(scores|bridge)$/.test(place) ? e.back : e.level;
+    for (const v of lv > 5 ? [lv] : [lv, lv - 1]) { const l = (N.crew[v] || []).filter((x) => x.not !== place && !this.dir.used.has(x.id) && this.dir.age(x) > 1 && x.beats.every((b) => b.sign || b.wait || this.host.ready(b)) && this.secs(x, own) <= TONIGHT[place]); if (l.length) return l[Math.floor(this.dir.rnd() * l.length)]; } return null;
+  }
   /** is there room for one at the back of this picture? */ room(place) { const s = this._set(); return !s || (!!s.crewRoom && s.crewRoom(place)); }
   /** a card that turns up by itself, at the back of a picture: a few words, or nobody can read it from the sofa */
   lone() { const l = this._now(signsOf(evening.version).filter((x) => words(x.sign) <= 4)); return l.length ? l[Math.floor(this.dir.rnd() * l.length)] : null; }
-  /** have the recordings of an exchange ready */ ahead(x) { if (x) this.host.fetch(x.beats.filter((b) => !b.sign)); }
+  /** have the recordings of an exchange ready */ ahead(x) { if (x) this.host.fetch(x.beats.filter((b) => b.text)); }
 
   // ---- how
-  /** Play it. c: { wait(ms), signal } of a round or a gag. o: { place, own: the camera may move }. Resolves after the last still moment; throws when it is skipped, with everything put away */
+  /** Play it. c: { wait(ms), signal } of a round or a gag. o: { place, own: the camera may move, began(ms, voice): his first word, chain: it is one of tonight's lines (voice.js) }. Resolves after the last still moment; throws when it is skipped, with everything put away */
   async play(x, c, o = {}) {
     const B = x.beats, h = this.host, t = () => h.t(), base = { own: !!o.own, place: o.place || '', exchange: x.id }; this.dir.use(x); this.ahead(x); this.busy = true; let seen = 0; // seen: until when the card that is up has to stay
     try {
       for (let i = 0; i < B.length; i++) {
-        const b = B[i], next = B[i + 1], first = i === 0, last = i === B.length - 1;
-        if (b.sign) { const up = this._up(B, i, this.large(base.own)), ms = base.own ? up - (last ? LOOKS : 0) : readable(b.sign) + (first || !B.slice(0, i).some((q) => q.sign) ? 0 : CHANGE), by = this._card({ on: true, sign: b.sign, by: b.by, ms, next: next && !next.sign ? up : 0, first, last, ...base }); if (!by) return; seen = by === 'stage' && base.own ? 0 : t() + ms; await c.wait(this._up(B, i, by === 'stage' && base.own)); continue; }
+        const b = B[i], next = B[i + 1], first = i === 0, last = i === B.length - 1; if (o.chain && h.chain !== o.chain) return; if (b.wait) { await c.wait(b.wait); continue; }
+        if (b.sign) { const up = this._up(B, i, this.large(base.own)), ms = base.own ? up - (last ? LOOKS : 0) : readable(b.sign) + (first || !B.slice(0, i).some((q) => q.sign) ? 0 : CHANGE), by = this._card({ on: true, sign: b.sign, by: b.by, ms, next: next && !next.sign ? up : 0, first, last, ...base }); if (!by) { if (o.chain) continue; /* what he has begun he finishes */ return; } seen = by === 'stage' && base.own ? 0 : t() + ms; await c.wait(this._up(B, i, by === 'stage' && base.own)); continue; }
         const to = [...B.slice(0, i).reverse(), ...B.slice(i)].find((q) => q.sign), by = to ? to.by : 'sandra';
-        await h.say(b, { signal: c.signal, by, began: (ms, voice) => { this.dir.began({ key: 'crew', line: b, to: 'crew', p: null, rank: 2 }, ms); this._tell({ on: true, sign: null, by, line: { ms, voice }, first, last, ...base }); } });
-        await c.wait(last && this.large(base.own) ? AFTER : last ? Math.max(still(), seen - t()) : Math.max(still(), next.sign ? seen - t() : 0));
+        await h.say(b, { signal: c.signal, by, p: b.p || null, chain: o.chain, began: (ms, voice) => { if (first && o.began) o.began(ms, voice); else this.dir.began({ key: 'crew', line: b, to: 'crew', p: null, rank: 2 }, ms); this._tell({ on: true, sign: null, by, line: { ms, voice }, first, last, ...base }); } });
+        await c.wait(next && next.wait ? 0 : last && this.large(base.own) ? AFTER : last ? Math.max(still(), seen - t()) : Math.max(still(), next.sign ? seen - t() : 0));
       }
     } finally { this.busy = false; delete h.tv.root.dataset.crew; this._off({ ...base }); }
   }

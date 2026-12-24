@@ -1,5 +1,5 @@
 // How a show starts, for both versions. A beat is [what is said, to, performed?, stage?]: to and performed as in vic-clean.js; stage: what the picture does with it, a name for the staging of the opening (free text, may be left out).
-// 'PEOPLE' is a line about how many turned up, 'HOW' one about the kind of show: lists, so there may be several. A room that has just seen a show gets the short version: the first and the last beat. Another opening every evening. Performed by Host.monologue().
+// 'PEOPLE' is a line about how many turned up, 'HOW' one about the kind of show: lists, so there may be several. A room that has just seen a show gets the short version: the first and the last beat. Another opening every evening; dirty Vic's evenings bring their own (evenings.js), and take turns with the one here. Performed by Host.monologue().
 // Every beat is one recording and one caption, so it stays short; everybody's name is on the screen, so nobody is named here. 'sample' at the end: cut out of the first recording of this voice, nothing to record.
 export const OPENINGS = {
   clean: {
@@ -74,44 +74,6 @@ export const OPENINGS = {
         ["One of you wins. I don't care which. I get paid either way. I don't, actually. I get a voucher.", 'all', "[sighs] One of you wins. I don't care which. [short pause] [muttering] I get paid either way. [pause] [quietly] I don't, actually. I get a voucher.", 'voucher', 'sample'],
         ["Phones out. Let's play Kerfuffle. Woo.", 'all', "[flat, no enthusiasm at all] Phones out. Let's play Kerfuffle. [short pause] [mumbling] Woo.", 'launch', 'sample'],
       ],
-      contract: [
-        ["Is there really nobody else? Fine. Good evening. I'm Vic Fanfare, and this is Kerfuffle, which is what happens when you don't read a contract.", 'all', "[flat] Is there really nobody else? [long pause] Fine. [insincere] Good evening. I'm Vic Fanfare, and this is Kerfuffle... [pause] which is what happens when you don't read a contract.", 'notready'],
-        ["They've done the place up. That's new, that curtain. That's my pension, that is.", 'self', "[looking around, bored] They've done the place up. [pause] That's new, that curtain. [pause] [bitter] That's my pension, that is.", 'curtain'],
-        'PEOPLE',
-        'HOW',
-        ["Right. Phones out. The sooner we start, the sooner I can lie down. Kerfuffle. There. I've said it.", 'all', "[sighs] Right. Phones out. The sooner we start, the sooner I can lie down. [pause] [no enthusiasm at all] Kerfuffle. [pause] There. I've said it.", 'launch'],
-      ],
-      autocue: [
-        ["\"Ladies and gentlemen, boys and girls...\" There's no children here. Cross that out. Good evening. It's me. It's only fucking me.", 'all', "[reading aloud, bored] Ladies and gentlemen, boys and girls... [pause] [flat] There's no children here. Cross that out. [pause] Good evening. It's me. [pause] It's only fucking me.", 'autocue'],
-        ['"Your host, the legendary Vic Fanfare." Legendary. A woman in the supermarket asked me where the eggs were.', 'self', "[reading aloud] Your host, the legendary Vic Fanfare. [pause] [bitter] Legendary. [pause] A woman in the supermarket asked me where the eggs were.", 'autocue'],
-        'PEOPLE',
-        'HOW',
-        ["\"Let's play Kerfuffle, exclamation mark.\" I'm not doing the exclamation mark.", 'all', "[reading aloud] Let's play Kerfuffle, exclamation mark. [long pause] [flat] I'm not doing the exclamation mark.", 'autocue'],
-      ],
-      saucepan: [
-        ["So I said, keep the house, keep the dog, just give me the good saucepan. What? We're live? Since when?", 'self', "[muttering, chatting to someone] So I said, keep the house, keep the dog, just give me the good saucepan. [pause] What? [pause] We're live? [pause] [flat] Since when?", 'chatting'],
-        ["Welcome to Kerfuffle. I'm Vic Fanfare. You may remember me from television. No? No.", 'all', "[insincere] Welcome to Kerfuffle. I'm Vic Fanfare. [pause] You may remember me from television. [long pause] No? [pause] [quietly] No.", 'remember'],
-        'PEOPLE',
-        'HOW',
-        ["Somebody clap. Not you, Gary. Let's play Kerfuffle. God help us.", 'all', "[sighs] Somebody clap. [pause] [irritated] Not you, Gary. [pause] [flat] Let's play Kerfuffle. [mumbling] God help us.", 'launch'],
-      ],
-      thecard: [
-        ["Good evening. It says here I'm thrilled. Welcome to Kerfuffle.", 'all', "[reading off a card, bored] Good evening. [short pause] It says here I'm thrilled. [pause] Welcome to Kerfuffle.", 'cards'],
-        ["I'm Vic Fanfare. Some people's parents know who I am. They thought I'd died.", 'self', "[flat, bored] I'm Vic Fanfare. [short pause] Some people's parents know who I am. [pause] They thought I'd died.", 'smile'],
-        ['"What a wonderful crowd we have tonight." They printed that yesterday.', 'self', '[reading off a card, bored] "What a wonderful crowd we have tonight." [pause] [flat] They printed that yesterday.', 'cards'],
-        'PEOPLE',
-        'HOW',
-        ["The bar's behind me, the exit's in front. Let's all make good choices.", 'all', "[deadpan] The bar's behind me, the exit's in front. [pause] Let's all make good choices.", 'glass'],
-        ["Right. Phones up. It's Kerfuffle, everybody. Try to look like it's a Saturday.", 'all', "[sighs] Right. Phones up. It's Kerfuffle, everybody. [short pause] [flat] Try to look like it's a Saturday.", 'launch'],
-      ],
-      onetake: [
-        ["Do I have to? I have to. Welcome to Kerfuffle, everybody.", 'all', "[muttering] Do I have to? [pause] [sighs] I have to. [insincere, monotone] Welcome to Kerfuffle, everybody.", 'notready'],
-        ["I'm Vic Fanfare. I had a chat show, a yacht and a wife. I've still got the mug from the chat show.", 'self', "[flat, bored] I'm Vic Fanfare. I had a chat show, a yacht and a wife. [pause] I've still got the mug from the chat show.", 'glass'],
-        'PEOPLE',
-        'HOW',
-        ["That's not applause, by the way. That's a tape. The people are cardboard. I checked.", 'self', "[deadpan] That's not applause, by the way. That's a tape. [short pause] The people are cardboard. [pause] I checked.", 'cardboard'],
-        ["Phones up, hopes down. Let's play Kerfuffle.", 'all', "[flat, no enthusiasm at all] Phones up, hopes down. [short pause] Let's play Kerfuffle.", 'launch'],
-      ],
     },
     people: {
       1: [
@@ -161,5 +123,8 @@ export function compose(version, count, make, choose, { short = false, mode = 'm
   const l = o.map((x) => (x === 'PEOPLE' ? one(V.people[count]) : x === 'HOW' ? one(V.how[mode] || V.how.mix) : x)), how = o.indexOf('HOW'); if (how >= 0 && l.filter(Boolean).reduce((s, b) => s + secs(make(version, b)), 0) > room) l[how] = null;
   return l.filter(Boolean).map(beat);
 }
+/** the opening of one of dirty Vic's evenings (content/evenings.js) → beats as above, and one { roll: [entries], stage: 'roll' }: a word to everybody in turn. N: night() */
+export const tonight = (N, short) => (short ? [N.open[0], N.open[N.open.length - 1]] : N.open).map((x) => (x === 'ROLL' ? { roll: N.roll, stage: 'roll', name: N.open[0].ev } : { line: x, stage: x.stage, name: x.ev }));
+/** the line that a version's first opening starts with */ export const firstBeat = (version) => Object.values(OPENINGS[version].openings)[0][0];
 /** every beat of a version, for the recordings */
 export const allBeats = (version) => { const V = OPENINGS[version], flat = (l) => l.reduce((a, b) => a.concat(b), []); return [...flat(Object.values(V.openings)).filter((x) => typeof x !== 'string'), ...flat(Object.values(V.people)), ...flat(Object.values(V.how))]; };

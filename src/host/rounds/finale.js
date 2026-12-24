@@ -23,13 +23,16 @@ export default {
     });
     try {
       show(); lift.open(2600); ctx.music('finale', { level: 0 }); for (const p of ctx.players) act(p, 'wave', 'happy'); sign(ctx, 'Last one up wins the show').append(lift.dom); world.cue('cheer'); ctx.look('Stay up there!'); await ctx.wait(2900); moving = true;
+      /** he loses the thread, dirty version only: nobody sinks while he talks */ const his = async (key, p) => { moving = false; try { await ctx.line(key, p ? { p } : {}, {}); } finally { moving = true; } };
       for (let i = 0; i < 20 && !over(); i++) {
         const q = ctx.questions.take({ type: 'mc', n: 1, level: ctx.game.settings.level })[0]; if (!q) break; const lv = clock > 40 ? 3 : clock > 20 ? 2 : 1; lift.stage(lv); lift.race(); for (const p of up()) act(p, low(p) ? 'panic' : 'idle', low(p) ? 'shock' : 'idle');
         if (i === 2) ctx.line('sinking', {}, { wait: false, bare: true, polite: true }).catch(() => {});
+        if (i === 3 && ctx.game.host.director.tonight('question').length) await his('question');
         const run = ask(ctx, { tall: true, extra: lift.dom, q, ms: Math.max(3000, 5600 - i * 300), to: up(), read: 300 + q.q.length * 32, music: 'finale', musicOpts: { level: Math.min(3, lv) }, until: (m) => over() || up().every((p) => m.has(p)), onAnswer: (p) => { lift.press(p); act(p, 'think', 'smug'); } }); run.catch(() => {}); toy.again();
         const a = await run; if (over()) break; const live = up(), good = (await answer(ctx, a, live, 0)).filter((p) => live.includes(p) && !gone.includes(p)), bad = live.filter((p) => a.got.has(p) && !good.includes(p));
         good.forEach((p, k) => { h.set(p, Math.min(1, h.get(p) + (k ? RULES.right : RULES.first))); lift.up(p); act(p, 'cheer', 'happy'); }); if (good.length) ctx.sfx('slide', { pitch: 1.1 });
         for (const p of bad) { lift.squash(p); act(p, 'dizzy', 'shock'); h.set(p, Math.max(0.004, h.get(p) - RULES.wrong)); } if (bad.length) ctx.sfx('clang', { delay: 0.3 }); await ctx.wait(1250);
+        if (i % 2 && !fell.length && !over()) { const k = !good.length && bad.length === live.length ? 'allwrong' : bad.length && (!good.length || Math.random() < 0.4) ? 'wrong' : good.length ? 'right' : ''; if (k && ctx.game.host.director.tonight(k).length) await his(k, (k === 'wrong' ? bad : good)[0]); }
         if (fell.length && !over()) { const list = fell.splice(0).filter((p) => ctx.players.includes(p)); if (list.length) { moving = false; sign(ctx, `${names(list)} ${list.length > 1 ? 'are' : 'is'} out`).append(lift.dom); lift.focus(list, true); gloat(ctx, list, up().length, ctx.players.length); for (const p of list) act(p, 'dizzy', 'sad'); await ctx.wait(1300); await ctx.landed(); moving = true; } }
       }
       moving = false; toy.close();

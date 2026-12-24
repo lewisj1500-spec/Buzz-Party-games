@@ -43,7 +43,7 @@ import { sfx, music, word, card, act, line3, crew } from './show.js';
 
 const BEAT = 60000 / 112 /* the title music (audio 'titles'), its big entry is on beat 4 */, NAME = 3.8, HOST = { clean: 7, dirty: 9 }, LATELY = 3 * 3600e3, HELLO = ['wave', 'cheer', 'wave', 'cheer', 'wave'];
 /** The one card of an opening: when he has said his piece (or after sentence n, from 0), he sees something back there, the camera swings round to Sandra with a card, and back to what he makes of it. Not every opening has one */
-const CARD = { burst: ['SLOWER', 'sandra'], chatting: ['WE ARE LIVE', 'sandra', 0], smile: ['SMILE', 'sandra'], notready: ['SMILE', 'sandra'], autocue: ['JUST READ IT', 'sandra'] };
+const CARD = { burst: ['SLOWER', 'sandra'], chatting: ['WE ARE LIVE', 'sandra', 0], smile: ['SMILE', 'sandra'], welcome: ['SMILE', 'sandra'], notready: ['SMILE', 'sandra'], autocue: ['JUST READ IT', 'sandra'] };
 
 /** When each sentence of a line starts, in ms from the first word. voice: the recording (host/voice.js), whose pauses decide; without one the letters do */
 export function moments(text, ms, voice) {
@@ -65,9 +65,10 @@ export async function opening(tv, c, players, host) {
   const x = stageHand(tv, c, ps, version, short), play = version === 'dirty' ? DIRTY : CLEAN; let done = Promise.resolve();
   try { if (x.dirty) drink(x).catch(quietly);
     x.beat7 = t0 + HOST.clean * BEAT; if (!short) await titles(x, till); else { x.beat7 = c.t(); music(c, ['sting', 'titles'], { then: 'quiet' }); }
-    await host.monologue(c, { short,
+    const beats = host.prepare({ short }); await host.monologue(c, { short,
+      each: (b, p, n, ms) => { if (x.on.each) x.on.each(x, p, n, ms); },
       before: async (b, i, beats) => { await done; if (x.back) { x.back(); x.back = null; } c.check(); const p = play[b.stage] || CLEAN[b.stage] || DIRTY[b.stage] || play.any; x.from0 = c.t(); x.first = !i; x.last = i === beats.length - 1; x.on = p; x.until = 0; x.beat = b; if (p.cards && x.sips > c.t()) { await c.wait(x.sips - c.t()); c.check(); } /* first he puts the glass down: nothing turns into cards at his mouth */ if (x.dirty) { if (p.before !== DIRTY.notready.before || short) x.H.root.visible = true; x.hand(!p.cards); /* his cards and his glass want the same hand: one goes and the other comes on the cut */ } if (p.before) await p.before(x, b, i); },
-      began: (b, i, ms, voice) => { const m = moments(b.line.text || String(b.line), ms, voice), p = x.on, from = c.t(); x.when = (t, f) => c.wait(Math.max(0, from + t - c.t())).then(f).catch(quietly); if (p.words) p.words(x, m, voice); const s = !x.signed && CARD[b.stage]; if (s && host.crew) { x.signed = true; told(x, host, s, m, ms); }
+      began: (b, i, ms, voice) => { const m = moments(b.line.text || String(b.line), ms, voice), p = x.on, from = c.t(); x.when = (t, f) => c.wait(Math.max(0, from + t - c.t())).then(f).catch(quietly); if (p.words) p.words(x, m, voice); const s = !x.signed && !(b.stage === 'notready' && beats.some((q) => q.stage === 'welcome')) && CARD[b.stage]; if (s && host.crew) { x.signed = true; told(x, host, s, m, ms); }
         if (x.last) blast(x, m); done = c.wait(ms).then(() => c.wait(Math.max(0, from + x.until - c.t()))).then(() => p.after && p.after(x)); done.catch(() => {}); x.from = from; } });
     await done; if (x.fired) await c.wait(Math.max(0, x.fired - c.t()));
   } finally { x.tidy(); }
@@ -116,18 +117,22 @@ async function titles(x, till) {
 /** without a picture of the studio: the name as a board, everybody's plate while he talks about them, his words underneath */
 async function flat(tv, c, ps, host, short, till) {
   const w = tv.world, name = () => { c.screen(el('div.titles', el('div.marquee', word(), el('p', SHOW.presents || `with ${SHOW.host}`)))); tv.where('open'); }; music(c, ['titles', 'sting'], { then: 'quiet' }); name(); c.sfx('applause', { dur: 4 }); if (!short) await till(6);
-  let done = Promise.resolve(); await host.monologue(c, { short, before: async () => { await done; }, began: (b, i, ms) => { if (b.stage !== 'row') return; const each = Math.max(1050, ms / Math.max(1, ps.length)); done = (async () => { for (const p of ps) { if (p.gone) continue; c.screen(el('div.fill', card(p, 'Playing tonight'))); tv.where('open'); if (w.on) tv.close(p, 0); act(tv, p, 'wave', 'happy'); c.fx(p, 'turn'); await c.wait(each); } name(); if (w.on) w.shot('wide', 0); })(); done.catch(() => {}); } });
+  let done = Promise.resolve(), on = false; await host.monologue(c, { short, before: async (b) => { await done; if (on) { on = false; name(); if (w.on) w.shot('wide', 0); } }, each: (b, p, n, ms) => { on = true; c.screen(el('div.fill', card(p, 'Playing tonight'))); tv.where('open'); if (w.on) tv.close(p, 0); act(tv, p, 'wave', 'happy'); c.fx(p, 'turn'); }, began: (b, i, ms) => { if (b.stage !== 'row') return; const each = Math.max(1050, ms / Math.max(1, ps.length)); done = (async () => { for (const p of ps) { if (p.gone) continue; c.screen(el('div.fill', card(p, 'Playing tonight'))); tv.where('open'); if (w.on) tv.close(p, 0); act(tv, p, 'wave', 'happy'); c.fx(p, 'turn'); await c.wait(each); } name(); if (w.on) w.shot('wide', 0); })(); done.catch(() => {}); } });
   await done; c.sfx('cheer'); await c.wait(900); tv.stage.replaceChildren();
 }
 
 // ---------- everybody by name ----------
+/** one of them, close, with their name. move: [what they do, their face] */
+function hello(x, p, ms, size, [clip, mood]) { const { tv, c, w } = x; meet(w, p, ms + 300); w.cue('spot', { player: p, ms: 9000, dim: 0.75 }); c.screen(el('div.fill.hello', { style: { '--c': p.color } }, token(p), el('b', { style: size(p) }, p.name))); tv.where('open'); const a = w.actor(p); if (a) a.play(clip, { restart: true, fade: 0, skip: 0.12 }).face(mood); c.fx(p, 'turn'); c.sfx('join', { player: p.look, vol: 0.5 }); }
+/** what they make of "hello", "sit up", "stop that", "what's funny?" and "is that a drink? Good." */ const ROLL = [['wave', 'happy'], ['idle', 'shock'], ['think', 'shock'], ['cheer', 'happy'], ['wave', 'happy']];
+/** everything as it was, after them */ const goodbye = (x) => () => { alone(x.w); x.w.cue('lights'); x.tv.stage.replaceChildren(); x.H.root.visible = true; for (const p of x.ps) act(x.tv, p, 'idle', 'happy'); };
 /** while he says how many they are: a turn of the camera off him, then one after the other, the same picture and the same time for all */
 async function everybody(x, ms, wait) {
-  const { tv, c, w, ps, big, H } = x, each = Math.max(1050, (ms - wait) / Math.max(1, ps.length)), size = nameSize(ps); x.hold(wait + each * ps.length + 60);
-  let back = () => { alone(w); w.cue('lights'); tv.stage.replaceChildren(); H.root.visible = true; for (const p of ps) act(tv, p, 'idle', 'happy'); };
+  const { c, w, ps, big } = x, each = Math.max(1050, (ms - wait) / Math.max(1, ps.length)), size = nameSize(ps); x.hold(wait + each * ps.length + 60);
+  let back = goodbye(x);
   try { await c.wait(wait); big.blank(); w.set.pin(null);
     const row = ps.slice(), there = (p) => { const a = w.actor(p); return !!a && !a.body.ghost; }; /* nobody is introduced to an empty desk: whoever isn't there yet comes last, or not at all */
-    for (let i = 0; i < row.length; i++) { const p = row[i]; if (p.gone) continue; if (!there(p)) { if (i < ps.length) row.push(p); continue; } meet(w, p, each + 300); w.cue('spot', { player: p, ms: 9000, dim: 0.75 }); c.screen(el('div.fill.hello', { style: { '--c': p.color } }, token(p), el('b', { style: size(p) }, p.name))); tv.where('open'); const a = w.actor(p); if (a) a.play(HELLO[i % HELLO.length], { restart: true, fade: 0, skip: 0.12 }).face('happy'); c.fx(p, 'turn'); c.sfx('join', { player: p.look, vol: 0.5 }); await c.wait(each); }
+    for (let i = 0; i < row.length; i++) { const p = row[i]; if (p.gone) continue; if (!there(p)) { if (i < ps.length) row.push(p); continue; } hello(x, p, each, size, [HELLO[i % HELLO.length], 'happy']); await c.wait(each); }
     x.back = back; back = null; /* the last of them stays until the next picture: put back now, their neighbours would flash up beside them */
   } finally { if (back) back(); }
 }
@@ -183,6 +188,8 @@ const DIRTY = {
   remember: { before: (x) => { x.title(SHOW.host, 'From television'); return still(x, 1, 400); }, words(x, m) { const a = m.of(/^No\?/i); if (a !== null) away(x, () => { const v = crew(x.w); x.w.shot({ pos: v.pos, look: v.look, fov: v.fov }, 0); for (const p of x.ps) act(x.tv, p, 'think', 'idle'); }, a - 1100, a - 60); } },
   smile: { before: (x) => still(x, 0.8, 400), words(x, m) { x.when(m.end + 300, () => x.react('trysmile')); } },
   voucher: { before: (x) => { x.big.blank(); if (x.set.pin) x.set.pin({ at: PLACE, step: true }); x.cam.cut(x.near()); x.when0(80, () => nearer(x, 0.72, 8800)); /* he stays where he is in it: a creep would push him out at the side when he slumps */ return x.c.wait(600); }, words(x, m) { does(x, m, [[/care which/i, 700, () => x.react(['yawn', 'slump'], {})], [/actually/i, -300, () => x.react('sip', { lens: true })], [/voucher/i, 0, () => x.react('slump')]]); laugh(x, m.end); x.hold(m.end + 700); } },
+  welcome: { before: (x) => still(x, 1, 350), words(x, m) { x.react('trysmile', { stay: 1.2 }); does(x, m, [[/Fanfare/i, 0, () => { x.title(SHOW.host); x.cam.turn(x.cam.on([PLACE[0], 1.98, PLACE[1]], 0.21, 0.37, 37), 2400, 'soft'); }]]); } },
+  /** a word to everybody in turn: whoever he speaks to is the picture */ roll: { before: (x) => { x.big.blank(); x.w.set.pin(null); x.hello = nameSize(x.ps); return x.c.wait(150); }, each(x, p, n, ms) { if (!x.back) x.back = goodbye(x); hello(x, p, ms, x.hello, ROLL[n] || ROLL[0]); } },
   row: { before: (x) => still(x, 1, 350), words(x, m) { everybody(x, m.end, 900).catch(quietly); } },
   how,
   launch: { before: (x) => { x.title(); return still(x, 1, 500); }, words(x, m) { const t = m.of(/^Woo/i); if (t !== null) x.when(t, () => x.react('woo')); does(x, m, [[/lie down/i, 300, () => x.react(['lean', 'slump'])], [/^There/i, -100, () => x.react('slump')], [/Not you, Gary/i, -900, () => x.c.sfx('clapper', { vol: 0.8 })], [/Not you, Gary/i, 0, () => { x.big.blank(); x.cam.turn(x.near(0.72), 300, 'crash'); }], [/Saturday/i, 0, () => x.react('trysmile', { stay: 0.9 })]]); for (const p of x.ps) x.c.fx(p, 'turn'); } },

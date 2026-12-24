@@ -4,6 +4,7 @@ import { CLEAN } from './vic-clean.js';
 import { DIRTY } from './vic-dirty.js';
 import { CREW, SIGNS } from './vic-crew.js';
 import { COLOURS } from './colours.js';
+import { EVENINGS } from './evenings.js';
 import { PLAYER_LOOKS } from '../shared/brand.js';
 
 /** strong words. Nobody switches them off: whoever picks the dirty version has picked them */
@@ -29,6 +30,22 @@ for (const v of Object.keys(SCRIPTS)) {
   SHOWDOWNS[v] = all(CREW[v], (s, x) => { const beats = x.map((b) => (typeof b === 'string' ? entry(v, 'crew', s, [b, 'crew']) : Array.isArray(b) ? entry(v, 'crew', s, [b[0], 'crew', b[1]]) : { sign: b.sign, by: b.by || 'sandra' })); return { id: clipId('crew|' + v + '|' + beats.map((b) => b.sign || b.text).join('|')), version: v, stages: s, beats }; });
   CARDS[v] = all(SIGNS[v], (s, text) => ({ id: clipId('sign|' + v + '|' + text), version: v, stages: s, sign: text, by: 'sandra' }));
 }
+// ---- dirty Vic's evenings (evenings.js): entries as above, with ev: whose evening, lv: the level it belongs to, more: what comes after it.
+// ids: a line with {colour} in it is recorded whole for each of the five (index: look), so that a name in the middle sounds like one; without it: null
+const whole = (l, look) => { const c = PLAYER_LOOKS[look].name; return { id: clipId(`dirty|${l.text.split(COLOUR).join(c)}`), text: l.text.split(COLOUR).join(c), say: l.say.split(COLOUR).join(c) }; };
+const nightly = (ev, key, lv, b) => { const l = entry('dirty', key, STAGE_AT[lv], b); l.ev = ev; l.lv = +lv; l.ids = l.text.includes(COLOUR) ? PLAYER_LOOKS.map((_, i) => whole(l, i).id) : null; if (Array.isArray(b[3])) l.more = b[3].map((m) => (m.say ? { line: nightly(ev, key, lv, [m.say[0], 'more', m.say[1]]), who: m.who || '' } : m)); return l; };
+/** the stage that sounds like a level, for his face and body */ const STAGE_AT = ['1', '1', '2', '2', '3', '3', '3', '3'];
+const NIGHTS = {}; for (const ev of Object.keys(EVENINGS)) {
+  const E = EVENINGS[ev], N = (NIGHTS[ev] = { banks: {}, crew: {}, open: E.open.map((b) => (b === 'ROLL' ? b : Object.assign(nightly(ev, 'open', '1', b.slice(0, 3)), { stage: b[3] || '' }))), roll: E.roll.map(([t, say]) => nightly(ev, 'open', '1', [t, 'one', say])) });
+  for (const lv of Object.keys(E.lines)) for (const key of Object.keys(E.lines[lv])) (N.banks[key] = N.banks[key] || []).push(...E.lines[lv][key].map((b) => nightly(ev, key, lv, b)));
+  for (const lv of Object.keys(E.crew)) N.crew[lv] = E.crew[lv].map((x) => { const not = (x.find((b) => b.not) || {}).not || '', beats = x.filter((b) => !b.not).map((b) => (Array.isArray(b) ? nightly(ev, 'crew', lv, [b[0], 'crew', b[1]]) : b.sign ? { sign: b.sign, by: b.by || 'sandra' } : b)); return { id: clipId('crew|' + ev + '|' + beats.map((b) => b.sign || b.text || b.wait).join('|')), version: 'dirty', stages: '123', ev, not, beats }; });
+}
+export const NIGHT_NAMES = Object.keys(EVENINGS);
+/** one evening: { banks: { key: [entries] }, crew: { level: [exchanges] }, open: [entries, or 'ROLL'], roll: [entries] } */ export const night = (ev) => NIGHTS[ev] || null;
+/** the recordings behind a line of an evening: → [{ id, text, say }] */ export const takesOf = (l) => (l.ids ? PLAYER_LOOKS.map((_, i) => whole(l, i)) : [{ id: l.id, text: l.text, say: l.say }]);
+/** which recording: that player's own, where the line has one for each */ export const takeOf = (l, p) => (l.ids ? l.ids[(p ? p.look : 0) % l.ids.length] : l.id);
+/** every line of an evening, with whatever follows it */ export const allOf = (ev) => { const N = NIGHTS[ev], l = [], put = (x) => { l.push(x); for (const m of x.more || []) if (m.line) put(m.line); }; for (const x of [...N.open.filter((b) => b !== 'ROLL'), ...N.roll, ...Object.values(N.banks).flat(), ...Object.values(N.crew).flat().flatMap((x) => x.beats.filter((b) => b.text))]) put(x); return l; };
+
 /** every line of a bank in one version, whatever the stage */
 export const linesOf = (version, key) => BANKS[version][key] || [];
 export const banksOf = (version) => Object.keys(BANKS[version]);

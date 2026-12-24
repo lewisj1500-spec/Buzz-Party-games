@@ -5,6 +5,7 @@ The host never uses a computer's own speech. Every line is performed in advance 
 ## Where the words are
 
 - `src/content/vic-clean.js`, `src/content/vic-dirty.js`: his lines, by moment and stage. `{ bank: { stages: [[text, to, performed?], …] } }`. `stages` are digits: `'1'`, `'23'` (docs/STAGE.md, "The evening"). `to` is `one` (a player; the line opens with `{colour}, `), `all` (the room) or `self` (about himself). `performed` is the text with directions for the voice in square brackets.
+- `src/content/evenings.js`: dirty Vic's evenings, one a show (docs/STAGE.md, "The evening"). His openings when dirty are in there too.
 - `src/content/vic-crew.js`: his quarrels with the crew, and the cards that come up alone. Nobody ever hears the crew.
 - `src/content/openings.js`: the starts of the show. `src/content/colours.js`: how he calls somebody by their colour.
 - `src/content/lines.js` hands all of it to the show; nothing to edit there. `tools/delivery.mjs` says in words how each stage is played.
@@ -16,6 +17,8 @@ Edit freely, then run `node --test tools/*.test.mjs`: it refuses a line that doe
 ## One line, two recordings
 
 "{colour}, you're in last place" is recorded without the colour, and each colour by itself, several ways for every stage. `Host.say()` plays colour, a short gap (`GAPS` in colours.js) and the line as one: one caption with the player's own name, one table for his mouth (`src/audio/lips.js`).
+
+Dirty Vic is the exception: a line of his with {colour} in it is recorded whole, once for each of the five colours, so that the name sounds like part of the sentence. Clean Vic still has colour and line apart.
 
 ## Recording
 

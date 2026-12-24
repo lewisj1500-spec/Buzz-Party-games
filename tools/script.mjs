@@ -3,7 +3,7 @@
 //   --direct   also say (with directions in any case) and direct (how, in words)
 //   --count   how much it is, by version and stage    --stale   recordings no line uses any more    --thin   banks that have few lines for a stage
 import fs from 'node:fs';
-import { SCRIPTS, banksOf, linesOf, crewOf, beatOf, coloursOf, bare, STRONG } from '../src/content/lines.js'; import { allBeats } from '../src/content/openings.js'; import { COLOURS } from '../src/content/colours.js'; import { PLAYER_LOOKS } from '../src/shared/brand.js'; import { STAGES } from '../src/host/evening.js'; import { VOICED } from '../src/content/voiced-vic.js'; import { spoken, direct } from './delivery.mjs';
+import { SCRIPTS, banksOf, linesOf, crewOf, beatOf, coloursOf, bare, STRONG, NIGHT_NAMES, allOf, takesOf } from '../src/content/lines.js'; import { allBeats } from '../src/content/openings.js'; import { COLOURS } from '../src/content/colours.js'; import { PLAYER_LOOKS } from '../src/shared/brand.js'; import { STAGES } from '../src/host/evening.js'; import { VOICED } from '../src/content/voiced-vic.js'; import { spoken, direct } from './delivery.mjs';
 /** every recording there has to be */
 export function script() {
   const all = [], put = (l, bank = l.key, have = false) => all.push({ id: l.id, version: l.version, stages: l.stages, bank, text: bare(l.text), perf: l.say || null, to: l.to, have: have || !!VOICED[l.id] });
@@ -11,6 +11,7 @@ export function script() {
     for (const b of allBeats(v)) put(beatOf(v, b), 'open', b[4] === 'sample'); for (const k of banksOf(v)) for (const l of linesOf(v, k)) put(l); for (const x of crewOf(v)) for (const b of x.beats) if (b.text) put(b);
     for (const st of Object.keys(COLOURS[v])) for (let look = 0; look < PLAYER_LOOKS.length; look++) for (const c of coloursOf(v, st, look)) put({ ...c, version: v, stages: st, to: 'one' }, 'colour');
   }
+  const had = new Set(); for (const ev of NIGHT_NAMES) for (const l of allOf(ev)) for (const t of takesOf(l)) if (!had.has(t.id)) { had.add(t.id); all.push({ id: t.id, version: 'dirty', stages: l.stages, bank: `${ev} ${l.lv} ${l.key}`, night: ev, text: t.text, perf: t.say, to: l.to, have: !!VOICED[t.id] }); }
   return all;
 }
 if (process.argv[1] && process.argv[1].endsWith('script.mjs')) {

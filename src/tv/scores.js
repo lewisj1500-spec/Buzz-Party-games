@@ -12,7 +12,8 @@ const list2 = (l) => (l.length < 2 ? l.map((p) => p.name).join('') : l.slice(0, 
 export const strap = (a, b) => el('div.strap', el('b', a), b ? el('p', b) : null);
 
 /** the same options as TV.scoreboard(). list: everybody, best first */
-export async function climb(tv, c, list, { gains, notes, name, i, n: rounds, prize, word, brief }) {
+export async function climb(tv, c, list, { gains, notes, name, i, n: rounds, prize, word, brief: hurry }) {
+  const own = !!word && c.game.host.director.due; /* tonight's own line about the scores: it is said also when it has to go quickly, and instead of anything else */ const brief = hurry && !own;
   const BEATS = i ? BRISK : FIRST, w = tv.world, set = w.set, ps = list, n = ps.length, g = (p) => (gains && gains.get(p)) || 0, was = (p) => Math.max(0, p.score - g(p)), sort = (f) => ps.slice().sort((a, b) => f(b) - f(a)), act = (p, clip, mood) => { const a = w.actor(p); if (a) { a.play(clip); if (mood) a.face(mood); } };
   const before = ps.map(was), after = ps.map((p) => p.score), place = (all, v) => all.filter((x) => x > v).length, best = sort(g)[0], left = rounds - i - 1, level = before.every((v) => v === before[0]);
   const high = (p, all, v, ms) => { const a = w.actor(p); if (a) set.raise(a, stair(v, all), ms); };
@@ -38,10 +39,10 @@ export async function climb(tv, c, list, { gains, notes, name, i, n: rounds, pri
   if (brief) { tv.close3(false); return; }
   const his = () => { node.replaceChildren(); subject(w, left === 1 ? 'finale' : 'crown', left === 1 ? 'One round to go' : `After round ${i + 1} of ${rounds}`, left === 1 ? 'The Last Lift' : all ? 'All level' : `${list2(lead)} ${lead.length > 1 ? 'lead' : 'leads'}`); };
   /* something goes wrong, or he has words with the crew: that is his picture, instead of a line about the scores and the close-up of the leader */
-  const mess = ['scores', 'bridge'].find((k) => gags.due(k)); if (mess) { tv.close3(true, his); c.address({ to: 'crew' }); try { await gags.run(mess, c); } finally { c.address(null); } tv.close3(false); return; }
+  const mess = !own && ['scores', 'bridge'].find((k) => gags.due(k)); if (mess) { tv.close3(true, his); c.address({ to: 'crew' }); try { await gags.run(mess, c); } finally { c.address(null); } tv.close3(false); return; }
   const pile = set.chaos && set.chaos.look; /* what has piled up behind him: seen once after every round, here if nothing else happens */
-  const news = prize && !prize.told && !prize.p.gone && left !== 1; /* one thing at a time: a prize on the TV, or a word from him */ tv.onto = (p) => show(p); const said = !news && word && await word(); /* → address() in tv/show.js: he speaks to one of them, and that is the picture; or to everybody, and then it is his, with this on the screen */
-  if (said) { tv.close3(true, his); await c.wait(1300); await c.landed(); await c.wait(i ? 100 : 300); }
+  const news = prize && !prize.told && !prize.p.gone && left !== 1; /* one thing at a time: a prize on the TV, or a word from him */ tv.onto = (p) => show(p); const said = (own || !news) && word && await word(); /* → address() in tv/show.js: he speaks to one of them, and that is the picture; or to everybody, and then it is his, with this on the screen */
+  if (said) { tv.close3(true, his); if (tv.staged) his(); /* his line is a row with the crew, which doesn't ask for it */ await c.wait(1300); await c.landed(); await c.wait(i ? 100 : 300); }
   else if (!news && ps[0].score) { if (all || n < 2) await c.wait(500); else { show(lead[0], ...ahead()); await c.wait(pile ? BEATS.close - 500 : BEATS.close); } if (pile) { node.replaceChildren(); w.shot(pile, 0); await c.wait(i ? 1200 : 1400); } }
   tv.onto = null; tv.close3(false);
 }
