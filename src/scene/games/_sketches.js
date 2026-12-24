@@ -192,7 +192,7 @@ const SCENES = {
 
   /** Run For It: somebody leans on the boulder, two quarrel about the front place. It creaks. Nobody moves. Hush, says the one who leaned on it. It doesn't */
   chase: {
-    size: 1.2, short: 3.6,
+    size: 1.2, short: 2.4,
     async play(k) {
       const [lazy, ...rest] = k.cast, n = k.ps.length, A = k.arena, R = 2.55, B0 = -4.6, rock = new T.Group(), body = new T.Group(), model = A && A.parts && A.parts.rock; let bx = B0, spin = 0, jig = 0, v = 0, t0 = 1e9; const RUN = 2.9, TOP = 9, way = (t) => { const a = 0.5, b = 0.6, u = clamp(t, 0, RUN); return TOP * (u < a ? u * u / 2 / a : u < RUN - b ? u - a / 2 : RUN - a / 2 - b / 2 - (RUN - u) * (RUN - u) / 2 / b); }, ALL = way(RUN);
       if (model) { const o = model.clone(); o.visible = o.castShadow = true; body.add(o); } else body.add(K.mesh([K.ball(R, { c: 0x6e6a5e, c2: 0x8b8574, seg: 28 })], { matte: true })); rock.add(body); k.add(rock); if (A && A.ground) A.ground(rock, 2.3); const roll = (d) => { if (A && A.roll) A.roll(64 - ALL + d); }; roll(0); // the path has gone round exactly once when they stop: the game takes over without a jump
@@ -238,7 +238,7 @@ const SCENES = {
     size: 1.4, short: 3.2, foot: 'footstone', props: async (w) => ({ art: w.r && w.hall && w.hall.arena ? (await import('./paint.js')).floorPaint(w, w.hall.arena) : null, pot: await prop('bucket') }),
     async play(k, { art, pot }) {
       const [neat, stray, ...rest] = k.cast, victim = rest[0], pat = !victim || Math.random() < 0.4, C = { x: -0.3, z: 1.55 }, Z = 1.62, dab = (p, x, z, r) => { if (art) art.stamp(0, x, z, r, p.color); };
-      if (art) { k.add(art.mesh); k.bye.push(() => art.free()); k.w.tick(() => { if (k.on) art.flush(); }); } dab(neat, C.x, C.z, 1.0); for (let i = 0; i < 9; i++) dab(neat, C.x + Math.cos(i * 0.7) * 0.75, C.z + Math.sin(i * 0.7) * 0.5, 0.62);
+      if (pat) k.from = 4.1; if (art) { k.add(art.mesh); k.bye.push(() => art.free()); k.w.tick(() => { if (k.on) art.flush(); }); } dab(neat, C.x, C.z, 1.0); for (let i = 0; i < 9; i++) dab(neat, C.x + Math.cos(i * 0.7) * 0.75, C.z + Math.sin(i * 0.7) * 0.5, 0.62);
       if (pot) { pot.traverse((o) => { if (o.name === 'bucketPaint') o.material.color.set(neat.color); }); pot.scale.setScalar(1.25); k.add(pot, [-2.0, 0, 0.35]); if (k.arena && k.arena.ground) k.arena.ground(pot, 0.5); }
       k.put(neat, C.x - 0.1, 0.1, 0).play(neat, 'wipe', 'smug'); k.put(stray, -6.1, Z, PI / 2); rest.forEach((p, i) => k.put(p, [3.9, -3.1, -1.45][i], [0.2, -0.4, -1.2][i], [-0.5, 0.5, 0.2][i])); rest.forEach((p, i) => k.play(p, ['huffhair', 'whistle', 'scratch'][i], 'idle'));
       k.cut({ pos: [-2.7, 2.2, 5.6], look: [-0.6, 0.6, 0.8], fov: 34 }, k.shot([neat, { x: -1.9, z: Z + 0.6 }, { x: 1.4, z: Z + 0.6 }], { high: 3.5, up: 3.4, feet: 0.82 }), 2.2); k.till(1).then(() => { k.tags = true; });
@@ -262,7 +262,7 @@ const SCENES = {
 
   /** Pass It On: one finger too many, and the humming nest comes down. Away with it, from paw to paw, to the one who is looking the other way and thinks it is a present */
   hornets: {
-    size: 1.4, short: 3.6, hide: ['rock2', 'rock3'], props: async () => ({ nest: await thing('nest', 0xc8a266, 0.4), bees: (await Promise.all([1, 2, 3, 4].map(() => prop('hornet')))).filter(Boolean) }),
+    size: 1.4, short: 3.3, hide: ['rock2', 'rock3'], props: async () => ({ nest: await thing('nest', 0xc8a266, 0.4), bees: (await Promise.all([1, 2, 3, 4].map(() => prop('hornet')))).filter(Boolean) }),
     async play(k, { nest, bees }) {
       const l = k.cast, n = l.length, poker = l[0], last = l[n - 1], G = n > 4 ? 1.62 : 1.8, X = (i) => (i - (n - 1) / 2) * G + 0.45, Z = 0.55, NX = X(0) - 1, NZ = Z + 0.4, TOP = 1.85, S1 = n > 4 ? 0.46 : 0.52;
       l.forEach((p, i) => k.put(p, X(i), Z, 0)); nest.scale.setScalar(0.95); k.add(nest, [NX, TOP, NZ]); const string = k.add(new T.Mesh(new T.CylinderGeometry(0.022, 0.03, 9, 6).translate(0, 4.5, 0), new T.MeshLambertMaterial({ color: 0x4d5a2c })), [NX, TOP + 0.3, NZ]); string.castShadow = true;
@@ -316,7 +316,7 @@ export async function sketch(world, c, id, players, o = {}) {
   let things = {}; try { things = S.props ? await S.props(world) : {}; } catch (e) { console.warn('sketch', id, e.message); } if (dead()) return null; if (h.sketch) h.sketch.stop();
   let sign = null; const said = new Promise((ok) => { sign = ok; }), k = new Skit(world, c, ps, { ...S, ...o }); k.sign = () => { if (k.cue && !k.ahead) k.cue.hit('sign'); k.come = true; sign(); }; world.busyLine = true;
   const api = { skit: k, set() { if (k.runs || !k.on) return; k.runs = true; k.last = world.clock.t(); if (c && c.audio && c.audio.cue) k.cue = c.audio.cue(id, { short: !!o.short }); for (const l of k.loops) l.go(); }, play() { api.set(); return said; }, stop() { k.stop(); sign(); if (h.sketch === api) h.sketch = null; }, /** is the name to be seen over the head? Not in the very first, close picture */ named() { return k.tags; } }; h.sketch = api;
-  S.play(k, things).then(() => { sign(); k.linger(); }, (e) => { console.error('sketch', id, e); sign(); }); if (o.short) await k.skip(S.short - LEAD); return dead() ? (api.stop(), null) : api;
+  S.play(k, things).then(() => { sign(); k.linger(); }, (e) => { console.error('sketch', id, e); sign(); }); if (o.short) await k.skip((k.from || S.short) - LEAD); return dead() ? (api.stop(), null) : api;
 }
 /** has this show had this game already? Then the short version will do */
 const SEEN = new WeakMap(); export function again(c, id) { const g = c && c.game && c.game.log; if (!g) return false; const l = SEEN.get(g) || new Set(), was = l.has(id); l.add(id); SEEN.set(g, l); return was; }
