@@ -2,8 +2,19 @@
 import * as T from './vendor/three.js';
 import { Actor, placeholderBody } from './actor.js';
 import { Ahead } from './ahead.js';
-import { whoOf } from '../shared/brand.js';
+import { CAST_SIZE, whoOf } from '../shared/brand.js';
 export { T };
+// Two ways to develop the picture, chosen by the sign of the exposure so that no shader is ever compiled twice: above zero the bright film of the jungle; below zero the film of the studio. It works on each colour by itself, so that a red suit stays red
+// into its lights, it has a real toe (black cloth is black) and a soft shoulder (white cloth keeps its folds); only the very brightest light runs a little into the other colours, as on film.
+const ACES = 'vec3 ACESFilmicToneMapping( vec3 color ) {', C = T.ShaderChunk; C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace(ACES, `${ACES}
+	if ( toneMappingExposure < 0.0 ) { color = max( color * - toneMappingExposure - 0.0030, 0.0 ); float top = max( color.r, max( color.g, color.b ) ); color = mix( color, vec3( top ), 0.10 * smoothstep( 1.2, 5.0, top ) ); vec3 f = 1.0 - exp( - color * 1.7 ); return saturate( mix( f, f * f * ( 3.0 - 2.0 * f ), 0.62 ) ); }`);
+// And cloth under studio lamps: this renderer gives a rough suit the same white gleam as lacquer, which lays a grey veil over dark cloth and reads as vinyl. In the studio whatever is rough and no metal gleams weakly and in its own colour,
+// as woven cloth and powdered skin do. Smooth things (buzzers, eyes, varnish) keep their reflections
+C.lights_physical_fragment += `
+#ifdef TONE_MAPPING
+	if ( toneMappingExposure < 0.0 ) { float woven = smoothstep( 0.32, 0.42, roughnessFactor ) * ( 1.0 - metalnessFactor ); material.specularColor = mix( material.specularColor, vec3( 0.0040 ) + 0.05 * diffuseColor.rgb, woven ); material.specularF90 = mix( material.specularF90, 0.10, woven ); }
+#endif
+`;
 
 const load = (f) => import(f).catch((e) => { console.warn(f, e.message); return null; });
 export class World {
@@ -62,7 +73,7 @@ export class World {
     if (!this.on) return; const A = this.ahead, first = !this._other; this._other = true; if (first) A.job(async () => { for (let i = 0; !this.set && i < 200; i++) await new Promise((r) => setTimeout(r, 100)); await this._build('jungle'); }, 1200); // the lobby first
     for (const p of this.players) { const k = whoOf(p) + '|' + p.look + '|' + p.color; if (p._ready === k) continue; p._ready = k; A.job(async () => { const kind = this.name === 'jungle' ? 'studio' : 'jungle'; if (!this.actors.has(p) || this.kept(kind, p)) return; const b = await this._make(kind, p); await A.warm(b.root, kind); A.job(() => (!A.hurry && !b.root.parent && this.kept(kind, p) === b ? this._picture(kind, p, b) : null), 0, 2); }, 60); }
     if (first) A.job(async () => { const h = await load('./cast/hosts.js'); if (!h) return; const g = h.gloria({ jungle: true }); await A.warm(g.root, 'jungle'); g.dispose(); await A.palette('jungle'); await A.palette('studio'); }, 100);
-    if (first && !this.low) for (let who = 0; who < 5; who++) A.job(async () => { if (this.busyLine || !this.bright) return; const m = await load('./cast/monkey.js'); if (m && m.prepare) await m.prepare(who, () => this.breathe()); }, 500, 3); // an empty lobby has time: whoever joins later finds their animal already sculpted
+    if (first && !this.low) for (let who = 0; who < CAST_SIZE; who++) A.job(async () => { if (this.busyLine || !this.bright) return; const m = await load('./cast/monkey.js'); if (m && m.prepare) await m.prepare(who, () => this.breathe()); }, 500, 3); // an empty lobby has time: whoever joins later finds their animal already sculpted
   }
   actor(p) { return this.actors.get(p); }
   /** someone who isn't a player: host, giant beast. body as for Actor. Removed at the end of the round unless keep */
@@ -121,7 +132,7 @@ export class World {
     if (this.scale > 0.45) { this.scale = Math.max(0.45, this.scale * (ms > 90 ? 0.6 : 0.75)); this._size(); } this.strain = (this.strain || 0) + 1; for (const x of this.actors.values()) if (x.body.thin) x.body.thin(this.strain); this._shade();
   }
   /** very tired: no moving shadows. The lamp's shadow box is emptied and left alone: turning shadows off instead would compile every shader again */
-  _shade() { if (!this.r || !(this.strain > 2) || !this.r.shadowMap.enabled || !this.set) return; this.set.root.traverse((o) => { if (o.isLight && o.shadow && o.castShadow) { const c = o.shadow.camera; c.near = 0.01; c.far = 0.02; c.updateProjectionMatrix(); } }); this.r.shadowMap.autoUpdate = false; this.r.shadowMap.needsUpdate = true; }
+  _shade() { if (this.r && this.set && this.set.thin) this.set.thin(this.strain || 0); if (!this.r || !(this.strain > 2) || !this.r.shadowMap.enabled || !this.set) return; this.set.root.traverse((o) => { if (o.isLight && o.shadow && o.castShadow) { const c = o.shadow.camera; c.near = 0.01; c.far = 0.02; c.updateProjectionMatrix(); } }); this.r.shadowMap.autoUpdate = false; this.r.shadowMap.needsUpdate = true; }
   /** never more pixels than Full HD, nor more than the window can show */
   _size() { const d = Math.min(2, window.devicePixelRatio || 1), k = this.fixed ? 1 : Math.max(0.5, Math.min(1, window.innerWidth * d / 1920, window.innerHeight * d / 1080)); this.r.setSize(Math.round(1920 * k * this.scale), Math.round(1080 * k * this.scale), false); }
 }

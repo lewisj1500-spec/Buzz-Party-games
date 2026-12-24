@@ -11,7 +11,7 @@ export function token(p, size) { return el('span.tok', { 'data-look': p.look, 'd
 export function chip(p) { return el('span.chip', { style: { '--c': p.color, '--k': p.ink } }, token(p), p.name); }
 export const shape = (i) => el('i.shape.' + ANSWERS[i]);
 /** a row of marks */
-const heads = (ps) => el('div.heads', ps.map((p, i) => { const t = token(p); if (i) t.style.marginLeft = '8px'; return t; }));
+const heads = (ps, tight) => el('div.heads', ps.map((p, i) => { const t = token(p); if (i) t.style.marginLeft = tight ? '-18px' : '8px'; return t; })); // tight: one half behind the other, when the words need the room
 /** pod and lane width for n players */
 export const laneW = (n) => Math.min(340, Math.floor(1860 / n) - 10);
 
@@ -28,9 +28,11 @@ export function questionBoard({ q, options = [], cat, n, of, art, hold }) {
     node: root, opts,
     open() { post.classList.remove('held'); return api; },
     set(i, s) { opts[i].dataset.s = s; return api; },
-    setPicks(picks) { post.classList.add('picked'); opts.forEach((o, i) => { const old = o.querySelector('.heads'); if (old) old.remove(); const who = [...picks].filter(([, v]) => (v && v.d !== undefined ? v.d : v) === i); o.append(heads(who.map(([p]) => p))); }); return api; },
+    setPicks(picks) { post.classList.add('picked'); opts.forEach((o, i) => { const old = o.querySelector('.heads'); if (old) old.remove(); const who = [...picks].filter(([, v]) => (v && v.d !== undefined ? v.d : v) === i); let tight = false; if (who.length) { const t = o.querySelector('span'), over = () => t && t.offsetWidth > o.clientWidth - 82 - room; let room = who.length * 56 + 10; if (over()) { tight = true; room = who.length * 30 + 34; if (over()) o.classList.add('long'); } o.style.paddingRight = room + 'px'; } /* nobody's sign on top of the words */ o.append(heads(who.map(([p]) => p), tight)); }); return api; },
     tags(list) { post.classList.add('vals'); opts.forEach((o, i) => o.append(el('em', list[i]))); return api; },
     reveal(right, { fact, picks } = {}) { api.open(); root.classList.add('told'); opts.forEach((o, i) => (o.dataset.s = i === right ? 'right' : 'wrong')); if (picks) api.setPicks(picks); if (fact) root.append(el('div.qfact', fact)); return api; },
+    /** the board leaves; strap: [short, the rest] stays as one line at the top of the picture */
+    aside(strap) { root.classList.add('aside'); if (strap) root.append(el('div.strap', el('b', strap[0]), el('p', strap[1]))); return api; },
   };
   return api;
 }
@@ -69,6 +71,17 @@ const probe = document.createElement('canvas').getContext('2d');
 export const squeeze = (text, w, size, weight = 800) => { probe.font = `${weight} ${size}px Archivo, Arial, sans-serif`; return Math.min(1, w / Math.max(1, probe.measureText(String(text)).width)); };
 /** squeeze one line of text into w pixels: a narrower cut of the letters first, then smaller */
 export function fit(n, w, size) { const k = squeeze(n.textContent, w, size) * 0.99, cut = 0.87; n.style.fontStretch = k < 1 ? Math.max(76, Math.round(100 - (1 - k) * 185)) + '%' : ''; n.style.fontSize = Math.max(18, Math.floor(size * Math.min(1, k / cut))) + 'px'; }
+/**
+ * Words in a box, as large as they go: on one line or on more, a narrower cut of the letters before a smaller size, never less than `min` unless the box is simply too small. w, h: the box in pixels; lines: how many there may be at most.
+ * docs/LOOK.md, "How big": a question 44, an answer 34, anything else somebody needs 28
+ */
+export function words(n, text, w, { max = 40, min = 34, lines = 1, h = 1e4, weight = 700 } = {}) {
+  text = String(text); probe.font = `${weight} 100px Archivo, Arial, sans-serif`; const t = text.split(' '), wide = (a, b) => probe.measureText(t.slice(a, b).join(' ')).width / 100, CUT = 0.87, LINE = 1.06; let best = null;
+  const cut = (from, left) => { if (left === 1) return { m: wide(from, t.length), at: [] }; let q = null; for (let i = from + 1; i <= t.length - left + 1; i++) { const r = cut(i, left - 1), m = Math.max(wide(from, i), r.m); if (!q || m < q.m) q = { m, at: [i, ...r.at] }; } return q; }; // where to break so that the longest line is as short as can be
+  for (let l = 1; l <= Math.min(lines, t.length, 4); l++) { const c = cut(0, l), size = Math.min(max, Math.floor(w / Math.max(0.01, c.m * CUT)), Math.floor(h / (l * LINE))); if (!best || (best.size < min && size > best.size) || size > best.size * 1.25) best = { size, ...c }; }
+  if (best.size < min) best.size = Math.min(min, Math.floor(w / (best.m * 0.82)), Math.floor(h / ((best.at.length + 1) * LINE))); /* the narrowest cut there is, before anything gets too small */ const k = Math.min(1, w / (best.m * best.size)) * 0.99, ends = [0, ...best.at, t.length]; n.style.fontSize = best.size + 'px'; n.style.fontStretch = k < 0.985 ? Math.max(66, Math.round(100 - (1 - k) * 185)) + '%' : ''; n.style.lineHeight = LINE; n.style.whiteSpace = 'nowrap';
+  n.replaceChildren(...ends.slice(1).map((e, i) => (i ? [' ', el('br'), t.slice(ends[i], e).join(' ')] : [t.slice(0, e).join(' ')])).flat()); return n;
+}
 export function meter() { const i = el('i'); i.style.transform = 'scaleX(0)'; const node = el('div.meter', i); return { node, set: (v) => (i.style.transform = `scaleX(${Math.max(0, Math.min(1, v))})`) }; }
 /** four panels in the answer colours, first to fourth */
 export function tiles(content) {

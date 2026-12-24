@@ -8,7 +8,7 @@ import { gloat, mercy } from './_mini.js';
 const TOY = { dome: { label: 'Boo!' }, bars: [], note: 'You are out. Heckle!', multi: true }, PAY = [1000, 600, 400, 250, 150];
 /**
  * Last one standing, in the studio. lose(list) takes a life from each and returns those it put out (together = they share the place) · spare(list): false when that would leave nobody ·
- * toys(fn): everybody who is out can heckle from now on, fn(player) at every press · finish(): pay by how long they lasted, best first (those who left together share the prizes of their places), returns the winners
+ * toys(fn): everybody who is out can heckle from now on, fn(player) at every press · finish(prizes, quiet): pay by how long they lasted, best first (those who left together share the prizes of their places), returns the winners
  */
 export class Last {
   constructor(ctx, lives = 1) { this.ctx = ctx; this.crew = ctx.players.slice(); this.solo = this.crew.length === 1; this.left = new Map(this.crew.map((p) => [p, lives])); this.gone = []; this.toy = new Map(); this.t0 = ctx.t(); }
@@ -21,8 +21,8 @@ export class Last {
   toys(fn) {
     for (const p of this.ctx.players) if (!this.is(p) && !this.toy.has(p)) { let was = -999; this.toy.set(p, this.ctx.open({ w: 'pad', to: p, p: TOY, input: (x, k, id, at) => { if (k === 'press' && at - was > 220) { was = at; fn(p); } }, async bot(x, emit, wait) { for (;;) { await wait(1500 + Math.random() * 5000); emit('press', 'dome'); } } })); }
   }
-  finish(pay = PAY) {
-    for (const h of this.toy.values()) h.close(); const { ctx } = this; if (!this.solo && this.alive.length === 1) ctx.line('minigood', { p: this.alive[0] }, { wait: false }).catch(() => {}); const groups = [this.alive, ...this.gone.slice().reverse()].map((g) => g.filter((p) => !p.gone)).filter((g) => g.length); let n = 0;
+  finish(pay = PAY, quiet = false) {
+    for (const h of this.toy.values()) h.close(); const { ctx } = this; if (!quiet && !this.solo && this.alive.length === 1) ctx.line('minigood', { p: this.alive[0] }, { wait: false }).catch(() => {}); const groups = [this.alive, ...this.gone.slice().reverse()].map((g) => g.filter((p) => !p.gone)).filter((g) => g.length); let n = 0;
     for (const g of groups) { const each = Math.round(g.reduce((x, _, i) => x + (pay[n + i] || 0), 0) / g.length / 50) * 50; for (const p of g) { const pts = ctx.award(p, each), top = g === groups[0]; if (top) { ctx.fx(p, 'win'); ctx.tv.mark(p, 'good'); } ctx.view('look', { good: top || undefined, pts: pts || undefined, text: top ? 'Last one standing!' : 'Out you went' }, p); } n += g.length; } return groups[0] || [];
   }
 }

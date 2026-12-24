@@ -23,6 +23,14 @@ def ex(n):
     if n=='browl':m('MSTR-Eyebrow.L',0,0,.014)
     if n=='level':m('GRP-Eyebrow_4.',0,0,-.007);m('GRP-Eyebrow_3.',0,0,-.003)
     if n=='brows':B(.013);E(.002)
+    if n=='browr':m('MSTR-Eyebrow.R',0,0,.014)
+    if n=='worry':m('GRP-Eyebrow_4.',0,0,.012);m('GRP-Eyebrow_2.',0,0,-.005)
+    if n=='frown':m('GRP-Eyebrow_4.',-.005,0,-.013);m('GRP-Eyebrow_3.',0,0,-.006);m('GRP-Eyebrow_1.',0,0,.002)
+    if n in('grinl','grinr'):m('ACT-Lips_Corner.'+n[-1].upper(),.016,.002,.014);m('ACT-Cheek_Outer.'+n[-1].upper(),0,0,.008)
+    if n=='down':m(L,-.002,0,-.015);U(.003);W(.004)
+    if n=='purse':m(L,-.012,-.002,0)
+    if n=='squint':E(-.004,.006)
+    if n=='wide':E(.007,-.002)
 MS=[o for o in bpy.data.collections['CH-'+who].all_objects if o.type=='MESH' and not o.hide_render and not o.name.startswith('WGT')]
 for o in MS:
     for m in o.modifiers:

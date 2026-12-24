@@ -14,11 +14,13 @@ function plain(world) {
   root.add(new T.HemisphereLight(0xc3d0c8, 0x5a5a40, 1.3), sun, sun.target, front, front.target); world.set.root.visible = false; world.scene.background = new T.Color(0x0a120d); if (world.scene.fog) { const f = world.scene.fog.clone(); f.near = 900; f.far = 1000; world.scene.fog = f; } if (world.r) world.r.toneMappingExposure = 1; world.add(root); return { root, shot: SHOT };
 }
 /** where everybody waits, small, in the middle of it */
-let row = false; // over the river they stand on the trunk
-export const waiting = (k, n) => (row ? new T.Vector3((k - (n - 1) / 2) * 2.5, 0, 0) : new T.Vector3((k - (n - 1) / 2) * 2.7, 0, 1.4 + (k % 2) * 0.7));
+const ROW = [2.7, 1.4, 0.7], ROWS = { crossing: [2.5, 0, 0], camp: [2.4, 1.4, -0.7], lagoon: [2, 0.4, 0.7], ravine: [2.9, 0.4, 0, -0.3] }; // metres apart, how near, every second one nearer, moved sideways: on the trunk over the river, clear of the stumps and bushes, well on the platform
+let row = ROW;
+export const waiting = (k, n) => new T.Vector3((k - (n - 1) / 2) * row[0] + (row[3] || 0), 0, row[1] + (k % 2) * row[2]);
 export async function hall(world, id) {
-  if (!world.on || !world.set || world.name !== 'jungle') return null; const name = ARENAS[id]; let A = null; row = name === 'crossing';
+  if (!world.on || !world.set || world.name !== 'jungle') return null; const name = ARENAS[id]; let A = null; row = ROWS[name] || ROW;
   if (name) try { A = await (await import('./sets/arena.js')).arena(world, name); } catch (e) { console.warn('hall', name, e.message); } if (!A) A = plain(world);
+  if (id === 'shove' && A.parts) { for (const k of ['ring0', 'shade0']) if (A.parts[k]) A.parts[k].visible = false; if (A.shade && A.shade.scale) A.shade.scale.setScalar(5.8 / 7); } // the platform as it is when the game begins
   if (!A.parts || !(A.floor || Object.keys(A.parts).length)) A.root.add(floor()); const h = (world.hall = { root: A.root, shot: A.shot || SHOT, keep: !!name, arena: name && A.parts ? A : null });
   // from the first frame on, also when the way here is skipped: its own camera, and the monkeys small in their places
   world.busyLine = true; world.shot(h.shot, 0); const ps = (world.players || []).filter((p) => world.actor(p)); ps.forEach((p, k) => { const a = world.actor(p); a.root.scale.setScalar(1.3); a.put(waiting(k, ps.length), 0).play('idle').face('happy'); });

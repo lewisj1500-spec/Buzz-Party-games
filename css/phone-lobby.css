@@ -1,5 +1,5 @@
 /* The waiting room (src/phone/widgets/lobby.js). First page (#phone[data-room=pick]): who you are and your colour. Second page: the show. Wood and brass as everywhere (phone-skin*.css, loaded later, hence some long selectors).
-   Each page fits a small phone between the bars of its browser (375 x 553); only something lower scrolls. */
+   Each page fits a small phone between the bars of its browser (375 x 553); only something lower scrolls. On short screens the little headings go: faces and named colours speak for themselves. */
 #phone[data-room=pick] .top,#phone[data-scene=lobby] .sk-desk{display:none!important}
 #phone[data-scene=lobby] .sk{background:linear-gradient(rgba(8,5,4,.25),rgba(8,5,4,.62)),url(../assets/phone/a-slats.webp) center/auto 100%}#phone[data-scene=lobby] .sk-beam{opacity:.2}
 .lb{position:relative;z-index:1;flex:1;min-height:0;display:flex;flex-direction:column;gap:9px;width:100%;max-width:480px;margin:0 auto;padding:16px 14px calc(14px + var(--sab));overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
@@ -16,8 +16,9 @@
 .lb-plate::before,.lb-btn::before,.lb-set::before,.lb-card::before{content:"";position:absolute;z-index:-1;inset:-4px;border:22px solid transparent;border-image:url(../assets/phone/a-bar.webp) 66 fill/16px stretch;pointer-events:none}
 .lb-plate::before{inset:-3px 0}
 
-/* five faces, five colours */
+/* eight faces in two rows of four, five colours in one */
 .lb-row{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:2px 0}
+.lb-cast{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 6px}
 .lb-face,.lb-hue,label.key.lb-face:not(.dome):not(.bar),label.key.lb-hue:not(.dome):not(.bar){display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;min-width:0;min-height:0}
 .lb-face i,.lb-hue i{position:relative;display:block;border-radius:50%;box-shadow:0 0 0 2px #b98237,0 3px 8px rgba(0,0,0,.6);transition:transform .14s cubic-bezier(.2,.9,.3,1)}
 .lb-face i{width:min(100%,72px);aspect-ratio:1;overflow:hidden;background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.3),transparent 70%),var(--mine)}
@@ -48,6 +49,7 @@
 /* waiting for the leader: more room for yourself */
 .lb.wait{justify-content:center;gap:16px}.lb.wait .lb-you{flex:0 1 auto;max-height:none;flex-direction:column;align-items:stretch}.lb.wait .lb-you .lb-card{flex:0 1 auto;height:min(40vh,300px)}.lb.wait .lb-btn{flex:none}
 .lb.wait .note{font-size:17px;text-wrap:balance}.lb.wait .lb-set>span{width:auto;flex:1.4 1 0}
-@media(max-height:620px) and (orientation:portrait){.lb{gap:7px;padding-top:12px;padding-bottom:calc(10px + var(--sab))}.lb.pick{padding-top:calc(12px + var(--sat))}.lb h3{margin-top:5px}.lb-hue{gap:5px!important}.lb-hue i{width:46px;height:46px}.lb-face i{width:min(100%,62px)}#phone .lb .big{margin-top:5px;min-height:52px}}
-@media(min-aspect-ratio:1/1) and (max-height:520px){.lb.pick{display:grid;max-width:none;grid-template:auto auto auto auto auto minmax(0,1fr)/44% 1fr;gap:6px 24px}.lb.pick h2{grid-column:2}.lb-stage{grid-area:1/1/7/2;min-height:0;max-height:none;margin-bottom:26px}.lb-plate{grid-area:6/1}.lb.pick h3,.lb-row,.lb.pick .big{grid-column:2}.lb-plate{align-self:end}.lb-face i{width:56px}.lb-hue i{width:42px;height:42px}#phone .lb.pick .big{align-self:end}.lb-you{flex:none;height:100px}.lb.wait{justify-content:flex-start;gap:10px}.lb.wait .lb-you{height:auto}.lb.wait .lb-you .lb-card{flex:none;height:118px}}
+@media(max-height:700px) and (orientation:portrait){.lb.pick h3{display:none}.lb-face i{width:min(100%,66px)}}
+@media(max-height:620px) and (orientation:portrait){.lb{gap:7px;padding-top:12px;padding-bottom:calc(10px + var(--sab))}.lb.pick{padding-top:calc(12px + var(--sat))}.lb h3{margin-top:5px}.lb-hue{gap:5px!important}.lb-hue i{width:46px;height:46px}.lb-cast{gap:7px 4px}.lb-face i{width:min(100%,57px)}#phone .lb .big{margin-top:5px;min-height:52px}}
+@media(min-aspect-ratio:1/1) and (max-height:520px){.lb.pick h3{display:none}.lb-cast{gap:7px 4px;padding:6px 0}.lb.pick{display:grid;max-width:none;grid-template:auto auto auto auto auto minmax(0,1fr)/44% 1fr;gap:6px 24px}.lb.pick h2{grid-column:2}.lb-stage{grid-area:1/1/7/2;min-height:0;max-height:none;margin-bottom:26px}.lb-plate{grid-area:6/1}.lb.pick h3,.lb-row,.lb.pick .big{grid-column:2}.lb-plate{align-self:end}.lb-face i{width:54px}.lb-hue i{width:42px;height:42px}#phone .lb.pick .big{align-self:end}.lb-you{flex:none;height:100px}.lb.wait{justify-content:flex-start;gap:10px}.lb.wait .lb-you{height:auto}.lb.wait .lb-you .lb-card{flex:none;height:118px}}
 @media(min-height:760px) and (orientation:portrait){.lb{gap:13px}.lb.pick,.lb.lead{justify-content:center}.lb-stage{max-height:380px}.lb-stage .lb-people{left:-6%;width:84%}.lb-stage .lb-tribe{width:48%}.lb-hue i{width:56px;height:56px}.lb-you{max-height:200px}.lb-set,.lb-two .lb-btn{height:52px}.lb h3{margin-top:12px}#phone .lb .big{min-height:60px;margin-top:16px}}

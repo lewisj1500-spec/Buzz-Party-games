@@ -39,6 +39,7 @@ Moods: `idle happy sad shock think sleep angry dizzy smug`.
 One-shots (used with react): `press wave jump laugh throw catch point splash tada bow eat`. All others loop or hold.
 
 **Body builders** (`src/scene/cast/tribe.js`, `contestants.js`): `export function body(look, player)` → `{root, joints, rest, face(mood), update?(dt, t), dispose?()}` from `makeRig()` in `rig.js`.
+**Cast:** `CAST_SIZE` in `src/shared/brand.js` characters (`player.who`), each with a person in the studio and a monkey in the jungle (`monkey.js`, one entry per character in its tables, model from `tools/blender/monkey_make.py <file> <who>`), five colours (`player.look`). `PEOPLE` says how many have a person of their own yet; the rest borrow one (`personOf`). A new one also needs its phone pictures (`tools/portraits.mjs`).
 `src/scene/cast/hosts.js`: `gloria()` (Vic Fanfare, the presenter; the function keeps its first name) → a body on the same rig.
 **Sets** (`src/scene/sets/studio.js`, `jungle.js`): `export async function build(world)` → `{root, background, fog, environment, exposure, shots:{…}, seat(actors), reset(), update(dt,t), mark(actor, state), pressed(actor, id), cue(name, o)}`. Everything but `root` and `shots` is optional.
 **Jungle props** (`src/scene/props.js`): shared helpers for mini-games.

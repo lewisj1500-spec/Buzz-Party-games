@@ -3,6 +3,7 @@
 All music here was written for this game: melodies, chords, rhythms and arrangements are original, and are kept as scores in `src/audio/make/`.
 The files in this folder are rendered from those scores by `src/audio/make/build.py`. Nothing in this folder is a recording of somebody else's music.
 The instruments and noises are samples released under **CC0 1.0** (public domain: may be used, changed and passed on, no credit required). Credit is given anyway.
+The one exception is a handful of recordings in the jungle games' file, listed below: they are **CC BY 3.0** and must be credited.
 
 ## Instruments
 | Library | By | Where | Licence |
@@ -76,6 +77,30 @@ From Freesound, each marked CC0 1.0 by the person who recorded it. Fetched throu
 - [414411](https://freesound.org/s/414411/) Mineiros Brasil selva - 6.12.17 - dusk chorus - cicadas n birds.wav · samwd
 - [414985](https://freesound.org/s/414985/) Audience applause with cheering.wav · Riancodgamer
 - [421726](https://freesound.org/s/421726/) Bees swarming · FedeFrede
+
+## Jungle games (`sfx-jungle.mp3`)
+Built by `src/audio/make/sfx_jungle.py` from the instruments above and 86 recordings from Freesound, again fetched through FSD50K. Every one was cut, filtered, changed in speed and mixed with others.
+
+**CC BY 3.0** (https://creativecommons.org/licenses/by/3.0/): these people must be named wherever the game is published. Their recordings were changed as described above.
+
+| Recording | By |
+|---|---|
+| [77938](https://freesound.org/s/77938/) Ropeswoosh 3.wav | Benboncan |
+| [88511](https://freesound.org/s/88511/) squish.wav | GagaMan |
+| [97380](https://freesound.org/s/97380/) african_lion.wav | soundbytez |
+| [204026](https://freesound.org/s/204026/) Impacts_Splatter_Pineapple_001.wav | duckduckpony |
+| [232358](https://freesound.org/s/232358/) Heavy Impacts | RICHERlandTV |
+| [344537](https://freesound.org/s/344537/) small-spill-splash-pour-splat-paint.wav | newagesoup |
+| [361448](https://freesound.org/s/361448/) wasp 07 | spalena |
+| [377157](https://freesound.org/s/377157/) Smashing head on wall | pfranzen |
+| [387705](https://freesound.org/s/387705/) Face Slap | Jagadamba |
+| [387749](https://freesound.org/s/387749/) Slap 8 | Jagadamba |
+| [387753](https://freesound.org/s/387753/) Slap 10 | Jagadamba |
+| [387756](https://freesound.org/s/387756/) Slap 11 | Jagadamba |
+| [394443](https://freesound.org/s/394443/) Bamboo Swing, B11.wav | InspectorJ |
+| [412125](https://freesound.org/s/412125/) Grassy thud | Coolshows101sound |
+
+**CC0 1.0**, named all the same: [863](https://freesound.org/s/863/) memexikon, [13837](https://freesound.org/s/13837/) adcbicycle, [13857](https://freesound.org/s/13857/) adcbicycle, [13900](https://freesound.org/s/13900/) adcbicycle, [26769](https://freesound.org/s/26769/) Walter_Odington, [32635](https://freesound.org/s/32635/) carrigsound, [32638](https://freesound.org/s/32638/) carrigsound, [32639](https://freesound.org/s/32639/) carrigsound, [32642](https://freesound.org/s/32642/) carrigsound, [32643](https://freesound.org/s/32643/) carrigsound, [32644](https://freesound.org/s/32644/) carrigsound, [32646](https://freesound.org/s/32646/) carrigsound, [48248](https://freesound.org/s/48248/) stomachache, [50623](https://freesound.org/s/50623/) vibe_crc, [60007](https://freesound.org/s/60007/) qubodup, [60017](https://freesound.org/s/60017/) qubodup, [60023](https://freesound.org/s/60023/) qubodup, [69571](https://freesound.org/s/69571/) Bidone, [82802](https://freesound.org/s/82802/) payattention, [94891](https://freesound.org/s/94891/) Faceonmars, [94920](https://freesound.org/s/94920/) higginsdj, [106130](https://freesound.org/s/106130/) j1987, [106135](https://freesound.org/s/106135/) j1987, [117289](https://freesound.org/s/117289/) Alexsani, [119132](https://freesound.org/s/119132/) esperri, [133282](https://freesound.org/s/133282/) animationIsaac, [139769](https://freesound.org/s/139769/) cognito perceptu, [143257](https://freesound.org/s/143257/) Zabuhailo, [146977](https://freesound.org/s/146977/) JWMalahy, [148972](https://freesound.org/s/148972/) Adam_N, [164486](https://freesound.org/s/164486/) Adam_N, [166963](https://freesound.org/s/166963/) jamesabels, [174788](https://freesound.org/s/174788/) toiletrolltube, [187136](https://freesound.org/s/187136/) 000600, [215473](https://freesound.org/s/215473/) JoeNovice, [235929](https://freesound.org/s/235929/) KFerentchak, [264154](https://freesound.org/s/264154/) Reitanna, [273384](https://freesound.org/s/273384/) sturmankin, [322415](https://freesound.org/s/322415/) Glitchedtones, [332661](https://freesound.org/s/332661/) Reitanna, [345793](https://freesound.org/s/345793/) Christinesguitar, [346692](https://freesound.org/s/346692/) Adam_N, [346694](https://freesound.org/s/346694/) Adam_N, [349266](https://freesound.org/s/349266/) Adam_N, [349271](https://freesound.org/s/349271/) Adam_N, [353799](https://freesound.org/s/353799/) monte32, [360942](https://freesound.org/s/360942/) gprosser, [379175](https://freesound.org/s/379175/) 13F_Panska_Petruzelova_Anna, [386226](https://freesound.org/s/386226/) ldezem, [388518](https://freesound.org/s/388518/) singingmonk02, [389458](https://freesound.org/s/389458/) lzmraul, [390733](https://freesound.org/s/390733/) FunWithSound, [394859](https://freesound.org/s/394859/) islandan, [395341](https://freesound.org/s/395341/) ihitokage, [395342](https://freesound.org/s/395342/) ihitokage, [395368](https://freesound.org/s/395368/) ihitokage, [395375](https://freesound.org/s/395375/) sergiovasquez, [395917](https://freesound.org/s/395917/) locontrario23, [395918](https://freesound.org/s/395918/) locontrario23, [398039](https://freesound.org/s/398039/) swordofkings128, [400653](https://freesound.org/s/400653/) LampEight, [401346](https://freesound.org/s/401346/) GiocoSound, [402402](https://freesound.org/s/402402/) MattLeschuck, [402657](https://freesound.org/s/402657/) deleted_user_6479820, [404829](https://freesound.org/s/404829/) nilbul, [411743](https://freesound.org/s/411743/) neilsher, [417752](https://freesound.org/s/417752/) wormer2, [422419](https://freesound.org/s/422419/) BehanSean, [422747](https://freesound.org/s/422747/) KieranKeegan, [422751](https://freesound.org/s/422751/) KieranKeegan, [422762](https://freesound.org/s/422762/) KieranKeegan, [422854](https://freesound.org/s/422854/) IPaddeh.
 
 The monkeys' voices, the wind in the ravine, whooshes and small tones are synthesised by `src/audio/make/sfx.py`.
 Not used on purpose: clips whose description said they were taken from somebody else.

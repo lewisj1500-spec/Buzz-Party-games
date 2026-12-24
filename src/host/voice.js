@@ -50,7 +50,7 @@ export class Host {
     if (buf && !clock.paused) { const stop = this.audio.speak(buf); if (stop) { this.stop = stop; talks = true; long = ms + 250; this.audio.duck(true); } }
     if (o.bare && !talks) { if (this.told) this.hush(); return; } // nothing to hear, and the screen says it anyway
     if (this._done) this._done(); const over = new Promise((r) => { this._done = r; }); this._over = over; if (o.began) o.began(long);
-    this.tv.say(o.bare ? '' : named(text, o.p), o.mood); this._mouth(true); this._address({ to: o.to || 'all', p: o.p || null });
+    this.tv.say(o.bare ? '' : named(text, o.p), o.mood); this._mouth(true, o); this._address({ to: o.to || 'all', p: o.p || null });
     const wait = (t) => (o.signal ? clock.wait(this.game.speed ? t / this.game.speed : t, o.signal) : new Promise((r) => clock.after(t, r)));
     const end = (async () => { try { await wait(long); } finally { if (mine === this.n) this.hush(); } })();
     if (o.wait === false) { end.catch(() => {}); return; }
@@ -62,7 +62,7 @@ export class Host {
     const s = o.signal, turn = (this.turn = (this.turn || 0) + 1), go = async () => {
       const k = this.game.speed || 1, sleep = (ms) => (s ? this.game.clock.wait(ms / k, s) : new Promise((r) => this.game.clock.after(ms / k, r)));
       if (c.beat) await sleep(c.beat); for (let w = 0; d.held && c.rank > 2 && w < PATIENCE; w += 100) await sleep(100); if (turn !== this.turn || (d.held && c.rank < 3) || (s && s.aborted)) return; // somebody else was quicker, or the moment has gone
-      await this.say(c.text, { ...o, to: c.to, p: c.p, mood: moodOf(c.line), began: (ms) => d.began(c, ms) }); if (c.key !== 'saga') this.ahead([key]);
+      await this.say(c.text, { ...o, to: c.to, p: c.p, mood: moodOf(c.line), key: c.key, began: (ms) => d.began(c, ms) }); if (c.key !== 'saga') this.ahead([key]);
     };
     const end = go().finally(() => { if (this.near === end) this.near = null; }); this.near = end; if (o.wait === false) { end.catch(() => {}); return Promise.resolve(true); } return end.then(() => true);
   }
@@ -72,11 +72,12 @@ export class Host {
    */
   async monologue(c, o = {}) {
     this._evening(); const d = this.director, beats = compose(c.players, d.mem, { ...o, mode: this.game.settings.mode }); d._save(); if (this.voiced) beats.forEach((b) => { const id = clipId(fill(b.line, b.p)); if (CLIPS[id]) this._clip(id); });
-    for (let i = 0; i < beats.length; i++) { const b = beats[i], text = fill(b.line, b.p); if (i) await c.wait(o.gap === undefined ? 450 : o.gap); await this.say(text, { signal: c.signal, to: b.to, p: b.p, mood: b.mood, began: (ms) => d.began({ key: 'open', line: b.line, text, to: b.to, p: b.p, rank: 3 }, ms) }); if (o.laugh && i < beats.length - 1) o.laugh(b, i); }
+    for (let i = 0; i < beats.length; i++) { const b = beats[i], text = fill(b.line, b.p); if (i) await c.wait(o.gap === undefined ? 450 : o.gap); await this.say(text, { signal: c.signal, to: b.to, p: b.p, mood: b.mood, key: 'open', began: (ms) => d.began({ key: 'open', line: b.line, text, to: b.to, p: b.p, rank: 3 }, ms) }); if (o.laugh && i < beats.length - 1) o.laugh(b, i); }
   }
   /** resolves when he has finished what he is saying (or is about to say), or after ms: a part of the show may give him that long to land the joke. If he is still at it then, he stops: the next thing has the screen */
   async finished(ms = 2500, keep = false) { const now = this.told ? this._over : this.near; if (!now) return; await Promise.race([now.catch(() => {}), new Promise((r) => this.game.clock.after(ms / (this.game.speed || 1), r))]); if (!keep && this.told) this.hush(); }
   /** the 3D host moves his mouth while he talks */
-  _mouth(on) { if (this.tv.world) this.tv.world.cue('talk', { on, ms: 9000 }); }
+  /** the host on the stage has the word, or gives it up. o: as in say(); key: the bank the line comes from. His hands, face and eyes go with it (scene/cast/hosts.js manner) */
+  _mouth(on, o = {}) { if (this.tv.world) this.tv.world.cue('talk', { on, ms: 9000, to: o.to || 'all', player: o.p || null, key: o.key || '', mood: o.mood || '' }); }
   joined(p) { if (this.game.phase === 'lobby' && !p.bot) { this.line('join', { p }, { wait: false, sure: true }); this.ahead(['open']); } }
 }

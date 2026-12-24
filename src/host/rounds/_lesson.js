@@ -24,8 +24,8 @@ export async function lesson(ctx, m, o) {
 /** 3, 2, 1, and off */
 export async function countIn(ctx, m, word) {
   m.ui.clear(); const n = el('div.countin'); ctx.stage.append(n);
-  try { for (const t of ['3', '2', '1']) { n.replaceChildren(el('b', t)); ctx.sfx('tick'); await ctx.wait(480); } } finally { n.remove(); }
-  const go = el('div.countin', el('b.go', word || 'Go!')); ctx.stage.append(go); ctx.sfx('gong', { vol: 0.6, pitch: 1.6 }); ctx.wait(650).then(() => go.remove(), () => go.remove());
+  try { for (const t of ['3', '2', '1']) { n.replaceChildren(el('b', t)); ctx.sfx('count', { vol: 0.8 }); await ctx.wait(480); } } finally { n.remove(); }
+  const go = el('div.countin', el('b.go', word || 'Go!')); ctx.stage.append(go); ctx.sfx('go'); ctx.wait(650).then(() => go.remove(), () => go.remove());
 }
 
 /** a phone held sideways, drawn: move(x, y) pushes the thumb, press() the button, word(text) says what it does */

@@ -23,6 +23,14 @@ def ex(n):
     if n=='browl':m('MSTR-Eyebrow.L',0,0,.014)
     if n=='level':m('Eyebrow1.',0,0,-.007);m('Eyebrow2.',0,0,-.003)
     if n=='brows':B(.013);E(.002)
+    if n=='browr':m('MSTR-Eyebrow.R',0,0,.014)
+    if n=='worry':m('Eyebrow1.',0,0,.014);m('Eyebrow3.',0,0,-.006)
+    if n=='frown':m('Eyebrow1.',-.005,0,-.013);m('Eyebrow2.',0,0,-.006);m('Eyebrow3.',0,0,.002)
+    if n in('grinl','grinr'):m('ACT-Lips_Corner.'+n[-1].upper(),.018,.002,.016);K(.008,'.'+n[-1].upper())
+    if n=='down':m(L,-.001,0,-.017);U(.005);W(.006)
+    if n=='purse':m(L,-.013,-.002,0)
+    if n=='squint':E(-.004,.006)
+    if n=='wide':E(.007,-.002)
 for o in bpy.data.objects:
     if o.type=='MESH' and o.data.uv_layers:
         for l in o.data.uv_layers:

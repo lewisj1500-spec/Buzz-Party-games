@@ -2,8 +2,10 @@
 // Two players have a clean shirt to spare; so has somebody alone, where every wrong answer sets it off.
 import { reveal } from './_quiz.js';
 import { pick } from '../../shared/util.js';
-import { Last, climb, here, quiz, slab } from './_floor.js';
+import { Last, climb, here, names, quiz } from './_floor.js';
+import { el } from '../../tv/kit.js';
 import { Pudding } from '../../scene/games/pudding.js';
+const strap = (a, b) => el('div.strap', el('b', a), el('p', b));
 const FIRST = 4800, FASTER = 0.9, LEAST = 2200, LATE = 45000, ALONE = 8;
 export default {
   id: 'pudding', name: 'Hot Pudding', kind: 'quiz', min: 1, secs: 60, how: ['Wrong or slowest gets the pudding. Last one clean wins!'],
@@ -22,10 +24,10 @@ export default {
         set.blank(); set.stage(); ctx.look('Incoming!', live); if (loser !== holder) { ctx.sfx('swoosh'); set.toss(loser, 430); await ctx.wait(620); } else await ctx.wait(120); holder = loser; marks(); if (!safe) land(loser); await ctx.wait(150);
         ctx.sfx('sizzle'); if (!blows) { set.sulk(750); ctx.sfx('drumroll', { dur: 0.6, vol: 0.5 }); if (safe) ctx.view('look', { good: true, text: 'It is cooling down. A bit.' }, loser); await ctx.wait(800); continue; }
         ctx.sfx('drumroll', { dur: 0.7 }); set.threaten(700); ctx.fx(loser, 'fuse', { ms: 700, from: 180, to: 60 }); await ctx.wait(740); if (!m.is(loser)) { holder = null; continue; }
-        const out = m.lose([loser]).length > 0; set.splat(out); ctx.sfx('splat'); ctx.world.cue('gasp'); ctx.fx(loser, out ? 'boom' : 'hit'); holder = null; marks(); ctx.tv.mark(loser, out ? 'out' : 'hot'); ctx.view('look', { good: false, text: out ? 'Splat! You are out.' : 'Splat! Once more and you are out.' }, loser); if (out) set.blank(slab(`${loser.name} is out!`)); await ctx.wait(350); ctx.sfx('laugh'); ctx.world.cue('laugh'); await ctx.wait(1250);
+        const out = m.lose([loser]).length > 0; set.splat(out); ctx.sfx('splat'); ctx.world.cue('gasp'); ctx.fx(loser, out ? 'boom' : 'hit'); holder = null; marks(); ctx.tv.mark(loser, out ? 'out' : 'hot'); ctx.view('look', { good: false, text: out ? 'Splat! You are out.' : 'Splat! Once more and you are out.' }, loser); if (out) { const left = m.alive.length; set.blank(strap(`${loser.name} is out`, left > 1 ? `${left} still clean` : 'One left')); } await ctx.wait(350); ctx.sfx('laugh'); ctx.world.cue('laugh'); await ctx.wait(1250);
       }
-      ctx.music(null); if (m.solo) { const p = m.crew[0]; if (p.gone) return; const pts = ctx.award(p, Math.min(1000, clean * 150)), won = m.is(p); set.blank(slab(`${clean} right!`)); if (won) set.crown(p); ctx.sfx(won ? 'winner' : 'aww'); ctx.fx(p, won ? 'win' : 'tick'); ctx.view('look', { good: won || undefined, pts: pts || undefined, text: won ? 'Not a drop on you!' : 'Custard suits you' }, p); await ctx.wait(1900); return; }
-      const best = m.finish(); if (!best.length) return; set.blank(slab(`${best.map((p) => p.name).join(' & ')} ${best.length > 1 ? 'win' : 'wins'}!`)); best.forEach((p) => set.crown(p)); ctx.sfx('winner'); ctx.world.cue('cheer'); await ctx.wait(2000);
+      ctx.music(null); if (m.solo) { const p = m.crew[0]; if (p.gone) return; const pts = ctx.award(p, Math.min(1000, clean * 150)), won = m.is(p); set.blank(strap(`${clean} right`, won ? 'Not a drop on you' : 'And then the custard')); if (won) set.crown(p); ctx.sfx(won ? 'winner' : 'aww'); ctx.fx(p, won ? 'win' : 'tick'); ctx.view('look', { good: won || undefined, pts: pts || undefined, text: won ? 'Not a drop on you!' : 'Custard suits you' }, p); await ctx.wait(1900); return; }
+      const best = m.finish(undefined, true); if (!best.length) return; set.blank(strap(`${names(best)} ${best.length > 1 ? 'win' : 'wins'}`, best.length > 1 ? 'Last ones standing' : 'Last one standing')); set.wipe(true); best.slice(0, 1).forEach((p) => set.crown(p)); ctx.sfx('winner'); ctx.world.cue('cheer'); await ctx.wait(2000);
     } finally { set.end(); }
   },
 };

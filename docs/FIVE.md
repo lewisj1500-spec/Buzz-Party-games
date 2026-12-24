@@ -1,7 +1,7 @@
 # Five players: bigger, closer, richer
 
 The client's words: "THERE'S MAX 5 PLAYERS so some of the levels will need an overhaul. Also improve the models & challenge designs." Earlier: "the visuals need to be nailed, like the original."
-This page overrides every other doc about player counts, layouts, budgets and game design. There are still 12 characters to choose from; at most 5 play. Fill empty seats with robots only when someone asks.
+This page overrides every other doc about player counts, layouts, budgets and game design. There are eight characters to choose from; at most 5 play. Fill empty seats with robots only when someone asks.
 
 ## Layout
 - `MAX_PLAYERS = 5`. Design for 3 to 5, check 2 and 5, survive 1. Delete code, second rows, small sizes and special cases that exist only for 6 to 12.

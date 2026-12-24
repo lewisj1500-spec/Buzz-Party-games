@@ -1,11 +1,12 @@
-// The end of the show: the podiums are gone, the winner stands in the middle on a lit round stage with the trophy, everybody else claps from the sides, gold paper comes down, the camera closes in.
+// The end of the show. First the winner alone, close, on a lit round stage with the trophy, their name in lights beside them; then everybody in one picture, whole, in the order they came in: the winner in the middle with the presenter, second and third next to them. Gold paper at the start of each.
+// Their names and final scores: tv/scores.js finish(), on plates at their feet (foot() says where).
 import { T } from '../world.js';
 import { part, melt } from '../sets/studio-geo.js';
 import { bulbs } from '../sets/studio-wall.js';
 import { confetti } from '../sets/studio-lights.js';
 import { crownOn } from './finale.js';
 
-const BRASS = '#c8924a', PALE = '#f0c67c', WOOD = '#4a2c18', NAVY = '#14264a', PI = Math.PI, Z = 0.4, TOP = 0.58;
+const BRASS = '#c8924a', PALE = '#f0c67c', WOOD = '#4a2c18', NAVY = '#14264a', PI = Math.PI, Z = 0.4, TOP = 0.42;
 const V2 = (a) => a.map(([x, y]) => new T.Vector2(x, y)), mesh = (l) => { const g = melt(l); g.userData.shared = false; return g; };
 const metal = () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.8, emissive: 0x6a4210, emissiveIntensity: 0.35, envMapIntensity: 1.4 }), lacquer = () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.2 });
 /** the Golden Buzzer: a brass bowl with two handles, and in it the red button everybody has been hitting all evening */
@@ -14,22 +15,36 @@ export function trophy() {
   for (const s of [-1, 1]) cup.push(part(new T.TorusGeometry(0.085, 0.017, 10, 24, PI * 1.25), '#e8b04a', { p: [s * 0.2, 0.47, 0], r: [0, s > 0 ? 0 : PI, -PI * 0.62] }));
   g.add(new T.Mesh(mesh(cup), metal()), new T.Mesh(mesh([part(new T.CylinderGeometry(0.14, 0.16, 0.1, 32), WOOD, { p: [0, 0.05, 0] }), part(new T.SphereGeometry(0.17, 32, 16, 0, PI * 2, 0, PI / 2), '#e2231c', { p: [0, 0.575, 0], s: [1, 0.72, 1] })]), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.16, metalness: 0.05, emissive: 0x500500, emissiveIntensity: 0.5 }))); return g;
 }
-/** ctx: RoundCtx, winners: players on the stage, rest: the others, best first. → { near, wide }: camera places */
+/** ctx: RoundCtx, winners: players on the stage, rest: the others, best first. → { hero(): the winner alone, all(): everybody, spot(p): the light on one of them, or nobody, foot(p): where they stand, on the screen } */
 export function glory(ctx, winners, rest) {
-  const w = ctx.world, set = w.set, low = w.low, n = winners.length, R = 0.86 + (n - 1) * 0.46, hall = new T.Group(); w.busyLine = true; if (set.seat) set.seat([]); if (set.say) { set.say(n === 1 ? winners[0].name : ' '); hall.addEventListener('removed', () => set.say()); } w.add(hall); hall.position.z = Z;
+  const w = ctx.world, set = w.set, low = w.low, n = winners.length, R = 0.86 + (n - 1) * 0.46 /* the trophy stands that far to the left, the presenter to the right */, RS = R + 0.3, hall = new T.Group(); w.busyLine = true; if (set.seat) set.seat([]); const says = (t) => { if (set.say) set.say(t); }; hall.addEventListener('removed', () => says()); w.add(hall); hall.position.z = Z;
   const drum = (r, y, h, c) => part(new T.CylinderGeometry(r, r, h, 72), c, { p: [0, y + h / 2, 0] }), hoop = (r, y) => part(new T.TorusGeometry(r, 0.022, 10, 96), BRASS, { p: [0, y, 0], r: [PI / 2, 0, 0] });
-  const base = new T.Mesh(mesh([drum(R + 0.42, 0, 0.26, WOOD), drum(R, 0.26, TOP - 0.26, NAVY)]), lacquer()), rims = new T.Mesh(mesh([hoop(R + 0.42, 0.26), hoop(R + 0.42, 0.03), hoop(R, TOP), hoop(R, 0.29)]), metal()); base.receiveShadow = base.castShadow = true; hall.add(base, rims);
-  const U = { uT: { value: 0 }, uUp: { value: 1 }, uCalm: { value: 0 }, uDim: { value: 1 }, uPx: { value: 540 } }, B = [], ring = (r, y, k) => { for (let i = 0; i < k; i++) { const a = (i / (k - 1) - 0.5) * PI * 1.1; B.push([Math.sin(a) * r, y, Math.cos(a) * r, 0.24, '#ffd9a0', i * 0.7, 4]); } }; ring(R + 0.44, 0.15, 25 + n * 6); ring(R + 0.02, 0.42, 19 + n * 5); hall.add(bulbs(B, U));
+  const base = new T.Mesh(mesh([drum(RS + 0.34, 0, 0.26, WOOD), drum(RS, 0.26, TOP - 0.26, NAVY)]), lacquer()), rims = new T.Mesh(mesh([hoop(RS + 0.34, 0.26), hoop(RS + 0.34, 0.03), hoop(RS, TOP), hoop(RS, 0.275)]), metal()); base.receiveShadow = base.castShadow = true; hall.add(base, rims);
+  const U = { uT: { value: 0 }, uUp: { value: 1 }, uCalm: { value: 0 }, uDim: { value: 1 }, uPx: { value: 540 } }, B = [], ring = (r, y, k) => { for (let i = 0; i < k; i++) { const a = (i / (k - 1) - 0.5) * PI * 1.1; B.push([Math.sin(a) * r, y, Math.cos(a) * r, 0.24, '#ffd9a0', i * 0.7, 4]); } }; ring(RS + 0.36, 0.15, 27 + n * 6); ring(RS + 0.02, 0.345, 23 + n * 5); hall.add(bulbs(B, U));
   winners.forEach((p, i) => { const a = w.actor(p); if (!a) return; a.put(new T.Vector3((i - (n - 1) / 2) * 0.98, TOP, Z), 0).play('cheer').face('happy').lookAt(null); a.root.scale.setScalar(1); crownOn(w, a, 0.6); let u = 0; w.tick((dt) => { const was = u; u += dt; if (was < 3 && u >= 3) a.play('dance'); }); });
-  // the others and the presenter: alternately left and right, the runner-up nearest, turned towards the stage. The trophy has the left side of the stage, the presenter the right
-  const at = (i) => { const sd = i % 2 ? 1 : -1, k = i >> 1; return { x: sd * (R + 1.02 + k * 0.84), z: Z - 0.05 + k * 0.4, ry: -sd * (0.5 + k * 0.12) }; }, crowd = rest.slice(); crowd.splice(Math.min(1, crowd.length), 0, null);
-  const host = set.host, home = host && host.root.parent, stand = new T.Group(); crowd.forEach((p, i) => { const o = at(crowd.length === 1 ? 1 : i); if (!p) { stand.userData.at = o; return; } const a = w.actor(p); if (a) a.put(new T.Vector3(o.x, 0, o.z), o.ry).play('clap').face('happy').lookAt(w.actor(winners[0])); });
-  if (host) { hall.add(stand); stand.add(host.root); hall.addEventListener('removed', () => { if (home) home.add(host.root); }); w.tick(() => { const o = stand.userData.at, r = host.root.position; stand.position.set(o.x - r.x, -r.y, o.z - Z - r.z); }); }
-  const paper = confetti(low ? 160 : 620, [[-4.4, 0.3, 1.2, 0.2, -0.04], [4.4, 0.3, 1.2, -0.2, -0.04]]); hall.add(paper.root); let t = 0, shot = 0;
-  w.tick((dt) => { const was = t; t += dt; U.uT.value = t; U.uPx.value = 540 * (w.scale || 1); for (const at of [0.7, 7.5]) if (was < at && t >= at) { paper.fire(); shot++; ctx.sfx('pop', { vol: 0.8, pitch: 0.6 }); } paper.update(dt); });
+  // the others: alternately left and right, the runner-up nearest, turned towards the stage. The presenter stands on it, a step behind the winner
+  const SIDE = RS + 0.6, NEXT = 0.84; let wide = 0; rest.forEach((p, i) => { const sd = i % 2 ? 1 : -1, k = i >> 1, x = sd * (SIDE + k * NEXT), a = w.actor(p); wide = Math.max(wide, Math.abs(x)); if (a) a.put(new T.Vector3(x, 0, Z - 0.05 + k * 0.3), -sd * (0.34 + k * 0.08)).play('clap').face('happy').lookAt(w.actor(winners[0])); });
+  const host = set.host, home = host && host.root.parent, stand = new T.Group();
+  const away = (v) => { for (const p of rest) { const a = w.actor(p); if (a) a.root.visible = !v; } stand.visible = !v; }; hall.addEventListener('removed', () => away(false));
+  if (host) { hall.add(stand); stand.add(host.root); hall.addEventListener('removed', () => { if (home) home.add(host.root); }); w.tick(() => { const r = host.root.position; stand.position.set(R - r.x, TOP - r.y, -0.16 - r.z); }); }
+  const paper = confetti(low ? 140 : 480, [[-3.6, 0.3, -0.9, 0.3, 0, 0.34], [3.6, 0.3, -0.9, -0.3, 0, 0.34], [-3.4, 0.3, -1.8, 0.22, 0, 0.5], [3.4, 0.3, -1.8, -0.22, 0, 0.5]]); hall.add(paper.root); let t = 0;
+  w.tick((dt) => { const was = t; t += dt; U.uT.value = t; U.uPx.value = 540 * (w.scale || 1); if (was < 0.7 && t >= 0.7) { paper.fire(0.45); /* the name behind them stays readable */ ctx.sfx('pop', { vol: 0.8, pitch: 0.6 }); } paper.update(dt); });
   // the trophy, on a slim pillar beside them
-  const cup = trophy(); cup.scale.setScalar(1.25); cup.position.set(0.12 - R, TOP + 0.72, 0.18); cup.traverse((o) => { o.castShadow = true; }); const post = new T.Mesh(mesh([part(new T.CylinderGeometry(0.17, 0.21, 0.72, 40), NAVY, { p: [0.12 - R, TOP + 0.36, 0.18] })]), lacquer()), cap = new T.Mesh(mesh([part(new T.TorusGeometry(0.175, 0.016, 10, 48), PALE, { p: [0.12 - R, TOP + 0.715, 0.18], r: [PI / 2, 0, 0] }), part(new T.TorusGeometry(0.21, 0.016, 10, 48), PALE, { p: [0.12 - R, TOP + 0.02, 0.18], r: [PI / 2, 0, 0] })]), metal()); hall.add(cup, post, cap);
+  const cup = trophy(); cup.scale.setScalar(1.25); cup.position.set(-R, TOP + 0.6, -0.06); cup.traverse((o) => { o.castShadow = true; }); const post = new T.Mesh(mesh([part(new T.CylinderGeometry(0.17, 0.21, 0.76, 40), NAVY, { p: [-R, TOP + 0.22, -0.06] })]), lacquer()), cap = new T.Mesh(mesh([part(new T.TorusGeometry(0.175, 0.016, 10, 48), PALE, { p: [-R, TOP + 0.595, -0.06], r: [PI / 2, 0, 0] }), part(new T.TorusGeometry(0.21, 0.016, 10, 48), PALE, { p: [-R, TOP + 0.02, -0.06], r: [PI / 2, 0, 0] })]), metal()); hall.add(cup, post, cap);
   w.tick((dt) => { cup.rotation.y += dt * 0.5; if (host && t > 5.8 && !host._claps) { host._claps = 1; host.play('clap').face('happy'); } }); if (host) host._claps = 0;
-  const FROM = { pos: [1.8, 0.8, 5.9], look: [-0.1, 1.75, 0], fov: 38 }, TO = { pos: [0, 2.25, 8.8], look: [0.1, 1.9, 0], fov: 35 };
-  return { hall, /** from low and close up at the winner back to the whole stage */ shoot() { w.shot(FROM, 0); const mix = (a, b, e) => a.map((v, i) => v + (b[i] - v) * e); w.fly((e) => ({ pos: mix(FROM.pos, TO.pos, e), look: mix(FROM.look, TO.look, e), fov: FROM.fov + (TO.fov - FROM.fov) * e }), 3800, (k) => k * k * (3 - 2 * k)); } };
+  const line = (a, b, ms, ease) => { const mix = (p, q, e) => p.map((v, i) => v + (q[i] - v) * e); w.shot(a, 0); w.fly((e) => ({ pos: mix(a.pos, b.pos, e), look: mix(a.look, b.look, e), fov: a.fov + (b.fov - a.fov) * e }), ms, ease || ((k) => k * (1.3 - 0.3 * k))); };
+  const lens = (s, d) => 2 * Math.atan(540 / (s * d)) * 180 / PI, V = new T.Vector3();
+  return {
+    hall,
+    /** one long move from low down up to them: the winner on the left, the screen with the name on the right. s: pixels to a metre at the winner */
+    hero(name, sum) {
+      away(true); says(n < 3 ? name + '\n' + sum : ' '); const k = 1 + (n - 1) * 0.24, X = 1.8, SX = n < 3 ? 700 : 960;
+      const shot = (s, up, mid, d) => { const f = s * Math.hypot(X, d), t = Math.atan2(X, d) - Math.atan((960 - SX) / f); return { pos: [X, up, Z + d], look: [X - Math.sin(t) * d, mid, Z + d - Math.cos(t) * d], fov: lens(f, 1) }; };
+      line(shot(400 / k, 0.62, 1.42, 6), shot(575 / k, 1.2, 1.42 + 0.4 / k, 5.4), 4300, (q) => q * q * (3 - 2 * q));
+    },
+    /** everybody, feet to crown */
+    all() { away(false); says(); paper.fire(); ctx.sfx('pop', { vol: 0.8, pitch: 0.6 }); const half = Math.max(2.4, wide + 0.64), s = Math.min(328, 960 / half), y = 540 / s - 0.34, d = 8.6; line({ pos: [0.5, 0.95, d + Z + 0.8], look: [0, y + 0.05, Z], fov: lens(s, d) }, { pos: [0, 1.45, d + Z], look: [0, y, Z], fov: lens(s, d) }, 5000); },
+    spot(p) { const a = p && w.actor(p); if (a && set.cue) set.cue('spot', { x: a.root.position.x, z: a.root.position.z, ms: 60000 }); else if (set.cue) set.cue('lights'); },
+    foot(p) { const a = w.actor(p); return a ? w.project(V.copy(a.root.position).setY(0)) : { x: -999, y: 0 }; },
+  };
 }

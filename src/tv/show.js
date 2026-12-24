@@ -6,10 +6,11 @@ import { SHOW } from '../shared/brand.js';
 import { PRIZES } from '../host/prizes.js';
 import { SFX_NAMES, BED_NAMES } from '../audio/audio.js';
 import { roll, under, TURN } from '../host/spin.js';
-import { travel, stand, shotOf, wheelSpot, HOME } from '../scene/travel.js';
+import { travel, stand, shotOf, wheelSpot, HOME, drift, directed, closeOn, queue } from '../scene/travel.js';
 import { passage, mouth, WAYS } from '../scene/passage.js';
 import { bigScreen } from '../scene/bigscreen.js';
-import { emblemOf } from './emblems.js';
+import { emblemOf, drawEmblem } from './emblems.js';
+import { CATS } from '../content/index.js';
 import { hall, waiting } from '../scene/hall.js';
 import { Wheel, paint } from '../scene/wheel.js';
 
@@ -31,16 +32,16 @@ const act = (tv, p, clip, mood) => { const a = tv.world.actor(p); if (a) { a.pla
 /** the crane comes down over the studio, the name of the show, then everybody by name */
 export async function opening(tv, c, players) {
   const w = tv.world; tv.where('open'); tv.pods.hidden = true; await w.busy; const end = shotOf(w, 'podiums'); w.shot({ pos: [end.pos[0] - 2.4, end.pos[1] + 3.1, end.pos[2] + 1.6], look: [end.look[0], end.look[1] + 1.1, end.look[2] - 1.5], fov: end.fov + 6 }, 0); w.cue('applause');
-  const t = el('div.titles', el('div.marquee', word(), el('p', SHOW.presents || `with ${SHOW.host}`))); c.screen(t); tv.where('open'); const board = w.on && w.name === 'studio' ? bigScreen(w) : null; if (board) board.blank(); /* the name once, not twice */ music(c, ['titles', 'sting']); if (c.audio.place) c.audio.place('studio'); travel(w, 'podiums', { ms: 3600, style: 'dolly' }); const seen = tv.seen('opening'); c.view('look', (p) => ({ text: 'Welcome to the show', skip: seen && c.game.vip === p })); await c.wait(3400); t.remove(); if (board) board.off();
-  for (const p of players()) { if (p.gone) continue; c.screen(el('div.fill', card(p, 'Playing tonight'))); tv.where('open'); tv.close(p, 0); act(tv, p, 'wave', 'happy'); c.fx(p, 'turn'); c.sfx('join', { player: p.look }); await c.wait(1050); }
+  const t = el('div.titles', el('div.marquee', word(), el('p', SHOW.presents || `with ${SHOW.host}`))); c.screen(t); tv.where('open'); const board = w.on && w.name === 'studio' ? bigScreen(w) : null; if (board) board.blank(); /* the name once, not twice */ music(c, ['titles', 'sting']); if (c.audio.place) c.audio.place('studio'); travel(w, 'podiums', { ms: 3600, style: 'dolly' }); const seen = tv.seen('opening'); c.view('look', (p) => ({ text: 'Welcome to the show', skip: seen && c.game.vip === p })); await c.wait(3400); t.remove(); /* one by one: whole people at their desks, which say who they are. Without desks a plate does */ const desks = directed(w);
+  for (const p of players()) { if (p.gone) continue; c.screen(el('div.fill', desks ? null : card(p, 'Playing tonight'))); tv.where('open'); if (desks) { if (board) board.blank(); /* no half words behind them */ closeOn(w, p, 1500, 110, 560); } else tv.close(p, 0); act(tv, p, 'wave', 'happy'); c.fx(p, 'turn'); c.sfx('join', { player: p.look }); await c.wait(1050); }
   w.shot(crew(w, 1), 0); travel(w, 'podiums', { ms: 1700, style: 'dolly' }); w.cue('applause'); tv.pods.hidden = false; tv.stage.replaceChildren(); await c.wait(1300);
 }
 
 /** The host's jokes to open the evening: to camera, then at some of the players (address() moves the picture). known: this room has had a long one before, so it gets the short one. The first phone can go on at any time */
 export async function greet(tv, c, host, known) {
   tv.where('free'); c.view('look', (p) => ({ text: `${SHOW.host.split(' ')[0]} is on the TV`, skip: c.game.vip === p }));
-  const w = tv.world, at = w.on ? atHost(w) : null, big = w.on && w.name === 'studio' ? bigScreen(w) : null; if (at) w.shot(at, 0); /* between two jokes the picture comes back here */ if (big) { big.blank(); /* his words stand in front of it */ c.signal.addEventListener('abort', () => big.off(), { once: true }); }
-  await host.monologue(c, { short: known }); if (tv.world.on) tv.world.shot('podiums', 700); await c.wait(500);
+  const w = tv.world, at = w.on ? atHost(w) : null, big = w.on && w.name === 'studio' ? bigScreen(w) : null; if (at) drift(w, { ...at, fov: at.fov + 1.2 }, { ...at, fov: at.fov - 1.6 }, 15000); /* between two jokes the picture comes back here */ if (big) big.off(); /* the show's name beside him */
+  await host.monologue(c, { short: known }); if (!w.on) return; const end = shotOf(w, 'podiums'); drift(w, { ...end, fov: end.fov + 1.6 }, end, 1800); w.cue('applause'); await c.wait(1300);
 }
 
 // ---------- the wheel ----------
@@ -52,17 +53,19 @@ export async function wheelIn(world) {
 }
 /** straight in front of the wheel. x: metres to the viewer's left of its middle, d: metres away */
 function facing(x, d, y, fov) { const s = wheelSpot(), f = [Math.sin(s.ry), Math.cos(s.ry)], r = [f[1], -f[0]], p = (o) => [s.center[0] + f[0] * o - r[0] * x, s.center[1] + y, s.center[2] + f[1] * o - r[1] * x]; return { pos: p(d), look: p(0), fov }; }
-const THROW = 9000, NUDGE = 2600;
+/** everybody at the wheel, whole, n of them · whoever spins and the wheel, both whole · the pointer: the field it stops on, and their face */
+const AT_WHEEL = { all: (n) => facing(0.42, 7.6, 1.78, n > 3 ? 34.6 : n > 2 ? 31 : 28.6), spin: () => facing(0.62, 6.6, 1.68, 29), stop: () => facing(0.95, 5.2, 1.86, 28) };
+const THROW = 9000, NUDGE = 2600, LAND = 2300; // LAND: how long the result stands
 /** p spins; returns the field it is decided on. All of it follows from the throw: see host/spin.js */
 export async function spin(tv, c, fields, p, i, total) {
   const w = tv.world, n = fields.length, here = () => c.players.includes(p) && (p.up || p.bot); tv.clearMarks(); await w.busy; const W = w.on ? await wheelIn(w) : null; c.check(); if (W) { W.fields(fields); W.root.visible = true; }
-  const small = el('small'), head = el('h2'), sub = el('p'), bar = el('div.bar', { hidden: true }, el('i')), now = el('div.now', { 'data-s': 'wait' }, small, head, sub, bar), root = el('div.spin', now); let disc = null;
+  const small = el('small'), head = el('h2'), sub = el('p'), bar = el('div.bar', { hidden: true }, el('i')), now = el('div.now', { 'data-s': 'wait' }, small, head, sub, bar), root = el('div.spin', now); let disc = null, line1 = null; if (W) { root.classList.add('real'); now.hidden = true; } /* the wheel tells it by itself: a line at the top, and a plate when it has stopped */ const top = (t) => { if (!W) return; if (line1) line1.remove(); line1 = t ? el('div.strap', el('b', `Round ${i + 1} of ${total}`), el('p', t)) : null; if (line1) root.append(line1); };
   if (!W) { const cv = document.createElement('canvas'); cv.width = cv.height = 840; disc = paint(cv, fields); disc.className = 'disc'; root.append(disc, el('div.peg')); }
   const say = (s, h, t) => { small.textContent = s; if (head.textContent !== h) { head.textContent = h; head.className = h.length > 16 ? 'long' : ''; } sub.textContent = t || ''; };
-  say(`Round ${i + 1} of ${total}`, `${p.name} spins`, 'Last place takes the wheel'); if (c.game.spinner !== 'last') sub.textContent = 'The leader takes the wheel';
-  tv.pods.hidden = true; c.screen(root); tv.where('wheel'); music(c, ['wheel', 'buzzwait']); if (W) { travel(w, facing(1.36, 6.2, 1.62, 36), { ms: 1000, style: 'whip' }); await c.wait(460); if (w.set.focus) w.set.focus('wheel'); } stand(w, 'wheel', c.players, p); act(tv, p, 'idle', 'happy'); c.look(`${p.name} spins the wheel`, c.players.filter((x) => x !== p));
+  const why = c.game.spinner === 'last' ? 'from last place' : 'as the leader', own = here() && !p.bot; say(`Round ${i + 1} of ${total}`, `${p.name} spins`, `The wheel is theirs, ${why}`); top(own ? `${p.name}, flick the wheel on your phone` : `${p.name} spins, ${why}`);
+  tv.pods.hidden = true; c.screen(root); tv.where('wheel'); music(c, ['wheel', 'buzzwait']); if (W) { travel(w, AT_WHEEL.all(c.players.length), { ms: 1000, style: 'whip' }); await c.wait(460); if (w.set.focus) w.set.focus('wheel'); } stand(w, 'wheel', c.players, p); act(tv, p, 'idle', 'happy'); c.look(`${p.name} spins the wheel`, c.players.filter((x) => x !== p));
   let a = -0.35, moving = 0.16, run = null, t0 = 0, last = -1; const turn = (x, dt) => { a = x; if (W) W.set(a, dt); else disc.style.transform = `rotate(${a}rad)`; };
-  const off = c.raf((dt) => { if (run) { const q = c.t() - t0; while (run.k < run.pegs.length && run.pegs[run.k] <= q) { run.k++; const late = run.k / run.pegs.length; sfx(c, ['wheeltick', 'tick'], { vol: 0.35 + 0.5 * late, pitch: 1.25 - 0.4 * late }); } turn(run.angle(q), dt); } else turn(a + moving * dt, dt); const f = under(a, n); if (run && f !== last) { last = f; say(sortName(fields[f]), fields[f].name, ''); } });
+  const off = c.raf((dt) => { if (run) { const q = c.t() - t0; while (run.k < run.pegs.length && run.pegs[run.k] <= q) { run.k++; const late = run.k / run.pegs.length; sfx(c, ['wheeltick', 'tick'], { vol: 0.35 + 0.5 * late, pitch: 1.25 - 0.4 * late }); } turn(run.angle(q), dt); } else turn(a + moving * dt, dt); const f = under(a, n); if (run && !W && f !== last) { last = f; say(sortName(fields[f]), fields[f].name, ''); } });
   try {
     c.line('spin', { p }, { wait: false, polite: true }); await c.wait(900);
     // ---- the throw
@@ -71,8 +74,8 @@ export async function spin(tv, c, fields, p, i, total) {
       bot: async (_, emit, wait) => { await wait(700 + Math.random() * 1100); emit('throw', { power: Math.random() }); await wait(roll(0, 1, n).ms + 7000); } });
     c.fx(p, 'turn'); say(`Round ${i + 1} of ${total}`, `${p.name} spins`, here() && !p.bot ? 'Flick the wheel on your phone' : ''); for (let t = 0; power === null && t < THROW && here(); t += 100) await Promise.race([thrown, c.wait(100)]); c.check();
     if (power === null) power = 0.2 + Math.random() * 0.6; // nobody there: the wheel gets a push
-    act(tv, p, 'throw', 'happy'); sfx(c, ['wheelspin', 'swoosh']); now.dataset.s = ''; const r = roll(a, power, n); r.k = 0; t0 = c.t(); run = r; h.set(p, view('run')); if (W) w.fly(line3(facing(1.36, 6.2, 1.62, 36), facing(1.05, 4.5, 1.66, 34)), r.ms + 600);
-    await c.wait(r.ms + 60); let at = r.index, x = fields[at]; run = null; moving = 0; turn(r.end, 0); if (r.held) { c.world.cue('gasp'); sfx(c, ['aww'], { vol: 0.5 }); } act(tv, p, 'idle', 'think');
+    act(tv, p, 'throw', 'happy'); sfx(c, ['wheelspin', 'swoosh']); now.dataset.s = ''; const r = roll(a, power, n); r.k = 0; t0 = c.t(); run = r; h.set(p, view('run')); if (W) { /* the two of them alone: a cut on the throw, then one slow move towards the pointer until it stands */ top(); for (const x of c.players) if (x !== p) { const q = w.actor(x); if (q) q.root.visible = false; } w.shot(AT_WHEEL.spin(), 0); w.fly(line3(AT_WHEEL.spin(), AT_WHEEL.stop()), r.ms + 200, (k) => k * k * (3 - 2 * k)); }
+    await c.wait(r.ms + 60); let at = r.index, x = fields[at]; run = null; moving = 0; turn(r.end, 0); if (r.held) { c.world.cue('gasp'); sfx(c, ['aww'], { vol: 0.5 }); } act(tv, p, 'idle', 'think'); now.hidden = false; if (W) say(sortName(x), x.name, '');
     if (r.held) c.line('wheel_held', {}, { wait: false }); // ---- the spinner's edge: once, one further
     const next = fields[(at + n - 1) % n];
     if (next.key !== x.key && here()) {
@@ -82,16 +85,18 @@ export async function spin(tv, c, fields, p, i, total) {
     }
     // ---- decided
     h.set(p, view('done', { name: x.name })); say(sortName(x), x.name, rule(x.round)); now.dataset.s = 'set'; sfx(c, ['wheelland', 'gong'], { vol: 0.7, pitch: 1.5 }); c.world.cue('applause'); act(tv, p, 'cheer', 'happy'); c.look(x.name, c.players.filter((y) => y !== p)); w.next(x.round);
-    if (W) { const l0 = c.t(), o4 = c.raf(() => { const k = Math.min(1, (c.t() - l0) / 350); W.lit(k, at); if (k >= 1) o4(); }); } c.line(x.sort === 'jungle' ? 'tojungle' : 'tostudio', { p }, { wait: false, polite: true }); await c.wait(1900); await c.landed(); h.close(); return x;
-  } finally { off(); tv.pods.hidden = false; }
+    if (W) { const l0 = c.t(), o4 = c.raf(() => { const k = Math.min(1, (c.t() - l0) / 350); W.lit(k, at); if (k >= 1) o4(); }); } c.line(x.sort === 'jungle' ? 'tojungle' : 'tostudio', { p }, { wait: false, polite: true }); await c.wait(LAND); await c.landed(); h.close(); return x;
+  } finally { off(); tv.pods.hidden = false; for (const x of c.players) { const q = w.on && w.actor(x); if (q) q.root.visible = true; } }
 }
 
 // ---------- a prize ----------
 /** the winner of the round chooses one of three on the phone */
 export async function offer(tv, c, p, ids) {
-  tv.clearMarks(); const rows = ids.map((id) => el('div.offer', el('i', { html: icon(id) }), el('div', el('b', PRIZES[id].name), el('p', PRIZES[id].text)))), board = el('div.board', el('h1', `${p.name} wins a prize`, el('small', 'For the next studio round')), el('div.offers', rows)); tv.pods.hidden = true; c.screen(el('div.fill', board)); tv.where('scores'); await tv.world.busy; onBoard(tv, c, board); act(tv, p, 'cheer', 'happy'); c.sfx('chat'); c.look(`${p.name} chooses a prize`, c.players.filter((x) => x !== p)); if (await c.line('prize', { p }, { wait: false, polite: true })) await c.wait(500); // he starts, then the phone asks
+  const w = tv.world, others = c.players.filter((x) => x !== p); tv.clearMarks(); const rows = ids.map((id) => el('div.offer', el('i', { html: icon(id) }), el('div', el('b', PRIZES[id].name), el('p', PRIZES[id].text)))), side = directed(w), head = el('h1', `${p.name} wins a prize`, el('small', 'For the next studio round')), board = el(side ? 'div.prizes' : 'div.board', head, el('div.offers', rows)); tv.pods.hidden = true; c.screen(el('div.fill', board)); tv.where('scores'); await w.busy;
+  if (side) queue(w, [p, ...others], 9000); else onBoard(tv, c, board); /* the winner in front, large, the prizes beside them: the same picture as in High Five */ for (const x of others) act(tv, x, 'idle', 'idle'); act(tv, p, 'cheer', 'happy'); w.cue('applause'); c.sfx('chat'); c.look(`${p.name} chooses a prize`, others); if (await c.line('prize', { p }, { wait: false, polite: true })) await c.wait(500); // he starts, then the phone asks
+  act(tv, p, 'think', 'think');
   const got = await c.ask({ w: 'pad', to: [p], ms: 7000, p: { bars: [0, 1, 2, 3].map((i) => (ids[i] ? { text: PRIZES[ids[i]].name } : null)), note: 'Choose your prize' }, ok: (_, d) => d >= 0 && d < ids.length, bot: () => ({ after: 1200 + Math.random() * 1200, d: Math.floor(Math.random() * ids.length) }) }), d = got.has(p) ? got.get(p).d : Math.floor(Math.random() * ids.length);
-  rows.forEach((r, i) => { r.dataset.s = i === d ? 'on' : 'off'; }); c.sfx('right', { vol: 0.7 }); c.view('look', { good: true, text: `${PRIZES[ids[d]].name}: ${PRIZES[ids[d]].text}` }, p); act(tv, p, 'cheer', 'happy'); await c.wait(1300); return ids[d];
+  rows.forEach((r, i) => { r.dataset.s = i === d ? 'on' : 'off'; }); c.sfx('right', { vol: 0.7 }); c.view('look', { good: true, text: `${PRIZES[ids[d]].name}: ${PRIZES[ids[d]].text}` }, p); act(tv, p, 'cheer', 'happy'); if (side) { tv.tell(p, PRIZES[ids[d]].name); if (w.set.mark) w.set.mark(w.actor(p), 'good'); } await c.wait(1900); return ids[d];
 }
 
 // ---------- there and back ----------
@@ -110,17 +115,29 @@ let trip = Math.floor(Math.random() * 3);
 export const onScreen = (w, c, o) => { const s = bigScreen(w); if (!s) return null; s.show(o); const off = c.raf((dt) => { s.update(dt); if (!s.root.visible) off(); }); return s; };
 /** Words laid exactly over the big screen: a long lens from the back of the hall holds the whole screen, and everybody stands below it, uncovered. → a .board for the words; without a screen it simply sits on the left */
 const HALL = { pos: [0, 3.05, 12], look: [0, 2.72, 0], fov: 16.6 };
-/** the same from a little higher and further back: the winner on the stage stays under the words */
-export const ABOVE = { pos: [0, 5, 13.4], look: [0, 2.42, 0], fov: 23.2 };
 export function onBoard(tv, c, node, view = HALL) {
   const w = tv.world, s = w.name === 'studio' ? bigScreen(w) : null; if (!s) return node; const b = s.b, d = view.pos[2] - b.center[2], f = 540 / Math.tan(view.fov * Math.PI / 360), tilt = Math.atan2(view.pos[1] - view.look[1], view.pos[2] - view.look[2]), y = (h) => 540 - f * Math.tan(Math.atan2(h - view.pos[1], d) + tilt), wide = b.width / d * f, top = y(b.center[1] + b.height / 2), end = y(b.center[1] - b.height / 2);
   w.shot(view, 0); s.blank(); const off = c.raf((dt) => { s.update(dt); if (!s.root.visible) off(); }); node.classList.add('screen'); Object.assign(node.style, { left: Math.round(960 - wide / 2 + 44) + 'px', width: Math.round(wide - 88) + 'px', top: Math.round(top) + 'px', height: Math.round(end - top) + 'px' }); return node;
+}
+/** words in one to three rows of about the same length, as large as the room allows: → [rows, px] */
+function setIn(g, text, room, most) {
+  const font = (px) => { g.font = `800 ${px}px Archivo`; if ('fontStretch' in g) g.fontStretch = 'expanded'; }, words = text.split(' '); font(100); const wide = (l) => Math.max(...l.map((t) => g.measureText(t).width)), cut = (from, n) => { if (n === 1) return [words.slice(from).join(' ')]; let best = null; for (let k = from + 1; k <= words.length - n + 1; k++) { const l = [words.slice(from, k).join(' '), ...cut(k, n - 1)]; if (!best || wide(l) < wide(best)) best = l; } return best; };
+  let got = null; for (let n = 1; n <= Math.min(most.length, words.length); n++) { const rows = cut(0, n), px = Math.min(most[n - 1], Math.floor(room / wide(rows) * 100)); if (!got || px > got[1] * 1.12) got = [rows, px]; } font(got[1]); return got;
+}
+/**
+ * The big screen beside the host while he reads something out. cat: whose emblem (a subject or a round); words: what it says, when it is not the subject's name: the answer, or a whole prompt; small: the line under it.
+ * full: nothing hangs in front of the screen, so all of it is used; otherwise only the part that shows below a question. Without cat: the quiet picture again
+ */
+export function subject(w, cat, small, words, full) {
+  const s = bigScreen(w); if (!s) return; if (!cat) { s.blank(); return; } s.show({ high: true }); const g = s.c.getContext('2d'), W = s.c.width, H = s.c.height, mid = full ? 0.615 : 0.775; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; drawEmblem(g, cat, W * 0.5, H * (full ? 0.315 : 0.555), 170);
+  const [rows, px] = setIn(g, String(words || CATS[cat] || cat), W * (full ? 0.7 : 0.68), full ? [120, 104, 86] : [116, 80]), step = px * 1.06; let y = H * mid - (rows.length - 1) * step / 2 + px * 0.36; g.fillStyle = '#f4f0e8'; for (const t of rows) { g.fillText(t, W * 0.5, y); y += step; }
+  if (small) { g.fillStyle = '#dcb978'; g.font = '600 46px Archivo'; if ('fontStretch' in g) g.fontStretch = 'normal'; g.fillText(small, W * 0.5, Math.max(y - step + 72, H * (full ? 0.84 : 0.895))); } s.tx.needsUpdate = true; s.full();
 }
 const announce = (w, c, r, small) => onScreen(w, c, { name: r.name, emblem: emblemOf(r), small });
 /** the host at the lens, the big screen beside them: the set knows where */
 const atHost = (w) => { const s = w.set && w.set.host && w.set.shots.host; return s && { pos: s.pos.slice(), look: s.look.slice(), fov: s.fov }; };
 /** the contestants, low and from the side; back: how far the move starts from it */
-const crew = (w, back = 0) => { const s = shotOf(w, 'podiums'); return { pos: [s.pos[0] + 1.1 * back, s.pos[1] - 0.12 * back, s.pos[2] - 0.5 * back], look: s.look, fov: s.fov + 3 * back }; };
+const crew = (w, back = 0) => { const s = shotOf(w, 'podiums'); return { pos: [s.pos[0] + 1.1 * back, s.pos[1] - 0.12 * back, s.pos[2] - 0.5 * back], look: [s.look[0] - 0.2 * back, s.look[1], s.look[2]], fov: s.fov + 3 * back }; };
 /** the gate's opening is dressed only while it is used */
 const dress = (w, on) => { const set = w.sets.studio, m = set && set.gate && mouth(w); if (!m) return; if (m.parent !== set.root) set.root.add(m); m.visible = on; };
 /** at the gate the camera stands low behind everybody, so the way out is large and nobody is cut off */
@@ -173,31 +190,32 @@ export async function title(tv, c, x, i, n, ms, known) {
 export async function intro(tv, c, x, i, n) {
   const w = tv.world, r = x.round, spot = HOME[r.id] || 'podiums', seen = tv.seen(r.key || r.id); tv.clearMarks(); tv.stage.replaceChildren(); if (w.name !== 'studio') await through(tv, c, 'studio', WAYS[trip++ % 3], () => w.shot('wide', 0)); await w.busy; c.check(); music(c, ['roundintro', 'sting']); w.cue('applause');
   const host = w.on && atHost(w), line = () => c.line(r.id === 'subject' ? 'intro_subject' : `intro_${r.id}`, {}, { wait: false, bare: !!rule(r) }); /* the box says the rule already: his line is for the ear only */ if (!host) { line(); await title(tv, c, x, i, n, 0, seen); return; }
-  const small = i === n - 1 ? 'Final round' : `Round ${i + 1} of ${n}`, big = announce(w, c, r, small), text = rule(r), H = w.set.host; tv.where('title'); tv.pods.hidden = true; if (w.set.focus) w.set.focus(); const from = { ...host, pos: [host.pos[0], host.pos[1], host.pos[2] + 0.35], look: [host.look[0], host.look[1], host.look[2] + 0.35] }; w.shot(from, 0); w.fly(line3(from, host), 2600); /* between the podiums and the host: travel() would go round them */ H.play('point').face('happy');
-  tv.overlay.hidden = false; tv.overlay.replaceChildren(el('div.lower', el('small', `${small}  ·  ${sortName(x)}`), big ? null : el('b', r.name), text ? el('p', text) : null, r.how && r.how[1] ? el('p.more', r.how[1]) : null)); c.view('look', (p) => ({ text: r.name, skip: seen && c.game.vip === p })); sfx(c, ['roundin'], {}); line();
+  const small = i === n - 1 ? (n > 1 ? 'Final round' : '') : `Round ${i + 1} of ${n}`, big = announce(w, c, r, small), text = rule(r), H = w.set.host; tv.where('title'); tv.pods.hidden = true; if (w.set.focus) w.set.focus(); const from = { ...host, pos: [host.pos[0], host.pos[1], host.pos[2] + 0.35], look: [host.look[0], host.look[1], host.look[2] + 0.35] }; w.shot(from, 0); w.fly(line3(from, host), 2600); /* between the podiums and the host: travel() would go round them */ H.play('idle').face('happy');
+  tv.overlay.hidden = false; tv.overlay.replaceChildren(el('div.lower', /* the screen behind him says which round it is */ big ? null : el('small', small || sortName(x)), big ? null : el('b', r.name), text ? el('p', text) : null, r.how && r.how[1] ? el('p.more', r.how[1]) : null)); c.view('look', (p) => ({ text: r.name, skip: seen && c.game.vip === p })); sfx(c, ['roundin'], {}); line();
   try {
-    await c.wait(seen ? 1900 : 3000); tv.overlay.hidden = true; if (spot !== 'podiums') { stand(w, spot, c.players); const s = shotOf(w, spot); w.shot({ pos: [s.pos[0] - 1.8, s.pos[1] - 0.9, s.pos[2] + 0.6], look: s.look, fov: s.fov + 2 }, 0); } else w.shot(crew(w, 1), 0); if (r.id === 'finale') w.cue('spot');
-    travel(w, spot, { ms: 1600, style: 'dolly' }); await c.wait(1500);
+    await c.wait(seen ? 1900 : 3000); tv.overlay.hidden = true; if (big && spot === 'podiums') big.blank(); /* no half words between the contestants' heads */ if (spot !== 'podiums') { stand(w, spot, c.players); const s = shotOf(w, spot); w.shot({ pos: [s.pos[0] - 1.8, s.pos[1] - 0.9, s.pos[2] + 0.6], look: s.look, fov: s.fov + 2 }, 0); } if (r.id === 'finale') w.cue('spot');
+    if (spot !== 'podiums') travel(w, spot, { ms: 1600, style: 'dolly' }); else { if (w.set.focus) w.set.focus(spot); drift(w, crew(w, 1.3), crew(w), 2300); } await c.wait(1500);
   } finally { if (big) big.full(); H.play('idle'); tv.overlay.hidden = true; tv.pods.hidden = false; tv.where('free'); }
 }
 
 // ---------- who the host is talking to ----------
 /**
  * o: { to: 'one' | 'all' | 'self' | 'crew', p, by: speaker's name } when a line starts, null when it ends. Safe at any time and in any place:
- * one = a soft light and a name tag on that player, their plate lifts, their phone glows, the caption carries their sign. In the studio, while nothing is being asked, the camera also cuts to them; in the jungle it never moves.
+ * one = a soft light and a name tag on that player, their plate lifts, their phone glows, the caption carries their sign. In the studio, while nothing is being asked, the camera also cuts to them (not under a question board: his words and the board would lie over faces); in the jungle it never moves.
  * all, self, crew = the host at the camera, under the same conditions. While a question or a game input is open only the caption says who is meant.
  */
 export function address(tv, c, o) {
   const w = tv.world, was = tv._address; tv._address = null; if (was) { was.off(); if (was.cam && !w.pan && w.name === 'studio' && w.cam.pos.distanceTo(was.there) < 0.05) w.shot(was.cam, 0); }
   const p = o && o.to === 'one' ? o.p : null; tv.spokenTo(p, o && o.by); if (!o) return; const at = tv.root.dataset.at, asking = [...c.handles].some((h) => h.open), studio = tv.root.dataset.skin === 'studio', s = { off() {} }, board = !!tv.root.dataset.mode; /* a round with a prop of its own in front of the desks: the camera stays, the caption carries the name */ tv._address = s;
   if (asking || (o.to === 'one' && (!p || p.gone))) return;
+  if (tv.root.dataset.shot === 'close') { /* the round cuts the picture itself (rounds/_quiz.js); only when he speaks to everybody it goes to him */ if (p) { c.fx(p, 'spoken'); if (tv.onto) tv.onto(p); /* the scores: whoever he speaks to is the picture */ } else { const h = w.on && studio && !w.busyLine /* people moved about on the floor: he isn't at his place */ && atHost(w); if (h) { w.shot(h, 0); if (tv.beside) tv.beside(); tv.beside = null; } } return; }
   if (p && board) { if (p.pod) p.pod.classList.add('spoken'); c.fx(p, 'spoken'); s.off = () => { if (p.pod) p.pod.classList.remove('spoken'); }; return; }
   if (p) {
     const glow = el('div.lit'), tag = el('div.nametag', { style: { '--c': p.color, '--k': p.ink } }, token(p), p.name), box = el('div.callout', glow, tag); tv.root.append(box); const lane = [...tv.stage.querySelectorAll('.lane')].find((n) => n._p === p), lifted = [p.pod, lane].filter(Boolean); lifted.forEach((n) => n.classList.add('spoken')); c.fx(p, 'spoken');
     let wide = 0, high; const off = w.on ? c.raf((dt) => { const a = w.actor(p); if (!a) return; if (s.cam && s.x !== a.root.position.x && s.until > c.t() && !w.pan) near(a); const q = a.top(0.35), f = w.project(a.root.position.clone()), h = Math.max(120, f.y - q.y); wide = wide || tag.offsetWidth; const y = a.peak(0.35).y; high = high === undefined || y < high ? y : high + (y - high) * (1 - Math.exp(-3 * (dt || 0.016))); tag.style.transform = `translate(${Math.round(q.x - wide / 2)}px,${Math.round(Math.max(130, high - 56))}px)`; tag.classList.add('on'); glow.style.transform = `translate(${Math.round(q.x - 300)}px,${Math.round(q.y + h * 0.5 - 300)}px) scale(${(h / 420).toFixed(3)})`; }) : () => {};
     s.off = () => { off(); box.remove(); lifted.forEach((n) => n.classList.remove('spoken')); };
   }
-  if (!w.on || !studio || board || w.name !== 'studio' || w.busyLine || !(at === 'free' || (at === 'quiz' && p))) return; const host = p ? null : atHost(w); if (!p && !host) return;
-  const now = w.pan ? w.pan.b : w.cam; s.cam = { pos: now.pos.toArray(), look: now.look.toArray(), fov: now.fov }; s.until = c.t() + 600; if (p) near(w.actor(p)); else { w.shot(host, 0); s.there = w.cam.pos.clone(); }
-  /* leaving the shot of a question the contestants stand closer together, from the next picture on */ function near(a) { tv.close(p, 0); if (at === 'quiz') { const k = w.cam, up = 0.26; w.shot({ pos: [k.pos.x, k.pos.y + up, k.pos.z], look: [k.look.x, k.look.y + up, k.look.z], fov: k.fov }, 0); } /* lower in the picture: his words hang above */ s.x = a && a.root.position.x; s.there = w.cam.pos.clone(); }
+  if (!w.on || !studio || board || w.name !== 'studio' || w.busyLine || at !== 'free') return; const host = p ? null : atHost(w); if (!p && !host) return;
+  if (host && w.cam.pos.distanceTo(V(...host.pos)) < 0.3) return; /* it is his picture already */ const now = w.pan ? w.pan.b : w.cam, sign = p && bigScreen(w); s.cam = { pos: now.pos.toArray(), look: now.look.toArray(), fov: now.fov }; s.until = c.t() + 600; if (p) { if (sign && !sign.root.visible) { sign.blank(); /* no half words behind them */ const was = s.off; s.off = () => { was(); sign.off(); }; } near(w.actor(p)); } else { w.shot(host, 0); s.there = w.cam.pos.clone(); }
+  /* whole people only, their names above his words */ function near(a) { if (directed(w)) closeOn(w, p, 0, 90, 480); else tv.close(p, 0); s.x = a && a.root.position.x; s.there = w.cam.pos.clone(); }
 }

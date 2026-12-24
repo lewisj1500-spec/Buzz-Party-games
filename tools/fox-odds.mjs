@@ -1,5 +1,6 @@
 // node tools/fox-odds.mjs [games] : how often the fox gets away in Outfoxed, with the game's own rules, question mix and robots' chance of knowing. Everybody equally good.
-import { TRACK, RULES, move, nearer, verdict } from '../src/host/rounds/hunted.js';
+globalThis.document = { createElement: () => ({ getContext: () => ({ measureText: () => ({ width: 0 }) }) }) }; // the round's picture code asks for a canvas when it is loaded; nothing is drawn here
+const { TRACK, RULES, move, nearer, verdict } = await import('../src/host/rounds/hunted.js');
 const G = +(process.argv[2] || 60000), r = Math.random, D = () => { const x = r(); return x < 0.35 ? 2 : x < 0.8 ? 3 : 4; }, clamp = (v) => Math.min(0.95, Math.max(0.12, v));
 const pick = (p) => ({ d: r() < p ? 0 : 1 + Math.floor(r() * 3), ms: r() });
 console.log('skill      ' + [0.3, 0.4, 0.5, 0.6, 0.7, 0.8].join('      ') + '      questions at 0.5, average points: fox / each hunter');

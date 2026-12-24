@@ -67,7 +67,10 @@ CHEER.forEach((o) => fit(o, 'cheer')); SAD.forEach((o) => fit(o, 'sad'));
 // it moved: up on the toes, ready to go, a quick look over the shoulder at what is coming, and the brow wiped once it is over
 const FLEE = [m(0, two(0.45, -0.45, 0.4), two(0.45, -0.45, 0.4), { up: -0.05, bow: 0.2, nod: -0.1, c: F }), m(0.16, two(0.45, -0.3, 0.45), two(0.45, -0.3, 0.45), { up: 0.03, bow: 0.12, nod: -0.12, c: F }), m(0.32, two(0.46, -0.4, 0.42), two(0.46, -0.4, 0.42), { hx: 0.02, up: -0.05, bow: 0.2, nod: -0.08, turn: -0.15, look: -0.35, c: F }), m(0.5, two(0.45, -0.3, 0.45), two(0.45, -0.34, 0.42), { up: 0.025, bow: 0.12, turn: -0.42, look: -0.95, nod: -0.04, c: F }), m(0.85, two(0.46, -0.38, 0.42), two(0.46, -0.4, 0.4), { hx: -0.03, up: -0.05, bow: 0.16, turn: -0.45, look: -1, nod: 0, c: F }), m(1.35, two(0.46, -0.6, 0.3), two(0.22, 0.42, 0.36), { hx: 0.03, up: -0.03, bow: -0.02, turn: 0.05, look: 0.1, nod: -0.1, c: [0.4, 0.2], w: [0, 0.8] }), m(1.8, two(0.46, -0.62, 0.3), two(0.42, 0.38, 0.28), { hx: 0.035, up: -0.02, bow: -0.06, look: -0.1, nod: -0.14, c: [0.4, 0.2], w: [0, 0.8] }), m(2.4, HIP, two(0.5, -0.6, 0.3), { hx: 0.035, up: -0.03, bow: 0.12, nod: 0.06, c: [0.4, 0.3] }), m(3.2, HIP, two(0.5, -0.62, 0.3), { hx: 0.035, up: -0.03, bow: 0.02, turn: -0.2, look: -0.7, c: [0.4, 0.3] }), m(4, HIP, two(0.5, -0.6, 0.3), { hx: 0.035, up: -0.03, bow: 0.12, nod: 0.06, c: [0.4, 0.3] })];
 /** the clips of one person. k: 0-4 the contestants in the order of PLAYER_LOOKS, 5 the presenter */
-export function moves(k = 0) {
+/** who came later moves by the table of somebody of the same temper, until the recordings are there (mocap.js) */
+const LIKE = { 6: 1, 7: 4, 8: 3 };
+export function moves(kind = 0) {
+  const k = kind in LIKE ? LIKE[kind] : kind;
   const C = CHEER[k], S = SAD[k], H = THINK[k], jit = (t) => 0.006 * s(t * 21);
   return {
     cheer: { loop: true, f: (t, P) => { play(P, C.tab, t, C.from, { add: C.add }); P.face('happy'); } },

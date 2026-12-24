@@ -8,6 +8,11 @@ import { reach } from '../clips.js';
 import { Joiner } from '../actor.js';
 import { moves } from './moves.js';
 import { dye, undye } from './dye.js';
+import { alive } from './mocap.js';
+import { soul, STAGE } from './face.js';
+import { dress } from './skin.js';
+import { gusset } from './gusset.js';
+import { plaitFront } from './plait-front.js';
 
 const tv = /SMART-TV|SmartTV|Tizen|Web0S|webOS|BRAVIA|AFT[A-Z]|CrKey|HbbTV|VIDAA|NetCast|Android|iPhone|iPad/i.test(navigator.userAgent), LOW = /[?&]gfx=low/.test(location.search) || (tv && !/[?&]gfx=high/.test(location.search));
 const s = Math.sin, abs = Math.abs, V = (x, y, z) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -16,22 +21,33 @@ const PARENT = { hips: null, spine: 'hips', chest: 'spine', neck: 'chest', head:
 for (const [S] of SIDES) Object.assign(PARENT, { ['clav' + S]: 'chest', ['arm' + S]: 'clav' + S, ['delt' + S]: 'clav' + S, ['fore' + S]: 'arm' + S, ['twist' + S]: 'fore' + S, ['hand' + S]: 'fore' + S, ['thumb' + S]: 'hand' + S, ['fingA' + S]: 'hand' + S, ['fingB' + S]: 'fingA' + S, ['idxA' + S]: 'hand' + S, ['idxB' + S]: 'idxA' + S, ['leg' + S]: 'hips', ['shin' + S]: 'leg' + S, ['foot' + S]: 'shin' + S, ['eye' + S]: 'head' });
 /** hints of clips.js that a body may listen to */
 const HINTS = ['stance', 'slam', 'gait', 'aim', 'own'];
-/** what a mood does to the face: how much of each expression in the file */
-const MOOD = {
-  idle: { smile: 0.16 }, happy: { laugh: 0.95 }, sad: { sad: 0.95 }, shock: { shock: 0.95 }, think: { think: 0.9 }, sleep: { blink: 1 }, angry: { angry: 0.9 }, dizzy: { oh: 0.45, blink: 0.38, sad: 0.3 }, smug: { smug: 0.95 },
-};
+/** the feelings a face knows, see face.js */
+const MOOD = ['idle', 'happy', 'sad', 'shock', 'think', 'sleep', 'angry', 'dizzy', 'smug'];
+/** a hand between open (0) and a fist (1), the index finger stretched out as far as `aim` says: bend at the knuckles and beyond, the index finger, then the thumb (along with the fingers, across the palm) */
+const shape = (g, a) => { const i = g * (1 - a); return [0.02 + 1.34 * g, 0.12 + 1.45 * g, 0.02 + 1.2 * i * g + 0.12 * i, 0.08 + 1.45 * i, 0.05 + 0.45 * g, -0.1 + g]; }, HELD = shape(0.86, 0);
+/** where eyes go that look at nothing in particular: [to the side of the others, down] */
+const LOOK = { up: [0.3, -0.34], over: [-0.42, -0.26], down: [0.12, 0.46], away: [-0.5, -0.1], hands: [0.05, 0.4], desk: [0.1, 0.62], screen: [0.95, -0.1] };
 const DESK = { L: { desk: true }, R: { desk: true } }, fd = new T.Vector3();
 const DROP = 0.26, OUT = 0.07; // shoulders hang lower and arms a little further out than they were modelled
 
 export const file = (name) => glb('people-' + name);
 const ready = {}; // name → parsed file, once it is there
 /** fetch and unpack someone's file. body() can be called without it, but is empty until it has arrived */
-export const fetchPerson = (name) => (ready[name] ? Promise.resolve(ready[name]) : file(name).then((g) => (ready[name] = tidy(g))));
+export const fetchPerson = (name) => (ready[name] ? Promise.resolve(ready[name]) : file(name).then(async (g) => { await shapes(g); return (ready[name] = tidy(g)); }));
+/** the expressions in the file name only the points that move (write() in tools/blender/base_kit.py): spread them out for three.js */
+async function shapes(g) {
+  const list = []; g.scene.traverse((x) => { if (x.isSkinnedMesh && x.userData.shapes) list.push(x); });
+  for (const x of list) {
+    const G = x.geometry, n = G.attributes.position.count, sh = x.userData.shapes, P = [], N = []; x.morphTargetDictionary = {}; x.morphTargetInfluences = [];
+    for (const name in sh) { const [at, move, turn, k] = await Promise.all(sh[name].map((v, i) => (i < 3 ? g.parser.getDependency('bufferView', v) : v))), I = new Uint16Array(at, 0, k), m = new Int16Array(move, 0, k * 3), t = new Int8Array(turn, 0, k * 3), p = new Int16Array(n * 3), q = new Int8Array(n * 3); for (let i = 0; i < k; i++) for (let j = 0; j < 3; j++) { p[I[i] * 3 + j] = m[i * 3 + j]; q[I[i] * 3 + j] = t[i * 3 + j]; } x.morphTargetDictionary[name] = P.length; x.morphTargetInfluences.push(0); P.push(new T.BufferAttribute(p, 3, true)); N.push(new T.BufferAttribute(q, 3, true)); }
+    G.morphAttributes.position = P; G.morphAttributes.normal = N; G.morphTargetsRelative = true;
+  }
+}
 function tidy(g) {
   const o = { nodes: {}, meshes: [], extra: {} };
   g.scene.traverse((x) => {
     if (x.name in PARENT) o.nodes[x.name] = { p: x.position.clone(), q: x.quaternion.clone() }; if (x.userData && x.userData.palm) o.extra = x.userData; if (!x.isSkinnedMesh) return;
-    const m = x.material; if (m.alphaTest > 0) { m.side = T.DoubleSide; m.shadowSide = T.DoubleSide; if (!LOW) m.alphaToCoverage = true; } for (const k of ['map', 'normalMap']) if (m[k]) m[k].anisotropy = 4; m.envMapIntensity = 1.25; o.meshes.push(x);
+    const m = x.material; if (m.alphaTest > 0) { m.side = T.DoubleSide; m.shadowSide = T.DoubleSide; if (!LOW) m.alphaToCoverage = true; } for (const k of ['map']) if (m[k]) m[k].anisotropy = 4; m.envMapIntensity = 1.25; if (/body/.test(x.name)) gusset(x); if (!m.userData.dressed) { m.userData.dressed = true; dress(m, LOW); } o.meshes.push(x);
   });
   return o;
 }
@@ -41,28 +57,34 @@ const face2 = (dir, front, q) => { by.copy(dir).negate(); bx.crossVectors(by, fr
 /** how far below the hips a foot ends up, for legs of the given length */
 const reachDown = (h, a, b, x, l1, l2) => { v0.set(0, -l1, 0).applyQuaternion(a); v1.set(0, -l2, 0).applyQuaternion(q0.copy(a).multiply(b)); return v0.add(v1).add(v2.set(x, -0.02, 0)).applyQuaternion(h).y; };
 
-/** o: {idle(t, P, talking): the resting pose, mood: what 'idle' looks like on this face, hands(t, joints' rest places, talking) → {L|R: {at: [x, y, z] in body space, to: [direction of the fingers], w}}: hands put somewhere while waiting, gesture: {L|R: true} for hands that ignore the podium, tone: {joint: how much of a clip's movement stays}, kind: whose moves (moves.js), dye: [who, look]: the garment in another player's colour (dye.js), roams: walks about by itself} */
+/** o: {idle(t, P, talking): the resting pose, act(t, talking): shapes of the face he asks for himself, hands(t, joints' rest places, talking) → {L|R: {at: [x, y, z] in body space, to: [direction of the fingers], w}}: hands put somewhere while waiting, gesture: {L|R: true} for hands that ignore the podium, tone: {joint: how much of a clip's movement stays}, kind: whose moves (moves.js), dye: [who, look]: the garment in another player's colour (dye.js), roams: walks about by itself} */
 export function person(name, o = {}) {
   const root = new T.Group(), joints = {}, rest = {}, bones = {}, idle = {}; root.name = 'person ' + name;
   for (const n in PARENT) { const g = new T.Group(); g.name = n; const r = REST[n]; if (r) g.position.set(r[1], r[2], r[3]); bones[n] = g; (PARENT[n] ? bones[PARENT[n]] : root).add(g); if (MAIN.includes(n)) { joints[n] = g; rest[n] = g.position.clone(); } }
   for (const n of HINTS) { joints[n] = new T.Object3D(); rest[n] = V(0, 0, 0); }
-  const body = { root, joints, rest, palm: [-0.94, 0, -0.34], gesture: o.gesture || null, clips: moves(o.kind || 0), at: null, ease: 1.5, stretch: 1.06 }, own = o.mood || MOOD.idle, tone = Object.assign({ spine: 0.75, chest: 0.72, head: 0.72, neck: 0.95 }, o.tone);
-  let D = null, bonework = null, dyed = 0, faces = [], k1 = 0.4, k2 = 0.4, hipH = 0.9, stand = 0.08, cur = {}, want = own, wink = 1.5 + Math.random() * 3, shut = 0, talking = false, mouth = 0, gone = false, look = [0, 0, 0, 0], glance = 1, turn = 0, turnTo = 0, sway = Math.random() * 9; const curl = { L: 0.3, R: 0.3 }, aim = { L: 0, R: 0 }, grips = {}, aims = {}, pt = V(0, 0, 0);
+  const body = { root, joints, rest, palm: [-0.94, 0, -0.34], gesture: o.gesture || null, clips: moves(o.kind || 0), at: null, ease: 1.5, stretch: 1.06, top: 0.92 }, F = soul(o.kind || 0), eye = F.eye, tone = Object.assign({ spine: 0.75, chest: 0.72, head: 0.72, neck: 0.95 }, o.tone);
+  let swing = null, telling = ['tell', 0], D = null, bonework = null, dyed = 0, faces = [], k1 = 0.4, k2 = 0.4, hipH = 0.9, stand = 0.08, want = 'idle', talking = false, gone = false, glance = 1, far = 0, sway = Math.random() * 9; const curl = { L: 0.3, R: 0.3 }, fing = { L: shape(0.3, 0), R: shape(0.3, 0) }, aim = { L: 0, R: 0 }, grips = {}, aims = {}, pt = V(0, 0, 0);
   const FEET = { L: { x: 0, z: 0, y: 0, yaw: 0, s: 1 }, R: { x: 0, z: 0, y: 0, yaw: 0, s: 1 } }, want2 = { L: {}, R: {} }; let speech = 0, stood = false, free = 1, flat = 0, small = 0, calm = 0;
-  body.joiner = new Joiner(Object.assign({ clavL: bones.clavL, clavR: bones.clavR }, Object.fromEntries(MAIN.map((n) => [n, joints[n]]))), ['hips']);
-  const eye = { on: false, at: V(0, 0, 0), y: 0, p: 0, vy: 0, vp: 0, to: 0, far: 0, wait: 0 }; let moved = 0, movedTo = 0, resting = false, rested = 0, slump = 0;
-  /** look at a point in the room, or null: wherever they like */ body.gaze = (v) => { eye.on = !!v; if (v) eye.at.copy(v); };
+  body.clips = alive(o.kind || 0, body.clips, { rest, bones, data: () => D, talks: () => talking, says: () => telling, cut: (T) => body.joiner.cut(T), top: () => body.top, desk: () => body.desk > 0, room: () => (body.tight > 0 ? 0.36 : body.desk > 0 ? 0.5 : 9), place: () => root.parent }); // recorded movement, with moves.js to fall back on
+  body.joiner = new Joiner(Object.assign({ clavL: bones.clavL, clavR: bones.clavR }, Object.fromEntries(MAIN.map((n) => [n, joints[n]]))), ['hips', 'spine', 'chest', 'neck']);
+  const goal = { on: false, at: V(0, 0, 0), kind: '' }, doing = { name: 'idle', t: 0 }; let moved = 0, movedTo = 0, resting = false, rested = 0, slump = 0, follows = 0, turnW = 0, bowW = 0;
+  /** look at a point in the room, or null: wherever they like */ body.gaze = (v) => { goal.on = !!v; if (v) goal.at.copy(v); };
+  { const all = {}; for (const n in body.clips) { const c = body.clips[n]; all[n] = Object.assign({}, c, { f: (t, P) => { doing.name = n; doing.t = t; c.f(t, P); } }); } body.clips = all; } // the face wants to know what the body is at
   /** stand a little more on one leg: 1 left, -1 right */ body.shift = (k) => { movedTo = k; };
   /** both hands on the desk for a while */ body.lean = (on) => { if (!!on !== resting) { resting = !!on; if (joints.stance.position.x > 0.5) body.joiner.cut(0.85); } }; body.leans = () => resting;
   /** nobody reacts at exactly the same moment */ const slow = 0.02 + Math.random() * 0.1; body.late = (name) => (name === 'idle' ? slow * 2.2 : name === 'run' || name === 'walk' ? 0 : slow + Math.random() * 0.1);
   const fill = (d) => {
-    if (gone || D) return; D = d; for (const n in PARENT) { const r = d.nodes[n]; bones[n].position.copy(r.p); bones[n].quaternion.copy(r.q); if (rest[n]) rest[n].copy(r.p); }
+    if (gone || D) return; D = d; for (const n in PARENT) { const r = d.nodes[n]; bones[n].position.copy(r.p); bones[n].quaternion.copy(r.q); if (rest[n]) rest[n].copy(r.p); } rest.eye = bones.eyeL.position;
     k1 = abs(rest.shinL.y); k2 = abs(rest.footL.y); hipH = rest.hips.y; stand = hipH + rest.legL.y - k1 - k2; if (d.extra.palm) body.palm = d.extra.palm;
-    let sk = null; for (const m of d.meshes) { if (!sk) sk = new T.Skeleton(m.skeleton.bones.map((b) => bones[b.name]), m.skeleton.boneInverses); const x = new T.SkinnedMesh(m.geometry, o.dye ? (dyed++, dye(m.material, o.dye[0], o.dye[1])) : m.material); x.name = m.name; x.bind(sk, new T.Matrix4()); x.boundingSphere = new T.Sphere(V(0, 0.9, 0), 2); x.castShadow = !/alpha/.test(m.name); x.receiveShadow = true; if (m.morphTargetDictionary) { x.morphTargetDictionary = m.morphTargetDictionary; x.morphTargetInfluences = m.morphTargetInfluences.map(() => 0); faces.push(x); } root.add(x); }
+    for (const b of d.meshes[0].skeleton.bones) if (!bones[b.name]) { const g = bones[b.name] = new T.Group(); g.name = b.name; g.position.copy(b.position); bones[b.parent.name].add(g); } if (d.extra.plait && bones.plait) swing = plaitFront(bones, d.extra.plait); // joints only this one has
+    let sk = null; for (const m of d.meshes) { if (!sk) sk = new T.Skeleton(m.skeleton.bones.map((b) => bones[b.name]), m.skeleton.boneInverses); const x = new T.SkinnedMesh(m.geometry, o.dye ? (dyed++, dye(m.material, o.dye[0], o.dye[1], (x) => dress(x, LOW))) : m.material); x.name = m.name; x.bind(sk, new T.Matrix4()); x.boundingSphere = new T.Sphere(V(0, 0.9, 0), 2); x.castShadow = !/alpha/.test(m.name); x.receiveShadow = true; x.onBeforeRender = seen; if (m.morphTargetDictionary) { x.morphTargetDictionary = m.morphTargetDictionary; x.morphTargetInfluences = m.morphTargetInfluences.map(() => 0); faces.push(x); } root.add(x); }
     bonework = sk; follow();
   };
+  /** somebody takes a picture. A cut is a new look at them: nobody is caught in the middle of a blink */
+  let awake = 0; const was = V(0, 0, 0); function seen(r, sc, cam) { v0.setFromMatrixPosition(cam.matrixWorld); STAGE.lens = (STAGE.lens || V(0, 0, 0)).copy(v0); if (was.distanceToSquared(v0) > 0.2) { awake = 1; if (want !== 'sleep') for (const f of faces) f.morphTargetInfluences[f.morphTargetDictionary.blink] *= 0.1; } was.copy(v0); }
   /** clips speak of a body 1.6 high with legs of 0.56: keep the angles, soften the big swings, and put the feet back on the floor */
   function settle(t) {
+    if (body.raw) return body.raw.trunk(t); // mocap.js knows this very body
     if (joints.own.position.x > 0.5) return level(); // moves.js speaks of this very body
     const J = joints, H = J.hips, w = clamp(J.stance.position.x, 0, 1), hy = H.position.y - rest.hips.y, hq = H.quaternion, up = v0.copy(Y).applyQuaternion(hq).y;
     const low = Math.min(reachDown(hq, J.legL.quaternion, J.shinL.quaternion, 0.12, 0.28, 0.28), reachDown(hq, J.legR.quaternion, J.shinR.quaternion, -0.12, 0.28, 0.28)), air = Math.max(0, 0.58 + hy + low), feet = up > 0.75 && low < -0.15;
@@ -103,46 +125,61 @@ export function person(name, o = {}) {
       q1.copy(hq).invert(); l.quaternion.copy(q1).multiply(w.a); q1.copy(w.a).invert(); k.quaternion.copy(q1).multiply(w.b); q1.copy(w.b).invert(); ft.quaternion.copy(q1).multiply(w.q);
     }
   }
+  /** the shoulder's muscle goes half as far up as the arm does. For an arm near the vertical it goes by way of the side: that is where the sleeve is wide enough */
+  const halfway = (a, d, q) => { v0.set(0, -1, 0).applyQuaternion(a); const e = Math.acos(clamp(-v0.y, -1, 1)), k = smooth(1.4, 2.6, e); v1.set(v0.x + d * 0.9 * k, 0, v0.z * (1 - 0.6 * k)); if (v1.lengthSq() < 1e-8) return q.identity(); v1.normalize(); return q.setFromAxisAngle(v2.set(-v1.z, 0, v1.x), 0.55 * e); };
   /** what hangs on the arms. Runs just before the picture is taken, because sets may still move the hands after update() */
   function follow() {
     if (!D) return; for (const [S, d] of SIDES) {
-      const c = bones['clav' + S].quaternion, a = bones['arm' + S].quaternion, b = D.extra['delt' + S]; if (b) { q1.copy(c).multiply(a).multiply(q2.set(b[0], b[1], b[2], b[3])); q3.copy(c).slerp(q1, 0.55); bones['delt' + S].quaternion.copy(q2.copy(c).invert().multiply(q3)); }
+      const c = bones['clav' + S].quaternion, a = bones['arm' + S].quaternion, b = D.extra['delt' + S]; if (b) { q1.copy(c).multiply(a).multiply(q2.set(b[0], b[1], b[2], b[3])); halfway(a, d, q3).premultiply(c).slerp(q1, 0.12); bones['delt' + S].quaternion.copy(q2.copy(c).invert().multiply(q3)); }
       const h = bones['hand' + S].quaternion; bones['twist' + S].quaternion.setFromAxisAngle(Y, clamp(2 * Math.atan2(h.y, h.w), -1.2, 1.2) * 0.6);
-      const p = body.palm, g = joints['hand' + S].userData.held ? 1 : curl[S]; v0.set(0, -1, 0).cross(v1.set(p[0] * d, p[1], p[2])).normalize(); bones['fingA' + S].quaternion.setFromAxisAngle(v0, 0.10 + 0.9 * g); bones['fingB' + S].quaternion.setFromAxisAngle(v0, 0.12 + 1.35 * g); const i = g * (1 - aim[S]); bones['idxA' + S].quaternion.setFromAxisAngle(v0, 0.10 * (1 - aim[S]) + 0.9 * i); bones['idxB' + S].quaternion.setFromAxisAngle(v0, 0.12 * (1 - aim[S]) + 1.35 * i); bones['thumb' + S].quaternion.setFromAxisAngle(v0, 0.05 + 0.35 * g);
+      const p = body.palm, g = joints['hand' + S].userData.held ? HELD : fing[S]; v0.set(0, -1, 0).cross(v1.set(p[0] * d, p[1], p[2])).normalize(); bones['fingA' + S].quaternion.setFromAxisAngle(v0, g[0]); bones['fingB' + S].quaternion.setFromAxisAngle(v0, g[1]); bones['idxA' + S].quaternion.setFromAxisAngle(v0, g[2]); bones['idxB' + S].quaternion.setFromAxisAngle(v0, g[3]); bones['thumb' + S].quaternion.setFromAxisAngle(Y, -d * g[5]).multiply(q2.setFromAxisAngle(v0, g[4]));
     }
   }
   function features(dt, t) {
-    wink -= dt * (cur.laugh > 0.4 ? 0.35 : 1); if (wink < 0) { wink = 2 + Math.random() * 3.5; shut = 1; } shut = Math.max(0, shut - dt * 6.5); const lid = shut > 0 ? s(Math.min(1, shut) * Math.PI) : 0, e = 1 - Math.exp(-dt * 11), v = {};
-    { const now = (want === own && o.act && o.act(t + sway, talking)) || want; for (const m in now) v[m] = now[m]; } if (talking) { const b = Math.max(0, s(t * 17) * 0.6 + s(t * 11.3 + 1) * 0.5), r = Math.max(0, s(t * 7.1 + 2)); mouth += ((0.25 + b) * (s(t * 2.3) > -0.85 ? 1 : 0.1) - mouth) * (1 - Math.exp(-dt * 24)); v.talk = mouth * (1 - 0.5 * r); v.oh = (v.oh || 0) + mouth * 0.7 * r; v.smile = (v.smile || 0) + 0.15; if (v.laugh) v.laugh *= 0.35; }
-    for (const f of faces) for (const n in f.morphTargetDictionary) { const i = f.morphTargetDictionary[n], to = v[n] || 0, was = cur[n] === undefined ? to : cur[n]; if (f === faces[0]) cur[n] = n === 'talk' || n === 'oh' ? to : was + (to - was) * e; f.morphTargetInfluences[i] = n === 'blink' ? Math.max(cur[n], lid * (1 - 0.6 * (cur.laugh || 0))) : cur[n]; }
-    glance -= dt; if (glance < 0) { const far = Math.random() < 0.3; glance = (far ? 1 : 0.8) + Math.random() * 2.2; look[2] = far ? (Math.random() < 0.5 ? -0.42 : 0.42) : (Math.random() - 0.5) * 0.2; turnTo = far ? look[2] * 0.75 : 0; look[3] = (Math.random() - 0.5) * 0.12; } if (eye.far > 0.5 && want !== MOOD.think && want !== MOOD.dizzy) { look[2] = eye.ly; look[3] = eye.lp; } const g = 1 - Math.exp(-dt * 22), th = want === MOOD.think, dz = want === MOOD.dizzy; look[0] += ((dz ? 0.35 * s(t * 5) : th ? 0.28 : look[2]) - look[0]) * g; look[1] += ((dz ? 0.2 * s(t * 5 + 1.6) : th ? -0.2 : look[3]) - look[1]) * g; for (const [S] of SIDES) bones['eye' + S].rotation.set(look[1], look[0], 0);
-    const fist = want === MOOD.angry ? 0.95 : joints.slam.position.x > 0.3 ? 0.08 : want === MOOD.happy ? 0.45 : 0.3; for (const [S, d] of SIDES) { aim[S] += (Math.max(aims[S] || 0, clamp(d * joints.aim.position.x, 0, 1)) - aim[S]) * (1 - Math.exp(-dt * 14)); }
-    for (const [S] of SIDES) curl[S] += ((aim[S] > 0.3 ? 0.9 : grips[S] !== undefined ? grips[S] : fist * (joints['arm' + S].quaternion.w < 0.6 ? 0.3 : 1)) - curl[S]) * (1 - Math.exp(-dt * 9));
+    // the eyes stay on their point while the head moves underneath them
+    q1.copy(joints.hips.quaternion); for (const n of ['spine', 'chest', 'neck', 'head']) q1.multiply(joints[n].quaternion); const c = Math.cos(eye.p); v0.set(s(eye.y) * c, -s(eye.p), Math.cos(eye.y) * c).applyQuaternion(q1.invert()); const ey = clamp(Math.atan2(v0.x, v0.z), -0.5, 0.5), ep = clamp(-Math.atan2(v0.y, Math.hypot(v0.x, v0.z)), -0.3, 0.42);
+    const dizzy = want === 'dizzy'; for (const [S] of SIDES) bones['eye' + S].rotation.set(dizzy ? 0.2 * s(t * 5 + 1.6) : ep, dizzy ? 0.35 * s(t * 5) : ey, 0);
+    const v = F.update(dt, t, want, o.act && want === 'idle' ? o.act(t + sway, talking, body.raw && body.raw.acted ? body.raw.cue : '') : null, { kind: goal.kind, listens: goal.kind === 'face' && t < STAGE.talks && !talking, doing: body.raw && body.raw.cue === 'beam' ? 'beam' : doing.name === 'glad' ? 'clap' : doing.name, doT: doing.t, pitch: ep, cue: body.raw ? body.raw.cue || '' : '', cueT: body.raw ? body.raw.cueT || 0 : 0 });
+    if (body.raw && body.raw.on && (body.raw.cue === 'beam' || body.raw.on.name === 'laugh') && v.laugh > 0.05) { v.oh = Math.max(v.oh || 0, 0.32 * v.laugh); v.laugh *= 0.78; } // a round, tall laugh; the plain one stretches the lips tight over the teeth
+    if (awake > 0) { v.blink = (v.blink || 0) * (1 - Math.min(1, awake * 1.6)); awake -= dt / 0.45; }
+    for (const f of faces) for (const n in f.morphTargetDictionary) f.morphTargetInfluences[f.morphTargetDictionary[n]] = v[n] || 0;
+    const fist = want === 'angry' ? 0.95 : joints.slam.position.x > 0.3 ? 0.08 : want === 'happy' ? 0.45 : 0.3; for (const [S, d] of SIDES) { aim[S] += (Math.max(aims[S] || 0, clamp(d * joints.aim.position.x, 0, 1)) - aim[S]) * (1 - Math.exp(-dt * 14)); }
+    for (const [S] of SIDES) { const G = grips[S], k = 1 - Math.exp(-dt * (body.raw && body.raw.acted ? 26 : 9)); let to = G; if (aim[S] > 0.3 || !Array.isArray(G)) { curl[S] += ((aim[S] > 0.3 ? 0.9 : G !== undefined ? G : fist * (joints['arm' + S].quaternion.w < 0.6 ? 0.3 : 1)) - curl[S]) * k; to = shape(curl[S], aim[S]); } for (let i = 0; i < 6; i++) fing[S][i] += (to[i] - fing[S][i]) * k * (i < 4 ? 1.25 : 1); }
   }
-  body.update = (dt, t) => {
-    if (talking !== speech > 0.5) { speech = talking ? 1 : 0; if (joints.stance.position.x > 0.5) body.joiner.cut(0.6); }
-    const st = joints.stance.position.x > 0.5 ? 1 : 0; calm += (st - calm) * (1 - Math.exp(-dt * 5)); settle(t); waiting(dt); hold(t, dt); body.joiner.apply(dt); watch(dt); stand2(dt); features(dt, t);
+  /** a game says with every picture that somebody stands in a tube (tight = 2): arms up then, never out */ body.tight = 0; body.desk = 0; body.update = (dt, t) => {
+    if (body.tight > 0) body.tight--; if (body.desk > 0) body.desk--; // clips.js says every frame whether there is a podium in front
+    if (talking) STAGE.talks = t + 0.6; if (talking !== speech > 0.5) { speech = talking ? 1 : 0; if (joints.stance.position.x > 0.5) body.joiner.cut(0.6); }
+    const st = joints.stance.position.x > 0.5 ? 1 : 0; calm += (st - calm) * (1 - Math.exp(-dt * 5)); settle(t); waiting(dt); hold(t, dt); body.joiner.apply(dt); watch(dt, t); stand2(dt); features(dt, t); if (swing) swing(dt);
   };
   /** weight from leg to leg, and how the last answer went: it shows in the back, not only in the face */
   function waiting(dt) {
-    const J = joints, st = J.stance.position.x > 0.5, lean = resting && st ? 1 : 0; moved += (movedTo - moved) * (1 - Math.exp(-dt * 2.4)); rested += (lean - rested) * (1 - Math.exp(-dt * 4)); slump += ((!st ? 0 : want === MOOD.sad ? 1 : want === MOOD.happy ? -0.45 : 0) - slump) * (1 - Math.exp(-dt * 3.5)); const k = calm;
+    const J = joints, st = J.stance.position.x > 0.5, lean = resting && st ? 1 : 0; moved += (movedTo - moved) * (1 - Math.exp(-dt * 2.4)); rested += (lean - rested) * (1 - Math.exp(-dt * 4)); slump += ((!st ? 0 : want === 'sad' ? 1 : want === 'happy' ? -0.45 : 0) - slump) * (1 - Math.exp(-dt * 3.5)); const k = calm;
     J.hips.position.x += 0.028 * moved * k; J.hips.quaternion.multiply(q1.setFromAxisAngle(Z, -0.03 * moved * k)); J.spine.quaternion.multiply(q1.setFromAxisAngle(Z, 0.05 * moved * k)).multiply(q1.setFromAxisAngle(X, (0.12 * rested + 0.12 * slump) * k)); J.chest.quaternion.multiply(q1.setFromAxisAngle(X, (0.08 * rested + 0.14 * slump) * k)); J.head.quaternion.multiply(q1.setFromAxisAngle(X, (0.16 * slump - 0.14 * rested) * k));
   }
   /** eyes first, the head after them, the shoulders a little */
-  function watch(dt) {
-    const J = joints, st = calm, k = eye.on ? Math.max(0.3, st) : 0; let y = turnTo * st, p = 0;
-    if (eye.on) { root.updateWorldMatrix(true, false); J.head.updateWorldMatrix(true, false); J.head.getWorldPosition(v0); v1.copy(eye.at); root.worldToLocal(v0); root.worldToLocal(v1); v1.sub(v0); v1.y -= 0.1; y = clamp(Math.atan2(v1.x, v1.z), -1.6, 1.6); p = clamp(-Math.atan2(v1.y, Math.hypot(v1.x, v1.z)), -0.5, 0.55); }
-    if (abs(y - eye.to) > 0.35) { if (abs(y - eye.to) > 0.5 && Math.random() < 0.6) shut = Math.max(shut, 1); eye.wait = 0.09; eye.to = y; } else eye.to += (y - eye.to) * (1 - Math.exp(-dt * 8)); eye.wait -= dt;
-    const small = abs(y) < 0.25 ? 0.6 : 0.78, gy = eye.wait > 0 ? eye.y : clamp(y * small, -1.15, 1.15) * (eye.on ? k : 1), gp = eye.wait > 0 ? eye.p : p * 0.6 * k, W = 6.5, h = Math.min(dt, 0.05); eye.vy += (W * W * (gy - eye.y) - 2 * W * eye.vy) * h; eye.y += eye.vy * h; eye.vp += (W * W * (gp - eye.p) - 2 * W * eye.vp) * h; eye.p += eye.vp * h; eye.far = eye.on ? k : 0; eye.ly = clamp(y - eye.y, -0.42, 0.42); eye.lp = clamp(p - eye.p, -0.22, 0.25);
-    J.chest.quaternion.premultiply(q1.setFromAxisAngle(Y, eye.y * 0.16)); J.neck.quaternion.premultiply(q1.setFromAxisAngle(Y, eye.y * 0.34)); J.head.quaternion.premultiply(q1.setFromAxisAngle(Y, eye.y * 0.5)).multiply(q1.setFromAxisAngle(X, eye.p));
+  function watch(dt, t) {
+    const A = body.raw && body.raw.acted ? body.raw : null; follows += ((A ? 0.85 : 0) - follows) * (1 - Math.exp(-dt * 6)); // acted scenes say where the eyes go
+    const J = joints, st = Math.max(calm, follows), k = goal.on ? Math.max(0.3, st) : 0, P = doing.name, L = A ? A.look : ''; let y = 0, p = 0, kind = '', x = null; glance -= dt; if (glance < 0) { far = Math.random() < 0.3 ? (Math.random() < 0.5 ? -0.5 : 0.5) : 0; glance = (far ? 0.8 : 1.4) + Math.random() * 2.4; }
+    if (P === 'press' && doing.t < 0.42) { p = 0.78; y = 0.05; kind = 'button'; } // the hand goes where the eyes are
+    else if (L === 'lens' && STAGE.lens) { x = STAGE.lens; kind = 'lens'; } else if (L === 'side') { if (goal.on && goal.at.z < 3) { x = goal.at; kind = 'face'; } else { y = 1.05 * A.side; p = 0.04; kind = 'face'; } } else if (L) { [y, p] = LOOK[L] || LOOK.up; y *= A.side; kind = 'thought'; }
+    else if (want === 'sad' && F.since > 0.4 && F.since < 2.6) { p = 0.42; y = 0.25 * F.me.side; kind = 'thought'; } // cannot look at anybody
+    else if (want === 'happy' && P !== 'clap' && P !== 'idle' && F.since < 2.6 && STAGE.lens) { x = STAGE.lens; kind = 'lens'; } // into the camera
+    else if (want === 'think' && s(t * 0.8 * F.me.tempo + sway) > 0.1) { p = -0.24; y = 0.34 * F.me.side; kind = 'thought'; } // up there somewhere is the answer
+    else if (goal.on && want !== 'dizzy') { x = goal.at; kind = x.y > 2.5 && x.z > 3 ? 'screen' : x.z > 8 ? '' : 'face'; }
+    else { y = far * st; p = 0; }
+    if (x) { root.updateWorldMatrix(true, false); J.head.updateWorldMatrix(true, false); J.head.getWorldPosition(v0); v1.copy(x); root.worldToLocal(v0); root.worldToLocal(v1); v1.sub(v0); v1.y -= 0.1; y = clamp(Math.atan2(v1.x, v1.z), -1.6, 1.6); p = clamp(-Math.atan2(v1.y, Math.hypot(v1.x, v1.z)), -0.5, 0.55); }
+    goal.kind = kind; F.look(dt, y, p, kind, body.raw ? body.raw.steady : 0); let w = (x === goal.at ? k : st) * (L === 'side' ? 0.55 : 1);
+    if (A && want === 'happy' && STAGE.lens && abs(eye.hy) > 0.02) { root.updateWorldMatrix(true, false); v1.copy(STAGE.lens); root.worldToLocal(v1); const m = Math.atan2(v1.x, v1.z); if (abs(m) < 1.2) w = clamp(clamp(eye.hy * w, m - 0.56 - A.yaw, m + 0.56 - A.yaw) / eye.hy, -1.2, 1.2); } // whoever is glad shows it to us: the eyes go to the others, the head not further than half a turn from the lens
+    const wp = A && want === 'sad' ? st * 0.4 : w; { const e = 1 - Math.exp(-dt * 11); turnW += (w - turnW) * e; bowW += (wp - bowW) * e; w = turnW; } /* this comes after the joiner, so it has to change softly by itself */ if (A) { A.nodY = eye.hy * w; A.nodP = eye.hp * bowW; } // a bowed back is enough: the face has to be seen
+    J.chest.quaternion.premultiply(q1.setFromAxisAngle(Y, eye.hy * 0.16 * w)); J.neck.quaternion.premultiply(q1.setFromAxisAngle(Y, eye.hy * 0.34 * w)); J.head.quaternion.premultiply(q1.setFromAxisAngle(Y, eye.hy * 0.5 * w)).multiply(q1.setFromAxisAngle(X, eye.hp * bowW));
   }
   /** hands on hips, arms folded: real points on this body, so they fit whoever it is */
   function hold(t, dt) {
-    let hide = 0; const w = clamp(joints.stance.position.x, 0, 1), h = body.at || (w > 0.5 && resting ? DESK : o.hands && w > 0.5 ? o.hands(t + sway, joints, speech > 0.5) : null); grips.L = grips.R = undefined; aims.L = aims.R = 0;
+    let hide = 0; const w = clamp(joints.stance.position.x, 0, 1), h = body.at || (w > 0.5 && resting ? DESK : o.hands && !body.raw && w > 0.5 ? o.hands(t + sway, joints, speech > 0.5) : null); grips.L = grips.R = undefined; aims.L = aims.R = 0; if (body.raw) { body.raw.arms(); grips.L = body.raw.curl[0]; grips.R = body.raw.curl[1]; }
     if (D && h) {
       root.updateWorldMatrix(true, false); for (const S in h) {
         const q = h[S], d = S === 'L' ? 1 : -1, b = joints[q.arm ? 'chest' : q.on || 'hips']; b.updateWorldMatrix(true, false);
-        if (q.desk) { pt.set(d * 0.235, 0.955, 0.36); root.localToWorld(pt); reach(body, S, pt, 1, fd.set(-d * 0.15, -0.1, 1).transformDirection(root.matrixWorld)); grips[S] = 0.12; continue; }
+        if (q.desk) { pt.set(d * 0.235, body.top + 0.035, 0.36); root.localToWorld(pt); reach(body, S, pt, 1, fd.set(-d * 0.15, -0.1, 1).transformDirection(root.matrixWorld)); grips[S] = 0.12; continue; }
         if (q.arm) { const c = D.nodes['clav' + S].p, a = rest['arm' + S], l = abs(rest['fore' + S].y) + abs(rest['hand' + S].y); const x = q.arm[0] - (c.x + a.x) * d / l, r = Math.hypot(x, q.arm[1], q.arm[2]), k = Math.max(0, 0.56 - r); pt.set(d * (q.arm[0] + 0.7 * k) * l, c.y + a.y + q.arm[1] * l, c.z + a.z + (q.arm[2] + k) * l); } else pt.set(q.at[0], q.at[1], q.at[2]);
         if (q.arm) joints['arm' + S].quaternion.setFromUnitVectors(v0.set(0, -1, 0), v1.set(d * 0.5, -0.2, 0.84)).premultiply(q1.copy(bones['clav' + S].quaternion).invert()); // by way of the front: from hanging to raised the straight way would let the arm spin
         reach(body, S, pt.applyMatrix4(b.matrixWorld), 1, null); if (q.hand) joints['hand' + S].quaternion.slerp(q1.setFromEuler(E.set(q.hand[0], q.hand[1], q.hand[2])), 1); grips[S] = q.curl; aims[S] = q.point || 0; if (q.pocket && !joints['hand' + S].userData.held) hide = 1;
@@ -150,8 +187,9 @@ export function person(name, o = {}) {
     }
     small += (hide - small) * (1 - Math.exp(-dt * (hide ? 7 : 16))); joints.handL.scale.setScalar(1); joints.handR.scale.setScalar(1 - 0.75 * small); // a hand in a pocket is made small, so that it cannot come out through the cloth
   }
-  body.face = (m) => { want = m === 'idle' || !MOOD[m] ? own : MOOD[m]; };
-  body.talk = (on = true) => { talking = !!on; };
+  body.face = (m) => { want = MOOD.includes(m) ? m : 'idle'; };
+  /** he has the word. Nothing is heard yet, so the mouth stays shut: brows, eyes and hands do it. how: which of his ways to say it (plays.js) */ body.talk = (on = true, how = 'tell') => { talking = !!on; if (on) { telling = [how, telling[1] + 1]; body.joiner.cut(0.4); } };
+  /** for recordings, later: the mouth follows [[seconds, sound, how much], …], see face.js. Nobody calls this yet */ body.say = (track) => F.say(track);
   body.dispose = () => { gone = true; for (; dyed > 0; dyed--) undye(o.dye[0], o.dye[1]); if (bonework) bonework.dispose(); };
   body.ready = fetchPerson(name).then(fill, (e) => console.warn('person', name, e.message)); if (ready[name]) fill(ready[name]);
   { const f = root.updateMatrixWorld.bind(root); root.updateMatrixWorld = (force) => { follow(); f(force); }; }

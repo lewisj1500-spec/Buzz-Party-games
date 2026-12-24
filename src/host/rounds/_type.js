@@ -1,5 +1,7 @@
 // Shared by the studio modes where players type: the live judge (optional), typed answers from everybody at once, prompts that do not repeat, and the look (css/modes.css).
-import { el, token, squeeze } from '../../tv/kit.js';
+import { el, words } from '../../tv/kit.js';
+import { subject } from '../../tv/show.js';
+import { directed, reading, closeOn, choosing, thinking, hold, drift, shotOf } from '../../scene/travel.js';
 import { store, shuffle } from '../../shared/util.js';
 import { tidy } from '../match.js';
 import { PLAYER_SIGNS, PLAYER_LOOKS } from '../../shared/brand.js';
@@ -25,15 +27,6 @@ export function fresh(key, bank, n) {
 export function stageMode(ctx, name) { const d = ctx.tv.root.dataset; d.mode = name; return () => { delete d.mode; }; }
 /** a player as a small plate in their colour with their own sign */
 export const badge = (p, cls = '') => el('i.m-sign' + cls, { style: { '--c': p.color, '--k': p.ink }, html: `<svg viewBox="0 0 24 24"><path fill="currentColor" d="${PLAYER_SIGNS[PLAYER_LOOKS[p.look].sign]}"/></svg>` });
-/** somebody's picture on a brass-rimmed disc (their sign, as long as there is no picture) */
-export const face = (p, px, cls = '') => { const n = token(p, px); n.className += ' m-face' + cls; return n; };
-/** a ring of bulbs, w × h px, for a frame with [data-b] */
-export function bulbs(w, h, gap = 46) { const out = [], nx = Math.round(w / gap), ny = Math.round(h / gap); for (let i = 0; i < nx; i++) out.push([i * w / nx, 0]); for (let i = 0; i < ny; i++) out.push([w, i * h / ny]); for (let i = 0; i < nx; i++) out.push([w - i * w / nx, h]); for (let i = 0; i < ny; i++) out.push([0, h - i * h / ny]); return el('div.bulbs', out.map(([x, y], i) => { const n = el('i', { style: { left: x + 'px', top: y + 'px' } }); n.style.setProperty('--n', i % 4); return n; })); }
-export const who = (p, ...more) => el('span.m-who', { style: { '--c': p.color, '--k': p.ink } }, badge(p), el('b', p.name), ...more);
-/** the prompt across the top */
-export const prompt = (text, small) => el('div.m-prompt', small ? el('small', small) : null, el('h2', { className: text.length > 60 ? 'xlong' : text.length > 46 ? 'long' : '' }, text));
-/** size a line of text to its box */
-export const size = (text, w, max, min = 26) => Math.max(min, Math.floor(max * squeeze(text, w, max))) + 'px';
 export const act = (ctx, p, clip, mood) => { const a = ctx.world.actor(p); if (a) { if (clip) a.play(clip); if (mood) a.face(mood); } };
 /** everybody back to normal */
 export const calm = (ctx) => { for (const p of ctx.players) act(ctx, p, 'idle', 'idle'); };
@@ -59,5 +52,35 @@ export async function poll(ctx, o) {
   const got = await ctx.ask({ w: 'pad', to: o.to, ms: o.ms || 6000, p: { dome: false, bars: [{ text: o.yes }, { text: o.no }, null, null], note: o.note }, ok: (_, d) => d === 0 || d === 1, onAnswer: (p) => { ctx.sfx('lock', { player: p.look }); if (o.onIn) o.onIn(p); }, bot: (p) => ({ after: rnd(900, 3000), d: o.bot(p) ? 0 : 1 }) });
   let yes = 0, no = 0; for (const [, x] of got) if (x.d) no++; else yes++; return { yes, no, got };
 }
+/** how a poll came out, on the podiums of those who voted, one after the other */
+export async function votes(ctx, v, yes, no) { const w = ctx.world; for (const [p, x] of v.got) { if (p.gone) continue; ctx.tv.tell(p, x.d ? no : yes); if (w.set && w.set.mark && w.actor(p)) w.set.mark(w.actor(p), x.d ? 'bad' : 'good'); ctx.sfx('step', { pitch: x.d ? 0.8 : 1.1 }); await ctx.wait(280); } }
 /** as it goes up on the screen: phones type in small letters */
 export const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+// ---------- the pictures of these rounds (scene/travel.js) ----------
+/** The host reads the prompt at the lens, with it on the big screen beside him. id: the round, for its emblem. Without a studio the caller's own board does it: this only waits as long */
+export async function aloud(ctx, id, text, small, i = 0, node) {
+  const { tv, world } = ctx, ms = Math.max(2100, 900 + text.length * 38); tv.clearMarks(); tv.tell(); tv.say(''); calm(ctx); ctx.sfx('swoosh'); if (!directed(world)) { if (node) ctx.screen(node); world.shot('question', 0); await ctx.wait(ms); return; }
+  if (world.set.arrange) world.set.arrange(null); ctx.screen(el('div.fill')); tv.where('free', true); reading(world, i, ms + 400); subject(world, id, small, text, true); await ctx.wait(ms); subject(world);
+}
+/** everybody at their podiums, all the same size, under the board. top: the line their hair touches */
+export const wide = (ctx, i, ms, top) => { if (directed(ctx.world)) thinking(ctx.world, ctx.players.length, i, ms, top); else ctx.world.shot('question', 0); };
+/** the same picture, but still */
+export const still = (ctx, ms, top) => { if (directed(ctx.world)) hold(ctx.world, ctx.players.length, ms, top); };
+/** the question stays up and one of them, large, chooses the answer */
+export const pick = (ctx, p, ms) => { if (directed(ctx.world)) choosing(ctx.world, p, ms); };
+/** One contestant fills the picture, with one line above: [short, the rest], or none, when the host is about to speak. All that hangs in `root` is away for as long as it lasts. → call the result to have it back, and then take the next picture */
+export async function alone(ctx, root, p, line, ms) {
+  const { tv, world } = ctx, strap = line ? el('div.strap', el('b', line[0]), line[1] ? el('p', line[1]) : null) : el('i'), back = () => { strap.remove(); root.classList.remove('cut'); tv.close3(false); }; root.classList.add('cut'); root.append(strap); tv.close3(true); if (p && !p.gone && directed(world)) closeOn(world, p, Math.max(2600, ms + 300)); try { await ctx.wait(ms); } catch (e) { back(); throw e; } return back;
+}
+/** one line under the board, or none: [text] */
+export function fact(root, text) { const old = root.querySelector('.qfact'); if (old) old.remove(); if (text) root.append(el('div.qfact', { className: 'qfact' + (root.querySelector('.opt') ? '' : ' up') }, text)); }
+export const list = (ps) => (ps.length < 2 ? ps.map((p) => p.name).join('') : ps.slice(0, -1).map((p) => p.name).join(', ') + ' and ' + ps[ps.length - 1].name);
+/** One after the other has a go (queue() in scene/travel.js): the board hangs at the left with the clock in its rail, and this is the one line at the feet of whoever is on. set(player, small print, what they say, how many of the two tries are gone, or undefined; 'good' | 'bad') */
+export function sayLine() {
+  const node = el('div.h5-say', { hidden: true }); return { node, hide() { node.hidden = true; },
+    set(p, small, text, misses, state) { node.hidden = false; node.dataset.s = state || ''; node.replaceChildren(badge(p), el('div.said', words(el('span'), text || '', 520, { max: 54, lines: 2, h: 72, weight: 800 })), el('small', small || ''), misses === undefined ? '' : el('div.miss', [0, 1].map((k) => el('i', { className: k < misses ? 'on' : '' })))); },
+    /** still being typed: a dash for every letter so far */ dots(n) { const s = node.children[1]; if (!s) return; s.replaceChildren(...Array.from({ length: Math.min(22, n) }, () => el('i.key'))); } };
+}
+/** the last picture: everybody back in their usual places, whole, with their points on the podiums. line: [short, the rest] at the top, or nothing */
+export function together(ctx, line, ms = 2600) { const w = ctx.world; ctx.screen(el('div.fill', line ? el('div.strap', el('b', line[0]), line[1] ? el('p', line[1]) : null) : null)); if (!directed(w)) return; w.set.arrange(null); const to = shotOf(w, 'podiums'); drift(w, { ...to, fov: to.fov + 1.4 }, to, ms); }

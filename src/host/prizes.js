@@ -2,7 +2,7 @@
 // Win in the jungle → choose one of three for the next studio round. Win in the studio → an extra life in the next jungle game. Whatever is left becomes a head start in the finale.
 export const DOUBLE_MAX = 500, LEVY = 300, TOP_UP = 300, HEAD = 0.06; // points, points, points for a holder who already came first, height in the finale (the whole lift is 1)
 export const PRIZES = {
-  double: { name: 'Double', kind: 'quiz', text: `Your first points count twice, up to ${DOUBLE_MAX} extra.` },
+  double: { name: 'Double', kind: 'quiz', text: `First points twice, up to ${DOUBLE_MAX} extra.` },
   second: { name: 'Second chance', kind: 'quiz', text: 'Get one wrong and choose again.' },
   levy: { name: 'Levy', kind: 'quiz', text: `Take ${LEVY} from the round’s top scorer.` },
   life: { name: 'Extra life', kind: 'mini', text: 'One life more in the next jungle game.' },

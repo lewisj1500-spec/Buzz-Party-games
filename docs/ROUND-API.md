@@ -67,6 +67,14 @@ Give the round `side: true` (then `ctx.look()` and results stay sideways too) an
 - Lesson: `await stickLesson(ctx, m, w, {show, begin, word, go})` in `_lesson.js`. It shows the phone with moving thumbs, lets everybody try, and counts in. No `verb` (`verb: false`) = no button, the whole phone is the stick.
 - Physics run in fixed steps of 1/120 s: full speed in 0.12 s, stopped in 0.075 s. Characters are about 1.3 m tall, floors 20 m wide or more.
 
+Being hit, being out and being found, the same in all games of this kind:
+
+- **Why, on the TV and on the phone.** `w.lost(p, why, next)` when somebody loses a life or goes out, `w.say(p, text, ms)` for a short note while they play on ("Pushed by Sam"). On the TV: `tags.note(p, text, ms, at)`.
+- **Who starts where is drawn:** `w.deal(bodies)`. Never by seat, and never look through the players in a fixed order when only the first one counts.
+- **Signs over the heads:** `Tags` in `src/scene/games/_tags.js`. Everybody in play always has one, above the live head and above whatever they carry. The height of a head with its hair is `body.crown` (body units, times the scale of the root).
+- **After the movement:** `show.late(fn)` runs when the picture is drawn, with all bodies in their final pose. Use it for whatever hangs on a hand or a head.
+- **Water:** `show.splash(x, y, z, strength, arena)`. **Shade on the ground** under a thing: `arena.ground(object, radius)`.
+
 ## The show around a round
 - Order: `Running` in `src/host/rounds/index.js` (opener, wheel, finale; `SPINNER = 'last'` or `'leader'`; `FRESH` jungle games). The spin itself is `src/host/spin.js`, all pictures are in `src/tv/show.js`.
 - Prizes (`src/host/prizes.js`): `ctx.prize(p)` gives the id of a prize that counts in this round, `ctx.spend(p, 'Second chance')` uses it up, `ctx.note(p, 'All four right')` puts a reason on the scoreboard.

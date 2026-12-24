@@ -1,9 +1,9 @@
 # Run For It: a mossy forest path that rolls past from right to left for ever. Everything repeats after L metres, so each depth is one long picture whose ends meet.
-#   python arena_chase.py strips [k spp [name,name]]   python arena_chase.py log | hive | rock   python arena_chase.py pack
+#   python arena_chase.py strips [k spp [name,name]]   python arena_chase.py hive   python arena_chase.py pack   (boulder and fallen trunks: arena_props.py)
 # The pictures are taken by a camera without perspective that looks down at a slant; pack() paints them back on simple shapes at their real depth, so the game's camera makes the parallax.
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from arena_kit import *
-import arena_kit as AK, mathutils
+import arena_kit as AK, arena_light, mathutils
 AK.RICH, AK.GLOW = 1.16, True; MODE = sys.argv[1] if len(sys.argv) > 1 else 'strips'; DIR = os.path.join(TMP, 'chase'); os.makedirs(DIR, exist_ok=True)
 L, FAR, LAP, SUN, EXP = 32., 64., 2., unit([-.66, .40, .64]), 1.2; HY = 3.2
 # name: slant of the camera, lowest and highest point of the picture (along the slanted up), pixels a metre, period, haze
@@ -106,33 +106,12 @@ def closed(a, P):
     """the first LAP metres melt into the last ones; what is left is exactly one period"""
     w = a.shape[1]; m = round(w * LAP / (P + LAP)); t = sstep(0, 1, (np.arange(m) + .5) / m)[None, :, None].astype(np.float32); b = a[:, m:].copy(); b[:, -m:] = b[:, -m:] * (1 - t) + a[:, :m] * t; return b
 def finish(n, solid=False):
-    a = np.load(os.path.join(DIR, n + '.npz'))['a'].astype(np.float32); P = PASS[n][4] if n in PASS else L; a = closed(a, P); al = np.clip(a[..., 3:], 0, 1); rgb = a[..., :3] / np.maximum(al, 1e-3); hz = PASS[n][5] if n in PASS else 0
+    a = np.load(os.path.join(DIR, n + '.npz'))['a'].astype(np.float32); P = PASS[n][4] if n in PASS else L; a = closed(a, P); al = np.clip(a[..., 3:], 0, 1); rgb = a[..., :3] / np.maximum(al, 1e-3)
     lum = rgb.max(-1, keepdims=True); rgb = rgb / np.maximum(1, lum / .42) ** .65 if n in ('verge', 'bank', 'wall', 'canopy') else rgb
-    if n == 'verge': rgb = rgb + np.array([.010, .016, .005])
-    if hz: h, w = al.shape[:2]; v = np.linspace(1, 0, h)[:, None, None]; f = hz * (.75 + .4 * v); rgb = rgb * (1 - f) + np.array([.80, .80, .42]) * f * (.7 + .3 * v)
+    h_, w_ = al.shape[:2]; X_, H_ = np.meshgrid((np.arange(w_) + .5) / w_, 1 - (np.arange(h_) + .5) / h_); rgb = arena_light.strip(n, rgb.astype(np.float32), H_, X_).astype(np.float32)
     if n == 'canopy': k = sstep(.72, .97, np.linspace(1, 0, len(al)))[:, None, None]; al2 = al + (1 - al) * k; rgb = (rgb * al * (1 - .6 * k) + np.array([.010, .016, .006]) * (al * .6 * k + (1 - al) * k)) / np.maximum(al2, 1e-3); al = al2
     if solid: return Image.fromarray(grade(rgb, EXP))
     g = bleed(grade(rgb, EXP).astype(np.float32), al[..., 0], 8); return Image.fromarray(np.dstack([np.clip(g, 0, 255), al * 255]).astype(np.uint8), 'RGBA')
-
-def log():
-    """the fallen trunk across the path: modelled fine, its light baked onto a simple one"""
-    begin(); seed(5); bark = m_bark('bark', 0x35281c, 0x8a765a, .62); n, m = 420, 260; H = 2.86; q = tube([(0, -H, .39), (.02, -1.2, .41), (-.02, .8, .40), (0, H, .39)], [.405, .385, .39, .40], n, m, .13, 9, 1, .05); V = q[0].reshape(n, m, 3); put(mesh('body', q[0], q[1], bark, q[2]))
-    s = Mat('cut'); c = s.n('ShaderNodeNewGeometry').outputs['Position']; r = s.attr('r').outputs['Fac']; w = s.math('SINE', s.math('ADD', s.math('MULTIPLY', r, 58.), s.math('MULTIPLY', s.noise(c, 4, 3), 5.))); col = s.mix(s.map(w, -.6, .9, 0, .55), srgb(0xc9a06a), srgb(0x8a5f34)); col = s.mix(s.map(s.noise(c, 9, 5), .5, .8, 0, .5), col, srgb(0x6e5232)); col = s.mix(s.map(r, .86, .95), col, srgb(0x3a2a1a)); cut = s.done(s.pbr(col, .85, s.bump(w, .012, .5), .2))
-    for e, i in ((0, 0), (1, n - 1)):
-        rim = V[i]; c0 = rim.mean(0); rr_ = np.linspace(0, 1, 24)[:, None, None]; D = c0 + (rim[None] - c0) * rr_; D[..., 1] += (-1 if e == 0 else 1) * (.02 * (1 - rr_[..., 0] ** 6)); put(mesh(f'cut{e}', D.reshape(-1, 3), grid(m, 24, True), cut, attr={'r': np.broadcast_to(rr_[..., 0], (24, m)).ravel()}))
-    mo = greens(); [put(boulder(f'cush{i}', m_stone('moss', 0x3a4a18, 0x566a24, 1.6), 30 + i, (.16, .3, .07), 6, .05, 5), (rr(-.12, .12), -2.2 + i * .82 + rr(-.2, .2), .765), (0, rr(-.2, .2), rr(-.3, .3)), rr(.7, 1.1)) for i in range(6)]
-    cov = cover('cov', mo['cover'], 60, .3, .05, heart, .03); [put(cov, (rr(-.1, .15), rr(-2.4, 2.4), .79), (rr(-.2, .2), rr(-.1, .3), rr(0, 6)), rr(.6, 1.)) for _ in range(7)]
-    gm = m_earth('g', 0x907c5e, 0x6a5a42, .1); put(mesh('ground', [(-9, -9, 0), (9, -9, 0), (9, 9, 0), (-9, 9, 0)], np.array([[0, 1, 2, 3]]), gm, attr={'moss': np.zeros(4)})); lights()
-    # the simple one: rings of the same trunk, two flat ends
-    nn, mm = 26, 24; ii = np.linspace(0, n - 1, nn).round().astype(int); jj = (np.arange(mm + 1) * m / mm).round().astype(int) % m; B = V[ii][:, jj]; W, Hh = 1024, 704; th = np.linspace(0, 1, mm + 1); uv = np.stack(np.broadcast_arrays(.004 + .992 * np.linspace(0, 1, nn)[:, None], (Hh - 446 + 444 * th[None]) / Hh), -1); Vs, Fs, Us = [B.reshape(-1, 3)], [grid(mm + 1, nn)], [uv.reshape(-1, 2)]; c = nn * (mm + 1)
-    for e, i in ((0, 0), (1, nn - 1)):
-        rim = B[i]; c0 = rim[:-1].mean(0); a = np.arctan2(rim[:, 2] - c0[2], rim[:, 0] - c0[0]); Vs += [c0[None], rim]; mid = np.array([(128 + e * 256) / W, 128 / Hh]); Us += [mid[None], mid + np.stack([np.cos(a) * 122 / W, np.sin(a) * 122 / Hh], -1)]; f = np.array([[c, c + 1 + j, c + 2 + j] for j in range(mm)]); Fs.append(np.concatenate([f, f[:, [0, 2, 2]]], 1)[:, :3] if e == 0 else f[:, [0, 2, 1]]); c += mm + 2
-    V_ = np.concatenate(Vs); U_ = np.concatenate(Us); F_ = np.concatenate([Fs[0][:, [0, 1, 2]], Fs[0][:, [0, 2, 3]], Fs[1], Fs[2]]); ce = np.array([0, 0, .39]); nrm = np.cross(V_[F_[:, 1]] - V_[F_[:, 0]], V_[F_[:, 2]] - V_[F_[:, 0]]); mid = V_[F_].mean(1); k = len(Fs[0]) * 2; out = np.where(np.arange(len(F_)) < k, (nrm * (mid - ce) * [1, 0, 1]).sum(1), nrm[:, 1] * mid[:, 1]); F_[out < 0] = F_[out < 0][:, ::-1]
-    im = bpy.data.images.new('bake', W, Hh, float_buffer=True, alpha=True); t = Mat('t'); node = t.n('ShaderNodeTexImage', {'image': im}); t.done(t.n('ShaderNodeEmission').outputs[0]); o = put(mesh('low', V_, F_, t.m, U_, smooth=False)); t.t.nodes.active = node; node.select = True; o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
-    s_ = bpy.context.scene; s_.cycles.samples = 96; bpy.ops.object.select_all(action='DESELECT')
-    for x in s_.objects:
-        if x.type == 'MESH' and x.name not in ('ground', 'low'): x.select_set(True)
-    o.select_set(True); bpy.context.view_layer.objects.active = o; t0 = time.time(); bpy.ops.object.bake(type='COMBINED', use_selected_to_active=True, cage_extrusion=.16, max_ray_distance=.4, margin=6, use_clear=True); print('baked', round(time.time() - t0), 's'); a = np.empty(W * Hh * 4, np.float32); im.pixels.foreach_get(a); np.savez(os.path.join(DIR, 'log.npz'), a=a.reshape(Hh, W, 4)[::-1], V=V_, F=F_, U=U_)
 
 def hive():
     """a paper nest on a liana, seen from the game's side"""
@@ -144,27 +123,6 @@ def hive():
     put(climber([(.03 * math.sin(k), -.02, 6.7 - k * .5) for k in range(7)], M['cover'], 'lv', .13, .2, .008, .08, (0, -1, .2))); put(G_leafcap(M), (0, 0, 3.6)); lights(); p = 14; u = up(p); v0, v1 = 2.4 * u[2], 6.7 * u[2]; w = 1.0; a = render(os.path.join(DIR, 'r_hive'), slant(p, v1 - v0, 0, (v0 + v1) / 2), round(w * 230), round((v1 - v0) * 230), 64); np.savez(os.path.join(DIR, 'hive.npz'), a=a, box=np.array([v0, v1, w, p]))
 def G_leafcap(M): return cover('cap', M['cover'], 26, .16, .13, heart, .12)
 
-def blur(a, k):
-    for ax in (0, 1): q = np.cumsum(np.pad(a, [(k + 1, k) if i == ax else (0, 0) for i in (0, 1)], 'edge'), ax); m = q.shape[ax]; a = (np.take(q, range(2 * k + 1, m), ax) - np.take(q, range(m - 2 * k - 1), ax)) / (2 * k + 1)
-    return a
-def rock(n=512, N=40):
-    """the ball that hunts them, 2.55 m: round enough to roll, scarred enough to be seen rolling. Colour with its own hollows darkened, and the lie of its surface, both as pictures; the game's lamps light it"""
-    R = 2.55; g = np.random.default_rng(12); cuts = [(unit(g.normal(size=3)), g.uniform(.86, .965)) for _ in range(34)]; AX = [((1, 0, 0), (0, 1, 0), (0, 0, 1)), ((-1, 0, 0), (0, -1, 0), (0, 0, 1)), ((0, 1, 0), (-1, 0, 0), (0, 0, 1)), ((0, -1, 0), (1, 0, 0), (0, 0, 1)), ((0, 0, 1), (1, 0, 0), (0, 1, 0)), ((0, 0, -1), (1, 0, 0), (0, -1, 0))]
-    def rad(d):
-        r = 1 + .035 * fbm(d * 1.3 + 4, 3)
-        for c, k in cuts: t = d @ c; r = np.where(t > .3, np.minimum(r, k / np.maximum(t, .3) + .012 * noise(d * 7 + k * 40)), r)
-        cr = np.abs(fbm(d * 1.7 + 31, 4)); r = r - .05 * np.exp(-(cr / .018) ** 2) * sstep(-.2, .3, noise(d * 1.1 + 9)); pit = fbm(d * 5.5 + 60, 4); return r + .016 * fbm(d * 6, 5) + .006 * ridged(d * 17, 3) - .03 * sstep(.28, .5, pit) + .012 * sstep(.05, .3, mossy(d))
-    def mossy(d): d = d + .09 * np.stack([noise(d * 4 + 5), noise(d * 4 + 25), noise(d * 4 + 45)], -1); return fbm(d * 1.25 + 80, 5) + .25 * fbm(d * 9 + 2, 3) - .02
-    def dirs(ax, m, pad=0.):
-        t = np.linspace(-1 - pad, 1 + pad, m) if pad == 0 else (np.arange(m) + .5) / m * 2 * (1 + pad) - 1 - pad; a, b = np.meshgrid(t, t); a, b = np.tan(a * PI / 4), np.tan(b * PI / 4); o, u, v = map(np.array, ax); return unit(o + a[..., None] * u + b[..., None] * v)
-    pad = 4 / n; C, B = np.zeros((2 * n, 3 * n, 3), np.float32), np.zeros((2 * n, 3 * n, 3), np.float32); Vs, Fs, Us, Ns = [], [], [], []; c = lambda k: np.array(srgb(k)[:3])
-    for i, ax in enumerate(AX):
-        d = dirs(ax, n, pad); r = rad(d); P = d * r[..., None]; t1 = np.gradient(P, axis=1); t2 = np.gradient(P, axis=0); nn = unit(np.cross(t1, t2)); nn *= np.sign((nn * d).sum(-1, keepdims=True)); cav = sum((r - blur(r, b)) * w for b, w in ((3, 45), (10, 22), (32, 9)))
-        a = sstep(-.35, .35, fbm(d * 2.2 + 12, 5)); k = sstep(-.3, .5, fbm(d * 9 + 3, 5)); col = c(0x5c5449) * (1 - a[..., None]) + c(0xa3967f) * a[..., None]; col = col * (1 - .4 * k[..., None]) + c(0xb8aa90) * .4 * k[..., None]; li = sstep(.3, .36, fbm(d * 6.5 + 44, 4)); col = col * (1 - .45 * li[..., None]) + c(0xb9bda0) * .45 * li[..., None]; mk = sstep(.06, .2, mossy(d)); mt = sstep(-.6, .7, fbm((d + .05 * noise(d * 11)[..., None]) * 17 + 8, 5, .7))[..., None]; mc = c(0x34441a) * (1 - mt) + c(0x6b7c30) * mt; col = col * (1 - mk[..., None]) + mc * mk[..., None]; col = col * np.clip(1 + cav, .28, 1.35)[..., None] * (1 + .1 * fbm(d * 30, 3))[..., None]
-        y, x = divmod(i, 3); s = (slice(y * n, y * n + n), slice(x * n, x * n + n)); C[s] = np.clip(col, 0, 1); g3 = np.stack([nn[..., 0], nn[..., 2], -nn[..., 1]], -1); B[s] = g3 * .5 + .5
-        e = dirs(ax, N); q = e * rad(e)[..., None] * R; tt = np.linspace(0, 1, N); a_, b_ = np.meshgrid(tt, tt); k0, k1 = pad / (1 + pad) / 2, 1 - pad / (1 + pad) / 2; px_ = (x + k0 + (k1 - k0) * a_) / 3; py = (y + k0 + (k1 - k0) * b_) / 2; Vs.append(q.reshape(-1, 3)); Us.append(np.stack([px_, 1 - py], -1).reshape(-1, 2)); F = grid(N, N) + i * N * N; nr = np.cross(q[0, 1] - q[0, 0], q[1, 0] - q[0, 0]) @ e[0, 0]; Fs.append(F if nr > 0 else F[:, ::-1]); Ns.append(e.reshape(-1, 3))
-    srgb8 = np.where(C <= .0031308, C * 12.92, 1.055 * np.maximum(C, 1e-6) ** (1 / 2.4) - .055); Image.fromarray((np.clip(srgb8, 0, 1) * 255).astype(np.uint8)).save(os.path.join(DIR, 'rock.png')); Image.fromarray((np.clip(B, 0, 1) * 255).astype(np.uint8)).save(os.path.join(DIR, 'rockn.png')); np.savez(os.path.join(DIR, 'rock.npz'), V=np.concatenate(Vs), F=np.concatenate(Fs), U=np.concatenate(Us), N=np.concatenate(Ns))
-
 def pack():
     begin(); g = GLB(); H = 6.9
     def strip(n, line, W, q=82, solid=False):
@@ -173,11 +131,14 @@ def pack():
         else: p, v0, v1, _, P, _ = PASS[n]; v = (line @ up(p)[1:] - v0) / (v1 - v0)
         V = np.array([(x, y, z) for y, z in line for x in (-W / 2, W / 2)]); uv = np.array([((x + P / 2) / P, a) for a in v for x in (-W / 2, W / 2)]); g.add(n, V, np.array([(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(line) - 1)]), uv, t)
     strip('far', [(40, -5.0), (40, 22)], 92, 78, True); strip('mid', [(9.6, .0), (13.4, .3), (13.8, 14)], 52, 80); strip('wall', [(4.3, -.15), (4.9, .9), (5.7, 2.4), (6.9, 9.)], 40, 82); strip('path', [(-HY, 0), (HY, 0)], 34, 86, True); strip('verge', [(2.6, .0), (3.6, .05), (3.95, 2.7)], 36, 82); strip('canopy', [(4.0, 3.7), (4.0, 11.)], 36, 78); strip('bank', [(-HY - .0, .55), (-HY - .02, -.02), (-3.9, -.75), (-7.2, -2.3)], 32, 84)
-    z = np.load(os.path.join(DIR, 'log.npz')); q = z['a'][..., :3].copy(); q[-256:, :512] *= [.72, .74, .82]; im = Image.fromarray(grade(q, EXP)); im.save(os.path.join(DIR, 'log.png')); g.add('log', z['V'], z['F'], z['U'], g.mat(g.tex(im, 'WEBP', 86), 'log'))
-    z = np.load(os.path.join(DIR, 'hive.npz')); a = z['a']; al = np.clip(a[..., 3:], 0, 1); c = bleed(grade(a[..., :3] / np.maximum(al, 1e-3), EXP).astype(np.float32), al[..., 0], 8); im = Image.fromarray(np.dstack([c, al * 255]).astype(np.uint8), 'RGBA'); im.save(os.path.join(DIR, 'hive.png')); v0, v1, w, p = z['box']; V, F, U = [], [], []
-    for i in range(5): y = 2.35 - i * 1.15; b = [0, .22, -.12, .16, -.05][i]; s = -1 if i % 2 else 1; k = len(V); V += [(-s * w / 2, y, v0 / up(p)[2] + b), (s * w / 2, y, v0 / up(p)[2] + b), (s * w / 2, y, v1 / up(p)[2] + b), (-s * w / 2, y, v1 / up(p)[2] + b)]; U += [(0, 0), (1, 0), (1, 1), (0, 1)]; F.append((k, k + 1, k + 2, k + 3))
+    Z = [np.load(os.path.join(DIR, f'log{i}.npz')) for i in range(3)]; ims = [grade(arena_light.bark(z['a'][..., :3].copy(), i), EXP) for i, z in enumerate(Z)]; n = len(ims[0]); im = Image.fromarray(np.vstack(ims)); im.save(os.path.join(DIR, 'log.png')); t = g.mat(g.tex(im, 'WEBP', 78), 'log') # three trunks share one picture
+    for i, z in enumerate(Z): uv = z['U'].copy(); uv[:, 1] = 1 - (i + 1 - uv[:, 1]) / 3; g.add('log' + (str(i) if i else ''), z['V'], z['F'], uv, t)
+    z = np.load(os.path.join(DIR, 'hive.npz')); a = z['a']; al = np.clip(a[..., 3:], 0, 1); c = bleed(grade(a[..., :3] / np.maximum(al, 1e-3) * [.74, .62, .56], EXP).astype(np.float32), al[..., 0], 8); im = np.dstack([c, al * 255]).astype(np.uint8); shut = im.astype(np.float32) # only the nest in front shows its door: a row of doors reads as eyes
+    x0, x1, y0, y1 = 86, 168, 836, 900; w_ = x1 - x0; new = np.asarray(Image.fromarray(im[y0:y1, x0 - 50:x0, :3]).resize((w_, y1 - y0), Image.BICUBIC).transpose(Image.FLIP_LEFT_RIGHT), np.float32); k = (np.minimum(sstep(0, 9, np.arange(w_)), sstep(w_, w_ - 9, np.arange(w_)))[None] * np.minimum(sstep(0, 7, np.arange(y1 - y0)), sstep(y1 - y0, y1 - y0 - 7, np.arange(y1 - y0)))[:, None])[..., None]; t_ = np.linspace(0, 1, w_)[None, :, None]; side = shut[y0:y1, x0 - 6:x0, :3].mean(1)[:, None] * (1 - t_) + shut[y0:y1, x1:x1 + 6, :3].mean(1)[:, None] * t_; low = np.asarray(Image.fromarray(new.astype(np.uint8)).filter(ImageFilter.GaussianBlur(12)), np.float32); new = np.clip(side + (new - low) * .6, 0, 255); shut[y0:y1, x0:x1, :3] = shut[y0:y1, x0:x1, :3] * (1 - k) + new * k
+    im = Image.fromarray(np.hstack([im, shut.astype(np.uint8)]), 'RGBA'); im.save(os.path.join(DIR, 'hive.png')); v0, v1, w, p = z['box']; V, F, U = [], [], []
+    for i in range(5): y = 2.35 - i * 1.15; b = [0, .22, -.12, .16, -.05][i]; s = -1 if i % 2 else 1; k = len(V); V += [(-s * w / 2, y, v0 / up(p)[2] + b), (s * w / 2, y, v0 / up(p)[2] + b), (s * w / 2, y, v1 / up(p)[2] + b), (-s * w / 2, y, v1 / up(p)[2] + b)]; o_ = 0 if i == 4 else .5; U += [(o_ + .002, 0), (o_ + .498, 0), (o_ + .498, 1), (o_ + .002, 1)]; F.append((k, k + 1, k + 2, k + 3))
     g.add('hives', V, np.array(F), U, g.mat(g.tex(im, 'WEBP', 86), 'hives', True, True))
-    z = np.load(os.path.join(DIR, 'rock.npz')); g.add('rock', z['V'], z['F'], z['U'], g.mat(g.tex(Image.open(os.path.join(DIR, 'rock.png')), 'WEBP', 84), 'rock'), N=z['N']); nt = g.tex(Image.open(os.path.join(DIR, 'rockn.png')), 'WEBP', 88); m = g.j['materials'][-1]; m['normalTexture'] = dict(index=nt); m['pbrMetallicRoughness']['roughnessFactor'] = .9; del m['extensions']
+    z = np.load(os.path.join(DIR, 'rock.npz')); g.add('rock', z['V'], z['F'], z['U'], g.mat(g.tex(arena_light.boulder(Image.open(os.path.join(DIR, 'rock.png'))), 'WEBP', 78), 'rock'), N=z['N']); nt = g.tex(Image.open(os.path.join(DIR, 'rockn.png')), 'WEBP', 84); m = g.j['materials'][-1]; m['normalTexture'] = dict(index=nt); m['pbrMetallicRoughness']['roughnessFactor'] = .9; del m['extensions']
     g.save(os.path.join(OUT, 'chase.glb'))
 
 if MODE == 'strips': strips(float(sys.argv[2]) if len(sys.argv) > 2 else 1., int(sys.argv[3]) if len(sys.argv) > 3 else 22, sys.argv[4].split(',') if len(sys.argv) > 4 else None)

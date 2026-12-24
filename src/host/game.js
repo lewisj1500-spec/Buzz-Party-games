@@ -9,7 +9,7 @@ import { sync } from './sync.js';
 import { NEW_HOST } from '../content/lines.js';
 import { opening, greet, spin, offer, away, home, intro } from '../tv/show.js';
 import { cleanName, pick, store } from '../shared/util.js';
-import { PLAYER_LOOKS, MAX_PLAYERS, SHOW } from '../shared/brand.js';
+import { PLAYER_LOOKS, MAX_PLAYERS, CAST_SIZE, SHOW } from '../shared/brand.js';
 
 const BOT_NAMES = [1, 2, 3, 4, 5].map((n) => 'Robot ' + n); // never something that could pass for a person's name
 
@@ -37,7 +37,7 @@ export class Game {
       if (this.players.filter((x) => !x.gone).length >= MAX_PLAYERS) this._removeBot();
       const used = new Set(this.players.filter((x) => !x.gone).map((x) => x.look));
       const want = Number.isInteger(m.look) && m.look >= 0 && m.look < PLAYER_LOOKS.length && !used.has(m.look) ? m.look : PLAYER_LOOKS.findIndex((_, i) => !used.has(i));
-      p = this._seat({ cid, name: this._uniqueName(cleanName(m.name) || PLAYER_LOOKS[want].name), look: want, who: m.who >= 0 && m.who < 5 && Number.isInteger(m.who) ? m.who : this._spare(want) });
+      p = this._seat({ cid, name: this._uniqueName(cleanName(m.name) || PLAYER_LOOKS[want].name), look: want, who: m.who >= 0 && m.who < CAST_SIZE && Number.isInteger(m.who) ? m.who : this._spare(want) });
       // someone joining mid-show starts level with last place, not from nothing
       if (this.phase !== 'lobby') p.score = Math.min(...this.players.filter((x) => x !== p && !x.gone).map((x) => x.score), Infinity) % Infinity || 0;
       this.tv.joined(p); this.audio.sfx('join', { player: p.look }); this.host.joined(p);
@@ -50,7 +50,7 @@ export class Game {
   }
   _uniqueName(n, self) { let out = n, i = 2; while (this.players.some((p) => p !== self && !p.gone && p.name.toLowerCase() === out.toLowerCase())) out = `${n.slice(0, 10)} ${i++}`; return out; }
   /** a character nobody has yet, the one born with that colour if possible */
-  _spare(look) { const used = this.players.filter((x) => !x.gone).map((x) => x.who); for (let i = 0; i < 5; i++) if (!used.includes((look + i) % 5)) return (look + i) % 5; return look; }
+  _spare(look) { const used = this.players.filter((x) => !x.gone).map((x) => x.who); for (let i = 0; i < CAST_SIZE; i++) if (!used.includes((look + i) % CAST_SIZE)) return (look + i) % CAST_SIZE; return look; }
   _seat(o) {
     const look = PLAYER_LOOKS[o.look];
     const p = { id: 'p' + (this._pid = (this._pid || 0) + 1), score: 0, up: true, gone: false, bot: false, rtt: 0, color: look.color, ink: look.ink, avatar: o.look, stats: { right: 0, asked: 0, fastest: Infinity, streak: 0, best: 0 }, ...o };
@@ -60,7 +60,7 @@ export class Game {
     const live = this.players.filter((p) => !p.gone); if (live.length >= MAX_PLAYERS) return;
     const used = new Set(live.map((p) => p.look)); const look = PLAYER_LOOKS.findIndex((_, i) => !used.has(i));
     const name = BOT_NAMES.find((n) => !live.some((p) => p.name === n)) || 'Robot';
-    const p = this._seat({ bot: true, cid: 'bot' + Math.random(), name, look, who: this._spare((look + 1 + Math.floor(Math.random() * 4)) % 5), skill: 0.35 + Math.random() * 0.4 });
+    const p = this._seat({ bot: true, cid: 'bot' + Math.random(), name, look, who: this._spare((look + 1 + Math.floor(Math.random() * (CAST_SIZE - 1))) % CAST_SIZE), skill: 0.35 + Math.random() * 0.4 });
     this.tv.joined(p); this.audio.sfx('join', { player: p.look }); this._lobbyAll();
   }
   _removeBot() { const b = [...this.players].reverse().find((p) => p.bot && !p.gone); if (b) this.remove(b); }
@@ -100,7 +100,7 @@ export class Game {
     const p = this.byCid(cid); if (!p) return;
     if (c === 'react') { if ((a === 'dome' || [0, 1, 2, 3].includes(a)) && !(p.lastReact > this.clock.t() - 400)) { p.lastReact = this.clock.t(); this.tv.react(p, a); } return; }
     if (c === 'look' && this.phase === 'lobby' && PLAYER_LOOKS[a] && !this.players.some((x) => !x.gone && x.look === a)) { const l = PLAYER_LOOKS[a]; Object.assign(p, { look: a, avatar: a, color: l.color, ink: l.ink }); this._lobbyAll(); return; }
-    if (c === 'who' && this.phase === 'lobby') { if (Number.isInteger(a) && a >= 0 && a < 5 && a !== p.who) { p.who = a; this._lobbyAll(); } return; }
+    if (c === 'who' && this.phase === 'lobby') { if (Number.isInteger(a) && a >= 0 && a < CAST_SIZE && a !== p.who) { p.who = a; this._lobbyAll(); } return; }
     if (c === 'name' && this.phase === 'lobby') { p.name = this._uniqueName(cleanName(a) || p.name, p); this._lobbyAll(); return; }
     if (c === 'leave') return this.remove(p);
     if (p === this.vip) this.control(c, a);
@@ -150,9 +150,9 @@ export class Game {
       const top = Math.max(0, ...done.gains.values()), won = live().filter((p) => top > 0 && done.gains.get(p) === top); for (const p of won) { const l = this._of(p); if (jungle) l.jungle = (l.jungle || 0) + 1; } for (const [p, pts] of done.gains) { const l = this._of(p); if (pts > 0 && (!l.best || pts > l.best.pts)) l.best = { name: x.name, pts }; }
       if (last) { if (jungle) await this._segment({ id: 'back', soft: true }, (c) => home(this.tv, c, won, r)); break; }
       if (!jungle) this._levy(done, x); if (jungle) await this._segment({ id: 'back', soft: true }, (c) => home(this.tv, c, won, r));
-      let prize = null; if (!asked && !this.quit) { const p = winner(done.gains, live()); if (p) { const d = due({ jungle, more: plan.junglesToCome, last: i === total - 2, solo: live().length < 2, only: plan.mode === 'mix' ? '' : plan.mode }); let id = Array.isArray(d) ? null : d; if (!id) await this._segment({ id: 'prize', soft: true }, async (c) => { id = await offer(this.tv, c, p, d); }); id = id || d[0]; p.prize = id; prize = { p, id }; } }
+      let prize = null; if (!asked && !this.quit) { const p = winner(done.gains, live()); if (p) { const d = due({ jungle, more: plan.junglesToCome, last: i === total - 2, solo: live().length < 2, only: plan.mode === 'mix' ? '' : plan.mode }); let id = Array.isArray(d) ? null : d; if (!id) await this._segment({ id: 'prize', soft: true }, async (c) => { id = await offer(this.tv, c, p, d); }); id = id || d[0]; p.prize = id; prize = { p, id, told: Array.isArray(d) }; } }
       if (this.quit) break; this.tv.seats(this.players); if (i === total - 2 && !asked) for (const p of live()) if (p.prize) p.prize = 'head'; // whatever nobody used is worth a step in the finale
-      await this._segment({ id: 'scores', soft: true }, async (c) => { this._gossip(c, total - i - 1, done.taken); await this.tv.scoreboard(c, this.standings(), { gains: done.gains, notes: done.notes, name: x.name, i, n: total, prize }); await c.landed(); }); this.tv.seats(this.players);
+      await this._segment({ id: 'scores', soft: true }, async (c) => { await this.tv.scoreboard(c, this.standings(), { gains: done.gains, notes: done.notes, name: x.name, i, n: total, prize, word: () => this._gossip(c, total - i - 1, done.taken) }); await c.landed(); }); this.tv.seats(this.players);
     }
     if (!this.quit) { this.phase = 'end'; await this._segment({ id: 'podium' }, (c) => { const s = this.standings(), tie = s[1] && s[1].score === s[0].score; const end = this.tv.podium(c, s, this.log); /* first the picture, then the word */ c.line(tie ? 'tie' : 'winner', { p: s[0] }, { wait: false }); return end; }); }
     if (!this.quit) { this.audio.music('credits'); this.host.line('goodbye', {}, { wait: false, polite: true }); }
@@ -171,10 +171,10 @@ export class Game {
       v.score -= n; p.score += n; done.gains.set(v, (done.gains.get(v) || 0) - n); done.gains.set(p, (done.gains.get(p) || 0) + n); done.spend(p, `Levy: ${n} from ${v.name}`); done.note(v, `Levy: ${n} to ${p.name}`); this.fx(v, 'robbed'); this.fx(p, 'good'); done.taken = v; this.tv.scored(p, n); this.tv.scored(v, -n);
     }
   }
-  /** what he has to say about the scores: a robbery first, otherwise the director looks for news. taken: whoever has just been robbed (Levy) */
+  /** what he has to say about the scores: a robbery first, otherwise the director looks for news. taken: whoever has just been robbed (Levy). → is he going to say something? */
   async _gossip(c, left, taken) {
-    const s = this.standings(), last = s[s.length - 1], o = { wait: false, room: 7400 }; if (left === 1) return c.line('beforefinale', {}, o); if (taken && await c.line(Math.random() < 0.65 ? 'robbed' : 'levy', { p: taken }, { ...o, sure: true })) return;
-    if (this.index + 1 === Math.round(this.total / 2) && Math.random() < 0.5) c.line('halfway', {}, o); else if (s.length > 2 && Math.random() < 0.35 && last.score < s[0].score) c.line('last', { p: last }, o); else if (s[0].score) c.line('leader', { p: s[0] }, o);
+    const s = this.standings(), last = s[s.length - 1], o = { wait: false, room: 7400 }; if (left === 1) return c.line('beforefinale', {}, o); if (taken && await c.line(Math.random() < 0.65 ? 'robbed' : 'levy', { p: taken }, { ...o, sure: true })) return true;
+    if (this.index + 1 === Math.round(this.total / 2) && Math.random() < 0.5) return c.line('halfway', {}, o); if (s.length > 2 && Math.random() < 0.35 && last.score < s[0].score) return c.line('last', { p: last }, o); return s[0].score ? c.line('leader', { p: s[0] }, o) : false;
   }
   /** Run one part of the show. A crash or a skip in one part never ends the evening. */
   async _segment(r, fn) {

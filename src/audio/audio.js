@@ -20,10 +20,22 @@ import { SFX, BUZZERS, SFX_NAMES as SYNTH_SFX } from './sfx.js';
 import { bed, BED_NAMES as SYNTH_BEDS } from './beds.js';
 import { CROWDS } from './crowd.js';
 import { Library, Deck, Place, TRACKS, FX, PLACES, filesOf } from './deck.js';
-/** other names for the same recording */
-const ALIAS = { chat: 'select', slide: 'slideup', monkey: 'chatter', wheeltick: 'peg', wheelland: 'wheelstop' };
+import { JUNGLE } from './jungle.js';
+/** other names for the same recording; the jungle's own names (jungle.js) fall back on these while their file is not there */
+const ALIAS = { chat: 'select', slide: 'slideup', monkey: 'chatter', wheeltick: 'peg', wheelland: 'wheelstop',
+  footstone: 'stepstone', footearth: 'step', footwood: 'stepstone', footwet: 'step', skid: 'slip', leap: 'swoosh', land: 'thump', lunge: 'swoosh', thwack: 'hit', clash: 'hit', bonk: 'hit', trip: 'thump', squash: 'splat', jab: 'stung',
+  splish: 'bubble', plunge: 'splash', toss: 'swoosh', fruitland: 'splat', fruithit: 'splat', paintslap: 'splat', painthit: 'splat', grab: 'pickup', snatch: 'steal', spill: 'drop', stash: 'bank',
+  flyby: 'stung', pass: 'hit', nestburst: 'burst', catstir: 'growl', catwake: 'growl', catpounce: 'roar', catsettle: 'snore', creak: 'twig', swing: 'whoosh', rustle: 'twig', rumble: 'crash', crumble: 'crash',
+  count: 'tick', go: 'gong', phew: 'swoosh', fallin: 'swoosh', comeback: 'pop', dud: 'tock', out: 'gong', lasttwo: 'rollhit', lastlife: 'gong', caught: 'growl', victory: 'triumph' };
+/** in the jungle these old names mean its own recording of the same thing */
+const WILD = { step: 'footearth', stepstone: 'footstone', slip: 'skid', splash: 'plunge', pickup: 'grab', steal: 'snatch', bank: 'stash', drop: 'spill', stung: 'jab', burst: 'nestburst', growl: 'catstir', roar: 'catwake', hit: 'thwack', thump: 'land', splat: 'paintslap', buzz: 'swarm' };
+/** breath and bare feet: the big ones lower, the small ones higher, like their voices */
+const SIZE = { lunge: 1, phew: 1, fallin: 1, leap: 1 }, BUILD = [0.88, 0.95, 1, 1.07, 1.14];
+const JF = 'sfx-jungle', CROWDED = 8, NOTES = { grab: 1, snatch: 1, stash: 1, count: 1, go: 1, out: 1, lasttwo: 1, victory: 1 };
+/** what a place answers: seconds, darkness (0 to 1), first echoes, how much */
+const ECHO = { day: [0.55, 0.5, 2, 0.2], ravine: [1.3, 0.75, 4, 0.3], water: [0.7, 0.35, 1, 0.14], dusk: [0.4, 0.8, 0, 0.14], night: [0.9, 0.85, 2, 0.2] };
 const strip = (n) => n.replace(/\d$/, ''), PER = {}; Object.keys(FX).forEach((n) => { if (/\d$/.test(n)) PER[strip(n)] = (PER[strip(n)] || 0) + 1; });
-export const SFX_NAMES = [...new Set([...SYNTH_SFX, ...Object.keys(FX).map(strip), ...Object.keys(ALIAS)])].filter((n) => n !== 'buzzloop');
+export const SFX_NAMES = [...new Set([...SYNTH_SFX, ...Object.keys(FX).map(strip), ...Object.keys(ALIAS)])].filter((n) => !/loop$/.test(n));
 export const BED_NAMES = [...new Set([...SYNTH_BEDS, ...Object.keys(TRACKS).filter((n) => n.indexOf('-') < 0)])];
 export const PLACE_NAMES = ['studio', ...Object.keys(PLACES).filter((n) => n !== 'murmur')];
 /** what the synthesiser plays when a recording cannot be had */
@@ -76,7 +88,7 @@ class Seq {
 export class GameAudio {
   /** opts.ctx: use this context (tests) · opts.lite: force lite mode on or off */
   constructor(opts = {}) {
-    this.opts = opts; this.want = null; this.wantOpts = {}; this.seq = null; this._tune = null; this.key = 0; this.paused = false; this.ducked = false; this.vol = [1, 1]; this.recent = []; this._miniN = 0; this._last = 0; this._was = false; this.talk = 0; this.loops = []; this.here = null; this._leadT = 0;
+    this.opts = opts; this.want = null; this.wantOpts = {}; this.seq = null; this._tune = null; this.key = 0; this.paused = false; this.ducked = false; this.vol = [1, 1]; this.recent = []; this._miniN = 0; this._last = 0; this._was = false; this.talk = 0; this.loops = []; this.here = null; this._leadT = 0; this.voices = []; this._had = {}; this._dipped = {};
     const nav = G.navigator || {}; this.lite = opts.lite === undefined ? (nav.hardwareConcurrency || 4) <= 2 || TV.test(nav.userAgent || '') : !!opts.lite;
     this.lib = opts.lib || new Library(this.lite, opts.base);
     if (G.document && document.addEventListener) document.addEventListener('visibilitychange', () => { if (!this.ctx) return; if (!document.hidden) this._resume(); this._tick(); });
@@ -105,6 +117,15 @@ export class GameAudio {
     } catch (e) { warn('no sound: ' + e.message); this.dead = true; this.ctx = null; return false; }
     if (this.ctx.state === 'running') this._tick();
     return true;
+  }
+  /** the air of an arena, one channel: a few first echoes off what stands there, then noise that gets darker */
+  _air(name) {
+    if (this.lite || this._airs === name) return; this._airs = name; const c = this.ctx, B = this.bus, e = ECHO[name]; if (B.air) { const old = B.air, out = B.airOut; B.air = B.airOut = null; setTimeout(() => { old.disconnect(); out.disconnect(); }, 2500); } if (!e) return;
+    const [secs, dark, taps, vol] = e, n = Math.floor(c.sampleRate * secs), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0), k = 0.75 - 0.6 * dark; let y = 0, sum = 0;
+    for (let i = 0; i < n; i++) { const t = i / n; y += k * (1 - 0.7 * t) * (Math.random() * 2 - 1 - y); d[i] = y * Math.pow(10, -3 * t) * Math.min(1, i / (0.012 * c.sampleRate)); }
+    for (let q = 0; q < taps; q++) { const at = Math.floor((0.031 + 0.043 * q + 0.011 * q * q) * c.sampleRate); for (let i = 0; i < 90 && at + i < n; i++) d[at + i] += Math.sin(i / 90 * Math.PI) * 0.35 * Math.pow(0.62, q); }
+    for (let i = 0; i < n; i++) sum += d[i] * d[i]; const g = 1 / Math.sqrt(sum); for (let i = 0; i < n; i++) d[i] *= g;
+    const v = c.createConvolver(); v.normalize = false; v.buffer = b; B.airOut = c.createGain(); B.airOut.gain.value = vol; v.connect(B.airOut); B.airOut.connect(B.under); B.air = v;
   }
   _room(c) { // 1.4 s of darkening noise
     const n = Math.floor(c.sampleRate * 1.4), b = c.createBuffer(2, n, c.sampleRate);
@@ -155,7 +176,7 @@ export class GameAudio {
   _warm() {
     if (this._warmed) return; this._warmed = true; if (!this.lib.on || this.opts.ctx) return; const no = () => {}, L = this.lib, c = this.ctx;
     const rest = Object.keys(TRACKS).reduce((a, n) => a.concat(filesOf(n)), []); let i = 0; const next = () => { if (i < rest.length) L.bytes(rest[i++]).then(next, next); };
-    L.load(c, ['sfx']).then(() => L.load(c, ['crowd'])).then(() => { next(); next(); }, no);
+    L.load(c, ['sfx']).then(() => L.load(c, ['crowd'])).then(() => L.bytes(JF).catch(no)).then(() => { next(); next(); }, no);
   }
   /** have these beds ready to start at once */
   preload(names) { const f = [].concat(names || []).reduce((a, n) => a.concat(filesOf(n === 'tense' ? 'think' : n)), []); if (this.ctx && this.lib.on) this.lib.load(this.ctx, f).catch(() => {}); else if (this.lib.able) f.forEach((x) => this.lib.bytes(x).catch(() => {})); }
@@ -219,16 +240,38 @@ export class GameAudio {
   }
 
   // ---- effects ----
+  /** a jungle game is on: the ambience says so, and without one the bed */
+  get wild() { return this.here ? this.here.name !== 'murmur' : !!(this.want && TRACKS[this.want + '-win'] && ['sink', 'duel'].indexOf(this.want) < 0); }
   sfx(name, o = {}) {
     if (SFX_NAMES.indexOf(name) < 0) { warn(`no sound called "${name}"`); return; }
-    if (!this._boot() || !this.ready) return; o = o || {}; const id = this._pick(name, o); if (id === '-') return;
-    if (id) this._play(id, name, o); else this._old(name, o);
+    if (!this._boot() || !this.ready) return; o = o || {};
+    try {
+      const wet = this.here && this.here.name === 'water', w = JUNGLE[name] ? name : this.wild ? (name === 'splat' && wet ? 'fruitland' : WILD[name]) : null;
+      if (JUNGLE[w] && this.lib.on) { if (this.lib.buf[JF]) { this._wild(w, o); return; } this.lib.load(this.ctx, [JF]).catch(() => {}); }
+      const id = this._pick(name, o); if (id === '-') return; if (id) this._play(id, name, o); else this._old(name, o);
+    } catch (e) { warn(name + ': ' + e.message); } // a sound must never end a round
   }
   /** which recording: this player's own, or the plain one. Null when it is not there (yet) */
   _pick(name, o) {
     if (!this.lib.on || !this.lib.buf.sfx) return null; let n = name === 'slide' && o.down ? 'slidedown' : name === 'whistle' && o.down ? 'swoosh' : ALIAS[name] || name; const pl = o.player && typeof o.player === 'object' ? o.player.look : o.player;
     if (PER[n]) n += (typeof pl === 'number' && pl >= 0 ? Math.floor(pl) : Math.floor(Math.random() * PER[n])) % PER[n];
     return FX[n] && this.lib.buf[FX[n][0]] ? n : null;
+  }
+  /** One of the jungle's own effects. Never the same take twice running, a little higher or lower and louder or softer every time; how far the music steps back goes with how big it is */
+  _wild(n, o) {
+    const c = this.ctx, B = this.bus, [duck, dip, pri, gap, takes] = JUNGLE[n], t = c.currentTime + 0.004 + Math.max(0, num(o.delay, 0)), vol = clamp(num(o.vol, 1), 0, 2), was = this._had[n] || { t: [], k: -1 }, near = was.t.filter((x) => Math.abs(x - t) < 0.16).length;
+    if (near >= 3 || was.t.some((x) => Math.abs(x - t) < gap)) return; let k = Math.floor(Math.random() * (takes.length - (was.k < 0 ? 0 : 1))); if (was.k >= 0 && k >= was.k) k++;
+    const [at, len, g] = takes[k], loose = pri ? 0.05 : 0.11, who = o.player && typeof o.player === 'object' ? o.player.look : o.player, p = clamp(num(o.pitch, 1), 0.25, 4) * (1 + (Math.random() - 0.5) * (NOTES[n] ? 0.008 : loose * 2)) * ((SIZE[n] && BUILD[who]) || 1), v = dB(g + (Math.random() - 0.5) * (pri > 2 ? 1.6 : 3)) * vol / (1 + near * 0.35), pan = num(o.pan, 0);
+    const s = this._shot(JF, t, at, len, p, v, pri > 2 ? B.leads : B.small, 0, 0, { pri: pri + vol * 0.5, pan, air: !JUNGLE[n][5] }); if (!s) return;
+    this._had[n] = { t: was.t.filter((x) => Math.abs(x - t) < 1).concat(t), k }; if (!duck || vol < 0.2) return; const f = Math.min(1, vol);
+    this._lower('music', B.side, dB(dip * f), t, duck); if (pri > 2) this._lower('small', [B.small], dB(dip * 0.6 * f), t, duck);
+  }
+  /** as _dip, but a small one does not lift a deeper one that is still on */
+  _lower(key, gs, v, t, secs) { const d = this._dipped[key]; if (d && d.end > t && d.v < v) return; this._dipped[key] = { v, end: t + secs }; this._dip(gs, v, t, secs); }
+  /** room for one more? Eight at once are enough for any pair of ears: the least important goes, and of equals the oldest */
+  _space(pri, t) {
+    const V = this.voices = this.voices.filter((x) => x.end > t); if (V.length < CROWDED) return true; let low = V[0]; for (const x of V) if (x.pri - (t - x.t) < low.pri - (t - low.t)) low = x;
+    if (low.pri - (t - low.t) > pri) return false; this.voices = V.filter((x) => x !== low); low.g.gain.cancelScheduledValues(t); low.g.gain.setTargetAtTime(0, t, 0.012); try { low.src.stop(t + 0.08); } catch (e) { /* over */ } return true;
   }
   _play(id, name, o) {
     const c = this.ctx, B = this.bus, [file, duck, takes] = FX[id], t = c.currentTime + 0.004 + Math.max(0, num(o.delay, 0)), pl = o.player && typeof o.player === 'object' ? o.player.look : o.player, i = typeof pl === 'number' && pl >= 0 ? Math.floor(pl) : undefined, crowd = file === 'crowd';
@@ -251,12 +294,14 @@ export class GameAudio {
   }
   _dip(gs, v, t, secs) { gs.forEach((g) => { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(v, t, 0.012); g.gain.setTargetAtTime(1, t + secs, 0.18); }); }
   /** one piece of a file of sounds. at, secs: in the recording */
-  _shot(file, t, at, secs, rate, gain, out, up, down) {
-    const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), end = t + secs / rate; s.buffer = this.lib.buf[file]; s.playbackRate.value = rate; if (up) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + up); } else g.gain.value = gain;
-    if (down) { g.gain.setValueAtTime(gain, end - down); g.gain.setTargetAtTime(0, end - down, down / 4.5); } s.connect(g); g.connect(out); s.start(t, Math.max(0, at + (this.lib.off[file] || 0)), secs); s.onended = () => g.disconnect(); return { src: s, g };
+  _shot(file, t, at, secs, rate, gain, out, up, down, w) {
+    if (w && !this._space(w.pri, t)) return null; const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), end = t + secs / rate; s.buffer = this.lib.buf[file]; s.playbackRate.value = rate; if (up) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + up); } else g.gain.value = gain;
+    if (down) { g.gain.setValueAtTime(gain, end - down); g.gain.setTargetAtTime(0, end - down, down / 4.5); } let last = g; s.connect(g);
+    if (w && w.pan && c.createStereoPanner) { last = c.createStereoPanner(); last.pan.value = clamp(w.pan, -1, 1) * 0.6; g.connect(last); } last.connect(out); if (w && this.bus.air) last.connect(this.bus.air);
+    s.start(t, Math.max(0, at + (this.lib.off[file] || 0)), secs); s.onended = () => { g.disconnect(); if (last !== g) last.disconnect(); }; if (w || (file === 'sfx' && this.wild)) this.voices.push({ src: s, g, pri: w ? w.pri : 4, t, end }); return { src: s, g };
   }
   _old(name, o) {
-    if (!SFX[name]) name = FXBACK[name] || 'pop'; const d = SFX[name];
+    if (!SFX[name]) name = ALIAS[name] || name; if (!SFX[name]) name = FXBACK[name] || 'pop'; const d = SFX[name];
     const S = this.S, t = this.ctx.currentTime + 0.004 + Math.max(0, num(o.delay, 0)), pl = o.player && typeof o.player === 'object' ? o.player.look : o.player;
     const i = typeof pl === 'number' && pl >= 0 ? Math.floor(pl) % 12 : undefined;
     // Twelve phones locking in at once should not be twelve times as loud.
@@ -270,19 +315,22 @@ export class GameAudio {
     this._tick();
   }
 
-  /** A sound that goes on until you stop it. vol 0-1; pitch 0-1 is how angry it is. Safe to call before there is sound */
+  /** A sound that goes on until you stop it. vol 0-1; pitch 0-1 is how angry it is; near 0-1 how close (far away is duller). Safe to call before there is sound */
   loop(name, o = {}) {
-    const f = FX[name + 'loop']; if (!f) { warn(`no loop called "${name}"`); return { set() {}, stop() {} }; } const st = { vol: num(o.vol, 0.5), pitch: num(o.pitch, 0) }, [file, , takes] = f, [at, len, g] = takes[0]; let s = null, v = null, dead = false;
+    const f = FX[name + 'loop'], own = JUNGLE[name + 'loop'] ? name : WILD[name]; if (!f && !own) { warn(`no loop called "${name}"`); return { set() {}, stop() {} }; } const st = { vol: num(o.vol, 0.5), pitch: num(o.pitch, 0), near: 1 }; let s = null, v = null, low = null, gain = 0, dead = false;
     const me = { set: (n) => {
-      if (dead) return; if (n) { st.vol = clamp(num(n.vol, st.vol), 0, 1); st.pitch = clamp(num(n.pitch, st.pitch), 0, 1); } if (!this.ready || !this.lib.buf[file]) return; const c = this.ctx, t = c.currentTime;
-      if (!s) { const o0 = at + (this.lib.off[file] || 0); s = c.createBufferSource(); v = c.createGain(); v.gain.value = 0; s.buffer = this.lib.buf[file]; s.loop = true; s.loopStart = o0; s.loopEnd = o0 + len; s.connect(v); v.connect(this.bus.small); s.start(t, o0 + Math.random() * len); }
-      v.gain.setTargetAtTime(this.paused ? 0 : dB(g) * st.vol * (1 + 0.4 * st.pitch), t, 0.08); s.playbackRate.setTargetAtTime(0.82 + 0.6 * st.pitch, t, 0.1);
+      if (dead) return; if (n) for (const k in st) st[k] = clamp(num(n[k], st[k]), 0, 1); if (!this.ready) return; const c = this.ctx, t = c.currentTime;
+      if (!s) {
+        const w = own && this.lib.buf[JF] && (JUNGLE[name + 'loop'] || this.wild) ? JUNGLE[own + 'loop'][4] : null, file = w ? JF : f && f[0]; if (own && !w && this.lib.on) this.lib.load(c, [JF]).catch(() => {}); if (!file || !this.lib.buf[file]) return; const [at, len, g] = (w || f[2])[0], o0 = at + (this.lib.off[file] || 0); gain = dB(g);
+        s = c.createBufferSource(); v = c.createGain(); v.gain.value = 0; s.buffer = this.lib.buf[file]; s.loop = true; s.loopStart = o0; s.loopEnd = o0 + len; if (!this.lite) { low = c.createBiquadFilter(); low.type = 'lowpass'; low.Q.value = 0.4; low.frequency.value = 16000; s.connect(low); low.connect(v); } else s.connect(v); v.connect(this.bus.small); s.start(t, o0 + Math.random() * len);
+      }
+      v.gain.setTargetAtTime(this.paused ? 0 : gain * st.vol * (1 + 0.4 * st.pitch) * (0.35 + 0.65 * st.near), t, 0.08); s.playbackRate.setTargetAtTime(0.82 + 0.6 * st.pitch, t, 0.1); if (low) low.frequency.setTargetAtTime(700 * Math.pow(23, st.near), t, 0.1);
     }, stop: () => { if (dead) return; dead = true; this.loops = this.loops.filter((l) => l !== me); if (s) { const t = this.ctx.currentTime, q = v; q.gain.cancelScheduledValues(t); q.gain.setTargetAtTime(0, t, 0.07); s.stop(t + 0.5); s.onended = () => q.disconnect(); } } };
     this.loops.push(me); me.set(o); return me;
   }
   /** What the room sounds like: the audience settling in the studio, or a piece of jungle. It never repeats. vol: 1 = normal (0.4 = holding their breath) */
   place(name, o = {}) {
-    if (name && PLACE_NAMES.indexOf(name) < 0) { warn(`no place called "${name}"`); return; } if (!this._boot()) return; const f = name === 'studio' ? 'murmur' : name || null, v = f ? dB(PLACES[f]) * clamp(num(o && o.vol, 1), 0, 2) : 0, t = this.ctx.currentTime;
+    if (name && PLACE_NAMES.indexOf(name) < 0) { warn(`no place called "${name}"`); return; } if (!this._boot()) return; const f = name === 'studio' ? 'murmur' : name || null; this._air(f); if (f && f !== 'murmur') { if (this.lib.on) this.lib.load(this.ctx, [JF]).catch(() => {}); } else if (this.lite && f) delete this.lib.buf[JF]; const v = f ? dB(PLACES[f]) * clamp(num(o && o.vol, 1), 0, 2) : 0, t = this.ctx.currentTime;
     if (this.here && this.here.name === f) { this.here.volume(v, t); return; } if (this.here) { this.here.over = true; this.here.halt(t, 0.5); this.here = null; }
     if (!f || !this.lib.on) return; this.here = new Place(this.lib, f, this.bus.place); this.here.vol = v; this.lib.load(this.ctx, ['amb-' + f]).then(() => this._tick(), () => {}); this._tick();
   }

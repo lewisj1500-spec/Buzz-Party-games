@@ -1,10 +1,10 @@
 import { el, store } from '../../shared/util.js';
-import { PLAYER_LOOKS, MAX_PLAYERS } from '../../shared/brand.js';
+import { PLAYER_LOOKS, MAX_PLAYERS, CAST_SIZE, PEOPLE, faceFile } from '../../shared/brand.js';
 import { key, sound } from '../feel.js';
 // The waiting room (css/phone-lobby.css). First page: who you are and your colour. Second: you wait; the lead player sets the show up and starts it.
 // Two people may be the same character, a colour belongs to one person only.
 let step = store.get('who', null) === null || store.get('look', null) === null ? 0 : 1; // whoever has played before is ready at once
-const root = document.getElementById('phone'), pic = (kind, who, look) => el('img', { className: 'lb-' + kind, src: `assets/phone/${kind}-${who}${look}-idle.webp`, alt: '', decoding: 'sync', draggable: false });
+const root = document.getElementById('phone'), pic = (kind, who, look) => el('img', { className: 'lb-' + kind, src: faceFile(kind, who, look), alt: '', decoding: 'sync', draggable: false });
 const pair = (who, look) => [pic('people', who, look), pic('tribe', who, look)];
 
 export function mount(box, p, api) {
@@ -18,7 +18,7 @@ export function mount(box, p, api) {
     if (!step) {
       const row = (i) => tap(() => { store.set('who', i); if (i === me.who) return; mine = Object.assign({}, mine, { who: i }); api.cmd('who', i); again(); }), hue = (i) => tap(() => { store.set('look', i); if (i === me.look) return; mine = Object.assign({}, mine, { look: i }); api.cmd('look', i); again(); });
       w = el('div.lb.pick', { style: { '--mine': PLAYER_LOOKS[me.look].color, '--ink': PLAYER_LOOKS[me.look].ink } }, el('h2', 'Who are you tonight?'), el('div.lb-stage', ...pair(me.who, me.look)), el('div.lb-plate', 'In the studio, and in the jungle'),
-        el('h3', 'Character'), el('div.lb-row', [0, 1, 2, 3, 4].map((i) => key('.lb-face', { ariaLabel: `Character ${i + 1}`, ariaPressed: String(i === me.who), onclick: row(i) }, el('i', pic('people', i, me.look))))),
+        el('h3', 'Character'), el('div.lb-row.lb-cast', Array.from({ length: CAST_SIZE }, (_, i) => key('.lb-face', { ariaLabel: `Character ${i + 1}`, ariaPressed: String(i === me.who), onclick: row(i) }, el('i', pic(i < PEOPLE ? 'people' : 'tribe', i, me.look))))) /* whoever has no person yet shows the monkey */,
         el('h3', 'Colour'), el('div.lb-row', PLAYER_LOOKS.map((l, i) => { const gone = i !== me.look && taken.includes(i), by = gone ? (p.has || [])[i] || 'Taken' : l.name; return key('.lb-hue', { ariaLabel: gone ? `${l.name}, taken by ${by}` : l.name, disabled: gone, ariaPressed: String(i === me.look), style: { '--c': l.color }, onclick: hue(i) }, el('i'), el('small' + (by.length > 8 ? '.long' : ''), by)); })),
         key('.big', { onclick: tap(() => { store.set('who', me.who); store.set('look', me.look); step = 1; again(); }) }, 'Ready'));
     } else {

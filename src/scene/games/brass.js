@@ -38,8 +38,8 @@ export const bounce = (k) => { const n = 7.5625, d = 2.75; if (k < 1 / d) return
 const TH = 0.088;
 export function table(ctx) {
   const s = new Stations(ctx, () => ({ lid: 0, lidTo: 0, coins: 0, mode: 'none', t: 0 }));
-  const gold = new T.MeshStandardMaterial({ color: 0xffc21f, emissive: 0x9a5a00, emissiveIntensity: 0.9, roughness: 0.28, metalness: 0.35 });
-  const silver = new T.MeshStandardMaterial({ color: 0xe6edf7, emissive: 0x3a4660, emissiveIntensity: 0.5, roughness: 0.18, metalness: 0.45 });
+  const gold = new T.MeshStandardMaterial({ color: 0xe0a83e, emissive: 0x6b3f08, emissiveIntensity: 0.55, roughness: 0.3, metalness: 0.7 });
+  const silver = new T.MeshStandardMaterial({ color: 0xaeb8c8, emissive: 0x151b2c, emissiveIntensity: 0.6, roughness: 0.2, metalness: 0.88 });
   const pts = [[0.36, 0], [0.38, 0.02], [0.345, 0.05], [0.33, 0.16], [0.27, 0.28], [0.16, 0.36], [0.05, 0.39], [0.04, 0.42], [0.075, 0.45], [0.07, 0.5], [0, 0.52]].map(([x, y]) => new T.Vector2(x, y));
   const coin = s.bunch(new T.CylinderGeometry(0.2, 0.2, TH * 0.8, 16), gold, 5 * 24), lid = s.bunch(new T.LatheGeometry(pts, 24), silver, 5), tray = s.bunch(new T.CylinderGeometry(0.34, 0.3, 0.025, 40), silver, 5); // a waiter's tray on each slim podium
   coin.m.castShadow = false;
@@ -51,7 +51,7 @@ export function table(ctx) {
     if (st.lid > 0.02 && st.lid < 1.95) { const up = st.lidTo === 2 ? (st.lid - 1) * 4 : (1 - st.lid) * 1.6; lid.put(x + (st.lidTo === 2 ? up * 0.12 : 0), y + up, z - (st.lidTo === 2 ? up * 0.6 : 0), { rz: st.lidTo === 2 ? -up * 1.3 : 0, s: 0.86 * (st.lidTo === 2 ? Math.max(0.01, 1 - up * 0.2) : 1) }); }
     if (st.mode !== 'none' || (st.lid > 0.6 && st.lid < 1.95)) tray.put(x, y - 0.014, z, {});
     if (st.mode === 'none') return;
-    const n = st.mode === 'win' ? st.coins * 2 : st.coins, cols = Math.ceil(n / 4);
+    const n = st.mode === 'win' ? Math.min(16, st.coins * 2) : st.coins, cols = Math.ceil(n / 4);
     for (let j = 0; j < n; j++) {
       const old = j < st.coins, c = Math.floor(j / 4), an = (c - (cols - 1) / 2) * 0.62, jx = x + Math.sin(an) * 0.25, jy = y + TH * k * (j % 4 + 0.5), jz = z + Math.cos(an) * 0.22;
       if (st.mode === 'lose') { const e = Math.max(0, st.t - (n - j) * 0.05), h = e * e * 9; if (h < 5) coin.put(jx + Math.sin(e * 14 + j) * 0.3 * Math.min(1, e * 3), jy + h, jz, { rx: e * 9, rz: e * 7, s: k }); continue; }

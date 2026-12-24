@@ -51,10 +51,10 @@ export const CLIPS = {
   sleep: { loop: true, f: (t, P) => {
     const b = s(t * 1.5), n = t % 6, jerk = key(n, 5.1, 0, 5.2, 1, 5.7, 0); crouch(P, 0.3 + 0.05 * b, 0.02); P.move('hips', 0.04 * s(t * 0.75), 0, 0); P('spine', 0.14 + 0.05 * b, 0, 0.1 * s(t * 0.75)); P('chest', 0.24 + 0.07 * b); P.move('chest', 0, 0.02 * b, 0); P('head', 0.26 - 0.08 * b - 0.5 * jerk, 0, 0.32); P('armL', -0.4, 0, 0.08); P('armR', -0.4, 0, -0.08); P.face('sleep');
   } },
-  // Two beats a stride: pushed off, floating, caught again. Elbows, hands and head arrive a little late
+  // Two beats a stride: pushed off, floating, caught again. Elbows, hands and head arrive a little late; the elbow goes far back and not far forward, so no hand comes up before the eyes
   run: { loop: true, f: (t, P) => {
     const h = t * 13, a = s(h), u = abs(c(h)), l = s(h - 0.7), down = Math.pow(1 - u, 2); P.move('gait', 0, 1, 0); P.move('beat', a, c(h), u); step(P, h, 1.1, 1.2); P.move('hips', 0.02 * a, 0.13 * u - 0.045, 0); P('hips', 0.12 + 0.05 * down, 0.26 * a, 0.05 * a); P('spine', 0.05 * down, 0, -0.04 * a); P('chest', 0.24 - 0.06 * u, -0.42 * a, -0.05 * a); P('head', -0.28 + 0.1 * s(h * 2 - 1.1), 0.16 * l, 0.08 * l);
-    P('armL', 1.2 * a, 0, 0.28 + 0.1 * u); P('armR', -1.2 * a, 0, -0.28 - 0.1 * u); P('foreL', -1.5 + 0.35 * l); P('foreR', -1.5 - 0.35 * l); P('handL', 0.35 * c(h - 0.7)); P('handR', -0.35 * c(h - 0.7));
+    P('armL', 0.34 + 0.86 * a, 0, 0.26 + 0.08 * u); P('armR', 0.34 - 0.86 * a, 0, -0.26 - 0.08 * u); P('foreL', -1.52 + 0.22 * l); P('foreR', -1.52 - 0.22 * l); P('handL', 0.35 * c(h - 0.7)); P('handR', -0.35 * c(h - 0.7));
   } },
 
   // Heel, roll, push: weight goes over the standing leg, shoulders turn against the hips, forearms swing after the arms
@@ -149,7 +149,7 @@ export function podiumHands(actor, seat, dt) {
 const HAND = new T.Vector3(), OVER = new T.Vector3();
 /** a grown-up at the button: the hand goes from wherever it was, up and over, is on the button at 0.12 s, stays there a while (the answer is mine) and comes away slowly */
 function slap(actor, seat, dt) {
-  const st = actor._slap || (actor._slap = { sh: null, t: 9, off: 9, from: new T.Vector3(), was: new T.Vector3(), seen: false, flat: 0, flat0: 0 }), h = actor.body.joints.handR, sh = actor.shot && actor.shot.name === 'press' ? actor.shot : null, sc = actor.root.scale.y;
+  const st = actor._slap || (actor._slap = { sh: null, t: 9, off: 9, from: new T.Vector3(), was: new T.Vector3(), seen: false, flat: 0, flat0: 0 }), h = actor.body.joints.handR, sh = actor.shot && actor.shot.name === 'press' ? actor.shot : null, sc = actor.root.scale.y; if (seat.dome) actor.body.desk = 2; if (seat.dome) actor.body.top = (seat.dome.y - 0.092 - actor.root.position.y) / sc; // the desk's top as this body sees it (some stand on a box)
   if (sh && sh !== st.sh) { st.t = sh.t - dt; st.off = 9; st.flat0 = st.flat; h.getWorldPosition(HAND); st.from.copy(st.seen ? st.was : HAND).sub(actor.root.position); } if (sh !== st.sh) { st.sh = sh; if (!sh && st.t < 9) st.off = Math.min(st.off, Math.max(st.t, 0.3)); }
   st.t += dt; const t = st.t, off = Math.min(st.off, 0.62);
   if (t < off + 0.5) {

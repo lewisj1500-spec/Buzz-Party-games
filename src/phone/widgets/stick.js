@@ -1,21 +1,24 @@
 // The sideways controller: a thumb stick on the left half, one big button on the right half. Host side: src/host/rounds/_walk.js.
-// p: { verb: 'Shove' | false (no button), name?, hint?, wait?: ms the button rests after a press, off?: true (you are out, or nothing to do yet), text?, big?, good?, pts? }
-// patch {cool: ms}: the button is busy for that long from now (0 = ready). Everything else in a patch replaces the prop.
+// p: { verb: 'Shove' | false (no button), name?, hint?, wait?: ms the button rests after a press, off?: true (you are out, or nothing to do yet), text?, big?, good?, pts?,
+//      note?: a line over the middle while the thumbs go on ('Pushed by Sam'), for as long as it is there }
+// patch {cool: ms}: the button is busy for that long from now (0 = ready). {dud: 1}: the last press came to nothing (heard, felt and seen, not kept). Everything else in a patch replaces the prop.
 // Sends fast {x, y, n} (-1..1, right = +x, down = +y, n = number of the touch), 'press' 'dome', and 'release' {b: 'stick', n} the moment the thumb lifts.
 // The layer hangs on #phone and outlives the widget, so a new view in the middle of a game never takes the stick out of somebody's thumb.
 import { el } from '../../shared/util.js';
 import { PLAYER_LOOKS, PLAYER_SIGNS } from '../../shared/brand.js';
+import { does } from '../feel.js';
 
-const DEAD = 0.13, EVERY = 41, BEAT = 160, AGAIN = [60, 150, 300, 600], upright = matchMedia('(orientation: portrait)'), TOUCH = 'ontouchstart' in window, SVG = 'http://www.w3.org/2000/svg';
+// DEAD, FULL: shares of the travel. Below the first the thumb is resting, from the second on it is all the way; just outside the first you already walk.
+const DEAD = 0.12, FULL = 0.82, SLOW = 0.18, EVERY = 41, SOON = 165, BEAT = 160, AGAIN = [60, 150, 300, 600], upright = matchMedia('(orientation: portrait)'), TOUCH = 'ontouchstart' in window, SVG = 'http://www.w3.org/2000/svg';
 let S = null; // the one layer: nodes, fingers and what was last sent
 export const sign = (look) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PLAYER_SIGNS[PLAYER_LOOKS[look].sign]}" fill="currentColor"/></svg>`;
 
 function build() {
   const base = el('i.st-base'), knob = el('i.st-knob'), stick = el('div.st-stick', base, knob), mark = el('span.st-sign'), verb = el('b.st-verb'), cap = el('span.st-cap', mark, verb);
   const ring = document.createElementNS(SVG, 'svg'); ring.setAttribute('viewBox', '0 0 100 100'); ring.setAttribute('class', 'st-ring'); ring.innerHTML = '<circle cx="50" cy="50" r="48"/><circle class="go" cx="50" cy="50" r="48" pathLength="1"/>';
-  const btn = el('div.st-btn', { role: 'button' }, ring, cap), title = el('b.st-name'), hint = el('span.st-hint'), say = el('div.st-say', { role: 'status', ariaLive: 'polite' });
-  const cue = el('div.st-cue', { hidden: true }, el('i.st-phone'), el('b', 'Turn your phone sideways')), node = el('div.st', el('div.st-head', title, hint), stick, btn, say);
-  S = { node, cue, stick, knob, mark, verb, cap, btn, ring: ring.querySelector('.go'), title, hint, say, api: null, p: {}, thumb: null, tap: null, keys: new Set(), x: 0, y: 0, ox: 0, oy: 0, n: 0, moved: false, sentAt: -1e9, timer: 0, tail: [], ready: 0, R: 60, box: null, turned: false };
+  const btn = el('div.st-btn', { role: 'button' }, ring, cap), title = el('b.st-name'), hint = el('span.st-hint'), say = el('div.st-say', { role: 'status', ariaLive: 'polite' }), note = el('b', { role: 'status', hidden: true, style: 'position:absolute;z-index:3;left:0;right:0;bottom:7%;margin:0 auto;width:max-content;max-width:44%;padding:5px 16px;border-radius:10px;background:rgba(12,23,48,.92);text-align:center;font-size:22px;line-height:1.15;color:#eceae5' });
+  const cue = el('div.st-cue', { hidden: true }, el('i.st-phone'), el('b', 'Turn your phone sideways')), node = el('div.st', el('div.st-head', title, hint), stick, btn, note, say);
+  S = { node, cue, stick, knob, mark, verb, cap, btn, ring: ring.querySelector('.go'), title, hint, say, note, api: null, p: {}, thumb: null, tap: null, keys: new Set(), x: 0, y: 0, ox: 0, oy: 0, n: 0, moved: false, sentAt: -1e9, timer: 0, tail: [], ready: 0, R: 60, box: null, turned: false };
   // Touch events keep belonging to the element they started on, wherever the finger goes; everything inside the layer ignores fingers, so that element is always the layer itself.
   const each = (e, f) => { for (const t of Array.from(e.changedTouches)) f(t.identifier, t.clientX, t.clientY); }, quit = (e) => { if (e.cancelable) e.preventDefault(); each(e, up); lost(e); };
   node.addEventListener('touchstart', (e) => { e.preventDefault(); lost(e); each(e, down); }, { passive: false }); node.addEventListener('touchmove', (e) => { if (e.cancelable) e.preventDefault(); each(e, move); }, { passive: false });
@@ -41,12 +44,14 @@ function place() { S.stick.style.transform = `translate(${S.ox}px,${S.oy}px)`; S
 
 function down(id, cx, cy) {
   S.cue.hidden = true; if (!S.api || S.p.off) return; measure(); const [x, y] = local(cx, cy), left = !S.p.verb || x < S.w * 0.5;
-  if (left) { if (S.thumb !== null) return; S.thumb = id; S.ox = x; S.oy = y; S.kx = S.ky = 0; S.anchor = false; S.n++; S.stick.classList.add('on'); place(); set(0, 0); } else if (press()) { S.tap = id; S.btn.classList.add('down'); }
+  if (left) { if (S.thumb !== null) return; S.thumb = id; S.ox = x; S.oy = y; S.kx = S.ky = 0; S.anchor = false; S.n++; S.stick.classList.add('on'); place(); S.x = S.y = 0; /* nothing to tell yet: the first direction must not have to wait behind an empty message */ } else if (press()) { S.tap = id; S.btn.classList.add('down'); }
 }
+/** how far the thumb is → how fast, 0 to 1 */
+export function push(m) { return m < DEAD ? 0 : m >= FULL ? 1 : SLOW + (1 - SLOW) * Math.pow((m - DEAD) / (FULL - DEAD), 1.15); }
 function move(id, cx, cy) {
   if (id !== S.thumb) return; const [x, y] = local(cx, cy), R = S.R; if (S.anchor) { S.anchor = false; S.ox = x - S.kx; S.oy = y - S.ky; }
   let dx = x - S.ox, dy = y - S.oy; const d = Math.hypot(dx, dy); if (d > R) { const k = R / d; S.ox += dx * (1 - k); S.oy += dy * (1 - k); dx *= k; dy *= k; } // past the edge the whole stick comes along, so turning back answers at once
-  S.kx = dx; S.ky = dy; place(); const m = Math.min(1, d / R), k = m < DEAD ? 0 : (m - DEAD) / (1 - DEAD) / m; set(dx / R * k, dy / R * k);
+  S.kx = dx; S.ky = dy; place(); const m = Math.min(1, d / R), k = push(m) / (m || 1), sx = dx / R * k, sy = dy / R * k; if (k || S.x || S.y) set(sx, sy);
 }
 function up(id) { if (id === S.tap) { S.tap = null; S.btn.classList.remove('down'); } if (id === S.thumb) { S.thumb = null; rest(); const v = steer(); if (!v) stop(); else set(v[0], v[1]); } }
 /** let go of everything at once: page hidden, out of the game */
@@ -65,8 +70,14 @@ function stop() { const n = S.n, api = S.api; set(0, 0); S.tail.forEach(clearTim
 
 function press() {
   if (!S.api || !S.p.verb || S.p.off) return false; const left = S.ready - performance.now(); S.api.send('press', 'dome');
-  if (left > 130) { if (S.cap.animate) S.cap.animate([{ transform: 'none' }, { transform: 'scale(.985)' }, { transform: 'none' }], 120); return true; } // still resting: the TV remembers a press that is only a moment early
-  S.api.buzz('tap'); S.api.blip('tap'); if (S.p.wait) cool(S.p.wait + Math.max(0, left)); return true;
+  if (left > SOON) { dud(); return true; } // still resting. The TV remembers a press that is only a moment early, so that one counts
+  const k = does(S.p.verb); S.api.buzz(k); S.api.blip(k); if (S.p.wait) cool(S.p.wait + Math.max(0, left)); return true;
+}
+let dull = 0;
+/** nothing came of it: a dull double knock and the button shakes its head, so it can never be taken for a press that did something */
+function dud() {
+  const t = performance.now(); if (t - dull < 140) return; dull = t; S.api.buzz('dud'); S.api.blip('dud');
+  if (S.btn.animate) S.btn.animate([0, -7, 6, -4, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 230, easing: 'ease-out' });
 }
 let run = null, wake = 0;
 /** the ring round the button fills up again */
@@ -89,6 +100,7 @@ function paint() {
   S.node.classList.toggle('off', !!p.off); S.node.classList.toggle('bare', !p.verb); if (p.off) { S.btn.classList.remove('cool'); if (S.thumb !== null || S.tap !== null || S.keys.size) drop(); }
   if (S.look !== look) { S.look = look; S.mark.innerHTML = sign(look); } S.verb.textContent = p.verb || ''; S.verb.className = 'st-verb' + ((p.verb || '').length > 6 ? ' long' : ''); S.btn.setAttribute('aria-label', p.verb || '');
   S.title.textContent = p.off ? '' : p.name || ''; S.hint.textContent = p.off ? '' : p.hint || ''; S.say.replaceChildren(big ? el('strong', big) : '', el('p', p.off ? p.text === undefined ? 'Watch the TV' : p.text : '')); S.say.hidden = !p.off;
+  const line = !p.off && p.note ? String(p.note) : '', was = S.note.textContent; S.note.hidden = !line; if (line !== was) { S.note.textContent = line; if (line && S.note.animate) S.note.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 160, easing: 'ease-out' }); }
 }
 export function mount(box, p, api) {
   if (!S) build(); const root = document.getElementById('phone'), fresh = root.dataset.stick !== '1'; clearTimeout(S.bye); S.api = api; S.p = p; root.dataset.stick = 1;
@@ -96,7 +108,7 @@ export function mount(box, p, api) {
   measure(); paint(); if (held()) { S.moved = true; pump(); }
   return {
     update: (q) => { S.p = q; paint(); },
-    patch: (q) => { const { cool: ms, ...rest } = q; if (ms !== undefined) cool(ms); S.p = { ...S.p, ...rest }; paint(); },
+    patch: (q) => { const { cool: ms, dud: none, ...rest } = q; if (ms !== undefined) cool(ms); if (none && !S.p.off) dud(); S.p = { ...S.p, ...rest }; paint(); },
     destroy: () => { S.api = null; clearTimeout(S.timer); S.tail.forEach(clearTimeout); S.bye = setTimeout(() => { if (S.api) return; S.keys.clear(); S.thumb = S.tap = null; S.btn.classList.remove('down'); rest(); S.node.remove(); S.cue.remove(); root.dataset.stick = ''; }, 0); },
   };
 }

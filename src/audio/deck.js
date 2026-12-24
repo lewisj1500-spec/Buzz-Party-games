@@ -26,10 +26,10 @@ export class Library {
   load(c, files) {
     return Promise.all(files.map((f) => {
       if (this.buf[f]) return this.buf[f]; if (this.busy[f]) return this.busy[f];
-      return (this.busy[f] = this.bytes(f).then((b) => this._decode(c, b, f)).then((b) => { if (LOOPS[f]) close(b, LOOPS[f]); this.buf[f] = b; delete this.busy[f]; if (f === 'sfx' || f === 'crowd') this._mark(f, b); return b; }, (e) => { delete this.busy[f]; this.bad[f] = (this.bad[f] || 0) + 1; throw e; }));
+      return (this.busy[f] = this.bytes(f).then((b) => this._decode(c, b, f)).then((b) => { if (LOOPS[f]) close(b, LOOPS[f]); this.buf[f] = b; delete this.busy[f]; if (/^(sfx|crowd)/.test(f)) this._mark(f, b); return b; }, (e) => { delete this.busy[f]; this.bad[f] = (this.bad[f] || 0) + 1; throw e; }));
     }));
   }
-  /** these two files begin with a tick at 0.02 s: where it lands says how far this decoder is out */
+  /** the files of effects begin with a tick at 0.02 s: where it lands says how far this decoder is out */
   _mark(f, b) { const d = b.getChannelData(0), n = Math.min(d.length, Math.floor(b.sampleRate * 0.09)); let m = 0; for (let i = 0; i < n; i++) if (Math.abs(d[i]) > Math.abs(d[m])) m = i; this.off[f] = Math.abs(d[m]) > 0.05 ? m / b.sampleRate - 0.02 : 0; }
   /** a bed was used: forget the ones longest ago when there is too much in memory */
   touch(name, keep) {

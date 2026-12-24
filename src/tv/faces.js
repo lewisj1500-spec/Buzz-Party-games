@@ -21,7 +21,7 @@ function trim(c) {
   const n = Math.max(40, Math.min(S, Math.ceil(Math.max(S - top, half * 2)) + 6)), o = canvas(N); o.getContext('2d').drawImage(c, (S - n) / 2, S - n, n, n, 0, 0, N, N); return o;
 }
 /** what the camera sees, before trimming, in metres above the head joint: from the shoulders to the top of the tallest hat */
-const LOW = { studio: -0.2, jungle: -0.2 }, HIGH = { studio: 0.5, jungle: 0.66 };
+const LOW = { studio: -0.2, jungle: -0.2 }, HIGH = { studio: 0.5, jungle: 0.75 };
 export class Faces {
   constructor(world) { this.world = world; this.pics = {}; this.jobs = Promise.resolve(); this.css = document.head.appendChild(document.createElement('style')); this.onface = null; world.onbody = (kind, p, b) => this._take(kind, p, b); }
   /** {cut: head and shoulders with no backdrop (WebP or PNG, 320 px), img: the same on the player's colour (JPEG, 256 px), small: img for phones (160 px)}. All data URLs */

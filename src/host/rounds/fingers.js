@@ -1,11 +1,12 @@
 // One answer at a time comes up beside the question. Hit the buzzer while the right one is showing: first to do so robs a rival. Buzz on a wrong one and you are out until the next question.
 // Alone, or when nobody has a penny, the money comes from the house. With two players there is nobody to choose, so the robbery starts at once.
-import { questionBoard } from '../../tv/kit.js';
+import { el, questionBoard } from '../../tv/kit.js';
 import { shuffle } from '../../shared/util.js';
 import { deal } from '../questions.js';
 import { knows } from './_quiz.js';
 import { climb, here, reading } from './_floor.js';
 import { Heist } from '../../scene/games/fingers.js';
+const strap = (a, b) => el('div.strap', el('b', a), el('p', b));
 const LOOT = 500, SHOW = [1400, 1300, 1200, 1100, 1000], LATE = 170, richest = (l) => l.reduce((a, b) => (b.score > a.score ? b : a));
 /** who can be robbed: anybody else with points, but nobody twice running while there is another choice */
 export function marks(players, thief, last) { const ok = players.filter((p) => p !== thief && p.score > 0 && !p.gone), fresh = ok.filter((p) => p !== last); return fresh.length ? fresh : ok; }
@@ -31,15 +32,15 @@ export default {
         const good = [...hits].filter(([p]) => !p.gone).sort((a, b) => a[1] - b[1]).map(([p]) => p), thief = good[0]; board.opts.forEach((o) => { o.style.transform = o.style.opacity = ''; }); board.reveal(right); ctx.sfx(thief ? 'right' : 'wrong'); ctx.world.cue(thief ? 'applause' : 'gasp');
         for (const p of ctx.players) { const s = p.stats, ok = good.includes(p); s.asked++; if (ok) { s.right++; s.streak++; s.best = Math.max(s.best, s.streak); } else s.streak = 0; ctx.tv.mark(p, p === thief ? 'good' : out.has(p) ? 'bad' : ''); ctx.view('look', { good: p === thief ? true : out.has(p) ? false : undefined, text: p === thief ? 'You are the thief!' : ok ? 'Just too slow!' : out.has(p) ? 'Wrong one!' : 'Nobody waits for you!' }, p); }
         if (!thief) { set.shrug(); await ctx.wait(1100); continue; } ctx.fx(thief, 'win'); set.win(thief); await ctx.wait(800); if (thief.gone) continue; ctx.tv.clearMarks();
-        const list = marks(ctx.players, thief, last).slice(0, 4); if (!list.length) { const pts = ctx.award(thief, LOOT); set.bank(thief); ctx.sfx('points'); ctx.view('look', { good: true, pts, text: 'A gift from the house' }, thief); await ctx.wait(1300); continue; }
+        const list = marks(ctx.players, thief, last).slice(0, 4); if (!list.length) { const pts = ctx.award(thief, LOOT); set.blank(strap(`${thief.name} takes ${pts}`, ctx.players.length > 1 ? 'Nobody else has anything worth taking' : 'With the compliments of the house')); set.bank(thief); ctx.sfx('points'); ctx.view('look', { good: true, pts, text: 'A gift from the house' }, thief); await ctx.wait(1900); continue; }
         let victim = list[0]; if (list.length > 1) {
           const pick = questionBoard({ q: `${thief.name} robs…`, options: list.map((p) => p.name) }); set.screen(pick.node); set.scheme(thief, list); ctx.look(`${thief.name} is choosing…`, ctx.players.filter((p) => p !== thief)); ctx.music('wager'); ctx.fx(thief, 'turn');
           const got = await ctx.ask({ w: 'pad', to: thief, ms: 3200, p: { note: 'Rob…', bars: [0, 1, 2, 3].map((j) => (list[j] ? { text: list[j].name } : null)) }, ok: (p, d) => !!list[d] && !list[d].gone, bot: () => ({ after: 600 + Math.random() * 800, d: Math.random() < thief.skill * 0.7 ? list.indexOf(richest(list)) : Math.floor(Math.random() * list.length) }) }), x = got.get(thief), left = list.filter((p) => !p.gone); ctx.music(null);
           victim = x ? list[x.d] : left[Math.floor(Math.random() * left.length)]; if (!victim || victim.gone || thief.gone) continue; pick.opts.forEach((o, j) => { if (list[j] !== victim) o.style.opacity = 0.25; }); ctx.sfx('lock', { player: thief.look }); await ctx.wait(250);
         }
-        ctx.look('Shhh. Watch the TV!'); ctx.sfx('squeak'); set.sneak(thief, victim, 1350); await ctx.wait(1100); set.peek(victim); await ctx.wait(480); if (victim.gone || thief.gone) continue;
-        const took = -ctx.award(victim, -LOOT); last = victim; ctx.fx(victim, 'robbed'); set.grab(thief, victim); ctx.sfx('steal'); ctx.world.cue('gasp'); ctx.award(thief, took); ctx.fx(thief, 'win'); ctx.view('look', { good: true, pts: took, text: `Pinched from ${victim.name}` }, thief); ctx.view('look', { good: false, pts: -took, text: `${thief.name} robbed you!` }, victim); await ctx.wait(800);
-        set.escape(thief, victim, 580); ctx.sfx('laugh', { delay: 0.3 }); await ctx.wait(1250);
+        ctx.look('Shhh. Watch the TV!'); ctx.sfx('squeak'); set.sneak(thief, victim, 1350); await ctx.wait(1100); set.blank(strap(`${thief.name} robs ${victim.name}`, `${Math.min(LOOT, victim.score)} points`)); set.peek(thief, victim); await ctx.wait(560); if (victim.gone || thief.gone) continue;
+        const took = -ctx.award(victim, -LOOT); last = victim; ctx.fx(victim, 'robbed'); set.grab(thief, victim); ctx.sfx('steal'); ctx.world.cue('gasp'); ctx.award(thief, took); ctx.fx(thief, 'win'); ctx.view('look', { good: true, pts: took, text: `Pinched from ${victim.name}` }, thief); ctx.view('look', { good: false, pts: -took, text: `${thief.name} robbed you!` }, victim); await ctx.wait(1100);
+        set.blank(); set.escape(thief, victim, 580); ctx.sfx('laugh', { delay: 0.3 }); await ctx.wait(1250);
       }
     } finally { if (den) den.close(); set.end(); }
   },

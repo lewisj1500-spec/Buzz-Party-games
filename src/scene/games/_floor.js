@@ -17,10 +17,21 @@ export class Floor extends Show {
   playing(ms) { return this.view({ size: 284, y: 890, h: 2.1, ms }); }
   /** fill the picture with somebody or something. off = metres it stands right of the middle */
   close(at, { y = 1.15, d = 4.6, h = 1.5, off = 0, ms = 260 } = {}) { const v = at.isVector3 ? at : (this.actor(at) || { root: { position: V(0, 0, 0) } }).root.position; this.w.shot({ pos: [v.x - off, v.y + h, v.z + d], look: [v.x - off, v.y + y, v.z], fov: 32 }, ms); return this; }
+  /** a slow look at one place on the floor: head to toe between the strap and the names. A cut */
+  pan(x, d = 5.4, ms = 2800, y = 0.8) { this.w.shot({ pos: [x - 0.35, 1.5, d + 0.4], look: [x - 0.05, y, 0], fov: 31 }, 0); this.w.shot({ pos: [x - 0.1, 1.45, d], look: [x, y, 0], fov: 31 }, ms); this.posed = true; }
+  /** one of them in the middle and in front, the others on both sides and further back; all of them whole. wide: they keep their distance; gap: room for something beside the one. A cut; settle() has them all back in line with the next one. → the others */
+  around(p, { x = 0, wide = 0, gap = 0, d = 5.4, ms } = {}) {
+    const a = this.actor(p), rest = this.ctx.players.filter((q) => q !== p && this.actor(q)), half = Math.ceil(rest.length / 2); if (!a) return []; this.still(p); a.lookAt(null).put(V(x, 0, 0.3), 0);
+    rest.forEach((q, i) => { const side = i < half ? -1 : 1, far = i < half ? i < half - 1 : i > half; this.still(q); this.actor(q).lookAt(null).put(V(x + side * ((far ? 1.5 : 0.8) + wide) + (side > 0 ? gap : 0), 0, (far ? -0.5 : -0.1) - wide * 0.9), -side * (far ? 0.42 : 0.3)); }); this.pan(x + (rest.length === 1 ? -0.4 : gap / 2), d, ms); return rest;
+  }
+  /** after such a picture: everybody in their own place at once, ready for the next cut. → was there one? */
+  settle(z = () => 0) { if (!this.posed) return false; this.posed = false; this.each((a, p) => { this.still(p); a.root.visible = true; a.lookAt(null).put(this.home(p, z(p)), 0); }); return true; }
   /** like every(), but returns the way to stop it */
   while(fn) { this.fns.push(fn); return () => { this.fns = this.fns.filter((f) => f !== fn); }; }
   soon(ms, fn) { return this.tween(ms, () => {}, { end: fn }); }
-  screen(node) { this.ctx.screen(node); node.append(this.layer); return node; }
+  /** the host's words at the top instead of over the people; until the next screen */
+  high(on) { this.ctx.tv.root.dataset.line = on ? 'high' : ''; }
+  screen(node) { this.high(false); this.ctx.screen(node); node.append(this.layer); return node; }
   blank(...kids) { const n = el('div.fill', kids); return this.screen(n); }
   px(p) { const l = this.ctx.players; return this.w.slotX(Math.max(0, l.indexOf(p)), l.length); }
   /** the player's own column at depth z, above their name plate */
@@ -32,5 +43,5 @@ export class Floor extends Show {
   puff(at, color, size = 1.6) { if (this.w.on) puff(this.w, at, color, { size, n: this.low ? 5 : 12 }); }
   stars(at, size = 1.2) { if (this.w.on) stars(this.w, at, { size }); }
   /** put everything borrowed from the studio back; call in finally */
-  end() { this.each((a) => { a.pressClip = null; a.quiet = false; a.root.rotation.x = 0; a.root.scale.setScalar(1); a.root.visible = true; }); this.w.cue('floor', { on: false }); }
+  end() { this.high(false); this.each((a) => { a.pressClip = null; a.quiet = false; a.root.rotation.x = 0; a.root.scale.setScalar(1); a.root.visible = true; }); this.w.cue('floor', { on: false }); }
 }

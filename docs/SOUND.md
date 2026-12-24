@@ -16,13 +16,13 @@ In a round: `ctx.music(bed, opts)`, `ctx.sfx(name, opts)`; everything else is on
 | `end('win')`, `end('lose')` | The running bed's own ending, in its key, on its next beat. Returns the seconds it takes. A `music(null)` after it lets it ring; a new bed cuts in. Beds with endings are marked **E**. |
 | `hush(true)`, `hush(false)` | Sudden silence and a soft return, for the moment the cat stirs. The bed keeps its place. |
 | `place(name, { vol })` | What the room sounds like, very low, made of random overlapping stretches so it never repeats: `studio` (audience murmur), `day`, `dusk` (crickets), `night` (frogs), `water`, `ravine` (wind). `null` stops. `vol: 0.4` in the studio is an audience holding its breath. |
-| `loop('buzz', { vol, pitch })` | The insects. Returns `{ set({ vol, pitch }), stop() }`; both 0 to 1, pitch is how angry they are. Call `stop()` when the round ends (put it in `finally`). Safe before there is sound, and safe to stop twice. |
+| `loop('buzz', { vol, pitch })` | The insects (`swarm`, `boulder`, `sleep`: see the jungle games). Returns `{ set({ vol, pitch }), stop() }`; both 0 to 1, pitch is how angry they are. Call `stop()` when the round ends (put it in `finally`). Safe before there is sound, and safe to stop twice. |
 | `preload(['heist', 'heist-win'])` | Decode ahead, for a start without a gap. Otherwise the first start of a bed takes 0.1 to 0.5 s, and the old bed goes on until then. |
 | `speech(true)`, `speech(false)` | **The host starts, the host stops.** Music goes down 10 to 11 dB in about 0.1 s with a dent around 2 kHz, small effects 6 dB, big ones 3 dB; it comes back over about a second after a short breath. `duck()` is the same call. |
 | `speak(clip)` | Plays a recording at −16 LUFS whatever its own level, and does the ducking by itself. Returns `stop()`. Only call `speech()` when speech comes from somewhere else, or to keep the music down between two sentences. |
 | `pause(true)`, `setVolume(music, fx)`, `tune(…)` | As before. |
 
-`sfx(name, { player, pitch, vol, delay, n, dur, down })`: `player` is a look (0 to 4) or a player · `pitch` a ratio · `delay` seconds.
+`sfx(name, { player, pitch, vol, delay, n, dur, down, pan })`: `player` is a look (0 to 4) or a player · `pitch` a ratio · `delay` seconds.
 **One leading sound at a time**: sounds marked **L** push the music and all small sounds down for a moment, and a second one pushes the first aside. Small sounds that keep coming sink back by up to 6 dB, and three at once is the most you hear. So call them freely, but do not send two leading ones for the same event.
 
 ## Music
@@ -69,6 +69,91 @@ Audience. `applause` (`dur`; swells, holds, dies, never the same stretch twice) 
 Monkeys, each of the five players with a voice of their own (`player`): `chatter` (= `monkey`) · `effort` a short grunt · `ouch` · `triumph` · `sulk`. Red is low and breathy, then blue, yellow, green, and white highest.
 Bodies and things. `step`, `stepstone` · `swoosh` small, `whoosh` large · `hit` shoulder into fur · `thump` **L** something heavy lands · `splat` · `splash` · `crash` **L** · `clang` · `boing` a hop · `pickup` (raise `pitch` with the load) · `drop` · `bank` fruit into the basket · `slip` · `twig` · `bubble` · `sizzle` · `whistle` (`down` falls) · `slide` (`down` falls) · `honk` · `quack` · `squeak` · `burp` **L** · `snore`.
 Animals. `growl` **L** · `roar` **L** · `burst` **L** the nest goes · `stung` · loop `buzz`.
+
+## Effects of the jungle games
+A file of its own, `sfx-jungle.mp3` with `src/audio/jungle.js`, so that neither has to be rebuilt for the other. Every verb has at least three takes, cut from different moments of a recording. `sfx()` never plays the same take twice running and makes it a little higher or lower (feet 11 %, the rest 5 %) and louder or softer (1 to 1.5 dB) each time; `lunge`, `leap`, `phew` and `fallin` also follow the size of the monkey when a `player` is given.
+
+- **Volume**: the numbers under "level" are the loudest 0.2 s with `vol: 1`. "vol" is what the games use.
+- **Eight at once** at most: when a ninth comes, the least important one goes, feet first. An important new sound always gets in.
+- **The music steps back** by as much as the sound is big, and small sounds a little; a small dip never lifts a deeper one that is still on.
+- **The arena answers**: `place()` also sets a short echo for these sounds (stone in the ravine, open over the water). Not on weak televisions.
+- **`pan`** −1 to 1 puts a sound where the monkey stands (`pan: body.x / 10`); it moves by at most 60 %.
+- **While the file is not there** the old recording in the last column plays, and without that one the synthesiser. Never silence.
+- In a jungle place these old names mean the new sounds: `step` `stepstone` `slip` `thump` `hit` `splash` `splat` `pickup` `steal` `bank` `drop` `stung` `burst` `growl` `roar`, loop `buzz`. In the studio they are what they were.
+- Loops: `loop('swarm', { vol, pitch, near })` the hornets, `near` 0 to 1 = how close (far is duller) · `loop('boulder', …)` the rolling stone, bring `vol` and `near` up as it comes · `loop('sleep', …)` the cat asleep.
+
+| Name | When | vol | takes | level, dB | until it is there |
+|---|---|---|---|---|---|
+| **Feet** | | | | | |
+| `footstone` | a bare foot on stone | .26 | 5 | -27 | `stepstone` |
+| `footearth` | on earth | .26 | 5 | -27 | `step` |
+| `footwood` | on a trunk or planks | .26 | 5 | -26 | `stepstone` |
+| `footwet` | in shallow water or mud | .26 | 4 | -26 | `step` |
+| `skid` | a hard turn or a stop, stones flying | .5 to .8 | 4 | -22 | `slip` |
+| `leap` | both feet leave the ground, cloth | .35 | 5 | -22 | `swoosh` |
+| `land` | and come down again | .6 | 4 | -21, music -2 dB for 0.12 s | `thump` |
+| **Pushing and falling** | | | | | |
+| `lunge` | pushing off for a shove or a tackle: feet, cloth, breath | .55 | 4 | -20.5, music -1.5 dB for 0.1 s | `swoosh` |
+| `thwack` | it lands: a shoulder in a chest. No drum in it, so it never sounds like the music | .8 | 5 | -18.5, music -5 dB for 0.28 s | `hit` |
+| `clash` | two at once, head on, with a harder knock on top | .8 | 3 | -17.5, music -6 dB for 0.32 s | `hit` |
+| `dud` | it came to nothing: a dry knock, nothing after it | .5 | 3 | -24 | `tock` |
+| `trip` | the foot catches, two stumbling steps, down | .65 | 4 | -22.5, music -2 dB for 0.15 s | `thump` |
+| `fallin` | over the edge: air rushing past | .4 to .6 | 3 | -21.5 | `swoosh` |
+| `plunge` | a whole monkey in deep water, then the drops | .8 | 3 | -18.5, music -5 dB for 0.35 s | `splash` |
+| `splish` | something small in the water | .5 | 4 | -25 | `bubble` |
+| `comeback` | back over the edge, both feet down | .6 | 3 | -24 | `pop` |
+| `squash` | the boulder goes over somebody | 1 | 3 | -18, music -6 dB for 0.5 s | `splat` |
+| `phew` | that was close: past the ear, and a breath let go | .45 | 4 | -20.5 | `swoosh` |
+| **Things that fly** | | | | | |
+| `toss` | a throw: the arm and the air | .4 | 4 | -20.5 | `swoosh` |
+| `fruitland` | ripe fruit on stone or wood | .4 to .6 | 4 | -20.5, music -2 dB for 0.15 s | `splat` |
+| `fruithit` | the same on a head: more slap, more body | .9 | 4 | -18, music -5 dB for 0.3 s | `splat` |
+| `paintslap` | a bag of paint on the wall or the floor | .4 to .9 | 4 | -21, music -1.5 dB for 0.12 s | `splat` |
+| `painthit` | on somebody | .7 | 3 | -18.5, music -5 dB for 0.28 s | `splat` |
+| `bonk` | a coconut: hollow, no ring | .7, on stone .35 and `pitch: .75` | 4 | -22 | `hit` |
+| **Bananas** | | | | | |
+| `grab` | picked up; raise `pitch` with the load | .6 | 4 | -22 | `pickup` |
+| `snatch` | taken from somebody else | .5 | 3 | -18.5 | `steal` |
+| `spill` | everything they carried, dropped | .5 | 3 | -19 | `drop` |
+| `stash` | home, in the basket | .8 | 3 | -21.5, music -1.5 dB for 0.1 s | `bank` |
+| **Hornets** | | | | | |
+| `flyby` | one of them past an ear | .5 | 4 | -25 | `stung` |
+| `pass` | the nest changes hands: dry paper, and all of them at once | .8 | 3 | -19.5, music -4 dB for 0.22 s | `hit` |
+| `jab` | a sting (`stung` in the jungle) | .65 | 3 | -21, music -2 dB for 0.1 s | `stung` |
+| `nestburst` | the shell cracks, the swarm is out | 1 | 3 | -17, music -7 dB for 0.8 s | `burst` |
+| **The cat** | | | | | |
+| `catstir` | a question in the throat, not awake yet | .7 | 3 | -23, music -4 dB for 0.5 s | `growl` |
+| `catwake` | awake: the growl is there from the first hundredth of a second | .7 | 3 | -18.5, music -7 dB for 0.6 s | `growl` |
+| `caught` | it has seen somebody: one hiss, right before the paw | .7 | 3 | -20, music -4 dB for 0.3 s | `growl` |
+| `catpounce` | the roar goes with the leap, and it lands after 0.4 s | .8 | 3 | -18.5, music -8 dB for 0.9 s | `roar` |
+| `catsettle` | lies down again: a long breath out | .5 | 3 | -26 | `snore` |
+| **The place** | | | | | |
+| `creak` | rope and branch under weight | .6 | 4 | -25 | `twig` |
+| `swing` | a vine goes past | .5 | 3 | -23 | `whoosh` |
+| `rustle` | somebody in the leaves | .5 | 4 | -24 | `twig` |
+| `rumble` | the edge is about to go: grinding, small stones | .7 | 3 | -18, music -2 dB for 1.2 s | `crash` |
+| `crumble` | a ring of stone breaks off and the water takes it | .8 | 3 | -17.5, music -6 dB for 0.6 s | `crash` |
+| **The game** | | | | | |
+| `count` | 3, 2, 1: one wooden drum | .8 | 3 | -23, music -2 dB for 0.1 s | `tick` |
+| `go` | off you go | .8 | 3 | -18.5, music -4 dB for 0.3 s | `gong` |
+| `lastlife` | everybody is down to one life: one low drum | .8 | 3 | -20, music -3 dB for 0.4 s | `gong` |
+| `lasttwo` | only two left | .8 | 3 | -18.5, music -5 dB for 0.8 s | `rollhit` |
+| `out` | somebody is out of the game for good | .8 | 3 | -19, music -6 dB for 0.7 s | `gong` |
+| `victory` | the drums and the whole troop | 1 | 3 | -18, music -2 dB for 0.5 s | `triumph` |
+
+Built by `src/audio/make/sfx_jungle.py` (needs numpy, scipy, soundfile, numba, ffmpeg; `FSD` and `KIT` say where the samples are). With names behind it, it only measures those and writes nothing.
+
+## The phone
+`src/phone/feel.js`: `buzz(kind)` and `blip(kind)`, or both with movement: `moment(root, kind)`, which is what `ctx.fx(p, kind)` does. Three takes of every kind, never the same twice running. iPhones cannot vibrate for a web page, so there the sound and the movement are all there is.
+
+| Kind | When |
+|---|---|
+| `tap`, `tick` | any key · something small, "that was close" |
+| `push`, `throw`, `leap` | the controller's button, chosen by the word on it (`does(verb)`): Shove, Tackle · Throw, Pebble, Splat · Leap, Jump. Anything else is a `tap` |
+| `dud` | the press came to nothing: two dull knocks going down, the button shakes its head. The controller plays it by itself when the button is still resting, and for the patch `{ dud: 1 }` |
+| `land` | yours went home: weight and a short ring, the button swells |
+| `good`, `bad`, `turn`, `win` | · |
+| `hit`, `robbed`, `boom`, `fuse` | · |
 
 ## Levels
 Host −16 LUFS. Beds −24 with all layers on, about −28 when a round begins (level 0), −35 under speech. Leading effects about −17 (loudest 0.4 s), everyday ones −20 to −26, places −39. True peak never above −1.5 dB; in practice −4.

@@ -63,20 +63,28 @@ export const colorOf = (i) => ANSWER_LOOKS[i].color;
 /** the same colour, darker, for painted things in bright sun */
 export const deep = (c, k = 0.7) => new T.Color(c).multiplyScalar(k);
 
-/** a round's animator: tweens, sparks and pinned labels, all on show time so slow machines skip frames instead of falling behind */
+/** a round's animator: tweens, sparks, dust (show.air, see Dust) and pinned labels, all on show time so slow machines skip frames instead of falling behind */
 export class Show {
   constructor(ctx, mini) {
     this.ctx = ctx; this.w = ctx.world; this.m = mini; this.jobs = new Set(); this.pins = new Set(); this.fns = []; this.last = ctx.t(); this.moves = new Map();
     this.layer = el('div', { style: { position: 'absolute', left: '0', top: '0', width: '1920px', height: '1080px', pointerEvents: 'none' } }); mini.ui.node.append(this.layer);
-    this.sparks = new Sparks(this.w); this.w.tick(() => this.frame());
+    this.sparks = new Sparks(this.w); this.air = new Dust(this.w); this.w.tick(() => this.frame());
   }
   frame() {
     const t = this.ctx.t(), dt = Math.min(0.25, (t - this.last) / 1000); this.last = t;
     for (const j of [...this.jobs]) { const k = (t - j.t0) / j.ms; if (k < 0) continue; if (k >= 1) this.jobs.delete(j); j.fn(j.e(Math.min(1, k)), Math.min(1, k)); if (k >= 1 && j.end) j.end(); }
-    for (const f of this.fns) f(dt, t / 1000); this.sparks.step(dt);
+    for (const f of this.fns) f(dt, t / 1000); this.sparks.step(dt); this.air.step(dt);
     for (const p of this.pins) { const q = this.w.project(p.where()); p.n.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,-50%)${p.k === undefined ? '' : ` scale(${p.k})`}`; }
   }
+  /** something falls into the water at x, y, z: a breath of spray, fine drops, rings. k: how heavy, 0.3 … 1.5. A: the arena; where its water makes rings by itself (own: it already does for this one) none are added */
+  splash(x, y, z, k = 1, A = null, own = false) {
+    this.air.puff({ at: { x, y, z }, n: Math.round(2 + 3 * k), v: [0, 3.4 * k, 0], s: 0.8 * k, size: 0.5 + 0.3 * k, area: 0.25 * k, life: 0.5, color: ['#b9cdca', '#93aeac'] });
+    this.sparks.burst({ at: V(x, y + 0.05, z), n: Math.round((this.w.low ? 7 : 14) * k), v: [0, 2.4 + 1.6 * k, 0.2], s: 0.8 + 0.5 * k, color: ['#8fb3b1', '#cfe0dc', '#6f9896'], size: 0.022 + 0.014 * k, life: 0.6 });
+    if (A && A.splash && !this.w.low) { if (!own) A.splash(x, z, k); } else K.ripple(this.w, [x, y, z], { size: 0.5 + 0.45 * k, c: 0x7f9c98, life: 1 });
+  }
   every(fn) { this.fns.push(fn); return this; }
+  /** the same, but at the last moment, when this picture is drawn: every joint and the camera are where they will be seen. For things on the page that must sit on something in the picture */
+  late(fn) { const g = new T.Points(new T.BufferGeometry(), airMat()); let last = -1; g.frustumCulled = false; g.onBeforeRender = () => { const t = this.ctx.t() / 1000, dt = last < 0 ? 0 : Math.min(0.25, t - last); last = t; try { fn(dt, t); } catch (e) { console.error(e); this.w.remove(g); } }; this.w.add(g); return this; }
   /** fn(eased 0-1, raw 0-1) over ms of show time */
   tween(ms, fn, { delay = 0, e = ease.io, end } = {}) { const j = { t0: this.ctx.t() + delay, ms, fn, e, end }; this.jobs.add(j); return j; }
   later(delay, fn) { return this.tween(1, () => {}, { delay, end: fn }); }
@@ -111,6 +119,45 @@ class Sparks {
     this.m.count = flat; this.m.visible = flat > 0; if (flat) this.m.instanceMatrix.needsUpdate = this.m.instanceColor.needsUpdate = true; this.d.visible = round;
   }
 }
+/**
+ * What a blow, a landing or a start does to the air: soft puffs, one short flash where two meet, a ring that runs out over the ground. One draw call without triangles for all of it.
+ *   show.air.puff({ at: {x, y, z}, n, v: [x, y, z], s: spread, size: metres, life, color: one or list, area, go: metres a second to the right that never slow down (moving ground) })    show.air.flash(at, size, color, seconds)    show.air.ring(at, size, color, seconds)
+ * A tired TV (world.strain) gets fewer puffs, then none; flash and ring stay, because they say what happened.
+ */
+const AIR = 72, GROUND = ['#cbbd9f', '#a8987a']; let AIRMAT = null;
+const airMat = () => { if (!AIRMAT) { AIRMAT = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uPx: { value: 540 }, uLie: { value: 0.8 } },
+  vertexShader: `attribute vec3 tint; attribute vec4 info; uniform float uPx; varying vec3 vC; varying vec3 vI;
+void main(){ vC = tint; vI = info.yzw; if (info.x <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; } vec4 m = modelViewMatrix * vec4(position, 1.0); gl_PointSize = info.x * uPx / -m.z; if (info.z < 1.5) m.xyz *= 1.0 - (info.z > 0.5 ? 1.4 : 0.2 + info.x * 1.1) / length(m.xyz); gl_Position = projectionMatrix * m; }`,
+  fragmentShader: `uniform float uLie; varying vec3 vC; varying vec3 vI;
+void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; q.y = -q.y; float k = vI.x, r, a; vec3 c = vC;
+ if (vI.y < 0.5) { vec2 g = q + 0.22 * vec2(sin(q.y * 5.0 + vI.z), sin(q.x * 4.3 + vI.z * 2.3)); float n = sin(g.x * 4.6 + vI.z * 1.9) * sin(g.y * 7.3 - vI.z) + 0.6 * sin(g.x * 9.7 + g.y * 5.1 + vI.z * 3.1), f = 1.0 - k; vec2 e = vec2(q.x, (q.y + 0.1) * (1.9 - 0.4 * k)); r = length(e); a = exp(-r * r * (3.2 - 1.0 * k)) * (1.0 - smoothstep(0.6, 0.97, r)) * f * f * smoothstep(0.0, 0.08, k) * mix(0.62, 0.62 * smoothstep(-1.1, 0.9, n), 0.35 + 0.6 * k); c = mix(c, vec3(1.0, 0.86, 0.66), 0.08 + 0.1 * smoothstep(-0.4, 0.5, q.y)); } // a breath of dust that lies low: no edge, no shadow, torn into wisps while it spreads
+ else if (vI.y < 1.5) { r = length(q); float t = atan(q.y, q.x) * 2.0690 + vI.z, cell = floor(t), h = fract(sin(mod(cell, 13.0) * 12.9898 + vI.z) * 43758.5453), len = 0.45 + 0.53 * h, off = abs(fract(t) - 0.3 - 0.4 * h) * r, go = 1.0 - (1.0 - k) * (1.0 - k); // a short bright knock and thin splinters of light that fly out of it, no two alike
+  float ray = (1.0 - smoothstep(0.02, 0.075, off * (1.0 + 1.4 * r))) * (1.0 - smoothstep(len * 0.55, len, r)) * smoothstep(go * len * 0.8 - 0.12, go * len * 0.8 + 0.1, r), core = exp(-r * r * 11.0) * (1.0 - k * k), glow = exp(-r * r * 4.0) * 0.3 * (1.0 - k); a = min(1.0, max(ray * (1.0 - 0.6 * k), core) + glow) * (1.0 - smoothstep(0.9, 1.0, r)); c = mix(c, vec3(1.0, 0.97, 0.9), min(1.0, core * 1.3 + ray * 0.6)); }
+ else { q.y /= uLie; r = length(q); float R = 0.95 * (1.0 - (1.0 - k) * (1.0 - k)), w = 0.02 + 0.17 * (1.0 - k); a = smoothstep(R - w, R - w * 0.5, r) * (1.0 - smoothstep(R - w * 0.25, R, r)) * (1.0 - k) * 0.75; }
+ if (a < 0.01) discard; gl_FragColor = vec4(c, a);
+#include <colorspace_fragment>
+}` }); AIRMAT.userData.shared = true; } return AIRMAT; };
+class Dust {
+  constructor(world) {
+    this.w = world; const n = (this.n = world.low ? 40 : AIR), g = new T.BufferGeometry(); this.pos = new Float32Array(n * 3); this.tint = new Float32Array(n * 3); this.info = new Float32Array(n * 4); for (const [k, a, d] of [['position', this.pos, 3], ['tint', this.tint, 3], ['info', this.info, 4]]) g.setAttribute(k, new T.BufferAttribute(a, d));
+    this.list = Array.from({ length: n }, () => null); this.k = 0; const m = (this.m = new T.Points(g, airMat())); m.frustumCulled = false; m.renderOrder = 4; m.position.set(0, 0, 0); const size = new T.Vector2(), d = new T.Vector3();
+    m.onBeforeRender = (r, s, c) => { const u = m.material.uniforms; r.getDrawingBufferSize(size); u.uPx.value = size.y * c.projectionMatrix.elements[5] * 0.5; u.uLie.value = Math.max(0.16, Math.abs(c.getWorldDirection(d).y)); }; world.add(m); this.seen = 0; // drawn once while empty, so that the first blow does not wait for its shader
+  }
+  _one(o) { const i = this.k++ % this.n; this.list[i] = o; C0.set(o.color); this.tint.set([C0.r, C0.g, C0.b], i * 3); this.info[i * 4 + 2] = o.kind; this.info[i * 4 + 3] = Math.random() * 6.28; this.m.geometry.attributes.tint.needsUpdate = true; }
+  puff(o) {
+    const tired = this.w.strain || 0; if (tired > 2) return this; const n = Math.ceil((o.n || 4) * (tired || this.w.low ? 0.5 : 1)), cs = [].concat(o.color || GROUND), v = o.v || [0, 0.5, 0], s = o.s === undefined ? 0.5 : o.s, a = o.area === undefined ? 0.12 : o.area, r = () => (Math.random() - 0.5) * 2;
+    for (let q = 0; q < n; q++) this._one({ kind: 0, x: o.at.x + r() * a, y: (o.at.y || 0) + 0.12 + Math.random() * 0.06, z: o.at.z + r() * a, vx: v[0] + r() * s, vy: v[1] * 0.45 + Math.random() * s * 0.25, vz: v[2] + r() * s, t: 0, life: (o.life || 0.42) * (0.8 + Math.random() * 0.5), size: (o.size || 0.5) * (0.75 + Math.random() * 0.5), color: cs[q % cs.length], go: o.go || 0 }); return this;
+  }
+  flash(at, size = 1.6, color = '#ffd98a', life = 0.13) { this._one({ kind: 1, x: at.x, y: at.y, z: at.z, vx: 0, vy: 0, vz: 0, t: 0, life, size, color }); return this; }
+  ring(at, size = 2.4, color = '#e9dfc8', life = 0.34) { this._one({ kind: 2, x: at.x, y: (at.y || 0) + 0.06, z: at.z, vx: 0, vy: 0, vz: 0, t: 0, life, size, color }); return this; }
+  step(dt) {
+    let on = false; const P = this.pos, I = this.info; for (let i = 0; i < this.n; i++) {
+      const o = this.list[i]; if (!o) continue; const k = (o.t += dt) / o.life; if (k >= 1) { this.list[i] = null; I[i * 4] = 0; continue; } on = true; const d = Math.exp(-4.5 * dt); o.x += (o.vx + (o.go || 0)) * dt; o.y += o.vy * dt; o.z += o.vz * dt; o.vx *= d; o.vy *= d; o.vz *= d;
+      P[i * 3] = o.x; P[i * 3 + 1] = o.y; P[i * 3 + 2] = o.z; I[i * 4] = o.kind ? o.size : o.size * (0.95 + 1.75 * Math.sqrt(k)); I[i * 4 + 1] = k;
+    }
+    if (on || this.was) { this.m.geometry.attributes.position.needsUpdate = this.m.geometry.attributes.info.needsUpdate = true; } this.was = on; this.m.visible = on || this.seen++ < 3;
+  }
+}
 /** hide the shared set's floor or trees while a game brings its own; world.clear() at the end of the round is not enough, so call the returned function */
 export function clearing(world, names) { const hid = [], hide = (o) => { if (o && o.visible) { o.visible = false; hid.push(o); } }, set = world.set || {}; if (set.parts) names.forEach((n) => hide(set.parts[n] || set.root.getObjectByName(n))); else if (set.root) set.root.children.forEach((o) => { if (!o.isLight && !o.target) hide(o); }); return () => hid.forEach((o) => (o.visible = true)); }
 /** names for the overlay: "Ada, Bo and Cy", or a count when it gets long */
@@ -133,4 +180,8 @@ export function glow(color, size = 1, k = 0.8) {
   const s = new T.Sprite(new T.SpriteMaterial({ map: HALO, color, transparent: true, opacity: k, blending: T.AdditiveBlending, depthWrite: false, fog: false })); s.scale.setScalar(size); return s;
 }
 /** the one caption under the players; nothing to say, no slab. Show one before m.finish() */
-export const caption = (m, t) => { m.ui.head(t, ''); const q = m.ui.node.querySelector('.sign'); if (q) q.style.visibility = t ? '' : 'hidden'; };
+export const caption = (m, t) => { m.ui.said = t; m.ui.head(t, ''); const q = m.ui.node.querySelector('.sign'); if (q) q.style.visibility = t ? '' : 'hidden'; };
+/** the little notes under the cards go (Out!, a reason) before the points come up in the same place */
+export const tidy = (m) => { for (const p of m.ps) m.ui.text(p, ''); };
+/** the same for ms only, unless something newer has been said by then: who did what to whom, long enough to be read once */
+export const tell = (ctx, m, t, ms = 1600) => { caption(m, t); ctx.wait(ms).then(() => { if (m.ui.said === t) caption(m, ''); }, () => {}); };

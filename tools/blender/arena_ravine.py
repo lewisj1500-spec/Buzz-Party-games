@@ -1,4 +1,5 @@
 # The ravine: a creep from left to right under a mossy cliff, towards the flat stone where the great cat sleeps.   python arena_ravine.py [preview|draft|final]
+#   python arena_ravine.py path [1 | floor]: only the path and its edges anew, put into the finished pictures (1: small and quick, one picture to look at; floor: the path alone)
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from arena_kit import *
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'preview'
@@ -14,7 +15,15 @@ def terr(x, y):
     st = lambda lo, hi, k: k * sstep(lo, hi, s); z = st(.0, .6, 1.3) + st(.95, 1.45, 1.3) + st(2.2, 2.8, 1.9) + st(4., 4.7, 2.2) + st(6., 7., 2.4) + .35 * np.maximum(0, s - 1) * sstep(0, 1, s); z += (.2 * ridged(q * np.array([.8, .8, 1]) + 8, 4) + .1 * fbm(q * 2.6, 3)) * sstep(0, .5, s) + .06 * fbm(q * .6, 4) * sstep(0, 1, edge(x, y)) + .05 * np.maximum(0, y - 6) * (s < 1)
     g = bank(x) - y; bed = -1.25 * sstep(.0, .9, g) + .95 * sstep(3.2, 4.2, g); return z * (1 - sstep(.2, 1., g) * (s < 0)) + bed * (1 - sstep(-.3, .6, s))
 # the floor and its five worn lanes
-px = 2880 if MODE == 'final' else 2304; X, Y = np.meshgrid((np.arange(px) + .5) / px * LW - LW / 2, (np.arange(round(px * LH / LW)) + .5) / round(px * LH / LW) * LH - LH / 2 + LY); q = P3(X, Y); lane = np.min([np.abs(Y - l - .32 * np.sin(X * .55 + i * 2.1) - .22 * noise(q * np.array([.6, .3, 1]) + i * 7)) for i, l in enumerate(LANES)], 0); tread = (1 - sstep(.22, .72, lane + .16 * fbm(q * 2 + 9, 4))) * sstep(14, 10, np.abs(X)) * sstep(HY + .6, HY - .2, np.abs(Y)); ht, col, moss = soil(q, edge(X, Y) * .8, tread * .95, None, 0x4c4334, 0x8e7a5c, .1)
+px = 2880 if MODE == 'final' else 2304; X, Y = np.meshgrid((np.arange(px) + .5) / px * LW - LW / 2, (np.arange(round(px * LH / LW)) + .5) / round(px * LH / LW) * LH - LH / 2 + LY); q = P3(X, Y); # a path worn by many feet: no lanes, but shallow ruts that wander, part and fade, and the tracks of the one who sleeps at its end
+tread = sstep(HY + .7, HY - .5, np.abs(Y) + .7 * fbm(q * .8 + 14, 4)) * sstep(14, 10, np.abs(X)) * (.80 + .35 * fbm(q * .7 + 3, 4)); ht, col, moss = soil(q, edge(X, Y) * .8, np.clip(tread, 0, 1), None, 0x54493a, 0x8e7a5c, .1); rut = 0 * X; brim = 0 * X
+for i, (x0, y0, a0, l0, w_) in enumerate([(-8.6, 1.9, -.16, 2.3, .13), (-7.2, -1.3, .10, 2.7, .15), (-3.6, .3, .20, 2.2, .12), (-3.9, -2.3, -.12, 1.9, .13), (.2, 1.5, -.22, 2.0, .13), (.0, -.9, .06, 2.6, .15), (3.3, .5, .24, 1.8, .11), (3.7, -2.4, .13, 2.2, .13), (6.4, -.5, -.14, 2.1, .14), (6.0, 2.3, .10, 1.4, .11), (9.2, 1.6, -.2, 1.6, .12), (8.9, -2.1, .16, 1.9, .14)]):
+    u_ = (X - x0) * math.cos(a0) + (Y - y0) * math.sin(a0); d_ = (Y - y0) * math.cos(a0) - (X - x0) * math.sin(a0) + .34 * noise(P3(X * .55, 0 * X, i * 17 + 3.)) + .10 * noise(P3(X * 1.9, 0 * X, i * 9 + 40.)) + .07 * fbm(q * 3 + i, 3); live = sstep(l0, l0 * .35, np.abs(u_)) * (.55 + .45 * sstep(-.3, .3, noise(P3(X * .9, Y * .9, i * 5.)))); rut = np.maximum(rut, np.exp(-(d_ / (w_ * 1.25)) ** 2) * live); brim = np.maximum(brim, np.exp(-((np.abs(d_) - w_ * 1.9) / (w_ * .8)) ** 2) * live) # where water ran and feet slid: short, crossing, never side by side
+paw = 0 * X; TR = [(-9.4, -.4), (-7.4, 1.35), (-4.6, 1.0), (-3.2, .1), (-.4, .35), (1.6, 1.4), (3.4, .5), (5.2, .3), (6.9, 1.3), (7.7, 2.1)]; tr = spline(np.array([(x, y, 0.) for x, y in TR]), 400); along = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(tr, axis=0), axis=1))])
+for i in range(int(along[-1] / .52)):
+    k_ = np.searchsorted(along, i * .52 + .1); k_ = min(k_, 398); t_ = unit(tr[k_ + 1] - tr[k_]); n_ = np.array([-t_[1], t_[0], 0]); c_ = tr[k_] + n_ * (.13 if i % 2 else -.13); u_ = (X - c_[0]) * t_[0] + (Y - c_[1]) * t_[1]; v_ = (X - c_[0]) * n_[0] + (Y - c_[1]) * n_[1]
+    if (np.hypot(u_, v_) < .3).any() and all(math.hypot(c_[0] - a, c_[1] - b_[0]) > r_ + .1 for a, *b_, r_, _k in HIDE): paw = np.maximum(paw, sstep(1.15, .75, np.hypot((u_ + .04) / .088, v_ / .104))); [paw := np.maximum(paw, sstep(1.2, .75, np.hypot((u_ - a_) / .034, (v_ - b_) / .026))) for a_, b_ in ((.062, -.075), (.092, -.028), (.092, .028), (.062, .075))]
+ht = ht - .075 * rut + .024 * brim - .022 * paw; col = col * (1 - .36 * rut - .40 * paw + .10 * brim)[..., None]
 nx, ny = (1200, 420) if MODE == 'final' else (950, 325); GX, GY = np.meshgrid(np.linspace(-LW / 2, LW / 2, nx), np.linspace(-LH / 2, LH / 2, ny) + LY); hz = np.asarray(Image.fromarray(ht[::-1].astype(np.float32)).resize((nx, ny), Image.BOX))[::-1]; T_ = terr(GX, GY); s_ = sstep(.5, .1, T_) 
 put(mesh('floor', P3(GX, GY, T_ + hz - .8 * sstep(.25, .6, T_)).reshape(-1, 3), grid(nx, ny), m_painted('trod', np.clip(col * .92, 0, 1)[::-1], ht[::-1], moss[::-1], .014, .92), np.stack([GX / LW + .5, (GY - LY) / LH + .5], -1).reshape(-1, 2)), layer='floor')
 cliff = m_stone('cliff', 0x453f35, 0x877d6c, .7, scale=.8); land(lambda x, y: np.where(terr(x, y) > .12, terr(x, y), -3), cliff, lambda x, y: 0 * x, (-30, 30), (-10, 46), (1300, 1200), .06)
@@ -86,12 +95,40 @@ for x, y, k in [(-7.6, 1.6, .5), (-3.4, -2.8, .5), (-.2, .6, .42), (4.0, .6, .45
 sun(SUN, 0xffe0b6, 6.4, 1.9, (0xb4c6bc, 1.7), 0x5f5a44)
 f_ = bpy.data.lights.new('fill', 'SUN'); f_.energy = 1.5; f_.color = srgb(0xdde6c8)[:3]; f_.angle = math.radians(50); fo = bpy.data.objects.new('fill', f_); bpy.context.scene.collection.objects.link(fo); fo.rotation_euler = mathutils.Vector((.35, -.75, .6)).to_track_quat('Z', 'Y').to_euler()
 lamp((-2, 24, 20), 26000, 0xffe6a8, 2., (2.6, 13, 0), 60, 1.)
+# ---- the edges of the path: roots that reach in flat, fallen leaves, pebbles, turf that hangs over it, and in front a strip with a shape of its own (own dice, so that everything above stays where it was)
+g5 = np.random.default_rng(9); r5 = lambda a, b: float(g5.uniform(a, b)); hid = [(x, y, r) for x, y, r, _ in HIDE] + [(8.2, 3.6, 2.1), (8.6, 0, 1.2)]; free = lambda x, y, k: all(math.hypot(x - a, y - b) > c + k for a, b, c in hid)
+for i, (x, y, dx, dy, r) in enumerate([(-9.6, 4.3, 1.9, -2.6, .135), (-3.9, 4.5, 2.3, -2.3, .120), (-.2, 4.4, -1.5, -1.9, .10), (3.2, 4.4, -1.0, -2.0, .11), (5.9, 4.3, -1.8, -1.6, .10), (-8.6, -4.1, 2.1, 1.7, .115), (-3.4, -4.1, -1.5, 1.35, .095), (3.6, -4.2, 2.0, 1.6, .115), (9.6, -4.0, -1.9, 1.5, .105)]):
+    P_ = [(x + dx * t + .22 * math.sin(t * 5 + i), y + dy * t + .16 * math.cos(t * 6 + i * 2), None) for t in (0, .22, .45, .7, .88)] + [(x + dx, y + dy, -.06)]; bark_root(bark, lambda u, v: float(terr(u, v)) - .42 * r, P_, r, r * .22, 700 + i, 'floor', 120, 18)
+    for j, t in enumerate((.3, .55)): sg = 1 if (i + j) % 2 else -1; a0 = math.atan2(dy, dx) + sg * r5(.5, .9); l = r5(.45, .85); qx, qy = x + dx * t + .22 * math.sin(t * 5 + i), y + dy * t + .16 * math.cos(t * 6 + i * 2); bark_root(bark, lambda u, v: float(terr(u, v)) - .36 * r, [(qx, qy, None), (qx + math.cos(a0) * l * .5, qy + math.sin(a0) * l * .5, None), (qx + math.cos(a0 + sg * .3) * l, qy + math.sin(a0 + sg * .3) * l, -.05)], r * .55, r * .15, 740 + i * 2 + j, 'floor', 60, 14)
+fallen_ = [litter(f'pl{i}', M['dead'], n, .55, .10) for i, n in enumerate((3, 5, 7, 4))]
+for i in range(330):
+    x, y = r5(-HX, HX), r5(-HY - .4, HY + .5); near_ = max(sstep(1.2, 3.3, abs(y)), .75 * (not free(x, y, .45)))
+    if g5.random() > (.20 + .80 * near_) * (.25 + .75 * float(sstep(-.12, .22, noise(P3(x * .7, y * .9, 55.))))) or math.hypot(x - 8.2, y - 3.6) < 1.9: continue
+    put(fallen_[i % 4], (x, y, .012), (0, 0, r5(0, 6)), r5(.7, 1.15), 'floor')
+peb = [boulder(f'peb{i}', rock, 960 + i, (1., .85, .6), 9, .06, 4) for i in range(6)]
+for i in range(420):
+    x, y = r5(-HX, HX), r5(-HY - .3, HY + .4)
+    if g5.random() > .14 + .86 * sstep(1.6, 3.4, abs(y)) or not free(x, y, .05): continue
+    r = .026 + .062 * g5.random() ** 2.2 * (1.4 if abs(y) > 2.9 else 1); put(peb[i % 6], (x, y, r * .12), (0, 0, r5(0, 6)), r, 'floor')
+clump5 = lambda x, k: float(noise(P3(x * .55, 0., k)))
+for i in range(330): # turf over the rim, in tongues
+    x = r5(-12.5, 12.5); lip_ = -3.42 + .34 * clump5(x, 3.) + .12 * clump5(x * 3, 9.); y = lip_ - r5(0, 1.) ** 1.6 * 1.5; kind = ['clover', 'cover', 'grass', 'clover'][i % 4]; put(G[kind][i % 3], (x, y, float(terr(x, y)) - .005), (0, 0, r5(0, 6)), r5(.32, .55) * (1.25 if y < -4 else 1), 'floor' if y > -3.8 else 'low') # what lies on the floor's own picture has to be in it
+for i in range(150): x = r5(-12.5, 12.5); y = 3.55 - .25 * clump5(x, 23.) + r5(0, .5); put(G[['clover', 'cover', 'grass'][i % 3]][i % 3], (x, y, float(terr(x, y)) - .005), (0, 0, r5(0, 6)), r5(.3, .5), 'floor' if y < 3.8 else 'low') if free(x, y, .1) else 0
+for i, x0 in enumerate((-10.6, -7.6, -5.2, -1.2, 2.2, 5.6, 8.4, 10.9)): # knots of fern and broad leaf round a stone, with lawn between them
+    for j in range(5): a = r5(0, 6.28); d5 = r5(.1, .75); x, y = x0 + math.cos(a) * d5 * 1.3, -4.55 + math.sin(a) * d5 * .55; put(G['fern' if j < 3 else 'taro'][j % 3], (x, y, float(terr(x, y)) - .03), (0, 0, a), r5(.5, .85), 'low')
+    r = r5(.2, .34); x, y = x0 + r5(-.8, .8), -4.15 + r5(-.2, .15); put(boulder(f'fs{i}', rock, 990 + i, (r, r * .85, r * .7), 10, .07, 6), (x, y, float(terr(x, y)) + r * .12), (0, 0, r5(0, 6)), layer='low')
 def haze(uv, far):
     """the further away, the more it dissolves in warm light; shafts fall in from the left"""
     u, v = uv[..., 0], uv[..., 1]; k = 1 - np.exp(-np.maximum(0, far - 27) / 34); a = (u - .1) + (v - 1) * .9; sh_ = np.maximum(0, noise(np.stack([a * 8, 0 * a, 0 * a + 3], -1))) ** 1.2 + .4 * np.maximum(0, noise(np.stack([a * 21, 0 * a, 0 * a + 8], -1))); return np.clip(.86 * k + .1 * sh_ * sstep(20, 34, far) * sstep(.3, .9, v), 0, .92), np.array([.92, .88, .50])
 import gc; [globals().pop(k_, None) for k_ in ('X', 'Y', 'q', 'lane', 'tread', 'ht', 'col', 'moss', 'GX', 'GY', 'hz', 'T_', 's_')]; gc.collect()
 st = Stage('ravine', lambda x, y: np.where(edge(x, y) < .05, -.03, np.maximum(terr(x, y), WL)), haze, 1.2, (12, 12) if MODE == 'draft' else (22, 22), .75 if MODE == 'draft' else 1.); st.deep = True; print('scene ready', len(bpy.context.scene.objects), flush=True)
-if MODE == 'preview': st.beauty(os.path.join(TMP, 'ravine_preview.jpg'), 20, .5)
+if MODE == 'path':
+    part = sys.argv[2] if len(sys.argv) > 2 else ''; quick = part == '1'; st.k = .4 if quick else 1.; st.spp = (8, 8) if quick else (22, 22); done_, st.dir = st.dir, st.dir + '_path'; os.makedirs(st.dir, exist_ok=True); os.environ['AGAIN'] = '1'
+    if quick: os.environ.pop('RIG', None); st.beauty(os.path.join(TMP, 'ravine_path.jpg'), 14, .5); sys.exit()
+    st.top(22, 7, 0, 0, 2048, lambda o: o.get('L') == 'floor', 'floor'); b = np.array([-HX + .3, HX - .3, -HY + .3, HY - .3]) + [.12, -.12, .12, -.12]; mt = Mat('mask'); mt.done(mt.n('ShaderNodeEmission', Color=(.05, .05, .04, 1)).outputs[0]); o = put(mesh('mask', [(b[0], b[2], .03), (b[1], b[2], .03), (b[1], b[3], .03), (b[0], b[3], .03)], np.array([[0, 1, 2, 3]]), mt.m), layer='low'); o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
+    top_ = 0. if part == 'floor' else float(uv_of(P3(np.array([-13., 0, 13.]), 4.5, .5))[..., 1].max()); top_ and st.view(lambda o: o.get('L') in ('low', 'floor'), 'ground', (0., 0., 1., top_)) # from there down to the lower edge of the picture
+    put_in(st.dir, done_, top_)
+elif MODE == 'preview': st.beauty(os.path.join(TMP, 'ravine_preview.jpg'), 20, .5)
 else:
     a = st.top(22, 7, 0, 0, 2048, lambda o: o.get('L') == 'floor', 'floor'); g_ = grade(a, st.exp).astype(np.float32); W = g_.shape[1]; m_ = np.zeros(g_.shape[:2], np.float32); n_ = W // 22
     for cols in (range(n_, -1, -1), range(W - n_, W)): # the black hollow beneath the roots at both ends: earth instead

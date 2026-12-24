@@ -3,27 +3,33 @@
 //   const w = new Walk(ctx, { players, verb: 'Shove', hint, cool: 900, speed: 5.5, radius: 0.45, bounds: {r: 10} or {w: 20, d: 12}, solids: [{x, z, r}, {x, z, w, d}], press(p, body) {…} })
 //   ctx.raf((dt) => { w.step(dt); for (const p of w.ps) { const b = w.body(p); actor.root.position.set(b.sx, 0, b.sz); actor.root.rotation.y = b.sa; } })
 //   w.live = false      nobody moves or presses (lesson, count-in, finish) · w.get(p) → {x, y, mag} the stick, right = +x, down the screen = +y = +z in the scene
-//   press(p, body)      only comes when the button is ready. A press up to 120 ms too early waits and still counts. Return false = could not do it now, no rest for the button
+//   press(p, body)      only comes when the button is ready. A press up to 170 ms too early waits and still counts, and body.a already points where the thumb does. Return false = could not do it now, no rest for the button
 //   w.out(p, 'text')    they are out: the phone rests, the body is no longer in the way · w.back(p, x, z) · w.phone(p, {verb, hint, text}) changes the phone
+//   w.lost(p, 'why', {verb, …})  out, but with something left to do: two seconds of 'Out' and the reason, then the controls for what comes next
+//   w.say(p, 'Pushed by Sam')   a line on the phone while the thumbs go on
 //   w.bot(p, think)     robots: think(p, body) a few times a second → {x, y, press?} or null = stand still. Late and a little off, by p.skill. Does nothing for people
 //   body: x z (now) · sx sz sa (draw these) · vx vz (own steps) · kx kz (knocked) · speed · run 0..1 (how fast compared with full speed) · pace (1 = normal, 0.5 = in mud) · stunned · on (false = not in the way) · steer (false = the game moves it)
-//   body.knock(dx, dz, force, stun ms)   slides about force/5 metres · body.put(x, z, angle) puts it down
+//   body.knock(dx, dz, force, stun ms, by, hold ms)   slides about force/5 metres; hold: stands still that long first, so that the blow lands before the flight · body.freeze(ms) the same for whoever hit
+//   body.put(x, z, angle) puts it down. Only the two who meet stand still: everybody else plays on
+//   w.fair(list) · w.near(body, list) · w.deal(list)   nobody has it easier for having joined first: use them wherever the order of players decides who is hit or served
 //   w.wake()            after a ctx.look(): the phones get stick and button back
 //   w.close() in finally.  Floor(…) is the same physics without players or phones.
 import { clamp } from '../../shared/util.js';
 
-const H = 1 / 120, START = 0.075, HALT = 0.05, SLIP = 0.2, EARLY = 120, STALE = 600, turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+const H = 1 / 120, START = 0.075, HALT = 0.05, SLIP = 0.2, EARLY = 170, STALE = 600, OUT = 1900, turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 export class Body {
-  constructor(o = {}) { Object.assign(this, { x: 0, z: 0, vx: 0, vz: 0, kx: 0, kz: 0, a: 0, r: 0.45, speed: 5.5, pace: 1, mass: 1, on: true, steer: true, stun: 0, wx: 0, wy: 0, by: null }, o); this.put(this.x, this.z, this.a); }
-  put(x, z, a = this.a) { this.x = this.px = this.sx = x; this.z = this.pz = this.sz = z; this.a = this.pa = this.sa = a; this.vx = this.vz = this.kx = this.kz = 0; this.stun = 0; return this; }
+  constructor(o = {}) { Object.assign(this, { x: 0, z: 0, vx: 0, vz: 0, kx: 0, kz: 0, a: 0, r: 0.45, speed: 5.5, pace: 1, mass: 1, on: true, steer: true, stun: 0, held: 0, wx: 0, wy: 0, by: null }, o); this.put(this.x, this.z, this.a); }
+  put(x, z, a = this.a) { this.x = this.px = this.sx = x; this.z = this.pz = this.sz = z; this.a = this.pa = this.sa = a; this.vx = this.vz = this.kx = this.kz = 0; this.stun = this.held = 0; return this; }
   get stunned() { return this.stun > 0; }
   get run() { return Math.min(1, Math.hypot(this.vx, this.vz) / this.speed); }
   /** dx, dz = direction (any length), force in metres a second */
-  knock(dx, dz, force, stun = 260, by = null) { const d = Math.hypot(dx, dz) || 1; this.kx = dx / d * force; this.kz = dz / d * force; this.vx *= 0.2; this.vz *= 0.2; this.stun = Math.max(this.stun, stun / 1000); this.by = by; return this; }
+  knock(dx, dz, force, stun = 260, by = null, hold = 0) { const d = Math.hypot(dx, dz) || 1; this.kx = dx / d * force; this.kz = dz / d * force; this.vx *= 0.2; this.vz *= 0.2; this.stun = Math.max(this.stun, stun / 1000); this.by = by; return this.freeze(hold); }
+  /** the short stop when a blow lands. Speeds are kept and carry on afterwards */
+  freeze(ms) { this.held = Math.max(this.held, ms / 1000); return this; }
   /** one fixed step: quick off the mark, quicker to stop, quickest to turn round */
   move() {
-    this.px = this.x; this.pz = this.z; this.pa = this.a; if (this.stun > 0) this.stun -= H; const go = this.steer && !(this.stun > 0), max = this.speed * this.pace, tx = go ? this.wx * max : 0, tz = go ? this.wy * max : 0;
+    this.px = this.x; this.pz = this.z; this.pa = this.a; if (this.held > 0) { this.held -= H; return; } if (this.stun > 0) this.stun -= H; const go = this.steer && !(this.stun > 0), max = this.speed * this.pace, tx = go ? this.wx * max : 0, tz = go ? this.wy * max : 0;
     let dx = tx - this.vx, dz = tz - this.vz; const d = Math.hypot(dx, dz), still = !tx && !tz, back = tx * this.vx + tz * this.vz < 0, step = this.speed / (still ? HALT : back ? START * 0.62 : START) * H; if (d > step) { dx *= step / d; dz *= step / d; } this.vx += dx; this.vz += dz;
     const f = Math.exp(-H / SLIP); this.kx *= f; this.kz *= f; if (Math.abs(this.kx) + Math.abs(this.kz) < 0.05) this.kx = this.kz = 0;
     this.x += (this.vx + this.kx) * H; this.z += (this.vz + this.kz) * H;
@@ -42,7 +48,7 @@ export class Floor {
     const k = this.left / H; for (const b of this.bodies) { b.sx = b.px + (b.x - b.px) * k; b.sz = b.pz + (b.z - b.pz) * k; b.sa = b.pa + (b.a - b.pa) * k; }
   }
   tick() {
-    const B = this.bodies.filter((b) => b.on); for (const b of B) b.move();
+    const B = this.bodies.filter((b) => b.on); if ((this.odd = !this.odd)) B.reverse(); /* in a crush it matters who is looked at first */ for (const b of B) b.move();
     for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
       const a = B[i], b = B[j], dx = b.x - a.x, dz = b.z - a.z, min = a.r + b.r, d2 = dx * dx + dz * dz; if (d2 >= min * min) continue; const d = Math.sqrt(d2), nx = d ? dx / d : 1, nz = d ? dz / d : 0, k = b.mass / (a.mass + b.mass), deep = min - d;
       a.x -= nx * deep * k; a.z -= nz * deep * k; b.x += nx * deep * (1 - k); b.z += nz * deep * (1 - k);
@@ -68,7 +74,7 @@ export class Walk extends Floor {
   constructor(ctx, o = {}) {
     super(o); this.ctx = ctx; this.o = o; this.ps = o.players || ctx.players.slice(); this.live = true; this.guide = null; this.now = 0; this.S = new Map(); ctx.side = true;
     for (const p of this.ps) this.S.set(p, { x: 0, y: 0, tx: 0, ty: 0, seen: -1e9, n: 0, done: 0, want: -1e9, ready: 0, out: false, props: { verb: o.verb === undefined ? 'Go' : o.verb, hint: o.hint, name: o.name, wait: o.cool || 0 }, body: this.add(new Body({ r: o.radius || 0.45, speed: o.speed || 5.5, p })) });
-    this.h = ctx.open({ w: 'stick', to: this.ps, p: (p) => this.S.get(p).props, fast: (p, d) => this._stick(p, d), input: (p, k, d) => { const s = this.S.get(p); if (k === 'press') { s.want = this.now; s.used = true; } else if (k === 'release' && d && d.b === 'stick' && d.n >= s.n) { s.n = s.done = d.n; s.tx = s.ty = 0; } } });
+    this.h = ctx.open({ w: 'stick', to: this.ps, p: (p) => this.S.get(p).props, fast: (p, d) => this._stick(p, d), input: (p, k, d) => { const s = this.S.get(p); if (k === 'press') { s.want = this.now; s.used = true; s.fair = this.now >= s.ready - EARLY; } else if (k === 'release' && d && d.b === 'stick' && d.n >= s.n) { s.n = s.done = d.n; s.tx = s.ty = 0; } } });
   }
   _stick(p, d) {
     const s = this.S.get(p); if (!s || !d || typeof d.x !== 'number' || typeof d.y !== 'number' || !isFinite(d.x + d.y)) return; const n = +d.n || 0; if (n < s.n || (n === s.done && n && (d.x || d.y))) return; // a straggler from a touch that is already over
@@ -77,11 +83,14 @@ export class Walk extends Floor {
   body(p) { return this.S.get(p).body; }
   get(p) { const s = this.S.get(p); return { x: s.x, y: s.y, mag: Math.min(1, Math.hypot(s.x, s.y)) }; }
   /** is the button ready? */
-  ready(p) { const s = this.S.get(p); return this.live && !s.out && this.now >= s.ready && !s.body.stunned; }
+  ready(p) { const s = this.S.get(p); return this.live && !s.out && this.now >= s.ready && !s.body.stunned && !(s.body.held > 0); }
   /** make the button rest for ms from now (0 = ready at once) */
   cool(p, ms) { const s = this.S.get(p); s.ready = this.now + ms; this.h.patch(p, { cool: ms }); }
   phone(p, props) { const s = this.S.get(p); Object.assign(s.props, props); this.h.set(p, { ...s.props }); }
   out(p, text = 'You are out. Watch the TV') { const s = this.S.get(p); s.out = true; s.tx = s.ty = s.x = s.y = 0; s.body.wx = s.body.wy = 0; s.body.on = false; this.phone(p, { off: true, text }); }
+  /** why, for as long as it takes to read, then what they can do from now on (nothing given: the phone rests) */
+  lost(p, why, next) { const s = this.S.get(p), n = (s.lost = (s.lost || 0) + 1); s.tx = s.ty = s.x = s.y = 0; s.body.wx = s.body.wy = 0; this.phone(p, { off: true, big: 'Out', text: why }); if (next) this.ctx.wait(OUT).then(() => { if (this.h.open && s.lost === n && !p.gone) this.phone(p, { off: false, big: '', text: undefined, ...next }); }, () => {}); }
+  say(p, text, ms = 1700) { if (p.bot) return; const s = this.S.get(p), n = (s.told = (s.told || 0) + 1); this.h.patch(p, { note: text }); this.ctx.wait(ms).then(() => { if (this.h.open && s.told === n) this.h.patch(p, { note: '' }); }, () => {}); }
   back(p, x, z) { const s = this.S.get(p); s.out = false; s.body.on = true; if (x !== undefined) s.body.put(x, z); this.phone(p, { off: false }); this.cool(p, 0); }
   bot(p, think) { if (p.bot) this.S.get(p).bot = { think, next: Math.random() * 300, todo: [], x: 0, y: 0 }; }
   /** a robot looks a few times a second and its hands follow later, a little crooked */
@@ -95,10 +104,17 @@ export class Walk extends Floor {
       if (p.gone) s.body.on = false; if (s.out) continue; const g = this.guide; if (g) { s.body.wx = g.p === p ? g.x : 0; s.body.wy = g.p === p ? g.y : 0; continue; } // the lesson moves one of them, the rest watch
       if (s.bot) this._bot(p, s); else if (real - s.seen > STALE) s.tx = s.ty = 0; // the phone went quiet: stand still
       if (!s.tx && !s.ty) s.x = s.y = 0; else { s.x += (s.tx - s.x) * f; s.y += (s.ty - s.y) * f; } s.body.wx = this.live ? s.x : 0; s.body.wy = this.live ? s.y : 0;
-      if (this.now - s.want <= EARLY && this.ready(p) && this.o.press) { if (this.o.press(p, s.body) !== false) { s.want = -1e9; if (this.o.cool) this.cool(p, this.o.cool); } }
+      if (this.now - s.want <= EARLY) { if (this.ready(p) && this.o.press) { if (Math.hypot(s.tx, s.ty) > 0.35) s.body.a = Math.atan2(s.tx, s.ty); /* it goes where the thumb points, not where the body has got to */ if (this.o.press(p, s.body) !== false) { s.want = -1e9; if (this.o.cool) this.cool(p, this.o.cool); } } }
+      else if (s.want > -1e9) { s.want = -1e9; if (s.fair && !p.bot && this.live && !s.out) this.h.patch(p, { cool: Math.max(0, s.ready - this.now), dud: 1 }); } // nothing came of it: the phone started its ring for nothing
     }
     super.tick();
   }
+  /** the list, and the other way round every second time: whoever joined first must not always be looked at first */
+  fair(l) { this.flip = !this.flip; return this.flip ? l : l.slice().reverse(); }
+  /** everybody else, nearest first: the nearest one is hit, not the first in the list */
+  near(b, l) { return l.filter((o) => o !== b).sort((p, q) => Math.hypot(p.x - b.x, p.z - b.z) - Math.hypot(q.x - b.x, q.z - b.z)); }
+  /** who starts where is drawn: every body gets its own slot, 0 to n - 1 */
+  deal(l) { l.map((b) => [Math.random(), b]).sort((a, b) => a[0] - b[0]).forEach((e, i) => { e[1].slot = i; }); return l; }
   /** has this player used the button since wake()? */
   pressed(p) { return !!this.S.get(p).used; }
   /** hand the phones their controller back after ctx.look() */

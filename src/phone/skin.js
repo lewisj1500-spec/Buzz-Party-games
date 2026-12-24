@@ -1,6 +1,7 @@
 // The look of the phone (wood, brass and bulbs; carved stone in the jungle), laid over the same controls. ?skin=none shows the bare controls.
 // Pictures: tools/blender/phone_skins.py and tools/portraits.mjs → assets/phone. Styles: css/phone-skin.css. Only opacity and transform ever change while playing.
 import { el } from '../shared/util.js';
+import { faceFile } from '../shared/brand.js';
 import { sign } from './widgets/stick.js';
 const root = document.getElementById('phone'), want = new URLSearchParams(location.search).get('skin'); export const skin = want === 'none' ? '' : 'a';
 const MOODS = ['idle', 'press', 'right', 'wrong', 'robbed', 'out'], FX = { good: 'right', win: 'right', bad: 'wrong', robbed: 'robbed', hit: 'robbed', boom: 'out' };
@@ -28,7 +29,7 @@ function look() {
   const w = root.querySelector('.widget'), scene = root.querySelector('.join') ? 'join' : root.dataset.stick === '1' ? 'stick' : w ? w.className.replace(/^.*w-(\w+).*$/, '$1') : 'none'; if (root.dataset.scene !== scene) root.dataset.scene = scene;
   const open = root.querySelector('.ty.open') ? '1' : ''; if ((root.dataset.open || '') !== open) root.dataset.open = open; // the keyboard is up
   if (!me || scene === 'join') return; const jungle = root.dataset.stick === '1', kind = jungle ? 'tribe' : 'people', key = kind + me.who + me.look;
-  if (N.key !== key) { N.key = key; N.faces = {}; N.who.replaceChildren(...(CAST[kind] ? MOODS : ['idle']).map((m) => (N.faces[m] = el('img', { className: m === 'idle' ? 'on' : '', src: CAST[kind] ? `assets/phone/${kind}-${me.who}${me.look}-${m}.webp` : `assets/phone/badge${me.look}.webp`, alt: '', decoding: 'sync' })))); N.mood = ''; root.dataset.slot = CAST[kind] ? 'cast' : 'sign'; } // all six are there from the start, so a change of face is only opacity
+  if (N.key !== key) { N.key = key; N.faces = {}; N.who.replaceChildren(...(CAST[kind] ? MOODS : ['idle']).map((m) => (N.faces[m] = el('img', { className: m === 'idle' ? 'on' : '', src: CAST[kind] ? faceFile(kind, me.who, me.look, m) : `assets/phone/badge${me.look}.webp`, alt: '', decoding: 'sync' })))); N.mood = ''; root.dataset.slot = CAST[kind] ? 'cast' : 'sign'; } // all six are there from the start, so a change of face is only opacity
   const fx = root.dataset.fx || ''; if (fx !== fxWas) { fxWas = fx; if (FX[fx]) { held = FX[fx]; till = Date.now() + 1500; clearTimeout(timer); timer = setTimeout(look, 1520); } }
   const m = mood(jungle); if (N.mood !== m) { N.mood = m; root.dataset.mood = m; if (CAST[kind]) for (const k of MOODS) N.faces[k].className = k === m ? 'on' : ''; if (N.who.animate && m !== 'idle') N.who.animate([{ transform: 'translateY(9px) scale(.985)' }, { transform: 'translateY(-5px) scale(1.012)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); }
   const word = root.querySelector('.dome-label:not(.face)'); if (word && word.textContent) word.closest('.dome').dataset.word = word.textContent;
@@ -39,5 +40,5 @@ function look() {
 export function dress(who) {
   if (!skin) return; if (!N) { root.dataset.skin = skin; for (const f of ['phone-skin', 'phone-skin-more', 'phone-ask']) document.head.append(el('link', { rel: 'stylesheet', href: `css/${f}.css` })); if (document.fonts) document.fonts.load('900 40px Gabarito'); build(); look(); }
   if (!who) return; me = who; root.dataset.look = me.look;
-  const b = root.querySelector('.top b'); if (b && !b.querySelector('.chip')) b.prepend(CAST.people ? el('i.chip', el('img', { src: `assets/phone/${root.dataset.stick === '1' ? 'tribe' : 'people'}-${me.who}${me.look}-idle.webp`, alt: '' })) : el('i.chip', { html: sign(me.look) })); look();
+  const b = root.querySelector('.top b'); if (b && !b.querySelector('.chip')) b.prepend(CAST.people ? el('i.chip', el('img', { src: faceFile(root.dataset.stick === '1' ? 'tribe' : 'people', me.who, me.look), alt: '' })) : el('i.chip', { html: sign(me.look) })); look();
 }

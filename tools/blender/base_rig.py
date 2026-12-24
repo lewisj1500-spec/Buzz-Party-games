@@ -9,7 +9,7 @@ class Rig:
         for b in s.r.pose.bones:b.matrix_basis=Matrix()
     def mv(s,n,x=0,y=0,z=0):
         for S in((n[-1]+'L',n[-1]+'R') if n[-1] in'_.' else ('',)):
-            b=s.r.pose.bones[n[:-1]+S if S else n];m=(s.r.matrix_world@b.bone.matrix_local).to_3x3();b.location+=m.normalized().inverted()@Vector((x*(-1 if S[-1:]=='R' else 1),y,z))
+            b=s.r.pose.bones[n[:-1]+S if S else n];m=(s.r.matrix_world@b.bone.matrix_local).to_3x3();b.location+=m.normalized().inverted()@Vector((x*(-1 if S[-1:]=='R' or n[-2:] in('_R','.R') else 1),y,z))   # x means outwards, also where one side is named
     def rot(s,n,ax,a):
         for S in((n[-1]+'L',n[-1]+'R') if n[-1] in'_.' else ('',)):
             b=s.r.pose.bones[n[:-1]+S if S else n];m=(s.r.matrix_world@b.bone.matrix_local).to_3x3().normalized();k=Vector(ax);
@@ -36,4 +36,14 @@ def expr(R,n):
     if n=='smirk':m('mouth_corner_L',.018,.006,.015);m('mouth_corner_R',.013,.005,.009);m('cheek_ctrl_L',0,0,.008);m('cheek_ctrl_R',0,0,.005);m('eyelid_low_ctrl_',0,0,.003)
     if n=='browl':m('brow_ctrl_L',0,0,.013)
     if n=='level':m('brow_ctrl_1_',0,0,-.007)
-NAMES=['smirk','browl','level','neutral','smile','laugh','sad','shock','think','angry','blink','talk','oh','smug','brows']
+    # one muscle at a time: a face in motion is put together from these (src/scene/cast/face.js)
+    if n=='browr':m('brow_ctrl_R',0,0,.013)
+    if n=='worry':m('brow_ctrl_1_',0,0,.013);m('brow_ctrl_3_',0,0,-.007)
+    if n=='frown':m('brow_ctrl_1_',-.005,0,-.013);m('brow_ctrl_3_',0,0,.001);m('nose_frown_ctrl_',0,0,.005)
+    if n=='grinl':m('mouth_corner_L',.016,.006,.013);m('cheek_ctrl_L',0,0,.007)
+    if n=='grinr':m('mouth_corner_R',.016,.006,.013);m('cheek_ctrl_R',0,0,.007)
+    if n=='down':m('mouth_corner_',-.002,.004,-.011)
+    if n=='purse':m('mouth_corner_',-.011,-.003,0)
+    if n=='squint':m('eyelid_low_ctrl_',0,0,.007);m('eyelid_up_ctrl_',0,0,-.004)
+    if n=='wide':m('eyelid_up_ctrl_',0,0,.007);m('eyelid_low_ctrl_',0,0,-.002)
+NAMES=['browr','worry','frown','grinl','grinr','down','purse','squint','wide','smirk','browl','level','neutral','smile','laugh','sad','shock','think','angry','blink','talk','oh','smug','brows']

@@ -16,6 +16,12 @@ def grid(P,closed=False,flip=False):
     r,c=P.shape[:2];i=np.arange(r*c).reshape(r,c);j=np.concatenate([i,i[:,:1]],1) if closed else i
     a,b,d,e=j[:-1,:-1],j[:-1,1:],j[1:,1:],j[1:,:-1];q=np.stack([a,b,d,e],-1).reshape(-1,4);T=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]])
     return P.reshape(-1,3),T[:,::-1] if flip else T
+def strand(p):
+    """hair: which way the strands run at each point, as a byte: the angle round the normal, seen from the frame that leans from straight up (skin.js turns it back). Even over the whole lock, so the shine does not break at the triangles"""
+    V,N_,U,T=p.V,p.N/(np.linalg.norm(p.N,axis=1,keepdims=True)+1e-9),p.U,p.T;a,b=V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]];c,d=U[T[:,1]]-U[T[:,0]],U[T[:,2]]-U[T[:,0]];q=c[:,0]*d[:,1]-c[:,1]*d[:,0];t=(b*c[:,:1]-a*d[:,:1])/np.maximum(abs(q),1e-12)[:,None]
+    ar=np.linalg.norm(np.cross(a,b),axis=1);t*=(ar/(np.linalg.norm(t,axis=1)+1e-12))[:,None];s=np.zeros_like(V)
+    for k in range(3):np.add.at(s,T[:,k],t)
+    x,y,z=N_.T;w=1/np.maximum(1+y,.02);A=(s*np.stack([1-x*x*w,-x,-x*z*w],1)).sum(1);B=(s*np.stack([-x*z*w,-z,1-z*z*w],1)).sum(1);return np.round((np.arctan2(B,A)/(2*np.pi)%1)*255).astype('u1')
 def join(*a):
     V=[];T=[];o=0
     for v,t in a:V.append(v);T.append(t+o);o+=len(v)
@@ -58,13 +64,14 @@ NAMES=['hips','spine','chest','neck','head','eyeL','eyeR'];PAR={'hips':None,'spi
 for S in 'LR':
     for n,p in(('clav','chest'),('arm','clav'),('delt','clav'),('fore','arm'),('twist','fore'),('hand','fore'),('thumb','hand'),('fingA','hand'),('fingB','fingA'),('idxA','hand'),('idxB','idxA'),('leg','hips'),('shin','leg'),('foot','shin')):NAMES.append(n+S);PAR[n+S]=p+S if p not in('chest','hips') else p
 REST={}   # who -> how much of the closed-mouth poses makes the resting face
-MOODS=['smile','laugh','sad','shock','think','angry','blink','talk','oh','smug']
+MOODS=['smile','laugh','sad','shock','think','angry','blink','talk','oh','smug','browl','browr','worry','frown','grinl','grinr','down','purse','squint','wide']   # ten whole expressions, then single muscles for src/scene/cast/face.js
 IX={n:i for i,n in enumerate(NAMES)}
 def weights(n,**k):
     W=np.zeros((n,len(NAMES)))
     for a,b in k.items():W[:,IX[a]]=b
     return W
-def light(parts,rays=40,far=.22,floor=.42):
+import os
+def light(parts,rays=int(os.environ.get('BASE_RAYS','40')),far=.22,floor=.42):
     """how open every point is to the light, kept in vertex colours"""
     from mathutils.bvhtree import BVHTree;from mathutils import Vector
     V=np.concatenate([p.V for p in parts]);o=0;T=[]
@@ -103,8 +110,8 @@ class GLB:
         s.j['buffers']=[{'byteLength':len(s.b)}];h=json.dumps(s.j,separators=(',',':')).encode();h+=b' '*(-len(h)%4)
         open(f,'wb').write(struct.pack('<III',0x46546C67,2,28+len(h)+len(s.b))+struct.pack('<II',len(h),0x4E4F534A)+h+struct.pack('<II',len(s.b),0x004E4942)+bytes(s.b))
 def jpg(im,q):b=io.BytesIO();im.convert('RGB').save(b,'JPEG',quality=q,subsampling=0,optimize=True);return b.getvalue()
-def write(out,parts,P,F,S,col,orm,palm,extra=None,q=88):
-    """P: joint places in the modelled pose, F: joint directions there, S: size, col/orm: PIL pictures"""
+def write(out,parts,P,F,S,col,orm,palm,extra=None,q=88,relief=None):
+    """P: joint places in the modelled pose, F: joint directions there, S: size, col/orm/relief: PIL pictures (relief: normal picture, optional)"""
     g=GLB();g.j['extensionsUsed']=g.j['extensionsRequired']=['KHR_mesh_quantization'];N=g.j['nodes']
     for n in NAMES:
         p=PAR[n];r=(P[n]*S if p is None else F[p].T@(P[n]-P[p])*S);N.append({'name':n,'translation':[round(float(x),5) for x in r]})
@@ -114,20 +121,25 @@ def write(out,parts,P,F,S,col,orm,palm,extra=None,q=88):
     g.j['skins']=[{'joints':list(range(len(NAMES))),'inverseBindMatrices':g.acc(np.array(IB,'f4').reshape(-1,16),'MAT4'),'skeleton':0}]
     a=g.image(jpg(col,q),'image/jpeg');b=g.image(jpg(orm.resize((1024,1024),Image.BOX),85),'image/jpeg')
     g.j['materials']=[{'name':'solid','pbrMetallicRoughness':{'baseColorTexture':{'index':a},'metallicRoughnessTexture':{'index':b},'metallicFactor':1,'roughnessFactor':1}}];tot=0;sk=[]
+    if relief is not None:g.j['materials'][0]['normalTexture']={'index':g.image(jpg(relief,85),'image/jpeg')}
     for head in(False,True):
         ps=[p for p in parts if p.head==head]
         if not ps:continue
-        cat=lambda f:np.concatenate([f(p) for p in ps]);V=cat(lambda p:p.V)*S;Nn=cat(lambda p:p.N);W=cat(lambda p:p.W);U=cat(lambda p:p.U);A=cat(lambda p:p.ao);T=[];o=0
+        cat=lambda f:np.concatenate([f(p) for p in ps]);V=cat(lambda p:p.V)*S;Nn=cat(lambda p:p.N);assert np.isfinite(V).all() and np.isfinite(Nn).all(),[p.name for p in ps if not np.isfinite(p.V).all()];W=cat(lambda p:p.W);U=cat(lambda p:p.U);A=cat(lambda p:p.ao);T=[];o=0
         for p in ps:T.append(p.T+o);o+=len(p.V)
         T=np.concatenate(T);tot+=len(T);j=np.argsort(-W,1)[:,:4];w=np.take_along_axis(W,j,1);w/=w.sum(1,keepdims=True);w8=np.round(w*255).astype(int);w8[:,0]+=255-w8.sum(1);j=np.where(w8>0,j,0)
-        n8=np.zeros((len(V),4),'i1');n8[:,:3]=np.round(Nn*127);c8=np.full((len(V),4),255,'u1');lin=np.clip(A,0,1);c8[:,0]=np.round(255*lin**.85);c8[:,1]=np.round(255*lin**1.1);c8[:,2]=np.round(255*lin**1.1)
-        at={'POSITION':g.acc(V.astype('f4'),'VEC3',34962,mm=True),'NORMAL':g.acc(n8,'VEC3',34962,True,st=4),'TEXCOORD_0':g.acc(U.astype('f4'),'VEC2',34962),'COLOR_0':g.acc(c8,'VEC4',34962,True),'JOINTS_0':g.acc(j.astype('u1'),'VEC4',34962),'WEIGHTS_0':g.acc(w8.astype('u1'),'VEC4',34962,True)}
+        n8=np.zeros((len(V),4),'i1');n8[:,:3]=np.round(Nn*127);c8=np.full((len(V),4),255,'u1');lin=np.clip(A,0,1);c8[:,0]=np.round(255*lin**.85);c8[:,1]=np.round(255*lin**1.1);c8[:,2]=np.round(255*lin**1.1);c8[:,3]=cat(lambda p:np.full(len(p.V),getattr(p,'kind',0)*32,'u1'));o=0
+        for p in ps:
+            if getattr(p,'kind',0)==2:c8[o:o+len(p.V),2]=strand(p);c8[o:o+len(p.V),3]=72
+            o+=len(p.V)
+        at={'POSITION':g.acc(V.astype('f4'),'VEC3',34962,mm=True),'NORMAL':g.acc(n8,'VEC3',34962,True,st=4),'TEXCOORD_0':g.acc(np.round(np.clip(U,0,1)*65535).astype('u2'),'VEC2',34962,True),'COLOR_0':g.acc(c8,'VEC4',34962,True),'JOINTS_0':g.acc(j.astype('u1'),'VEC4',34962),'WEIGHTS_0':g.acc(w8.astype('u1'),'VEC4',34962,True)}
+        if relief is None:at['TEXCOORD_1']=g.acc(np.round(np.clip(cat(lambda p:getattr(p,'U1',np.full((len(p.V),2),1.2))),0,2)*32767.5).astype('u2'),'VEC2',34962,True)   # where the common folds lie; whoever brings relief has folds of his own
         pr={'attributes':at,'indices':g.acc(T.astype('u2' if len(V)<65536 else 'u4').ravel(),'SCALAR',34963),'material':0};me={'name':'head' if head else 'body','primitives':[pr]}
         if head:
-            tg=[]
+            sh={}                                                                                # expressions: only the points that move. name: [places u16, moves i16 x 3, turns i8 x 3, how many], unpacked in people.js
             for m in MOODS:
-                d=cat(lambda p:p.D[m] if p.D else np.zeros_like(p.V))*S;dn=cat(lambda p:p.DN[m] if p.D else np.zeros_like(p.V));y=np.zeros((len(d),4),'i1');y[:,:3]=np.round(np.clip(dn/2,-1,1)*127)
-                x=np.zeros((len(d),4),'i2');x[:,:3]=np.round(np.clip(d,-1,1)*32767);y[:,:3]=np.round(np.clip(dn,-1,1)*127);a1=g.acc(x,'VEC3',34962,True,True,8);a2=g.acc(y,'VEC3',34962,True,st=4);mx=x[:,:3]/32767;g.j['accessors'][a1].update(min=mx.min(0).tolist(),max=mx.max(0).tolist());tg.append({'POSITION':a1,'NORMAL':a2})
-            pr['targets']=tg;me['extras']={'targetNames':MOODS};me['weights']=[0]*len(MOODS)
+                d=cat(lambda p:p.D[m] if p.D else np.zeros_like(p.V))*S;dn=cat(lambda p:p.DN[m] if p.D else np.zeros_like(p.V));k=np.nonzero((abs(d).max(1)>4e-5)|(abs(dn).max(1)>.03))[0]
+                sh[m]=[g.view(k.astype('u2').tobytes()),g.view(np.round(np.clip(d[k],-1,1)*32767).astype('i2').tobytes()),g.view(np.round(np.clip(dn[k],-1,1)*127).astype('i1').tobytes()),len(k)]
+            me['extras']={'shapes':sh}
         g.j['meshes'].append(me);N.append({'name':'m_'+me['name'],'mesh':len(g.j['meshes'])-1,'skin':0});sk.append(len(N)-1)
     top=max((p.V[:,1].max() for p in parts))*S;e={'palm':[float(x) for x in palm],'height':float(top)};e.update(extra or {});N.append({'name':'person','children':[0]+sk,'extras':e});g.j['scenes'][0]['nodes']=[len(N)-1];g.save(out);import os;print(out,'triangles',tot,'KB',os.path.getsize(out)//1024,'height %.2f'%top)

@@ -26,7 +26,10 @@ try {
   }, { k: bots, names: opt('names', 'Lewis,Sam,Priya,Tom,Chloe').split(','), play: opt('play', '') });
   await p.waitForFunction(cond || (() => game.ctx && game.ctx.round.id !== 'open' && document.querySelector('.countin .go')), null, { polling: 30 }); const wait = (ms) => p.evaluate((ms) => new Promise((r) => { const t = game.clock.t() + ms, f = () => (game.clock.t() >= t ? r() : setTimeout(f, 3)); f(); }), ms); await wait(skip);
   // Every picture is taken when it is due on the show clock and says when it was really taken, so sound and picture cannot drift apart.
-  await p.evaluate(() => { game.clock.pause(); }); const t0 = await p.evaluate(() => game.clock.t() / 1000), n = Math.round(secs * fps), list = []; let last = t0;
+  await p.evaluate(() => { game.clock.pause(); });
+  // the first pictures cost far more than their time: roll until the scene says so, then start counting
+  await p.evaluate(() => { window.__rolling = 0; }); for (let i = 0; i < 90 && !(await p.evaluate(() => window.__take)); i++) { await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => { __raw(); r(); }))); await p.screenshot({ type: 'jpeg', quality: 50 }); if (i === 11) await p.evaluate(() => { window.__rolling = 1; }); await p.evaluate((ms) => new Promise((r) => { const to = game.clock.t() + ms; game.clock.resume(); const f = () => { if (game.clock.t() >= to) { game.clock.pause(); r(); } else setTimeout(f, 1); }; f(); }), 1000 / fps); }
+  const t0 = await p.evaluate(() => game.clock.t() / 1000), n = Math.round(secs * fps), list = []; let last = t0;
   for (let i = 0; i < n; i++) {
     if (await p.evaluate(() => game.phase !== 'show')) break; last = await p.evaluate(() => new Promise((r) => { requestAnimationFrame(() => { __raw(); r(game.clock.t() / 1000); }); })); const f = `${dir}/${String(i).padStart(4, '0')}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 90 }); list.push([f, last]); if (last - t0 >= secs) break;
     await p.evaluate((to) => new Promise((r) => { game.clock.resume(); const f = () => { if (game.clock.t() >= to) { game.clock.pause(); r(); } else setTimeout(f, 1); }; f(); }), (t0 + (i + 1) / fps) * 1000);
@@ -37,6 +40,6 @@ try {
 } finally { await b.close(); srv.kill(); }
 if (opt('log')) fs.writeFileSync(opt('log'), JSON.stringify({ log: got.log, from: got.from, secs: got.secs }));
 await sound(got.log, got.from, got.secs, `${dir}/sound.wav`);
-fs.writeFileSync(`${dir}/list.txt`, got.list.map(([f, t], i) => `file '${path.resolve(f)}'\nduration ${((i + 1 < got.list.length ? got.list[i + 1][1] : t + 1 / fps) - t).toFixed(4)}`).join('\n') + `\nfile '${path.resolve(got.list[got.list.length - 1][0])}'\n`);
-execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', `${dir}/list.txt`, '-i', `${dir}/sound.wav`, '-vf', `fps=${Math.max(24, fps)},format=yuv420p`, '-c:v', 'libx264', '-crf', '21', '-preset', 'veryfast', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out]);
+const off = got.list.map(([, t], i) => t - got.t0 - i / fps); console.log('late, ms: worst', Math.round(1000 * Math.max(...off)), 'over 20 ms:', off.map((x, i) => [i, Math.round(x * 1000)]).filter((x) => x[1] > 20).map((x) => x.join(':')).join(' '));
+execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(fps), '-i', `${dir}/%04d.jpg`, '-i', `${dir}/sound.wav`, '-vf', 'format=yuv420p', '-c:v', 'libx264', '-crf', '21', '-preset', 'veryfast', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out]);
 console.log(`${out}: ${got.list.length} pictures, ${got.secs.toFixed(1)} s, ${got.log.filter((e) => e[0] >= got.from).length} sounds in it`); if (!opt('keep')) fs.rmSync(dir, { recursive: true, force: true });

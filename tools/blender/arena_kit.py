@@ -1,12 +1,13 @@
 # Shared workshop for the jungle arenas: noise, rocks, bark, plants, materials, light, the camera, and the way a Cycles
 # picture is turned into a light .glb. Everything here is modelled by code; no downloaded material.
+# The light the game shows is set afterwards by arena_light.py (read its first lines): arena_*.py alone gives shapes and a plain first light.
 # Blender axes: x right, y away from the camera, z up. three.js: x, z = -y, y = z.
 import warnings; warnings.filterwarnings('ignore')
 import bpy, bmesh, math, os, sys, json, struct, io, time
 import numpy as np
 from PIL import Image, ImageFilter
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
-OUT = os.path.join(ROOT, 'assets', 'models')
+OUT = os.environ.get("ARENA_OUT") or os.path.join(ROOT, "assets", "models")
 TMP = os.environ.get('ARENA_TMP', '/tmp/arena')
 os.makedirs(TMP, exist_ok=True); os.makedirs(OUT, exist_ok=True)
 PI = math.pi
@@ -267,11 +268,61 @@ def uv_of(P):
 def ray(uv): k = math.tan(math.radians(FOV / 2)) * OVER; uv = np.asarray(uv, float); return _f + _r * ((uv[..., :1] - .5) * 2 * k * 16 / 9) + _u * ((uv[..., 1:] - .5) * 2 * k)
 def render(path, cam, w, h, spp, box=None):
     """linear picture as an array, top row first; box = crop in 0..1 (x0, y0, x1, y1), v up"""
+    if os.environ.get('RIG') and os.path.basename(path) in ('floor', 'top', 'ground', 'tall'): rig_passes(path, cam, w, h, box)
     if os.environ.get('REUSE') and os.path.basename(path) in os.environ['REUSE'].split(','): return load(path + '.exr')
     s = bpy.context.scene; r = s.render; s.camera = cam; r.resolution_x, r.resolution_y, r.resolution_percentage = int(w), int(h), 100; s.cycles.samples = spp; r.use_border = r.use_crop_to_border = box is not None
     if box: r.border_min_x, r.border_min_y, r.border_max_x, r.border_max_y = box
     r.filepath = path; t = time.time(); bpy.ops.render.render(write_still=True); a = load(path + ('' if path.endswith('.exr') else '.exr')); print('  rendered', os.path.basename(path), a.shape, round(time.time() - t), 's', flush=True); return a
+def rig_passes(path, cam, w, h, box=None):
+    """the same view once for every kind of light by itself, all of it white and at half the size (the fine detail comes from the full picture), and a map of where each dot is. arena_light.py mixes them like lamps on a set.
+    RIG: a function's name in arena_light.RIGS. sun: direction to the sun; clear(x, y): no leaf shade there; flags: layers that throw no shadow"""
+    import arena_light, mathutils; r = arena_light.RIGS[os.environ['RIG']]; sc = bpy.context.scene; c = sc.cycles; keep = c.samples, c.diffuse_bounces, c.use_denoising, c.pixel_filter_type, c.use_adaptive_sampling, c.sample_clamp_indirect, sc.world, sc.render.image_settings.color_depth; name = os.path.basename(path); c.adaptive_threshold = .06
+    lights = [o for o in sc.objects if o.type == 'LIGHT']; was = {o.name: o.hide_render for o in lights}; glow = [n for m in bpy.data.materials if m.use_nodes for n in m.node_tree.nodes if n.type == 'EMISSION' and m.name in ('paper', 'glow')]; shine = [(n, n.inputs['Strength'].default_value) for n in glow]
+    def go(label, spp): # no second time for what is there
+        f = f'{path}_{label}'
+        if os.path.exists(f + '.exr') and not os.environ.get('AGAIN'): return
+        s = sc.render; sc.camera = cam; s.resolution_x, s.resolution_y, s.resolution_percentage = int(w) // 2, int(h) // 2, 100; c.samples = spp; s.use_border = box is not None; (setattr(s, 'border_min_x', box[0]), setattr(s, 'border_min_y', box[1]), setattr(s, 'border_max_x', box[2]), setattr(s, 'border_max_y', box[3])) if box else 0; s.use_crop_to_border = False; s.filepath = f; t = time.time(); bpy.ops.render.render(write_still=True); print('  light', name, label, round(time.time() - t), 's', time.strftime('%X'), flush=True)
+    def lit(test):
+        for o in lights: o.hide_render = not test(o)
+        for n, k in shine: n.inputs['Strength'].default_value = k if test is point else 0.
+    white = bpy.data.worlds.get('rig') or bpy.data.worlds.new('rig'); black = bpy.data.worlds.get('rig0') or bpy.data.worlds.new('rig0')
+    for wd, k in ((white, 1.), (black, 0.)):
+        wd.use_nodes = True; t = wd.node_tree
+        if len(t.nodes) < 3:
+            t.nodes.clear(); bg = t.nodes.new('ShaderNodeBackground'); ou = t.nodes.new('ShaderNodeOutputWorld'); t.links.new(bg.outputs[0], ou.inputs[0]); tc = t.nodes.new('ShaderNodeTexCoord'); sp = t.nodes.new('ShaderNodeSeparateXYZ'); mr = t.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value = -.2; mr.inputs[2].default_value = .9; mr.inputs[3].default_value = .22; t.links.new(tc.outputs['Generated'], sp.inputs[0]); t.links.new(sp.outputs[2], mr.inputs[0]); t.links.new(mr.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = k
+    key = bpy.data.objects.get('rigsun')
+    if not key:
+        old = [o for o in lights if o.data.type == 'SUN' and o.name.startswith('sun')][0]; a = old.rotation_euler.to_matrix() @ mathutils.Vector((0, 0, 1)); d = unit(r['sun'])
+        for o in sc.objects:
+            if o.get('L') == 'gobo': # leaf shade falls where it fell, from the new direction
+                k = o.location.z / a.z; g = o.location - a * k; o.location = g + mathutils.Vector(d) * k; o.hide_render = bool(r['clear'](g.x, g.y))
+            elif o.get('L') in r.get('flags', ()): o.visible_shadow = False
+        l = bpy.data.lights.new('rigsun', 'SUN'); l.energy = PI; l.angle = math.radians(r.get('soft', 1.6)); key = bpy.data.objects.new('rigsun', l); sc.collection.objects.link(key); key.rotation_euler = mathutils.Vector(d).to_track_quat('Z', 'Y').to_euler()
+        for o in lights: o.data.color = (1, 1, 1)
+    c.diffuse_bounces = 1; point = lambda o: o.data.type == 'POINT'; spot = lambda o: o.data.type == 'SPOT'; n = r.get('spp', 6); key.hide_render = True; sc.world = black
+    if any(map(point, lights)): lit(point); go('lamps', n)
+    if any(map(spot, lights)) and r.get('spot'): lit(spot); go('spot', n)
+    lit(lambda o: False); key.hide_render = False; go('sun', n); key.hide_render = True; sc.world = white; go('sky', n); sc.world = black
+    if name in ('ground', 'tall'): # which way a dot faces follows from where its neighbours are
+        m = Mat('where'); g = m.n('ShaderNodeNewGeometry'); a = m.n('ShaderNodeVectorMath', {'operation': 'MULTIPLY_ADD'}, i0=g.outputs['Position'], i1=(.01, .01, .01), i2=(.5, .5, .5)).outputs[0]; m.done(m.n('ShaderNodeEmission', Color=a).outputs[0])
+        c.use_denoising = c.use_adaptive_sampling = False; c.pixel_filter_type = 'BOX'; c.sample_clamp_indirect = 0; vl = bpy.context.view_layer; sc.render.image_settings.color_depth = '32'; vl.material_override = m.m; go('pos', 1); wet = [o for o in sc.objects if o.name.startswith('water')] if name == 'ground' else []
+        for o in wet: o.hide_render = True
+        if wet: go('bed', 1)
+        for o in wet: o.hide_render = False
+        vl.material_override = None
+    c.samples, c.diffuse_bounces, c.use_denoising, c.pixel_filter_type, c.use_adaptive_sampling, c.sample_clamp_indirect, sc.world, sc.render.image_settings.color_depth = keep; key.hide_render = True
+    for o in lights: o.hide_render = was[o.name]
+    for n_, k in shine: n_.inputs['Strength'].default_value = k
 def load(path): i = bpy.data.images.load(path, check_existing=False); a = np.empty(i.size[0] * i.size[1] * 4, np.float32); i.pixels.foreach_get(a); a = a.reshape(i.size[1], i.size[0], 4)[::-1].copy(); bpy.data.images.remove(i); return a
+def store(path, a): i = bpy.data.images.new('st', a.shape[1], a.shape[0], float_buffer=True, alpha=True); i.pixels.foreach_set(np.ascontiguousarray(a[::-1], np.float32).ravel()); i.file_format = 'OPEN_EXR'; i.use_half_precision = False; i.alpha_mode = 'PREMUL'; i.filepath_raw = path; i.save(); bpy.data.images.remove(i)
+def put_in(new_dir, old_dir, top):
+    """newly rendered lower parts (from height top, 0..1, down) and floors take the place of the old ones in the finished pictures"""
+    for f in sorted(os.listdir(new_dir)):
+        if not (f.endswith('.exr') and f.startswith(('floor', 'ground'))): continue
+        new = load(os.path.join(new_dir, f))
+        if f.startswith('ground') and not top: continue
+        if f.startswith('ground'): old = load(os.path.join(old_dir, f)); k = round(len(old) * (1 - top)) + 4; old[k:] = new[k - len(old):]; new = old
+        store(os.path.join(old_dir, f), new); print('put in', f, new.shape, flush=True)
 def grade(a, exposure=1., path=None):
     """linear rgb -> what the film looks like, 8 bit"""
     h, w = a.shape[:2]; i = bpy.data.images.new('g', w, h, float_buffer=True, alpha=False); b = np.ones((h, w, 4), np.float32); b[..., :3] = np.maximum(0, a[..., :3]) * exposure; i.pixels.foreach_set(b[::-1].ravel()); s = bpy.context.scene; q = s.render.image_settings; old = q.file_format, q.color_depth; q.file_format = 'PNG'; q.color_mode = 'RGB'; q.color_depth = '8'; p = path or os.path.join(TMP, f'_g{os.getpid()}.png'); i.save_render(p, scene=s); q.file_format, q.color_depth = old[0], old[1]; q.color_mode = 'RGBA'; bpy.data.images.remove(i); v = np.asarray(Image.open(p).convert('RGB')).astype(np.float32); g = (v @ np.array([.3, .59, .11], np.float32))[..., None]; return np.clip(g + (v - g) * RICH, 0, 255).astype(np.uint8)
@@ -377,7 +428,7 @@ class Stage:
             grow = al > .5 # goes on a little behind what stands in front of it, or the distance shines through the seam once the pictures are scaled
             for _ in range(4): grow = grow | np.roll(grow, 1, 0) | np.roll(grow, -1, 0) | np.roll(grow, 1, 1) | np.roll(grow, -1, 1)
             under = np.where(grow & nearer[n + 1][I[y0:y1, x0:x1]], a[y0:y1, x0:x1, 3], 0); b = p['box'] = (x0 / W, 1 - y1 / H, x1 / W, 1 - y0 / H); f = s.fog(a[y0:y1, x0:x1], s.pixels(x1 - x0, y1 - y0, b), al, p['y']); p['rgb'] = grade(bleed(f[..., :3] / np.maximum(al, .02)[..., None], al, 8), s.exp); p['a'] = (np.clip(np.maximum(al, under), 0, 1) * 255).astype(np.uint8)
-        s.pack([p for p in jobs if p['a'] is not None], atlas, q)
+        s.pack([p for p in jobs if p['a'] is not None], atlas, q); np.savez_compressed(os.path.join(s.dir, 'layout.npz'), ids=I.astype(np.int16), y=ys_, atlas=np.array(atlas), q=q, parts=json.dumps([dict(i=n + 1, name=p['name'], box=[float(v) for v in p['box']], at=s.pos[p['name']]) for n, p in enumerate(jobs) if p['a'] is not None])) # what arena_light.py needs to change the light later
     def pack(s, parts, atlas, q):
         aw, ah = atlas
         k = 1.
@@ -390,7 +441,7 @@ class Stage:
                 pos[p['name']] = (x, y, w, h); x += w + 6; row = max(row, h)
             if ok: break
             k *= .97
-        print('  cards', len(parts), 'at', round(k, 2)); im = np.zeros((ah, aw, 4), np.uint8); im[..., :3] = np.mean([p['rgb'].mean((0, 1)) for p in parts], 0); Vs, Fs, Us, n = [], [], [], 0; late = []
+        s.pos = pos; print('  cards', len(parts), 'at', round(k, 2)); im = np.zeros((ah, aw, 4), np.uint8); im[..., :3] = np.mean([p['rgb'].mean((0, 1)) for p in parts], 0); Vs, Fs, Us, n = [], [], [], 0; late = []
         for p in parts:
             x, y, w, h = pos[p['name']]; full = Image.fromarray(np.dstack([p['rgb'], p['a']])); pic = Image.merge('RGBA', [c.resize((w, h), Image.LANCZOS) for c in full.split()]) if k < 1 else full; im[y:y + h, x:x + w] = np.asarray(pic); b = p['box']; at = lambda uv: np.stack([(x + np.clip((uv[:, 0] - b[0]) / (b[2] - b[0]), 0, 1) * w) / aw, 1 - (y + (1 - np.clip((uv[:, 1] - b[1]) / (b[3] - b[1]), 0, 1)) * h) / ah], -1)
             if 'V' in p: late.append((p['name'], p['V'], p['F'], at(uv_of(p['V'])), p['blend'])); continue

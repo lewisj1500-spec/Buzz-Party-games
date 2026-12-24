@@ -50,7 +50,7 @@ export class Knockout extends Mini {
   lose(p, n = 1, own) { if (!this.is(p)) return false; const v = Math.max(0, this.left.get(p) - n); this.left.set(p, v); this.ui.lives(p, v, this.cap.get(p)); if (!v) { this.left.set(p, 1); this.out([p], own); return true; } this.ctx.fx(p, 'hit'); return false; }
   /** out together = they share the place */
   out(list, own) {
-    const l = list.filter((p) => this.is(p)); if (!l.length) return; this.gone.push(l); this.ctx.sfx('gong', { vol: 0.5, pitch: 0.7 });
+    const l = list.filter((p) => this.is(p)); if (!l.length) return; this.gone.push(l); this.ctx.sfx('out');
     for (const p of l) { this.left.set(p, 0); this.ui.lives(p, 0, this.cap.get(p)); this.ui.state(p, 'out'); this.ui.text(p, 'Out!'); this.ctx.fx(p, 'boom'); }
     gloat(this.ctx, l, this.alive.length, this.ps.length, own);
   }
