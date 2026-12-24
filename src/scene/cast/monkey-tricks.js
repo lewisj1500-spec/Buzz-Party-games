@@ -12,7 +12,7 @@ export const LIKE = { grin: 'smug', innocent: 'idle', cross: 'angry', sulk: 'sad
 // ---- places on a body, for paws of somebody else (and distances). All taken from its joints
 export function marksOf(J, rest, bd) {
   const sock = J.ballL && J.ballL.parent !== J.head ? J.ballL.parent : null, y = sock ? sock.position.y : 0.25, z = sock ? sock.position.z : 0.17, r = sock ? sock.scale.y : 0.09, ear = rest.earL ? rest.earL.x : 0.165;
-  return { eye: [y, z], brow: [y + r * 1.5, z + r * 0.75], muzzle: z + r + 0.02, ear, girth: bd.belly || 1, skull: bd.skull || 1, /** half as wide as it stands there, half as deep to the front */ half: max(ear + 0.075, rest.armL.x + 0.12, 0.2 * (bd.belly || 1)), deep: max(z + r + 0.02, 0.21 * (bd.belly || 1)), arm: abs(rest.foreL.y) * 2 + 0.16 };
+  return { eye: [y, z], brow: [y + r * 1.5, z + r * 0.75], muzzle: z + r + 0.02, ear, girth: bd.belly || 1, skull: bd.skull || 1, /** half as wide as it stands there, half as deep to the front */ half: max(ear + 0.075, rest.armL.x + 0.12, 0.2 * (bd.belly || 1)), deep: max(z + r + 0.02, 0.21 * (bd.belly || 1)), arm: abs(rest.foreL.y) * 2 + 0.16, /** hands: how big, against the first monkeys */ hand: (J.handL.scale.x || 1.16) / 1.16, /** hips, back, chest, neck, head: how far each is above the one before */ at: [rest.hips.y, rest.spine.y, rest.chest.y, rest.neck.y, rest.head.y, rest.head.z] };
 }
 const PLACES = {
   shoulder: (b, d) => ['chest', b.rest.armL.x * d * 1.1, b.rest.armL.y + 0.055, -0.015], ear: (b, d) => ['head', (b.rest.earL.x + 0.05) * d, b.rest.earL.y + 0.03, b.rest.earL.z], top: (b, d) => ['head', 0.1 * d, (b.crown || 0.6) * 0.8, -0.13], brow: (b) => ['head', 0, b.marks.brow[0], b.marks.brow[1]], cheek: (b, d) => ['head', b.marks.ear * 0.85 * d, b.marks.eye[0] - 0.1, b.marks.eye[1] - 0.04],
@@ -22,8 +22,9 @@ const PLACES = {
 export const place = (b, name, d, v) => { const p = PLACES[name](b, d); return v.set(p[1], p[2], p[3]).applyMatrix4(b.joints[p[0]].matrixWorld); };
 const W = new T.Vector3(), own = (e, v) => { const m = e.I, x = v.x, y = v.y, z = v.z; v.x = m[0] * x + m[4] * y + m[8] * z + m[12]; v.y = m[1] * x + m[5] * y + m[9] * z + m[13]; v.z = m[2] * x + m[6] * y + m[10] * z + m[14]; return v; };
 const OUT = new T.Vector3(), out = (e, v) => { const m = e.M; return OUT.set(m[0] * v.x + m[4] * v.y + m[8] * v.z + m[12], m[1] * v.x + m[5] * v.y + m[9] * v.z + m[13], m[2] * v.x + m[6] * v.y + m[10] * v.z + m[14]); };
+const HAND = { k: 1 };
 /** hand i goes to a point v (own space) and touches it with the fingers: f = where they point, n = where the palm looks, el = where the elbow goes (outwards, up, front), k: how much it is there, long: how much of the hand is beyond the point: 0.16 finger tips, 0.08 the palm */
-const reach = (p, i, k, v, f, n, el, long = 0.15, curl = 0.1) => { if (k < 0.002) return; const d = i ? -1 : 1, l = 1 / (Math.hypot(f[0], f[1], f[2]) || 1), h = p.g[i]; h[0] = k; h[1] = ROOT; h[2] = (v.x - f[0] * l * long) * d; h[3] = max(0.05, v.y - f[1] * l * long); h[4] = v.z - f[2] * l * long; h[5] = f[0] * d; h[6] = f[1]; h[7] = f[2]; h[8] = n[0] * d; h[9] = n[1]; h[10] = n[2]; h[11] = 1; h[12] = el[0]; h[13] = el[1]; h[14] = el[2]; h[15] = 1; const o = AR + i * AN + AC; p.q[o] += (curl - p.q[o]) * k; };
+const reach = (p, i, k, v, f, n, el, long = 0.15, curl = 0.1) => { if (k < 0.002) return; const d = i ? -1 : 1, l = (HAND.k || 1) / (Math.hypot(f[0], f[1], f[2]) || 1), h = p.g[i]; h[0] = k; h[1] = ROOT; h[2] = (v.x - f[0] * l * long) * d; h[3] = max(0.05, v.y - f[1] * l * long); h[4] = v.z - f[2] * l * long; h[5] = f[0] * d; h[6] = f[1]; h[7] = f[2]; h[8] = n[0] * d; h[9] = n[1]; h[10] = n[2]; h[11] = 1; h[12] = el[0]; h[13] = el[1]; h[14] = el[2]; h[15] = 1; const o = AR + i * AN + AC; p.q[o] += (curl - p.q[o]) * k; };
 /** a place on the other one, in the space of this one; null when there is nobody */
 const there = (e, name, d) => (e.mate && e.I ? own(e, place(e.mate, name, d, W)) : null);
 /** which side is it on: told (o.side), or where the other one stands, or a habit */
@@ -208,10 +209,10 @@ const DUO = {
 function onBelly2() { return H(HIPS, 0.09, 0.08, 0.2, [-0.85, -0.1, 0.1], [-0.1, 0, -1], [1, -0.3, -0.2], 0.15); }
 
 /** the act of this name for this monkey and this side, made when it is wanted first */
-const get = (e, name, def) => { const k = name + (e.s < 0 ? '-' : '+'); return e.acts[k] || (e.acts[k] = make(def(e), e.s)); };
+const get = (e, name, def) => { const k = name + (e.s < 0 ? '-' : '+'); return e.acts[k] || (e.acts[k] = make(def(e), e.s, e.w)); };
 /** the same shape as the moves of monkey-moves.js, for the puppet. loop: goes on until something else is played; the others end by themselves and stand about */
 export const TRICKS = {};
-const add = (list, abs) => { for (const n in list) { const [len, def, o = {}] = list[n]; TRICKS[n] = { trick: true, own: true, abs, feet: STAND, into: 0.24, loop: false, len, ...o, f(p, t, e) { act(get(e, n, def), p, t, e); if (!p.mood && o.mood) p.mood = o.mood; } }; } };
+const add = (list, abs) => { for (const n in list) { const [len, def, o = {}] = list[n]; TRICKS[n] = { trick: true, own: true, abs, feet: STAND, into: 0.24, loop: false, len, ...o, f(p, t, e) { HAND.k = e.w.hand; act(get(e, n, def), p, t, e); if (!p.mood && o.mood) p.mood = o.mood; } }; } };
 add(SOLO, false); add(DUO, true); add(SORE, false); for (const n in SORE) TRICKS[n].sore = true;
 Object.assign(TRICKS, { sneak: { trick: true, own: true, feet: GAIT, into: 0.22, loop: true, len: 1, pace: 0.8, gait: gait({ rate: (v) => clamp(0.55 + 0.65 * v, 0.7, 1.7), down: (v, f) => min(0.58, 0.5 * f / max(0.1, v)), lift: [0.2, 0.2] }), f: creep }, chase: { trick: true, own: true, feet: GAIT, into: 0.28, loop: true, len: 1, pace: 3, gait: JOG, f: dash(true) }, flee: { trick: true, own: true, feet: GAIT, into: 0.34, loop: true, len: 1, pace: 3, gait: JOG, f: dash(false) } });
 /** the names of the solos with their length in seconds, and whether they go on until the next play() */

@@ -28,16 +28,16 @@ function draw(p) {
   } return q;
 }
 /** hands on the head and hands on the hips in one act: everything is reckoned from the chest, as the bodies stand in that pose */
-function rebase(q, i) {
-  const h = N + i * HN, sp = q[h + 1]; if (!q[h] || sp === CHEST) return; const d = i ? -1 : 1, E = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z)), V = (x, y, z) => new T.Vector3(x, y, z), qh = E(q[HP], q[HW], q[HR]), qc = qh.clone().multiply(E(q[SP], q[SW], q[SR])), ph = V(q[HX], 0.42 + q[HY], q[HZ]), pc = ph.clone().add(V(0, 0.09, 0).applyQuaternion(qh)).add(V(0, 0.16, 0).applyQuaternion(qc)); qc.multiply(E(q[CP], q[CW], q[CR])); const qk = E(q[KP], q[KW] + q[HW] * 0.3, q[KR]), pk = pc.clone().add(V(0, 0.13, 0).applyQuaternion(qc)).add(V(0, 0.04, 0.03).applyQuaternion(qc.clone().slerp(qk, 0.42)));
+function rebase(q, i, w) {
+  const h = N + i * HN, sp = q[h + 1]; if (!q[h] || sp === CHEST) return; const [AH, AS2, AC2, AN2, AK, AZ] = w ? w.at : [0.42, 0.09, 0.16, 0.13, 0.04, 0.03], lk = w ? w.leg : 1, d = i ? -1 : 1, E = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z)), V = (x, y, z) => new T.Vector3(x, y, z), qh = E(q[HP], q[HW], q[HR]), qc = qh.clone().multiply(E(q[SP], q[SW], q[SR])), ph = V(q[HX] * lk, AH + q[HY] * lk, q[HZ] * lk), pc = ph.clone().add(V(0, AS2, 0).applyQuaternion(qh)).add(V(0, AC2, 0).applyQuaternion(qc)); qc.multiply(E(q[CP], q[CW], q[CR])); const qk = E(q[KP], q[KW] + q[HW] * 0.3, q[KR]), pk = pc.clone().add(V(0, AN2, 0).applyQuaternion(qc)).add(V(0, AK, AZ).applyQuaternion(qc.clone().slerp(qk, 0.42)));
   const P = sp === HEAD ? pk : sp === HIPS ? ph : V(0, 0, 0), Q = sp === HEAD ? qk : sp === HIPS ? qh : new T.Quaternion(), un = qc.clone().invert(), set = (o, v) => { q[o] = v.x * d; q[o + 1] = v.y; q[o + 2] = v.z; };
   set(h + 2, V(q[h + 2] * d, q[h + 3], q[h + 4]).applyQuaternion(Q).add(P).sub(pc).applyQuaternion(un)); for (const o of [h + 5, h + 8]) set(o, V(q[o] * d, q[o + 1], q[o + 2]).applyQuaternion(Q).applyQuaternion(un)); q[h + 1] = CHEST;
 }
 /** an act as plain arrays. loop: the key it goes back to when len is over (none = it ends there) */
-function make(d, side = 1) {
+function make(d, side = 1, w = null) {
   if (side < 0) d = { ...d, keys: d.keys.map(M) };
   const K = d.keys.map((k) => ({ s: k.s, w: k.w, hop: k.hop || null, spin: k.spin || 0, live: k.live || null, mood: k.mood || '', q: draw(k) })), n = K.length;
-  for (let i = 0; i < 2; i++) { const h = N + i * HN, sp = K.filter((k) => k.q[h]).map((k) => k.q[h + 1]); if (sp.some((x) => x !== sp[0])) for (const k of K) rebase(k.q, i); if (sp.length) K.forEach((k, j) => { if (k.q[h]) return; let u = null; for (let g = 1; g < n && !u; g++) { const a = K[j - g], b = K[(j + g) % n]; u = b && b.q[h] ? b : a && a.q[h] ? a : null; } if (u) for (let x = 1; x < HN; x++) k.q[h + x] = u.q[h + x]; }); }
+  for (let i = 0; i < 2; i++) { const h = N + i * HN, sp = K.filter((k) => k.q[h]).map((k) => k.q[h + 1]); if (sp.some((x) => x !== sp[0])) for (const k of K) rebase(k.q, i, w); if (sp.length) K.forEach((k, j) => { if (k.q[h]) return; let u = null; for (let g = 1; g < n && !u; g++) { const a = K[j - g], b = K[(j + g) % n]; u = b && b.q[h] ? b : a && a.q[h] ? a : null; } if (u) for (let x = 1; x < HN; x++) k.q[h + x] = u.q[h + x]; }); }
   return { K, n, over: d.over || null, still: !!d.still, loop: d.loop === undefined ? -1 : d.loop, len: d.len, r: new Float64Array(12 * 5) };
 }
 /** key number g of an act that goes round: which one it is */
@@ -180,7 +180,7 @@ const DANCE = (e) => { const arms = [(e2) => [A(-0.5, 0.5, -1.7, 1.2), A(-0.15, 
 
 const ACTS = { cheer: (e) => CHEER[e.who % 8](e), clap: CLAP, laugh: LAUGH, wave: WAVE, sad: SAD, dance: DANCE };
 /** the act of this name for this monkey, made when it is wanted first */
-const actOf = (e, name) => e.acts[name] || (e.acts[name] = make(ACTS[name](e))), move = (name, feet, into, len) => ({ feet, into, len, /** its time begins when it does */ own: true, f(p, t, e) { act(actOf(e, name), p, t, e); if (!p.mood) p.mood = name !== 'sad' ? 'happy' : 'sad'; } });
+const actOf = (e, name) => e.acts[name] || (e.acts[name] = make(ACTS[name](e), 1, e.w)), move = (name, feet, into, len) => ({ feet, into, len, /** its time begins when it does */ own: true, f(p, t, e) { act(actOf(e, name), p, t, e); if (!p.mood) p.mood = name !== 'sad' ? 'happy' : 'sad'; } });
 /** the same shape as the moves of monkey-moves.js. cheer and dance leave the ground, the others keep their feet where they are */
 export const ACTED = { cheer: move('cheer', FREE, 0.2), dance: move('dance', FREE, 0.3), clap: move('clap', STAND, 0.26), sad: move('sad', STAND, 0.24), laugh: move('laugh', STAND, 0.16, 1.8), wave: move('wave', STAND, 0.16, 1.65) };
 // for the pranks and quarrels (monkey-tricks.js)
