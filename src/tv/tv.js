@@ -34,7 +34,7 @@ export class TV {
   }
   /** which screen is up: decides where the host's caption goes */
   where(s, board) {
-    this.root.dataset.at = s; if (s === 'lobby' || WHOLE.includes(s)) { const b = bigScreen(this.world); if (b) b.off(); } /* a round's name stays up behind it and goes with it */
+    this.root.dataset.at = s; if (s !== 'mini') this.places(false); if (s === 'lobby' || WHOLE.includes(s)) { const b = bigScreen(this.world); if (b) b.off(); } /* a round's name stays up behind it and goes with it */
     const h = this.world.hall; if (s === 'way' && h && h.keep) { /* the winner is still in the picture: it stays where it is until the leaves have closed over it and the place is taken down */ const r = h.root, go = () => { r.removeEventListener('removed', go); if (this.root.dataset.at === 'way') this.world.frame(...FRAME.full); }; r.addEventListener('removed', go); return; }
     this.world.frame(...FRAME[s === 'lobby' ? 'lobby' : WHOLE.includes(s) ? 'full' : board && this.root.dataset.skin === 'studio' && !this.world.busyLine ? 'quiz' : this.root.dataset.skin]);
   }
@@ -83,7 +83,9 @@ export class TV {
     if (!this.net2) return; const kind = this.root.dataset.skin; for (const p of this._list || []) { if (p.bot || p.gone || !p.cid || !p.up) continue; const f = this.faces.get(kind, p), k = kind + whoOf(p) + '|' + p.look + !!f; if (p._face === k && !again) continue; p._face = k; this.net2.fx(p.cid, { k: 'face', look: p.look, img: f ? f.small : '' }); }
   }
   /** the prize they are holding, on the edge of their panel */
-  _tab(p) { const old = p.pod.querySelector('.prize-tab:not(.used)'), x = PRIZES[p.prize]; if (old && old._id === p.prize) return; if (old) old.remove(); if (!x) return; const n = el('div.prize-tab', { html: icon(p.prize) }, x.name); n._id = p.prize; p.pod.append(n); }
+  _tab(p) { const old = p.pod.querySelector('.prize-tab:not(.used)'), x = PRIZES[p.prize], says = x && ((this._places && x.place) || x.name); if (old && old._says === says) return; if (old) old.remove(); if (!x) return; const n = el('div.prize-tab', { html: icon(p.prize) }, says); n._says = says; p.pod.append(n); }
+  /** a jungle game is on: an extra life that is still there now counts as one place up at the end, and the panel says so from the first moment. A game with several lives takes it at once, see Knockout */
+  places(on) { if (!!this._places === on) return; this._places = on; for (const p of this._list || []) if (p.pod) this._tab(p); }
   /** used: it says what it did, then it is gone */
   spent(p, text) { if (!p.pod) return; this._tab(p); const n = el('div.prize-tab.used', text); p.pod.append(n); setTimeout(() => n.remove(), 2600); }
   /** what just happened to this player, in a word or a sign */

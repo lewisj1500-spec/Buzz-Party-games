@@ -5,7 +5,7 @@ export const PRIZES = {
   double: { name: 'Double', kind: 'quiz', text: `First points twice, up to ${DOUBLE_MAX} extra.` },
   second: { name: 'Second chance', kind: 'quiz', text: 'Get one wrong and choose again.' },
   levy: { name: 'Levy', kind: 'quiz', text: `Take ${LEVY} from the round’s top scorer.` },
-  life: { name: 'Extra life', kind: 'mini', text: 'One life more in the next jungle game.' },
+  life: { name: 'Extra life', place: 'One place up', kind: 'mini', text: 'One life or one place more in the jungle.' },
   head: { name: 'Head start', kind: 'finale', text: 'A higher place in the lift.' },
 };
 export const CHOICE = ['double', 'second', 'levy'];
