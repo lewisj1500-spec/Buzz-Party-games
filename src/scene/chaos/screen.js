@@ -24,14 +24,14 @@ export function portrait(world, host, n = 720) {
   cam.up.set(0, 1, 0).applyQuaternion(host.root.getWorldQuaternion(new T.Quaternion())); at.addScaledVector(cam.up, 0.055); cam.position.copy(at).addScaledVector(q, 2.5); cam.lookAt(at); cam.updateMatrixWorld(); r.setRenderTarget(null); r.render(world.scene, cam); const k = r.domElement, s = k.height;
   const c = document.createElement('canvas'); c.width = c.height = n; const d = c.getContext('2d'); d.filter = 'grayscale(1) contrast(1.55) brightness(1.28)'; d.drawImage(k, (k.width - s) / 2, 0, s, s, 0, 0, n, n); r.setRenderTarget(film); d.filter = 'none'; d.globalCompositeOperation = 'lighten'; d.fillStyle = NIGHT; d.fillRect(0, 0, n, n); d.globalCompositeOperation = 'multiply'; d.fillStyle = '#f3dfbd'; d.fillRect(0, 0, n, n); return c;
 }
-function photo(g, world, host) {
-  const c = portrait(world, host);
+function photo(g, c) {
+  if (!c) return;
   g.save(); g.beginPath(); g.arc(960, 540, 466, 0, 7); g.clip(); g.drawImage(c, 960 - 466, 540 - 466, 932, 932); g.globalAlpha = 0.16; g.fillStyle = INK; for (let y = 74; y < 1006; y += 6) g.fillRect(480, y, 960, 2); g.restore();
 }
-/** puts it over the whole picture → takes it away again */
-export function card(tv, world, host) {
+/** puts it over the whole picture → takes it away again. c: his portrait, taken while he was still standing: once he lies there a podium is in front of him */
+export function card(tv, c) {
   if (!page) { page = document.createElement('canvas'); page.width = W; page.height = H; page.style.cssText = 'position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:60'; }
-  const g = page.getContext('2d'); draw(g); try { photo(g, world, host); } catch (e) { console.error('stand by', e); } words(g); tv.root.append(page); return () => { page.remove(); };
+  const g = page.getContext('2d'); draw(g); try { photo(g, c); } catch (e) { console.error('stand by', e); } words(g); tv.root.append(page); return () => { page.remove(); };
 }
 
 /** The house goes dark and one lamp is looking for somebody: → move(x, y, size, k) in pixels of the 1920 × 1080 board, k: how bright; off() */

@@ -66,7 +66,7 @@ export async function opening(tv, c, players, host) {
   try { if (x.dirty) drink(x).catch(quietly);
     x.beat7 = t0 + HOST.clean * BEAT; if (!short) await titles(x, till); else { x.beat7 = c.t(); music(c, ['sting', 'titles'], { then: 'quiet' }); }
     await host.monologue(c, { short,
-      before: async (b, i, beats) => { await done; c.check(); const p = play[b.stage] || CLEAN[b.stage] || DIRTY[b.stage] || play.any; x.from0 = c.t(); x.first = !i; x.last = i === beats.length - 1; x.on = p; x.until = 0; x.beat = b; if (x.dirty) { if (p.before !== DIRTY.notready.before || short) x.H.root.visible = true; x.hand(!p.cards); /* his cards and his glass want the same hand: one goes and the other comes on the cut */ } if (p.before) await p.before(x, b, i); },
+      before: async (b, i, beats) => { await done; if (x.back) { x.back(); x.back = null; } c.check(); const p = play[b.stage] || CLEAN[b.stage] || DIRTY[b.stage] || play.any; x.from0 = c.t(); x.first = !i; x.last = i === beats.length - 1; x.on = p; x.until = 0; x.beat = b; if (x.dirty) { if (p.before !== DIRTY.notready.before || short) x.H.root.visible = true; x.hand(!p.cards); /* his cards and his glass want the same hand: one goes and the other comes on the cut */ } if (p.before) await p.before(x, b, i); },
       began: (b, i, ms, voice) => { const m = moments(b.line.text || String(b.line), ms, voice), p = x.on, from = c.t(); x.when = (t, f) => c.wait(Math.max(0, from + t - c.t())).then(f).catch(quietly); if (p.words) p.words(x, m, voice); const s = i !== x.signed && !x.signed && CARD[b.stage]; if (s && host.crew && host.crew.card) { x.signed = true; const n = s[2] === undefined ? m.length - 1 : s[2], at = n + 1 < m.length ? m[n + 1] - 250 : ms - (x.dirty ? 400 : 1000), long = 1500 + 250 * s[0].split(' ').length; x.when(at, () => host.crew.card(c, { sign: s[0], by: s[1], ms: long, place: 'open' })); if (n + 1 >= m.length) { x.hold(at + long + 60); if (x.dirty && /SMILE/.test(s[0])) x.when(at + 700, () => x.react('trysmile')); if (!x.dirty) x.hype(at + 420, at + long, [[at + 520, 'shrug'], [at + long - 700, 'lens']]); /* he has read it, and what he thinks of it */ } }
         if (x.last) blast(x, m); done = c.wait(ms).then(() => c.wait(Math.max(0, from + x.until - c.t()))).then(() => p.after && p.after(x)); done.catch(() => {}); x.from = from; } });
     await done; if (x.fired) await c.wait(Math.max(0, x.fired - c.t()));
@@ -115,10 +115,12 @@ async function flat(tv, c, ps, host, short, till) {
 /** while he says how many they are: a turn of the camera off him, then one after the other, the same picture and the same time for all */
 async function everybody(x, ms, wait) {
   const { tv, c, w, ps, big, H } = x, each = Math.max(1050, (ms - wait) / Math.max(1, ps.length)), size = nameSize(ps); x.hold(wait + each * ps.length + 60);
+  let back = () => { alone(w); w.cue('lights'); tv.stage.replaceChildren(); H.root.visible = true; for (const p of ps) act(tv, p, 'idle', 'happy'); };
   try { await c.wait(wait); big.blank(); w.set.pin(null);
     const row = ps.slice(), there = (p) => { const a = w.actor(p); return !!a && !a.body.ghost; }; /* nobody is introduced to an empty desk: whoever isn't there yet comes last, or not at all */
     for (let i = 0; i < row.length; i++) { const p = row[i]; if (p.gone) continue; if (!there(p)) { if (i < ps.length) row.push(p); continue; } meet(w, p, each + 300); w.cue('spot', { player: p, ms: 9000, dim: 0.75 }); c.screen(el('div.fill.hello', { style: { '--c': p.color } }, token(p), el('b', { style: size(p) }, p.name))); tv.where('open'); const a = w.actor(p); if (a) a.play(HELLO[i % HELLO.length], { restart: true, fade: 0, skip: 0.12 }).face('happy'); c.fx(p, 'turn'); c.sfx('join', { player: p.look, vol: 0.5 }); await c.wait(each); }
-  } finally { alone(w); w.cue('lights'); tv.stage.replaceChildren(); H.root.visible = true; for (const p of ps) act(tv, p, 'idle', 'happy'); }
+    x.back = back; back = null; /* the last of them stays until the next picture: put back now, their neighbours would flash up beside them */
+  } finally { if (back) back(); }
 }
 /** On the last word of the last beat: everybody, the lamps, the name, the band. In the dirty version only after a silence that is too long */
 function blast(x, m) {

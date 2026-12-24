@@ -12,6 +12,7 @@ import { gags } from './gags.js';
 import { ready } from './ready.js';
 import { spin, offer, early, away, home, intro } from '../tv/show.js';
 import { opening } from '../tv/opening.js';
+import { farewell } from '../tv/farewell.js';
 import { cleanName, pick, store } from '../shared/util.js';
 import { PLAYER_LOOKS, MAX_PLAYERS, OFFER, SHOW } from '../shared/brand.js';
 
@@ -116,7 +117,7 @@ export class Game {
     else if (c === 'set' && this.phase === 'lobby' && a && a.k in this.settings && (a.k !== 'vic' || VERSIONS.includes(a.v))) { this.settings[a.k] = a.v; store.set('settings', this.settings); evening.choose(this.settings.vic); this.host.enabled = this.settings.voice; this._lobbyAll(); }
     else if (c === 'sync' && this.phase === 'lobby' && this.players.some((p) => p.up && !p.bot && !p.gone)) this._sync();
     else if (c === 'pause') this.clock.paused ? this.resume() : this.pause('Paused');
-    else if (c === 'skip' && this.ctx && (a !== 'soft' || this.ctx.round.soft)) { if (this.clock.paused) this.resume(); this.ctx.end(); }
+    else if (c === 'skip' && this.ctx && this.ctx.round.id !== 'bye' && (a !== 'soft' || this.ctx.round.soft)) { if (this.clock.paused) this.resume(); this.ctx.end(); }
     else if (c === 'again' && this.phase === 'end') this._again && this._again();
     else if (c === 'quit' && this.phase !== 'lobby') { this.quit = true; if (this.clock.paused) this.resume(); if (this.ctx) this.ctx.end(); this._again && this._again(); }
   }
@@ -160,8 +161,7 @@ export class Game {
       await this._segment({ id: 'scores', soft: true }, async (c) => { await this.tv.scoreboard(c, this.standings(), { gains: done.gains, notes: done.notes, name: x.name, i, n: total, prize, brief, word: brief ? null : () => this._gossip(c, total - i - 1, done.taken) }); await c.landed(); }); this.tv.seats(this.players);
     }
     if (!this.quit) { this.phase = 'end'; evening.end(); await this._segment({ id: 'podium' }, (c) => { const s = this.standings(), tie = s[1] && s[1].score === s[0].score; const end = this.tv.podium(c, s, this.log); /* first the picture, then the word */ c.line(tie ? 'tie' : 'winner', { p: s[0] }, { wait: false }); return end.then(() => gags.surely('end', c)); }); }
-    if (!this.quit) { this.audio.music('credits'); this.host.line('goodbye', {}, { wait: false, polite: true }); }
-    if (!this.quit) await new Promise((r) => { this._again = r; this.players.forEach((p) => { p.view = { w: 'end', vid: 0, p: { rank: 1 + this.standings().findIndex((x) => x === p), name: p.name } }; this._send(p); }); });
+    if (!this.quit) { let go; const again = new Promise((r) => { go = r; }), s = this.standings(); this._again = () => { if (this.ctx) this.ctx.end(); go(); }; this.players.forEach((p) => { p.view = { w: 'end', vid: 0, p: { rank: 1 + s.findIndex((x) => x === p), name: p.name } }; this._send(p); }); await this._segment({ id: 'bye' }, (c) => farewell(this.tv, c, { list: s, host: this.host, lead: () => this.vip })); await again; }
     this._again = null; gags.begin(); evening.lobby(); this.phase = 'lobby'; this.players = this.players.filter((p) => !p.gone); this.handles.clear();
     if (this._wake) { this._wake.release().catch(() => {}); this._wake = null; }
     this.tv.world.clear(); this.tv.world.line(); this.audio.music('lobby'); this.tv.toLobby(this); this._lobbyAll();
@@ -189,7 +189,7 @@ export class Game {
   async _segment(r, fn) {
     const c = (this.ctx = new RoundCtx(this, r));
     try { await fn(c); } catch (e) { if (!(e instanceof AbortError) && e.name !== 'AbortError') { console.error(`[${r.id}]`, e); (window.__errors = window.__errors || []).push(`${r.id}: ${e.stack || e}`); } }
-    finally { c.end(); this.tv.world.film = null; this.tv.overlay.hidden = true; if (r.id !== 'podium' && !(this.tv.world.hall && this.tv.world.hall.keep)) { this.tv.tell(); /* "+1,000" from a scoreboard that somebody skipped */ this.tv.world.clear(); this.tv.world.line(); } /* the winner keeps celebrating until the next show */ this.ctx = null; this.tv.clearTimer(); this.handles.clear(); }
+    finally { c.end(); this.tv.world.film = null; this.tv.overlay.hidden = true; if (r.id !== 'podium' && r.id !== 'bye' && !(this.tv.world.hall && this.tv.world.hall.keep)) { this.tv.tell(); /* "+1,000" from a scoreboard that somebody skipped */ this.tv.world.clear(); this.tv.world.line(); } /* the winner keeps celebrating until the next show */ this.ctx = null; this.tv.clearTimer(); this.handles.clear(); }
     return c;
   }
 }

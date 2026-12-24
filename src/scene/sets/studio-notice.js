@@ -24,7 +24,7 @@ export function noticing({ pods, host, evening, world }) {
   /** the two of them, chest up, from a little beside */
   const picture = (who, flat) => {
     const h = who.map((a) => { const v = a.body.joints.head.getWorldPosition(new T.Vector3()), s = flat && pods.list.find((q) => q.actor === a); if (s) v.y -= s.lift || 0; return v; }), x = h.reduce((q, v) => q + v.x, 0) / h.length, y = h.reduce((q, v) => q + v.y, 0) / h.length, wide = Math.max(1.5, (h.length > 1 ? Math.abs(h[0].x - h[1].x) : 0) + 1.25), side = x > 0 ? -0.55 : 0.55, d = 4.4; const tall = Math.max(wide * 9 / 16, Math.abs(h[0].y - h[h.length - 1].y) + 0.95);
-    return { pos: [x + side, y + 0.02, d], look: [x, y - tall * 0.16, 0], fov: 2 * Math.atan(tall / 2 / d) * 180 / Math.PI };
+    return { pos: [x + side, y + 0.02, d], look: [x, y - tall * 0.04, 0] /* the name plates stay whole or out of it: here out of it */, fov: 2 * Math.atan(tall / 2 / d) * 180 / Math.PI };
   };
   function react(what = 'odd', o = {}) {
     const kind = SCENE[what] || (OWN[what] || /^(rude|joke)$/.test(what) ? what : 'odd');

@@ -13,7 +13,7 @@ export default {
       for (let n = 0; n < qs.length; n++) {
         const q = qs[n]; let idx; do idx = shuffle([0, 1, 2, 3]); while (idx.every((v, i) => v === i)); // never show it already solved
         const options = idx.map((i) => q.items[i]), right = [0, 1, 2, 3].map((k) => idx.indexOf(k)), order = new Map();
-        ctx.tv.clearMarks(); const board = questionBoard({ q: q.q, options, cat: q.cat, n: n + 1, of: qs.length, hold: true }); pit.screen(board.node); pit.start(!n); ctx.look('Read the question'); await ctx.wait(reading(q.q)); board.open(); ctx.music('think');
+        ctx.tv.clearMarks(); const board = questionBoard({ q: q.q, options, cat: q.cat, n: n + 1, of: qs.length, hold: true }); pit.screen(board.node); pit.start(); ctx.look('Read the question'); await ctx.wait(reading(q.q)); board.open(); ctx.music('think');
         const props = (p) => { const l = order.get(p) || []; return { multi: true, dome: l.length && l.length < 4 ? { label: 'Clear' } : false, bars: options.map((text) => ({ text })), picked: l, locked: l.length === 4 }; };
         await gather(ctx, { ms: TIME[n], p: props,
           press(p, id, ms, h) {
@@ -33,12 +33,13 @@ export default {
         pit.tally(); const res = ctx.players.map((p) => { const l = order.get(p) || [], hits = l.filter((b, k) => b === right[k]).length; return { p, l, hits, all: hits === 4 }; }); await ctx.wait(350);
         for (const { p, l, hits, all } of res) {
           const s = p.stats; s.asked++; if (all) { s.right++; s.streak++; s.best = Math.max(s.best, s.streak); } else s.streak = 0;
-          const pts = hits ? ctx.award(p, hits * EACH + (all ? ALL : 0)) : 0; ctx.tv.mark(p, all ? 'good' : hits ? '' : 'bad'); ctx.fx(p, all ? 'good' : hits ? 'tick' : 'bad'); ctx.view('look', { good: all || (hits ? undefined : false), pts: pts || undefined, text: all ? 'All four!' : hits ? `${hits} in the right place` : l.length ? 'All in a muddle' : 'No parcels!' }, p);
+          const pts = hits ? ctx.award(p, hits * EACH + (all ? ALL : 0)) : 0; ctx.tv.mark(p, all ? 'good' : hits ? '' : 'bad'); ctx.fx(p, all ? 'good' : hits ? 'tick' : 'bad'); ctx.view('look', { good: all || (hits ? undefined : false), pts: pts || undefined, text: all ? 'All four!' : hits ? `${hits} in the right place` : l.length ? 'All in a muddle' : 'Nothing in the right place' }, p);
           const a = ctx.world.actor(p); if (all) pit.climb(p); else if (a) a.play(hits ? 'idle' : 'sad').face(hits ? 'happy' : 'sad');
         }
         const any = res.some((r) => r.hits), hero = res.find((r) => r.all), fool = res.filter((r) => !r.p.gone && !r.all && r.l.length).sort((a, b) => a.hits - b.hits)[0]; ctx.sfx(any ? 'right' : 'wrong'); ctx.world.cue(any ? 'applause' : 'gasp'); await ctx.wait(hero ? 1400 : 600);
         if (fool) { pit.close(fool.p, { d: 4.6, h: 1.3, y: 0.95, off: -0.3, ms: 240 }); await ctx.wait(150); pit.bury(fool.p); ctx.sfx('crash', { delay: 0.5 }); ctx.world.cue('laugh'); await ctx.wait(1700); }
         else if (hero) { pit.close(hero.p, { d: 5.2, h: 1.5, y: 1.1 }); ctx.world.cue('cheer'); await ctx.wait(1000); }
+        if (n < qs.length - 1 && (fool || hero)) { pit.clear(); await ctx.wait(750); }
       }
     } finally { pit.end(); }
   },

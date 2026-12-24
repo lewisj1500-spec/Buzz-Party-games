@@ -107,7 +107,8 @@ export class Host {
   }
   /** resolves when he has finished what he is saying (or is about to say), or after ms: a part of the show may give him that long to land the joke. A recording that is nearly over gets a little longer. If he is still at it then, he stops: the next thing has the screen */
   async finished(ms = 2500, keep = false) {
-    const now = this.told ? this._over : this.near; if (!now) return; const k = this.game.speed || 1, upTo = (t) => Promise.race([now.catch(() => {}), new Promise((r) => this.game.clock.after(t / k, r))]);
+    const k = this.game.speed || 1, t0 = this.t(), until = (p, t) => Promise.race([p.catch(() => {}), new Promise((r) => this.game.clock.after(Math.max(0, t) / k, r))]);
+    if (!this.told) { if (!this.near) return; await until(this.near, ms); if (!this.told) return; ms -= this.t() - t0; } /* a line that nobody waits for is through here with its first word, not with its last */ const now = this._over, upTo = (t) => until(now, t);
     await upTo(ms); const left = this.voice && this.told ? this.endsAt - this.t() : 0; if (left > 0) await upTo(Math.min(left + 60, 2600)); if (!keep && this.told) this.hush();
   }
   /** the host on the stage has the word, or gives it up. key: the bank the line comes from. His hands, face and eyes go with it, the mouth with the recording: chaos/INTERFACE and docs/STAGE.md */

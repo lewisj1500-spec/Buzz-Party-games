@@ -75,6 +75,11 @@ One thing per picture. A panel never covers a face, a name front or half a perso
 - **Everybody by name** (`everybody()`, `meet()`), while he says how many they are: alone, hair to desk, right of the middle at x 1290; sign and name at the left, x 146-850, one height of letters for all. The same picture and the same time for everybody, 1.05 s at least.
 - On the last word everybody, the lamps, the name and the band at once (`blast()`); in the dirty one only after a silence that is too long. The first round is announced after that.
 
+## The goodbye
+`tv/farewell.js`, after the winner and the honours. The words on the screen are the same in both: who came where, "Goodnight!", and "Play again on Sam's phone" (whoever starts the shows). It stays until they press.
+- **Clean**: the winner and the host close, his last words; then the house from the back, everybody waves; then slowly from one picture to the next with the credits music, somebody does something every 3.6 s.
+- **Dirty**: the same beginning, not meant. Then the stage is empty but for Vic at a lectern of his own, zero points. He nods off and lands on the button. Sandra covers him with a blanket (`scene/blanket.js`), sees the camera, smiles because she has to, goes, and the lights go off one after the other (`set.out([...])`: beams crowd cool walls rims key); the last one is his.
+
 ## Between the rounds
 - **A prize** (`offer()` in `tv/show.js`): the picture of High Five. The winner large at the right, the others behind; the three prizes at the left, x 56-856, y 176-812, the clock beside the title. What is chosen stays alone and stands on the podium too.
 - **The scores** (`tv/scores.js`): no table. Everybody's place comes up out of the step, as high as they stand in the show (`set.raise`, `stair()` in `scene/travel.js`: 0.06 to 0.98 m, half by place, half by points). The front says the old score, what came in, the new score; whoever climbs goes up past the others. One line at the top, y 44-116; hair from y 190; the last one's name front ends at y 1046. Then one person close, or the host if he has something to say. On that cut everybody stands level again, so that whoever stands behind stays whole and nobody's number is cut off; at the end everybody goes down again in 900 ms.

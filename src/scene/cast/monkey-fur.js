@@ -9,12 +9,19 @@ const mix = (a, b, k) => new T.Color(a).lerp(new T.Color(b), k);
 export function furTones(base, deep, high, iris, pale, tone) {
   const s = tone || {}, own = (k, d) => new T.Color(s[k] || d); return { uFur: mix(base, high, pale ? 0 : 0.1), uFurDeep: new T.Color(deep), uFurHigh: new T.Color(high), uFurLight: mix(base, '#ffe3bd', pale ? 0.5 : 0.7), uSkin: mix(own('skin', '#f3cfa2'), base, 0.05), uSkinDeep: mix(own('skinDeep', '#a8623c'), deep, 0.25), uLeather: mix(own('leather', '#7d5546'), deep, 0.15), uLeatherDeep: mix(own('leatherDeep', '#2c1814'), deep, 0.12), uIris: new T.Color(iris), uPalm: own('palm', '#a87f66'), uMuz: mix(own('muzzle', '#ffffff'), base, 0.06), uMuzR: new T.Vector3(...(s.muzzle ? s.muz : [0, 0, 1])) }; // muz: half width, height of its middle, how far up it goes
 }
+/** The tail (bones 14 to 17) goes round its joints in an arc. Skinning alone leads the middle of it right into every joint: a corner. How far a place is from the joint is read back from its weights */
+const TAIL = `#include <skinning_vertex>
+      #ifdef USE_SKINNING
+      if (abs(skinIndex.x - 14.0) + abs(skinIndex.w - 17.0) < 0.5) {
+        vec3 far_ = clamp(vec3(skinWeight.y + skinWeight.z + skinWeight.w, skinWeight.z + skinWeight.w, skinWeight.w), 0.0, 1.0), at_ = -2.0 * sin(asin(1.0 - 2.0 * far_) / 3.0), in_ = 0.0935 * (0.25 * (1.0 + at_) * (1.0 + at_) - at_ * far_);
+        transformed += (in_.x * (boneMatX[2] - boneMatY[2]) + in_.y * (boneMatY[2] - boneMatZ[2]) + in_.z * (boneMatZ[2] - boneMatW[2])).xyz; }
+      #endif`;
 /** u: the uniforms above, uPupil, uLift, uMouth (metres at the corner: up, -, skew; narrow and wide 0-1), uCheek, uPuff, uTongue, uEyeC, uEyeR, uTilt, uHead, uLip (half width of the mouth) and the three pictures; shared by the caller, so moods can change them */
 export function furMat(u, LOW) {
   const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, alphaToCoverage: !LOW, side: T.DoubleSide, shadowSide: T.BackSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor }); // how much of a pixel a hair covers goes to the samples, never into the picture's own alpha
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = 'attribute vec4 aKind; varying vec2 vT; uniform vec4 uMouth; uniform vec2 uCheek; uniform vec3 uHead; uniform float uLip, uPuff, uTongue, uSize;' + INSIDE + s.vertexShader.replace('#include <normal_pars_vertex>', NORMAL).replace('#include <begin_vertex>', `#include <begin_vertex>
+    s.vertexShader = 'attribute vec4 aKind; varying vec2 vT; uniform vec4 uMouth; uniform vec2 uCheek; uniform vec3 uHead; uniform float uLip, uPuff, uTongue, uSize;' + INSIDE + s.vertexShader.replace('#include <normal_pars_vertex>', NORMAL).replace('#include <skinning_vertex>', TAIL).replace('#include <begin_vertex>', `#include <begin_vertex>
       vK = vec4(aKind.x / 255.0, aKind.y, aKind.z / 255.0, aKind.w / 255.0); vO = position * uSize; vT = vU = uv; int kd = int(aKind.y + 0.5); vL = kd == 1 || kd == 5 ? position : (position - uHead) * uSize; vec3 was = transformed;
       if (kd == 0 || kd == 2 || kd == 11) { // corners and width of the mouth, cheeks that push up under the eyes
         vec3 h = vL; float x = vO.x, ax = abs(x), sd = x < 0.0 ? -1.0 : 1.0, f = kd == 11 ? 0.0 : vK.w, q = x / uLip, lift = (uMouth.x * min(q * q, 1.5) + uMouth.z * clamp(q, -1.2, 1.2)) * f; if (lift < 0.0) lift *= smoothstep(1.42, 0.95, abs(q)); /* what droops stays inside the muzzle */
@@ -80,7 +87,7 @@ export function furMat(u, LOW) {
         if (n == 0) { a = vec3(0.03, 0.12, 0.015); b = vec3(0.27, 0.55, 0.07); } else if (n == 1) { a = vec3(0.06, 0.025, 0.01); b = vec3(0.5, 0.24, 0.07); } else if (n == 2) { a = vec3(0.035, 0.016, 0.008); b = vec3(0.3, 0.135, 0.05); gloss = 0.75; } else if (n == 3) { a = vec3(0.5, 0.38, 0.42); b = vec3(1.0, 0.96, 0.9); } else if (n == 4) { a = vec3(0.45, 0.13, 0.01); b = vec3(1.0, 0.62, 0.06); }
         else if (n == 5) { a = vec3(0.05, 0.07, 0.015); b = vec3(0.3, 0.33, 0.08); } else if (n == 6) { a = vec3(0.25, 0.09, 0.01); b = vec3(1.0, 0.66, 0.16); gloss = 0.25; } else if (n == 7) { a = vec3(0.35, 0.16, 0.09); b = vec3(1.0, 0.8, 0.62); gloss = 0.35; } else if (n == 8) { a = vec3(0.3, 0.15, 0.01); b = vec3(1.0, 0.72, 0.07); } else { a = vec3(0.2, 0.26, 0.34); b = vec3(0.85, 0.93, 1.0); }
         c = mix(a, b, smoothstep(0.12, 1.0, open_)); c = mix(c, min(vec3(1.0), b * 1.25), smoothstep(0.98, 1.25, open_) * 0.5); c = mix(c, a, 0.3 * edge); }
-      else { c = uSkinDeep * 0.25; gloss = 0.9; hush = 0.85; } // the socket behind the eye
+      else { if (!gl_FrontFacing) discard; c = uSkinDeep * 0.25; gloss = 0.9; hush = 0.85; } // the socket behind the eye, seen from inside only
       diffuseColor.rgb = c;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gloss;');
     f = f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (kind == 11) normal = tN; // a tuft is lit like the coat it stands on, from both sides
@@ -100,6 +107,6 @@ export function furMat(u, LOW) {
       gl_FragColor.a = cover;`);
     s.fragmentShader = (m.alphaToCoverage ? '#define SOFT_RIM\n' : '') + f;
   };
-  m.userData.depth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); m.userData.depth.onBeforeCompile = (s) => { s.vertexShader = 'attribute vec4 aKind;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n if (aKind.y > 10.5) transformed = vec3(0.0, 0.5, 0.0);'); }; // the tufts throw no shadow of their own
+  m.userData.depth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); m.userData.depth.onBeforeCompile = (s) => { s.vertexShader = 'attribute vec4 aKind;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n if (aKind.y > 10.5) transformed = vec3(0.0, 0.5, 0.0);').replace('#include <skinning_vertex>', TAIL); }; // the tufts throw no shadow of their own
   m.customProgramCacheKey = () => 'monkey-fur' + (LOW ? 'low' : ''); return m;
 }
