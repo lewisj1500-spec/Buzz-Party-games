@@ -171,8 +171,9 @@ h1,h2,h3,p,ol{margin:0;padding:0;font-weight:inherit;list-style:none}b{font-weig
 [data-skin=jungle] .mid.sign{top:184px;z-index:5;min-width:360px;max-width:1500px;height:92px;padding:4px 92px 0;color:#fbeed0;transform-origin:50% -120px;animation:sway .8s var(--in) both}
 [data-skin=jungle] .mid.sign::before,[data-skin=jungle] .mid.sign::after{content:"";position:absolute;left:43px;top:-176px;width:20px;height:182px;background:url(../assets/tv/drop.webp) 0 100%/20px 96px repeat-y}[data-skin=jungle] .mid.sign::after{left:auto;right:43px}
 .sign h2{font-size:46px;font-weight:800;line-height:1.05;white-space:nowrap}.sign h2.long{font-size:38px}.sign p{font-size:34px;line-height:1.1;margin-left:24px;color:var(--soft);white-space:nowrap}.sign p:empty,.sign h2:empty{display:none}
-/* who has won, or how it ended: the same plank, large */
-[data-skin=jungle] .mid.sign.won{height:156px;padding:8px 120px 0;border-image-width:60px 120px}[data-skin=jungle] .sign.won h2{font-size:104px;letter-spacing:-.025em}[data-skin=jungle] .sign.won h2.long{font-size:64px}
+/* who has won, or how it ended: the same plank, large, but no lower than the faces of those who stand under it */
+/* the leaves close over the picture, and what was written on it goes too */[data-at=way] .mid.sign,[data-at=way] .tagged{opacity:0;transition:opacity .3s}
+[data-skin=jungle] .mid.sign.won{height:124px;padding:6px 104px 0;border-image-width:50px 100px}[data-skin=jungle] .sign.won h2{font-size:84px;letter-spacing:-.025em}[data-skin=jungle] .sign.won h2.long{font-size:60px}
 /* studio specials use it as their question: the same board */
 [data-skin=studio] .mid.sign{left:260px;right:auto;top:28px;width:1400px;height:192px;margin:0;flex-direction:column;padding:6px 64px 24px;animation:hang .7s var(--in) both}
 [data-skin=studio] .sign h2{font-size:50px;font-weight:700;line-height:1.08}[data-skin=studio] .sign h2.long{font-size:40px;white-space:normal}[data-skin=studio] .sign p{margin:6px 0 0;font-size:31px;line-height:1.15;white-space:normal}

@@ -2,6 +2,7 @@
 import { T, K, V, Show, ease, tidy } from './_craft.js';
 import { arena, CROSSING_SHOT as CAM } from '../sets/arena.js';
 import { Tags, crown } from './_tags.js';
+import { heroShot } from './_troop.js';
 import { glb } from '../glb.js';
 
 const TOP = 10.9, ROPE = 4.97, LONG = 5.75, REACH = 1.56, SIZE = 1.22, ARM = 0.235, WATER = -1.5, Z = 0.1, PI = Math.PI, KINDS = ['pome', 'plum', 'mango', 'melon', 'coco'], MOSS = ['#8a8a5a', '#6f7446'];
@@ -86,8 +87,8 @@ export async function canopy(ctx, m) {
       const l = [].concat(who).filter(Boolean), one = l[0]; over = true; alone = l.length === 1; tags.names(); if (!one) return; ctx.sfx('victory', { player: one, vol: 0.7 }); const slot = P.get(one).slot;
       for (const [o, q] of P) { q.held.visible = false; if (l.includes(o)) continue; const b = actor(o); if (o === runner) { q.slot = slot; q.mode = b ? 'dunk' : 'swing'; q.t = -0.09; q.spin = -1; if (b) { q.from.copy(b.root.position); b.play('fall'); } } else if (b) b.face('sad'); }
       runner = one; x = 0; l.forEach((p, i) => { const q = P.get(p), a = actor(p), at = (i - (l.length - 1) / 2) * 1.5; q.mode = 'win'; if (!a) return; const f = a.root.position.clone(), z = a.root.rotation.z; a.root.visible = true; s.tween(420, (k, r) => { a.root.position.set(f.x + (at - f.x) * r, f.y * (1 - r * r), 0); a.root.rotation.set(0, 0, z * (1 - r)); a.root.scale.setScalar(SIZE); }, { e: ease.lin, end: () => { a.play('cheer').face('happy'); s.air.puff({ at: { x: at, y: 0, z: 0.2 }, n: 5, v: [0, 0.4, 0.2], s: 1.6, size: 0.42, color: MOSS }); } }); });
-      w.shot({ pos: [0, 3.4, 16 + 2 * l.length], look: [0, 1.55, 0], fov: 17 }, 1000);
+      w.shot(heroShot(w, { x: 0, y: 0, z: 0 }, SIZE / 1.55, l.length, 2.2), 1200);
     },
-    done() { holds.forEach((f) => f()); if (pressed) set.pressed = pressed; for (const p of m.ps) { const a = actor(p); if (a) { a.quiet = false; a.root.rotation.set(0, 0, 0); a.root.scale.setScalar(1); a.root.visible = true; } } if (A) A.off(); },
+    done() { s.leave(() => { holds.forEach((f) => f()); if (pressed) set.pressed = pressed; for (const p of m.ps) { const a = actor(p); if (a) { a.quiet = false; a.root.rotation.set(0, 0, 0); a.root.scale.setScalar(1); a.root.visible = true; } } }); },
   };
 }

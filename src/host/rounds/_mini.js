@@ -27,7 +27,7 @@ export class Mini {
     ctx.payout(win.length ? groups : [[]]); if (!win.length) for (const p of this.ps) if (!p.gone) ctx.award(p, 500);
     this.ui.head(win.length ? (win.length > 3 ? `${win.length} winners` : win.map((p) => p.name).join(' & ') + (win.length > 1 ? ' win' : ' wins')) : 'Nobody wins', ''); const sign = this.ui.node.querySelector('.sign'); if (sign) { const n = sign.cloneNode(true); n.classList.add('won'); sign.replaceWith(n); }
     for (const p of this.ps) { const w = win.includes(p), a = ctx.world.actor(p); if (a) a.play(w ? 'cheer' : 'sad'); ctx.fx(p, w ? 'win' : 'tick'); ctx.view('look', { good: w || undefined, text: w ? 'You won that one!' : 'Nice try!', pts: ctx.gains.get(p) }, p); }
-    ctx.sfx(win.length ? 'cheer' : 'aww'); ctx.world.cue(win.length ? 'cheer' : 'gasp'); const o = { wait: false }; if (win.length === 1) { if (!(this.joke && await ctx.line(this.joke, { p: win[0] }, o))) await ctx.line('minigood', { p: win[0] }, o); } else if (win.length ? this.tie : this.ps.length > 1) await ctx.line(win.length ? this.tie : 'minibad', {}, o); await ctx.wait(3200); await ctx.landed(2600);
+    ctx.sfx(win.length ? 'cheer' : 'aww'); ctx.world.cue(win.length ? 'cheer' : 'gasp'); const o = { wait: false, bare: !!win.length && ctx.tv.root.dataset.skin === 'jungle' }; /* there the board says who has won, over the winner: his words are for the ear only */ if (win.length === 1) { if (!(this.joke && await ctx.line(this.joke, { p: win[0] }, o))) await ctx.line('minigood', { p: win[0] }, o); } else if (win.length ? this.tie : this.ps.length > 1) await ctx.line(win.length ? this.tie : 'minibad', {}, o); await ctx.wait(3200); await ctx.landed(2600);
   }
 }
 /**

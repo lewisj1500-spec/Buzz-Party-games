@@ -56,7 +56,7 @@ export default {
         if (t > STOP) break; // nobody moves: they share it
         if (!two && m.alive.length === 2 && n > 2) { two = true; S.troop.names(2600); ctx.sfx('lasttwo', { vol: 0.7 }); ctx.wait(1300).then(() => { if (!m.over()) tell(ctx, m, 'Last two', 1300); }, () => {}); } // never a big sign in front of people who are still at it
       }
-      caption(m, ''); w.live = false; await ctx.wait(700); const l = m.alive, b = l[0] && w.body(l[0]); for (const p of l) if (!w.body(p).on || S.troop.P.get(p).mode !== 'on') { w.body(p).put(0, 0, 0); w.body(p).on = true; S.troop.back(p); } if (b) S.win(l, b); await m.finish(l.length === 1 ? `${l[0].name} stays dry` : l.length ? 'Nobody gives way' : 'Everybody is wet');
+      caption(m, ''); w.live = false; await ctx.wait(700); const l = m.alive, b = l[0] && w.body(l[0]); for (const p of l) if (!w.body(p).on || S.troop.P.get(p).mode !== 'on') w.body(p).put(0, 0, 0); if (b) S.win(l, b); await m.finish(l.length === 1 ? `${l[0].name} stays dry` : l.length ? 'Nobody gives way' : 'Everybody is wet');
     } finally { w.close(); S.done(); }
   },
 };

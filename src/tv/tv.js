@@ -33,7 +33,11 @@ export class TV {
     l.forEach((p, i) => { const a = on && w.actor(p), x = a ? Math.max(130, Math.min(1790, w.project(a.root.position).x)) - w.slotX(i, l.length) : 0; p.pod.style.left = Math.round(x) + 'px'; if (on && a) p.pod.style.setProperty('--desk', Math.round(Math.min(900, w.project(a.root.position.clone().setY(w.set.deskTop).setZ(0.5)).y) - 984) + 'px'); });
   }
   /** which screen is up: decides where the host's caption goes */
-  where(s, board) { this.root.dataset.at = s; if (s === 'lobby' || WHOLE.includes(s)) { const b = bigScreen(this.world); if (b) b.off(); } /* a round's name stays up behind it and goes with it */ this.world.frame(...FRAME[s === 'lobby' ? 'lobby' : WHOLE.includes(s) ? 'full' : board && this.root.dataset.skin === 'studio' && !this.world.busyLine ? 'quiz' : this.root.dataset.skin]); }
+  where(s, board) {
+    this.root.dataset.at = s; if (s === 'lobby' || WHOLE.includes(s)) { const b = bigScreen(this.world); if (b) b.off(); } /* a round's name stays up behind it and goes with it */
+    const h = this.world.hall; if (s === 'way' && h && h.keep) { /* the winner is still in the picture: it stays where it is until the leaves have closed over it and the place is taken down */ const r = h.root, go = () => { r.removeEventListener('removed', go); if (this.root.dataset.at === 'way') this.world.frame(...FRAME.full); }; r.addEventListener('removed', go); return; }
+    this.world.frame(...FRAME[s === 'lobby' ? 'lobby' : WHOLE.includes(s) ? 'full' : board && this.root.dataset.skin === 'studio' && !this.world.busyLine ? 'quiz' : this.root.dataset.skin]);
+  }
   setJoin({ code, url, qr }) { this.join = { code, url, qr }; }
   netStatus(s) { this.net = s; }
   /** browsers keep a page silent until someone presses a key */

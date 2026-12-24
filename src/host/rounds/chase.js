@@ -11,7 +11,7 @@ const ONE = 54, STOP = 78; // seconds: from here one trip is enough, and here th
 export default {
   id: 'chase', name: 'Run For It', kind: 'mini', tag: 'run', min: 1, secs: 50, shown: true, how: [],
   async play(ctx) {
-    const m = new Knockout(ctx, 3, 'stampeder'), T = () => ctx.t() - t0, S = trail(ctx, m), jumps = new Map(m.ps.map((p) => [p, []])), late = new Set(), roll = ctx.audio.loop('boulder', { vol: 0, near: 0.4 }); let t0 = ctx.t(), speed = 0, want = 7.5, live = false, safe = true, obs = [], began = 0, ids = 0;
+    const m = new Knockout(ctx, 3, 'stampeder'), T = () => ctx.t() - t0, S = trail(ctx, m), jumps = new Map(m.ps.map((p) => [p, []])), late = new Set(), roll = ctx.audio.loop('boulder', { vol: 0, near: 0.4 }); let t0 = ctx.t(), speed = 0, want = 7.5, live = false, safe = true, obs = [], began = 0, ids = 0, ended = false;
     const last = (p) => { const l = jumps.get(p); return l[l.length - 1]; }, up = (p, t) => { let h = 0; for (const j of jumps.get(p)) { const u = (t - j) / AIR; if (u > 0 && u < 1) h = Math.max(h, 4 * HIGH * u * (1 - u)); } return h; };
     const soon = new Map(), helped = new Map(), go = (p) => { S.jump(p); ctx.sfx('leap', { player: p, vol: 0.35 }); };
     const jump = (p, at) => { const j = last(p), free = j === undefined ? -1e9 : j + AIR + 20, wait = at < free; if (at < free - EARLY) return; const l = jumps.get(p); l.push(wait ? free : at); if (l.length > 6) l.shift(); if (wait) soon.set(p, free); else go(p); };
@@ -37,10 +37,10 @@ export default {
     };
     const seen = new Map(); // a jump that arrives late starts in the middle: the picture catches up instead of jumping there
     ctx.raf((dt) => {
-      speed += (want - speed) * Math.min(1, dt * 1.6); const now = T(); S.run(speed, dt); for (const [p, at] of soon) if (now >= at) { soon.delete(p); if (m.is(p)) go(p); }
+      speed += (want - speed) * Math.min(1, dt * (want ? 1.6 : 5)); if (!want && speed < 0.05) speed = 0; const now = T(); S.run(speed, dt); for (const [p, at] of soon) if (now >= at) { soon.delete(p); if (m.is(p)) go(p); }
       for (const o of [...obs]) {
         const was = o.x; o.x -= speed * dt; S.put(o);
-        for (const p of m.ps) { const x = S.x(p); if (!o.hive && !o.seen.has(p) && o.x > x && o.x - x < speed * 0.28 && now < (helped.get(p) || 0) && m.is(p) && up(p, now) <= 0 && !soon.has(p)) jump(p, now); if (was > x && o.x <= x && !o.seen.has(p)) o.seen.set(p, now); const at = o.seen.get(p); if (at !== undefined && at !== -1 && now >= at + GRACE + ctx.lag) { o.seen.set(p, -1); if (!m.is(p) || (safe && !live && !late.has(p))) continue; const l = jumps.get(p).map((j) => at - j); if (o.hive) { if (now > (helped.get(p) || 0) && l.some((u) => u > STING[0] && u < STING[1])) trip(p, o, 'Leave the bees'); continue; }
+        for (const p of m.ps) { const x = S.x(p); if (!o.hive && !o.seen.has(p) && o.x > x && o.x - x < speed * 0.28 && now < (helped.get(p) || 0) && m.is(p) && up(p, now) <= 0 && !soon.has(p)) jump(p, now); if (was > x && o.x <= x && !o.seen.has(p)) o.seen.set(p, now); const at = o.seen.get(p); if (at !== undefined && at !== -1 && now >= at + GRACE + ctx.lag) { o.seen.set(p, -1); if (!m.is(p) || ended || (safe && !live && !late.has(p))) continue; const l = jumps.get(p).map((j) => at - j); if (o.hive) { if (now > (helped.get(p) || 0) && l.some((u) => u > STING[0] && u < STING[1])) trip(p, o, 'Leave the bees'); continue; }
           const u = l.find((v) => v >= -LATE && v <= OVER); if (u === undefined) trip(p, o, l.some((v) => v > OVER && v < OVER + 500) ? 'Too early' : 'Too late'); else { late.add(p); if (!safe && (u < 40 || u > CLOSE)) { S.graze(p, o); ctx.sfx('phew', { player: p, vol: 0.4 }); ctx.fx(p, 'tick'); } } } }
         if (o.fell && m.ps.every((p) => !m.is(p) || o.seen.get(p) === -1)) judge(o);
         if (o.x < -13) { obs.splice(obs.indexOf(o), 1); S.drop(o); }
@@ -61,7 +61,8 @@ export default {
         if (age > 24 && Math.random() < Math.min(0.6, (age - 20) / 60)) { const gap = hive ? 300 : Math.random() < 0.6 ? 170 : 380; add(!hive && gap > 300, gap); beat += gap; } // two in one jump: a pair of logs (go early or late, not both), a log behind a nest (go late), a nest behind a log (go early)
         next = T() + (age > 6 && Math.random() < 0.38 ? beat : beat + 60 + pace * (250 + Math.random() * 850)) * (two ? 0.95 : 1); if (age > ONE && !m.solo && !sudden) { sudden = true; if (m.alive.some((p) => m.left.get(p) > 1)) tell(ctx, m, 'One trip and you are out'); } if (sudden) for (const p of m.alive) if (m.left.get(p) > 1) { m.left.set(p, 1); m.ui.lives(p, 1, m.cap.get(p)); S.lead(p, 1); }
       }
-      live = false; const age = (T() - began) / 1000, l = m.alive; h.close(); roll.set({ vol: 0 }); await ctx.wait(500); want = 4; S.win(l); caption(m, ''); await m.finish(m.solo ? `${Math.round(age)} seconds!` : l.length === 1 ? `${l[0].name} got away` : `${names(l)} got away`, '', age / 40);
+      live = false; const age = (T() - began) / 1000, l = m.alive; h.close(); ended = true; /* what is still out of sight never comes, and whoever is left clears the rest by themselves */ for (const o of [...obs]) if (o.x > 8.6) { obs.splice(obs.indexOf(o), 1); S.drop(o); } else if (!o.hive) for (const p of l) { const eta = (o.x - S.x(p)) / speed * 1000 - AIR * 0.5; if (eta > -60) ctx.wait(Math.max(0, eta)).then(() => jump(p, T()), () => {}); }
+      ctx.wait(700).then(() => roll.set({ vol: 0 }), () => {}); await ctx.wait(1150); /* the last one is rolled up before the picture goes to whoever got away */ want = 0; S.win(l); caption(m, ''); await m.finish(m.solo ? `${Math.round(age)} seconds!` : l.length === 1 ? `${l[0].name} got away` : `${names(l)} got away`, '', age / 40);
     } finally { roll.stop(); h.close(); S.done(); }
   },
 };

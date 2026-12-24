@@ -67,7 +67,7 @@ export const deep = (c, k = 0.7) => new T.Color(c).multiplyScalar(k);
 export class Show {
   constructor(ctx, mini) {
     this.ctx = ctx; this.w = ctx.world; this.m = mini; this.jobs = new Set(); this.pins = new Set(); this.fns = []; this.last = ctx.t(); this.moves = new Map();
-    this.layer = el('div', { style: { position: 'absolute', left: '0', top: '0', width: '1920px', height: '1080px', pointerEvents: 'none' } }); mini.ui.node.append(this.layer);
+    this.layer = el('div.tagged', { style: { position: 'absolute', left: '0', top: '0', width: '1920px', height: '1080px', pointerEvents: 'none' } }); mini.ui.node.append(this.layer);
     this.sparks = new Sparks(this.w); this.air = new Dust(this.w); this.w.tick(() => this.frame());
   }
   frame() {
@@ -89,6 +89,8 @@ export class Show {
   tween(ms, fn, { delay = 0, e = ease.io, end } = {}) { const j = { t0: this.ctx.t() + delay, ms, fn, e, end }; this.jobs.add(j); return j; }
   later(delay, fn) { return this.tween(1, () => {}, { delay, end: fn }); }
   stop(j) { this.jobs.delete(j); }
+  /** What a game puts back when it is over (sizes, colours, the place itself). The winner stands there until the leaves have closed, so fn only runs when the picture is taken down behind them */
+  leave(fn) { const o = new T.Group(); let done = false; o.addEventListener('removed', () => { if (!done) { done = true; fn(); } }); this.w.add(o); }
   actor(p) { return this.w.actor(p); }
   /** walk, hop or tumble somewhere. o: {arc, ry, delay, e, spin, end}. A newer move of the same player replaces the old one */
   move(p, to, ms, o = {}) {

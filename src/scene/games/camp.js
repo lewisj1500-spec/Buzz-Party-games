@@ -18,7 +18,7 @@ const seat = (k) => ({ x: [-3.4, 3.4, -6.8, 6.8][(k - 1) % 4], z: D + 1.2, y: 0,
 async function clearing(ctx, m, place, names, o = {}) {
   const w = ctx.world, [A, make] = await Promise.all([w.on ? arena(w, place) : null, props(names)]), s = new Show(ctx, m), root = w.add(new T.Group()), rocks = foot((A && A.json) || {}, 'rock', ROCKS);
   if (w.on && A && !A.floor && !A.parts.ground) { const f = K.mesh([K.box(24, 0.3, 14, { c: 0x6f5b40, c2: 0x84704f, at: [0, -0.16, 0] })], { matte: true }); root.add(f); for (const r of rocks) root.add(K.mesh([K.ball(r.r, { c: 0x6d6a5c, c2: 0x8a877a, seg: 20, at: [r.x, 0.2, r.z] })], { matte: true })); }
-  const troop = new Troop(s, m, { seat, size: 1.72, step: 'earth', ground: EARTH, rocks, side: 4.6, hidden: true, ...o }); const shot = (A && A.shot) || ARENA_SHOT; w.shot(shot, 0); return { w, A, make, s, root, rocks, troop, shot };
+  const troop = new Troop(s, m, { seat, size: 1.72, step: 'earth', ground: EARTH, rocks, hidden: true, ...o }); const shot = (A && A.shot) || ARENA_SHOT; w.shot(shot, 0); return { w, A, make, s, root, rocks, troop, shot };
 }
 
 /** the shade of the swarm on the ground, with an ember edge: none of the five colours, so that nobody takes it for a player's ring */
@@ -39,10 +39,10 @@ export async function hornets(ctx, m) {
     for (let i = 0; i < N; i++) { const q = i * 2.399, f = 2.2 + (i % 5) * 0.55 + st.k * 4, u = t * f + q, v = t * (f * 0.7) + q * 1.7; pos[i * 3] = st.x + Math.cos(u) * R * (0.7 + 0.3 * Math.sin(v * 1.3)); pos[i * 3 + 1] = st.y + Math.sin(v) * R * 0.55 + st.wild; pos[i * 3 + 2] = st.z + Math.sin(u) * R * (0.7 + 0.3 * Math.cos(v)); } geo.attributes.position.needsUpdate = true; bees.visible = amber.visible = !!st.p || st.wild > 0.05;
   });
   return {
-    troop, throws, rocks, make, st, watch(list) { troop.follow(shot, list, 0.8); },
+    troop, throws, rocks, make, st, watch(list) { troop.follow(shot, list, { keep: (x, z) => [Math.max(-W, Math.min(W, x)), Math.max(-D, Math.min(D, z))] }); },
     give(p) { const from = st.p; st.p = p; if (from && from !== p) troop.carry(from, null); if (p) { nest.visible = true; troop.carry(p, nest, 1.86); troop.squash(p, 0.18); } else nest.visible = false; }, heat(k) { st.k = k; },
     burst(p) { const a = s.actor(p), r = a ? a.root.position : V(0, 0, 0); s.sparks.burst({ at: V(r.x, r.y + 2.3, r.z), n: w.low ? 14 : 30, v: [0, 1.5, 0], s: 4, color: ['#b89a6a', '#8a7048', '#d2b67c'], size: 0.1, flat: true, life: 0.7 }); troop.carry(p, null); st.p = null; st.k = 0; st.wild = 1; w.bump(0.3); },
-    lay(c) { c.g = make.skin(); c.g.position.set(c.x1, 0.02, c.z1); c.g.rotation.y = Math.random() * 6; root.add(c.g); }, lift(c) { if (c.g) root.remove(c.g); }, done() { troop.done(); if (A) A.off(); },
+    lay(c) { c.g = make.skin(); c.g.position.set(c.x1, 0.02, c.z1); c.g.rotation.y = Math.random() * 6; root.add(c.g); }, lift(c) { if (c.g) root.remove(c.g); }, done() { troop.done(); },
   };
 }
 
@@ -65,6 +65,6 @@ export async function bandits(ctx, m) {
     toss(q, x0, z0) { this.item(q); s.tween(380, (k, u) => { q.g.position.set(x0 + (q.x - x0) * k, 0.12 + Math.sin(u * PI) * 1.4, z0 + (q.z - z0) * k); }, { e: ease.lin }); },
     load(p, l) { const g = new T.Group(); l.forEach((gold, i) => { const b = gold ? make.gold() : make.banana(); b.position.set(0, i * 0.3, 0); b.rotation.set(0, i * 1.9, 0); b.scale.setScalar(1.6); g.add(b); }); loads.set(p, l); troop.carry(p, l.length ? g : null, 1.55); },
     pile(p, v) { const q = piles.get(p), up = v > q.n; q.n = v; while (q.g.children.length) q.g.remove(q.g.children[0]); for (let i = 0; i < Math.min(16, v); i++) { const lay = i < 7 ? 0 : i < 12 ? 1 : 2, k = i - [0, 7, 12][lay], R = [0.84, 0.52, 0.2][lay], b = make.banana(); b.position.set(Math.cos(k * 1.05 + lay) * R, 0.1 + lay * 0.26, Math.sin(k * 1.05 + lay) * R); b.rotation.y = k * 1.05 + lay; b.scale.setScalar(1.6); q.g.add(b); } s.tween(300, (k) => { const z = 1 + (up ? 0.2 : -0.1) * Math.sin(k * PI); q.r.scale.setScalar(z); }, {}); },
-    bang(a, b, dx, dz) { troop.hit(b.p, a.p); s.sparks.burst({ at: V(b.x, 0.9, b.z), n: 8, v: [dx * 3, 2, dz * 3], s: 3, color: ['#e9d3a2', '#a98f63'], size: 0.05, life: 0.35, flat: true }); }, done() { troop.done(); if (A) A.off(); },
+    bang(a, b, dx, dz) { troop.hit(b.p, a.p); s.sparks.burst({ at: V(b.x, 0.9, b.z), n: 8, v: [dx * 3, 2, dz * 3], s: 3, color: ['#e9d3a2', '#a98f63'], size: 0.05, life: 0.35, flat: true }); }, done() { troop.done(); },
   };
 }
