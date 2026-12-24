@@ -12,6 +12,8 @@
 //   audio.loop('buzz', {vol, pitch}) → {set({vol, pitch}), stop()}   vol and pitch 0-1
 //   audio.loop('nest', {vol, pitch, left, near, pan})   the nest that counts down: pitch 0-1 is the time gone, evenly; left the seconds still to go (knocks on every half second from 5, every quarter from 2)
 //   audio.flight('jungle'|'studio') → {open(), stop()}   the run through the leaves, held until open() (flight.js) · audio.knows(name)  is there such a sound or loop
+//   audio.cue('chase', {short}) → {hit('joke' | 'sign'), stop()}   the music of the scene that opens a jungle game (cue.js); music(bed) takes over from it on a beat. preload(['cue-chase']) has it ready
+//   audio.touch(name, {player, vol, pan})   one monkey touches another: a sound of the paws or none, never a warning
 //   audio.preload([beds]) · audio.speech(true|false)  the host starts, ends (duck() is the same)
 //   audio.tune(notes, {bpm, voice, key, vol}) → {stop(), done, secs}     the bed is silent meanwhile; done also resolves when there is no sound
 //   audio.load(url) → clip · audio.speak(clip) → stop()     the host's recordings, voice/*.mp3. speak() ducks by itself
@@ -24,23 +26,26 @@ import { CROWDS } from './crowd.js';
 import { Library, Deck, Place, TRACKS, FX, PLACES as ROOMS, filesOf } from './deck.js';
 import { JUNGLE } from './jungle.js';
 import { TRAIL, NEARBY } from './trail.js';
+import { MOUTHS } from './mouths.js';
 import { Flight, TF } from './flight.js';
+import { Cue, CUES, TUNE_TO } from './cue.js';
 /** other names for the same recording; the jungle's own names (jungle.js) fall back on these while their file is not there */
 const ALIAS = { chat: 'select', slide: 'slideup', monkey: 'chatter', wheeltick: 'peg', wheelland: 'wheelstop',
   footstone: 'stepstone', footearth: 'step', footwood: 'stepstone', footwet: 'step', skid: 'slip', leap: 'swoosh', land: 'thump', lunge: 'swoosh', thwack: 'hit', clash: 'hit', bonk: 'hit', trip: 'thump', squash: 'splat', jab: 'stung',
-  splish: 'bubble', plunge: 'splash', toss: 'swoosh', fruitland: 'splat', fruithit: 'splat', paintslap: 'splat', painthit: 'splat', grab: 'pickup', snatch: 'steal', spill: 'drop', stash: 'bank',
+  splish: 'bubble', plunge: 'splash', toss: 'swoosh', fling: 'swoosh', fruitland: 'splat', fruithit: 'splat', paintslap: 'splat', painthit: 'splat', grab: 'pickup', snatch: 'steal', spill: 'drop', stash: 'bank',
   flyby: 'stung', pass: 'hit', nestburst: 'burst', catstir: 'growl', catwake: 'growl', catpounce: 'roar', catsettle: 'snore', creak: 'twig', swing: 'whoosh', rustle: 'twig', rumble: 'crash', crumble: 'crash',
   count: 'tick', go: 'gong', phew: 'swoosh', fallin: 'swoosh', comeback: 'pop', dud: 'tock', out: 'gong', lasttwo: 'rollhit', lastlife: 'gong', caught: 'growl', victory: 'triumph',
-  leavesin: 'whoosh', brush: 'swoosh', bough: 'whoosh', runstep: 'step', lift: 'whoosh', nestknock: 'tock', take: 'pickup', swipe: 'steal', tray: 'bank', tumble: 'drop', palms: 'tap', shh: 'swoosh', gulp: 'tap', snigger: 'chatter', boop: 'tap' };
+  leavesin: 'whoosh', brush: 'swoosh', bough: 'whoosh', runstep: 'step', lift: 'whoosh', nestknock: 'tock', take: 'pickup', swipe: 'steal', tray: 'bank', tumble: 'drop', palms: 'tap', shh: 'swoosh', gulp: 'tap', snigger: 'chatter', boop: 'tap',
+  quarrel: 'chatter', huff: 'sulk', titter: 'chatter', gasped: 'effort', squeal: 'ouch', grumble: 'sulk', ha: 'triumph', raspberry: 'effort', whistling: 'tap', snooze: 'snore', tailtug: 'swoosh', earflick: 'tap', slapfight: 'tap', shoving: 'step', scuffle: 'swoosh', bananagrab: 'pickup', leaftoss: 'swoosh', handstand: 'step', saluting: 'tap', pawtap: 'tap', pat: 'tap', plump: 'step' };
 /** in the jungle these old names mean its own recording of the same thing */
-const WILD = { step: 'footearth', stepstone: 'footstone', slip: 'skid', splash: 'plunge', pickup: 'grab', steal: 'snatch', bank: 'stash', drop: 'spill', stung: 'jab', burst: 'nestburst', growl: 'catstir', roar: 'catwake', hit: 'thwack', thump: 'land', splat: 'paintslap', buzz: 'swarm' };
+const WILD = { step: 'footearth', stepstone: 'footstone', slip: 'skid', splash: 'plunge', pickup: 'grab', steal: 'snatch', bank: 'stash', drop: 'spill', stung: 'jab', burst: 'nestburst', growl: 'catstir', roar: 'catwake', hit: 'thwack', thump: 'land', splat: 'paintslap', buzz: 'swarm', fling: 'toss' };
 /** and in these places a verb has a sound of its own */
 const LOCAL = { store: { grab: 'take', snatch: 'swipe', stash: 'tray', spill: 'tumble' } };
 /** what is heard there now and then: name, seconds between two, how loud */
 const LIVE = { hollow: ['creak', 7, 18, 0.32] };
 /** breath and bare feet: the big ones lower, the small ones higher, like their voices */
-const SIZE = { lunge: 1, phew: 1, fallin: 1, leap: 1, palms: 1, shh: 1, gulp: 1, snigger: 1 }, BUILD = [0.88, 0.95, 1, 1.07, 1.14];
-const JF = 'sfx-jungle', OWN = Object.assign({}, JUNGLE, TRAIL), fileOf = (n) => (TRAIL[n] ? TF : JF), PLACES = Object.assign({}, ROOMS, NEARBY), CROWDED = 8, NOTES = { grab: 1, snatch: 1, stash: 1, count: 1, go: 1, out: 1, lasttwo: 1, victory: 1 };
+const SIZE = { lunge: 1, phew: 1, fallin: 1, leap: 1, palms: 1, shh: 1, gulp: 1, snigger: 1, quarrel: 1, chatter: 1, grumble: 1, huff: 1, titter: 1, gasped: 1, squeal: 1, ha: 1, raspberry: 1, snooze: 1, effort: 1, ouch: 1, triumph: 1, sulk: 1 }, BUILD = [0.88, 0.95, 1, 1.07, 1.14];
+const JF = 'sfx-jungle', MF = 'sfx-mouths', OWN = Object.assign({}, JUNGLE, TRAIL, MOUTHS), fileOf = (n) => (MOUTHS[n] ? MF : TRAIL[n] ? TF : JF), PLACES = Object.assign({}, ROOMS, NEARBY), CROWDED = 8, NOTES = { whistling: 1, grab: 1, snatch: 1, stash: 1, count: 1, go: 1, out: 1, lasttwo: 1, victory: 1 };
 /** what a place answers: seconds, darkness (0 to 1), first echoes, how much */
 const ECHO = { day: [0.55, 0.5, 2, 0.2], ravine: [1.3, 0.75, 4, 0.3], water: [0.7, 0.35, 1, 0.14], dusk: [0.4, 0.8, 0, 0.14], night: [0.9, 0.85, 2, 0.2], hollow: [0.8, 0.75, 2, 0.17], store: [0.35, 0.5, 1, 0.09] };
 const strip = (n) => n.replace(/\d$/, ''), PER = {}; Object.keys(FX).forEach((n) => { if (/\d$/.test(n)) PER[strip(n)] = (PER[strip(n)] || 0) + 1; });
@@ -117,7 +122,7 @@ export class GameAudio {
       B.dip = c.createBiquadFilter(); B.dip.type = 'peaking'; B.dip.frequency.value = 2000; B.dip.Q.value = 0.5; B.dip.gain.value = 0; B.dip.connect(B.master); B.musicVol = gain(1, B.dip); // the hole the voice sits in
       // Three faders in a row: host speech, big effects, tunes. Doubled so that the reverb (which the drums skip) dips too.
       B.sendM = gain(0.18); const wd = gain(1, B.sendM), ws = gain(1, wd), wh = gain(1, ws), md = gain(1, B.musicVol), ms = gain(1, md), mh = gain(1, ms);
-      B.duck = [md, wd]; B.side = [ms, ws]; B.hold = [mh, wh];
+      B.hit = gain(1, md); /* accents of a scene: they step back for the host, not for the bang they belong to */ B.duck = [md, wd]; B.side = [ms, ws]; B.hold = [mh, wh];
       B.hush = gain(1, mh); B.deck = gain(1, B.hush); const old = gain(0.77, B.hush), oldw = gain(0.77, wh); B.music = gain(1, old); B.music.connect(oldw); B.drums = gain(1, old);
       B.leads = gain(1, B.fxVol); B.under = gain(1, B.fxVol); B.small = gain(1, B.under); B.crowd = gain(1, B.under); B.place = gain(1, B.under); B.voice = gain(1, B.fxVol); B.sfx = gain(0.77, B.fxVol); B.sfxDry = gain(0.77, B.fxVol); B.tuneDuck = gain(0.77, B.fxVol); B.tune = gain(1, B.tuneDuck);
       if (!this.lite) { const rev = c.createConvolver(); rev.buffer = this._room(c); rev.connect(B.master); B.sendM.connect(rev); B.sendF = gain(0.18, rev); B.sfx.connect(B.sendF); B.tuneDuck.connect(B.sendF); }
@@ -185,10 +190,10 @@ export class GameAudio {
   _warm() {
     if (this._warmed) return; this._warmed = true; if (!this.lib.on || this.opts.ctx) return; const no = () => {}, L = this.lib, c = this.ctx;
     const rest = Object.keys(TRACKS).reduce((a, n) => a.concat(filesOf(n)), []); let i = 0; const next = () => { if (i < rest.length) L.bytes(rest[i++]).then(next, next); };
-    L.load(c, ['sfx']).then(() => L.load(c, ['crowd'])).then(() => L.load(c, [TF]).catch(no)).then(() => L.bytes(JF).catch(no)).then(() => { next(); next(); }, no);
+    L.load(c, ['sfx']).then(() => L.load(c, ['crowd'])).then(() => L.load(c, [TF]).catch(no)).then(() => L.load(c, [MF]).catch(no)).then(() => L.bytes(JF).catch(no)).then(() => { next(); next(); }, no);
   }
   /** have these beds ready to start at once */
-  preload(names) { const f = [].concat(names || []).reduce((a, n) => a.concat(filesOf(n === 'tense' ? 'think' : n)), []); if (this.ctx && this.lib.on) this.lib.load(this.ctx, f).catch(() => {}); else if (this.lib.able) f.forEach((x) => this.lib.bytes(x).catch(() => {})); }
+  preload(names) { const f = [].concat(names || []).reduce((a, n) => a.concat(/^cue-/.test(n) && CUES[n.slice(4)] ? [n] : filesOf(n === 'tense' ? 'think' : n)), []); if (this.ctx && this.lib.on) this.lib.load(this.ctx, f).catch(() => {}); else if (this.lib.able) f.forEach((x) => this.lib.bytes(x).catch(() => {})); }
 
   // ---- music ----
   music(name, o = {}) {
@@ -225,6 +230,13 @@ export class GameAudio {
     const w = this._wait; if (!w || this.paused) return; const f = filesOf(w.name);
     if (this.lib.has(f)) { this._wait = null; this._swap(w.name, w.st); } else if (f.some((x) => this.lib.bad[x]) || wall() - w.t > 4) { this._wait = null; this._cut(0.2); this._synth(w.name, w.st); }
   }
+  /** the scene before a jungle game, from its first frame. Until the file is there the way-music goes on, and then it joins where the picture is */
+  cue(id, o) {
+    const none = { hit() {}, stop() {} }; if (!CUES[id]) { warn(`no cue called "${id}"`); return none; } if (!this._boot() || !this.lib.on) return none;
+    const d = new Cue(this, id, o || {}), f = d.file, want = (this.want = f); this.key = 0; this._wait = null; this._ending = false; this.hush(false); if (CUES[id].bed === 'mini1') this._miniN += this._miniN % 2; // the bed after it is the one it was made for
+    const go = () => { if (this.want !== want || d.over || (this.seq && this.seq === d)) return; this._cut(0.25); this.seq = d; this._tick(); }; if (this.lib.buf[f]) go(); else this.lib.load(this.ctx, [f]).then(go, () => {});
+    return { hit: (w) => { try { d.hit(w); } catch (e) { warn('cue: ' + e.message); } }, stop: () => { if (d.over || this.want !== want) return; d.dead = true; this.want = null; if (this.seq === d) this._cut(0.12); else { d.over = true; this._cut(0.3); } } };
+  }
   /** the bed that is playing, finished off in its own key. → seconds until the last chord has landed and rung */
   end(how) {
     const c = this.seq, name = this.want + '-' + (how === 'lose' ? 'lose' : 'win'); this._wait = null;
@@ -251,7 +263,10 @@ export class GameAudio {
   // ---- effects ----
   /** a jungle game is on: the ambience says so, and without one the bed */
   get wild() { return this.here ? this.here.name !== 'murmur' : !!(this.want && TRACKS[this.want + '-win'] && ['sink', 'duel'].indexOf(this.want) < 0); }
+  touch(name, o) { const n = name === 'tap' ? 'pawtap' : name; if (OWN[n]) this.sfx(n, o); }
   sfx(name, o = {}) {
+    if (name === 'monkey') name = 'chatter';
+    if (name === 'roundin' && this.seq && this.seq.part === 'sign') return; // the cue of the scene has just hit on that, in its own key
     if (SFX_NAMES.indexOf(name) < 0) { warn(`no sound called "${name}"`); return; }
     if (!this._boot() || !this.ready) return; o = o || {};
     try {
@@ -270,7 +285,7 @@ export class GameAudio {
   _wild(n, o) {
     const c = this.ctx, B = this.bus, [duck, dip, pri, gap, takes] = OWN[n], t = c.currentTime + 0.004 + Math.max(0, num(o.delay, 0)), vol = clamp(num(o.vol, 1), 0, 2), was = this._had[n] || { t: [], k: -1 }, near = was.t.filter((x) => Math.abs(x - t) < 0.16).length;
     if (near >= 3 || was.t.some((x) => Math.abs(x - t) < gap)) return; let k = Math.floor(Math.random() * (takes.length - (was.k < 0 ? 0 : 1))); if (was.k >= 0 && k >= was.k) k++;
-    const [at, len, g] = takes[k], loose = pri ? 0.05 : 0.11, who = o.player && typeof o.player === 'object' ? o.player.look : o.player, p = clamp(num(o.pitch, 1), 0.25, 4) * (1 + (Math.random() - 0.5) * (NOTES[n] ? 0.008 : loose * 2)) * ((SIZE[n] && BUILD[who]) || 1), v = dB(g + (Math.random() - 0.5) * (pri > 2 ? 1.6 : 3)) * vol / (1 + near * 0.35), pan = num(o.pan, 0);
+    const [at, len, g] = takes[k], loose = pri ? 0.05 : 0.11, who = o.player && typeof o.player === 'object' ? o.player.look : o.player, p = clamp(num(o.pitch, 1), 0.25, 4) * (1 + (Math.random() - 0.5) * (NOTES[n] ? 0.008 : loose * 2)) * ((SIZE[n] && who >= 0 && BUILD[Math.floor(who) % 5]) || 1) * (n === 'whistling' && this.seq && TUNE_TO[this.seq.id] !== undefined ? Math.pow(2, TUNE_TO[this.seq.id] / 12) : 1), v = dB(g + (Math.random() - 0.5) * (pri > 2 ? 1.6 : 3)) * vol / (1 + near * 0.35), pan = num(o.pan, 0);
     const s = this._shot(fileOf(n), t, at, len, p, v, pri > 2 ? B.leads : B.small, 0, 0, { pri: pri + vol * 0.5, pan }); if (!s) return;
     this._had[n] = { t: was.t.filter((x) => Math.abs(x - t) < 1).concat(t), k }; if (!duck || vol < 0.2) return; const f = Math.min(1, vol);
     this._lower('music', B.side, dB(dip * f), t, duck); if (pri > 2) this._lower('small', [B.small], dB(dip * 0.6 * f), t, duck);

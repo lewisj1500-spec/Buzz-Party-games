@@ -63,7 +63,7 @@ export class World {
     const live = players.filter((p) => !p.gone); this.players = live;
     for (const [p, a] of this.actors) if (!live.includes(p)) { this.scene.remove(a.root); this.actors.delete(p); a.root.remove(a.body.root); const m = this.bodies.get(p); this.bodies.delete(p); if (m) for (const k in m) this._drop(m[k].b); }
     for (const p of live) {
-      let a = this.actors.get(p); if (!a) { a = new Actor(this, placeholderBody(p.look, p.color), p); a._look = ''; if (this.busyLine) a.root.visible = false; this.actors.set(p, a); this.scene.add(a.root); } a.awake = p.up || p.bot; const mine = whoOf(p) + '|' + p.look; if (a._look === mine) continue; a._look = mine; if (!this.on) continue;
+      let a = this.actors.get(p); if (!a) { a = new Actor(this, placeholderBody(p.look, p.color), p); a._look = ''; { const m = a, u = a.root.userData; /* hands that meet, paws that touch somebody: whoever has the sound is told (tv/main.js) */ u.clap = (k) => { if (this.onclap) this.onclap(m, k); }; u.touch = (n, k) => { if (this.ontouch) this.ontouch(m, n, k); }; } if (this.busyLine) a.root.visible = false; this.actors.set(p, a); this.scene.add(a.root); } a.awake = p.up || p.bot; const mine = whoOf(p) + '|' + p.look; if (a._look === mine) continue; a._look = mine; if (!this.on) continue;
       this.ahead.job(async () => { const kind = this.name || 'studio'; if (this.actors.get(p) !== a || a._look !== mine) return; const b = await this._make(kind, p); if (b.root.parent) return; await this.ahead.warm(b.root, kind); if (!this.ahead.hurry) await this._picture(kind, p, b); if (a._look === mine && this.name === kind && this.kept(kind, p) === b && a.body !== b) a.setBody(b); });
     }
     if (!this.busyLine) this.line(); this._warm();

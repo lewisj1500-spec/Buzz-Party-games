@@ -275,7 +275,7 @@ def render(only=None):
   return np.concatenate(y), T, M
 def pack(y, T, kbps=50, file='sfx-jungle', table=TABLE, name='JUNGLE', by='sfx_jungle.py', more=''):
   import soundfile as sf; os.makedirs(W, exist_ok=True); y = y.copy(); y[int(.02 * SR):int(.02 * SR) + 4] = .5; sf.write(W + f'_{file}.wav', y, SR, subtype='FLOAT'); f = os.path.join(OUT, file + '.mp3')
-  subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W + f'_{file}.wav', '-ac', '1', '-ar', str(SR), '-c:a', 'libmp3lame', '-abr', '1', '-b:a', f'{kbps}k', '-cutoff', str(int(SR * .36)), '-map_metadata', '-1', f], check=True)
+  subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W + f'_{file}.wav', '-ac', '1', '-ar', str(SR), '-c:a', 'libmp3lame', '-abr', '1', '-b:a', f'{kbps}k', '-cutoff', str(int(SR * (.36 if kbps > 45 else .25))), '-map_metadata', '-1', f], check=True)
   J = lambda x: json.dumps(x, separators=(',', ':'))
   with open(table, 'w') as o: o.write(f'// Written by src/audio/make/{by}: do not edit. The jungle effects in assets/audio/{file}.mp3; what each one is for is in docs/SOUND.md.\n// name: [seconds the music steps back, by how many dB, importance 0-3, shortest seconds between two, [[start, seconds, gain dB] …takes]]\nexport const {name} = {{\n' + ''.join(f'  {n}: {J(v)},\n' for n, v in T.items()) + '};\n' + more)
   print(f'{len(y) / SR:.1f} s, {os.path.getsize(f) / 1000:.0f} kB, {len(T)} sounds, {sum(len(v[4]) for v in T.values())} takes')

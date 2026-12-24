@@ -23,4 +23,4 @@ Credit: The data used in this project was obtained from mocap.cs.cmu.edu. The da
 - The credit is also shown on the TV, at the bottom of the start screen; keep it there as long as this movement is in the game.
 
 ## Sounds of the jungle games
-Some of the jungle sounds use recordings from freesound.org, changed by us, under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/): Benboncan, GagaMan, soundbytez, duckduckpony, RICHERlandTV, newagesoup, spalena, pfranzen, Jagadamba, InspectorJ, Coolshows101sound. The full list, sound by sound: `assets/audio/SOURCES.md`.
+Some of the jungle sounds use recordings from freesound.org, changed by us, under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/): Benboncan, GagaMan, soundbytez, duckduckpony, RICHERlandTV, newagesoup, spalena, pfranzen, Jagadamba, InspectorJ, Coolshows101sound, silversatyr, Leoctiurs. The full list, sound by sound: `assets/audio/SOURCES.md`.

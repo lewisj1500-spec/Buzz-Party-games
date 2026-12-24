@@ -148,7 +148,7 @@ const GATE = { pos: [0, 1.75, 1.6], look: [0, 2.15, -9.6], fov: 38 };
 /** leaves close over the picture, the other place is put up behind them, and the passage opens on it. ready(): everything is there, nothing is seen yet */
 async function through(tv, c, set, way, ready, holdFor, build, id) {
   const w = tv.world, P = w.on ? await passage(w) : null, veil = tv.doors, live = () => c.game.players.filter((p) => !p.gone), run = c.audio.flight(set); let moved = false; // what the way sounds like, held for as long as it takes
-  const swap = async () => { if (moved) return; moved = true; tv.root.dataset.skin = set; tv.pods.classList.add('moving'); if (c.audio.place) c.audio.place(set === 'studio' ? 'studio' : AIR[id] || 'day'); tv.seats(live()); await w.use(set); tv.faces.want(set, live(), 60); tv._send(true); if (build) await build(); };
+  const swap = async () => { if (moved) return; moved = true; tv.root.dataset.skin = set; tv.pods.classList.add('moving'); if (c.audio.place) c.audio.place(set === 'studio' ? 'studio' : AIR[id] || 'day'); if (id && c.audio.preload) c.audio.preload('cue-' + id); /* the music of the scene that opens the round */ tv.seats(live()); await w.use(set); tv.faces.want(set, live(), 60); tv._send(true); if (build) await build(); };
   try {
     if (P) { P.look(way); P.prime = 0; w.film = P; await P.close(640); } else { veil.hidden = false; void veil.offsetWidth; veil.classList.add('shut'); await c.wait(420); }
     c.check(); tv.stage.replaceChildren(); tv.overlay.hidden = true; const t0 = performance.now(), least = c.wait(P ? 850 : 200); least.catch(() => {}); await swap(); if (holdFor) await Promise.race([holdFor, new Promise((r) => setTimeout(r, 9000))]); await least; c.check(); w.way = Math.round(performance.now() - t0);

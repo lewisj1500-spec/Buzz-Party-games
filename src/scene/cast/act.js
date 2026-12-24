@@ -57,7 +57,7 @@ export function acting(kind, body, kit) {
   /** t: seconds since it began; skip: how much of the beginning is left out */
   raw.play = (name, t, skip = 0) => {
     if (on.name !== name || t < on.last || t - on.last > 0.6) { on.name = name; on.n = 0; on.at = t - skip; open(0); fresh = 2; } on.last = t; let u = t - on.at;
-    if (u >= on.scene.len) { on.at += on.scene.len; u = t - on.at; open(++on.n); body.cut(0.62); } on.t = u;
+    if (u >= on.scene.len) { on.at += on.scene.len; u = t - on.at; open(++on.n); body.cut(0.62); } const C = on.scene.claps, g = C && body.place(), f = g && g.userData.clap; if (f) for (const c of C.at) if (c.t > on.t && c.t <= u) f(c.a); /* palms that meet can be heard */ on.t = u;
   };
 
   // ---- pictures
