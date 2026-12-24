@@ -136,6 +136,7 @@ export class Game {
 
   async run() {
     if (this.phase !== 'lobby') return;
+    if (!this.params.get('round') && this.settings.mode !== 'quiz' && this.players.filter((p) => !p.gone).length === 1) { this.addBot(); this.addBot(); } // nobody to push off a platform: two robots play along, and the button said so. Alone there would only be the oldest jungle games
     this.phase = 'show'; this.quit = false; this._again = null; evening.choose(this.settings.vic);
     for (const p of this.players) { p.score = 0; p.stats = { right: 0, asked: 0, fastest: Infinity, streak: 0, best: 0 }; } { const s = this.tv.world.sets.studio; if (s && s.fresh) s.fresh(); }
     try { if (navigator.wakeLock) this._wake = await navigator.wakeLock.request('screen'); } catch { /* not available */ }

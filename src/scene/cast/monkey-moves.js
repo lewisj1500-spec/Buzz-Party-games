@@ -153,7 +153,7 @@ export const MOVES = {
     for (let i = 0; i < 2; i++) { arm(p, i, -0.35, 0.25, -0.6); hand(p, i, smooth(k * 1.25), ROOT, 0.12, 0.5 + 0.03 * hit, 0.6 + 0.08 * hit, 0.05, 0.95, 0.25, 0, -0.1, 1); elbow(p, i, 1, -0.3, -0.2); q[AR + i * AN + AC] = 0; } q[TL] = 0.9;
   } },
   /** the thing is in the air at once, so the arm comes over at once; the body follows it round */
-  throw: { feet: STAND, into: 0.05, len: 0.62, f(p, t, e) {
+  throw: { feet: STAND, into: 0.09, len: 0.62, f(p, t, e) {
     const q = p.q, i = e.o && e.o.side > 0 ? 0 : 1, d = i ? -1 : 1, w = key(t, 0.05, 1, 0.15, 0), k = key(t, 0.05, 0, 0.17, 1.12, 0.26, 1, 0.38, 0.75, 0.62, 0); body(p, -0.04 - 0.05 * k, 0.08 + 0.16 * k, -0.06 * w + 0.12 * k, -0.18 * w + 0.36 * k); q[HZ] = -0.03 * w + 0.05 * k; q[HW] = d * (-0.25 * w + 0.22 * k); q[CW] = d * (-0.45 * w + 0.45 * k); q[CR] = d * (0.12 * w - 0.12 * k); q[KP] = 0.12 * k - 0.08 * w; q[KW] = d * 0.1 * k; foot(p, i, 0.12, 0, -0.1, 0.4 * k, 0.25); foot(p, 1 - i, 0.12, 0, 0.13, 0, 0.1);
     arm(p, i, -3.25 * w - 0.5 * k - 0.15 - 2.2 * w * (1 - w), 0.6 * w + 0.1, -1.2 * w * w - 0.08, 0, 0.7 * w - 0.7 * k, 0.6 * w); arm(p, 1 - i, -1.5 * w + 0.7 * k, 0.65, -0.55); q[SQ] = 0.05 * w - 0.03 * k; q[TL] = 1;
   } },

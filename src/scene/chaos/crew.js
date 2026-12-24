@@ -68,8 +68,10 @@ export async function crew({ world, set, it }) {
   const DARK = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1), U = set.kit.U; let words = null, still = false; DARK.needsUpdate = true;
   const mute = (on) => { if (on === still) return; still = on; if (on) hush(); if (!U.uSay) return; if (on) { words = U.uSay.value; U.uSay.value = DARK; } else { U.uSay.value = words; words = null; } }, hush = () => { const b = bigScreen(world); if (b && b.root.visible) b.blank(); };
   const cam = operator(world);
-  function begin(o) { const p = world.pan ? world.pan.b : world.cam; X = { own: true, men: null, plan: [], at: '', on: null, eyes: null, was: { pos: p.pos.toArray(), look: p.look.toArray(), fov: p.fov } }; it.eye = lens; if (/scores|bridge/.test(o.place)) mute(true); /* elsewhere the name of the round stands there, and it stays */ }
-  function end() { const x = X; X = null; it.eye = null; mute(false); for (const n in A) clean(A[n]); rig.visible = false; if (!x.at || world.cam.pos.distanceTo(lens) > 0.05) return; if (x.at !== 'him' || world.pan) { world.shot(x.was, 0); return; } /* nobody else wants a picture yet: he keeps his a little, instead of half a second of the old one */ const mine = world.cam; later2(STAY, () => { if (!X && world.set === set && world.cam === mine && !world.pan) world.shot(x.was, 0); }); }
+  let left = null; function begin(o) { const p = world.pan ? world.pan.b : world.cam, was = left && same(left) ? left.was : { pos: p.pos.toArray(), look: p.look.toArray(), fov: p.fov }; if (left) { tidy(); left = null; } X = { own: true, men: null, plan: [], at: '', on: null, eyes: null, was }; it.eye = lens; if (/scores|bridge/.test(o.place)) mute(true); /* elsewhere the name of the round stands there, and it stays */ }
+  /** The last picture stays until somebody wants another one, STAY at the most, and whoever is in it stays, too: put back at once, half a second or a single frame of the old picture would flash up in between */
+  const tidy = () => { for (const n in A) if (!L || L.a !== A[n]) clean(A[n]); rig.visible = false; if (left) left.men = []; }, same = (m) => world.set === set && world.cam === m.cam && (!world.pan || world.pan === m.pan);
+  function end() { const x = X; X = null; it.eye = null; mute(false); if (!x.at || world.cam.pos.distanceTo(lens) > 0.05) { tidy(); return; } if (x.at === 'him' && !world.pan) tidy(); const me = left = { cam: world.cam, pan: world.pan, men: x.at === 'him' && !world.pan ? [] : x.men || [], was: x.was }; later2(STAY, () => { if (left !== me) return; tidy(); left = null; if (same(me)) world.shot(x.was, 0); }); }
 
   // ---- the picture is somebody else's: they stand at the back of it
   const tv = world.canvas.parentNode, eye = new T.PerspectiveCamera(), E = new T.Vector3(), box = (pts) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const q of pts) { if (!q) return null; a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[0]); d = Math.max(d, q[1]); } return [a, b, c, d]; };
@@ -108,6 +110,7 @@ export async function crew({ world, set, it }) {
     /** one beat (INTERFACE.md, 5a) → true: it is in the picture */
     crew(o) {
       if (!o || o.by === 'booth') return false;
+      if (o.on && left && !o.own) tidy();
       if (o.on) note = `${o.place || ''} ${o.sign || 'he speaks'}`;
       if (!o.on) { if (X) end(); if (L) { /* nobody waits for a lone one: it still gets its time */ if (world.set !== set) gone(); else L.over = true; } return true; }
       if (world.busyLine && (o.own || o.place !== 'wheel' || !set.root.visible)) return false; if (o.own) { if (L) gone(); if (!X) begin(o); if (o.sign) sign(o); else line(o); return true; }
@@ -118,8 +121,9 @@ export async function crew({ world, set, it }) {
       now += dt;
       for (const q of soon.slice()) if (now >= q[0]) { soon.splice(soon.indexOf(q), 1); q[1](); }
       if (X) { for (const q of X.plan.slice()) if (X && now >= q[0]) { X.plan.splice(X.plan.indexOf(q), 1); q[1](); } const h = head(host); for (const c of X.men || []) { if (c.a.body.gaze) c.a.body.gaze(h); c.a.update(dt, t); } }
+      if (left) { if (!same(left)) { tidy(); left = null; } else for (const c of left.men) c.a.update(dt, t); }
       if (L) { const a = L.a; if (a.body.gaze) a.body.gaze(null); a.update(dt, t); follow(dt); }
     },
-    reset() { if (X) end(); if (L) gone(); soon = []; },
+    reset() { if (X) end(); if (L) gone(); if (left) { tidy(); left = null; } soon = []; },
   }; return api;
 }

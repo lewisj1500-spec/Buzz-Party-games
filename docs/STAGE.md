@@ -85,6 +85,7 @@ Lewis, 24 December: "some of the animation and camera pans are a bit janky". So,
 - **A cut is a step**: another place, another person, or at least 1.5 times as large or as small. Otherwise no cut, the camera moves over (`frame()` in `src/tv/opening.js`, `closeOn`, `reading`). No picture is shorter than 1.2 s.
 - **A camera that runs after something** picture by picture (`heights.js`, `finale.js`, `along` in `_sketches.js`) uses `trail(x, v, to, dt)` from `world.js`: soft off the mark, never past it, the same on a slow machine. Never `x += (to - x) * k`, that sets off at full speed.
 - Whoever has been standing at the back of a picture "all along" is put there inside `unseen(world, f)` (`travel.js`), in the same tick as the cut; a moment later everybody sees them pop up.
+- **The same picture for one after the other** (`queue()` in `travel.js`): the camera begins every turn further back and comes up to whoever is on. If it stood still, everybody would jump one place along in front of the same wall.
 - While the camera is quick (`world.sweeping`) nothing is compiled, built or resized (`src/scene/ahead.js`, `_strained`), for two and a half seconds at the most.
 - Check it: `node tools/motion.mjs out.jsonl --secs 440 --play …`, then `python3 tools/motion.py out.jsonl --cam` (HARD, FAST, JUMP, SHORT, BROKEN, OFF), and `node --test tools/camera.test.mjs`. And look at it.
 

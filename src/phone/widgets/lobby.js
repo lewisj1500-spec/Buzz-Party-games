@@ -37,7 +37,7 @@ export function mount(box, p, api) {
         el('div.lb-two', show('voice', 'Host voice', [[true, 'On'], [false, 'Off']]), ears),
         el('div.lb-two', el('div.lb-set.lb-bots', { role: 'group', ariaLabel: 'Robots' }, el('span', 'Robots'), key('.lb-opt.lb-pm', { ariaLabel: 'One robot fewer', disabled: !p.bots, onclick: tick(() => api.cmd('unbot')) }, '−'), el('b', String(p.bots || 0)), key('.lb-opt.lb-pm', { ariaLabel: 'Add a robot', disabled: full, onclick: tick(() => api.cmd('bot')) }, '+')),
           key('.lb-btn.lb-lag', { onclick: tick(() => api.cmd('sync')) }, 'TV timing', el('small', typeof p.lag === 'number' ? 'Checked' : '14-second check'))),
-        key('.big', { onclick: tap(() => api.cmd('start')) }, 'Start the show'))
+        key('.big', { onclick: tap(() => api.cmd('start')) }, p.count === 1 && s.mode !== 'quiz' ? 'Start with two robots' : 'Start the show'))
         : el('div.lb.wait', el('h2', 'You’re in'), el('p.note', `${p.vipName || 'The first player'} starts the show when everyone’s in.`), you, others.length ? el('div.lb-in', { ariaLabel: 'Here so far' }, others.map(([who, name, look]) => el('span', { style: { '--c': PLAYER_LOOKS[look].color } }, el('i', pic('people', who, look)), name))) : null, ears, s.vic === 'dirty' ? el('p.note.small', 'Tonight you get the dirty Vic: rude, bored, and drunker every round.') : null);
     }
     w._step = step; box.replaceChildren(w); w.scrollTop = at;

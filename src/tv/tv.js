@@ -134,7 +134,7 @@ export class TV {
   _snug() { const p = this.bubbleText; p.style.width = ''; if (this.bubble.hidden || !p.firstChild || !p.offsetWidth) return; const r = document.createRange(); r.selectNodeContents(p); const l = [...r.getClientRects()], k = p.getBoundingClientRect().width / p.offsetWidth, c = getComputedStyle(p); if (l.length > 1) p.style.width = Math.ceil((Math.max(...l.map((q) => q.right)) - Math.min(...l.map((q) => q.left))) / k + parseFloat(c.paddingLeft) + parseFloat(c.paddingRight)) + 2 + 'px'; }
   /** the host's caption */
   say(text) {
-    const told = this.root.dataset.at === 'quiz' && this.stage.querySelector('.qfact'); this.bubble.hidden = !text || !!told; if (!text || told) return; /* the fact is there to be read: one thing at a time */ this.bubbleText.textContent = text; this.bubble.classList.toggle('long', text.length > 64); pop(this.bubble);
+    const told = this.root.dataset.at === 'quiz' && this.stage.querySelector('.qfact,.strap'); this.bubble.hidden = !text || !!told; if (!text || told) return; /* the fact is there to be read: one thing at a time */ this.bubbleText.textContent = text; this.bubble.classList.toggle('long', text.length > 64); pop(this.bubble);
     const quiz = this.root.dataset.at === 'quiz', art = quiz && this.stage.querySelector('.with-art'); this.bubble.classList.toggle('left', !!(quiz && this.stage.querySelector('.tall'))); if (art) art.classList.add('told'); this._snug();
   }
 
