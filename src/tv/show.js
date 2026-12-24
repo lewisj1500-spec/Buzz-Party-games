@@ -12,6 +12,7 @@ import { bigScreen } from '../scene/bigscreen.js';
 import { emblemOf, drawEmblem } from './emblems.js';
 import { CATS } from '../content/index.js';
 import { hall, waiting } from '../scene/hall.js';
+import { sketch, again } from '../scene/games/_sketches.js';
 import { Wheel, paint } from '../scene/wheel.js';
 
 const line3 = (x, y) => (e) => ({ pos: x.pos.map((v, k) => v + (y.pos[k] - v) * e), look: x.look.map((v, k) => v + (y.look[k] - v) * e), fov: x.fov + (y.fov - x.fov) * e });
@@ -101,12 +102,14 @@ export async function offer(tv, c, p, ids) {
 
 // ---------- there and back ----------
 /** names over heads that follow them; returns off() */
-export function nameTags(tv, c, players) {
+export function nameTags(tv, c, players, shown) {
   const box = el('div.fill'), tags = players.map((p) => [p, el('div.nametag', { style: { '--c': p.color, '--k': p.ink } }, token(p), p.name)]); box.append(...tags.map((x) => x[1])); tv.stage.append(box); if (!tv.world.on) return () => box.remove();
-  const off = c.raf((dt) => { const row = []; for (const [p, n] of tags) { const a = tv.world.actor(p); if (!a) continue; const q = a.peak(0.5); n._y = !(n._y > 130) || q.y < n._y ? q.y : n._y + (q.y - n._y) * (1 - Math.exp(-3 * (dt || 0.016))); q.y = n._y; /* up at once, down slowly */ n._w = n._w || n.offsetWidth; row.push({ n, x: q.x, y: Math.max(20, q.y - 60) }); n.classList.toggle('on', q.y > 130); }
+  const off = c.raf((dt) => { const row = []; for (const [p, n] of tags) { const a = tv.world.actor(p); if (!a) continue; const q = a.peak(0.5); n._y = !(n._y > 130) || q.y < n._y ? q.y : n._y + (q.y - n._y) * (1 - Math.exp(-3 * (dt || 0.016))); q.y = n._y; /* up at once, down slowly */ n._w = n._w || n.offsetWidth; row.push({ n, x: q.x, y: Math.max(20, q.y - 60), far: a.root.position.distanceTo(tv.world.camera.position) }); n._on = q.y > 130 && a.root.visible && !(shown && !shown(p)); }
+    // whoever stands in front covers more than half of the other name: then only the one in front is to be read
+    for (const a of row) for (const b of row) if (b.far > a.far + 0.25 && a.n._on && Math.abs(a.y - b.y) < 56 && (a.n._w + b.n._w) / 2 - Math.abs(a.x - b.x) > Math.min(a.n._w, b.n._w) * 0.5) b.n._on = false; for (const o of row) o.n.classList.toggle('on', o.n._on);
     // side by side, never one over another
-    row.sort((a, b) => a.x - b.x); for (let k = 0; k < 6; k++) for (let i = 1; i < row.length; i++) { const a = row[i - 1], b = row[i], d = (a.n._w + b.n._w) / 2 + 8 - (b.x - a.x); if (d > 0 && Math.abs(a.y - b.y) < 62) { a.x -= d / 2; b.x += d / 2; } }
-    for (const o of row) o.n.style.transform = `translate(${Math.round(o.x - o.n._w / 2)}px,${Math.round(o.y)}px)`; }); return () => { off(); box.remove(); };
+    const all = row.slice(); row.splice(0, row.length, ...all.filter((o) => o.n._on).sort((a, b) => a.x - b.x)); for (let k = 0; k < 6; k++) for (let i = 1; i < row.length; i++) { const a = row[i - 1], b = row[i], d = (a.n._w + b.n._w) / 2 + 8 - (b.x - a.x); if (d > 0 && Math.abs(a.y - b.y) < 62) { a.x -= d / 2; b.x += d / 2; } }
+    for (const o of all) o.n.style.transform = `translate(${Math.round(o.x - o.n._w / 2)}px,${Math.round(o.y)}px)`; }); return () => { off(); box.remove(); };
 }
 /** what the air sounds like where a game is played */
 const AIR = { hornets: 'dusk', heist: 'day', creep: 'night', shove: 'water', paint: 'day', chase: 'ravine', vines: 'water' };
@@ -154,20 +157,20 @@ async function through(tv, c, set, way, ready, holdFor, build, id) {
 }
 /** From the studio into the jungle: the gate opens, everybody runs for it, the camera follows through the leaves, and out of the light drops everybody's monkey, in the same order, with the same name. */
 export async function away(tv, c, x, i, n) {
-  const w = tv.world, r = x.round, way = WAYS[trip++ % WAYS.length], ps = c.players; tv.clearMarks(); tv.stage.replaceChildren(); tv.where('way'); music(c, ['tojungle', 'sting']); c.look('Into the jungle');
+  const w = tv.world, r = x.round, way = WAYS[trip++ % WAYS.length], ps = c.players; let skit = null; /* the scene that opens the game */ tv.clearMarks(); tv.stage.replaceChildren(); tv.where('way'); music(c, ['tojungle', 'sting']); c.look('Into the jungle');
   if (w.name !== 'jungle') {
     const set = w.set, placed = stand(w, 'gate', ps); if (w.on && set) {
       if (placed) { tv.pods.hidden = true; if (set.focus) set.focus('gate'); const big = announce(w, c, r, sortName(x)); if (big) c.sfx('reveal', { vol: 0.6 }); travel(w, GATE, { style: 'whip', ms: 700 }); await c.wait(1350); dress(w, true); if (set.gate) { const g0 = c.t(), o = c.raf(() => { const k = Math.min(1, (c.t() - g0) / 900); set.gate(k * k * (3 - 2 * k)); if (big) big.part(k * k * (3 - 2 * k)); if (k >= 1) o(); }); } sfx(c, ['gate', 'drumroll'], { dur: 0.8, vol: 0.5 }); await c.wait(420); } else { w.shot('wide', 500); await c.wait(300); }
       ps.forEach((p, k) => { const a = w.actor(p); if (!a) return; const q = a.root.position, to = placed ? V(q.x * 0.45, 0, -11.5) : V(q.x * 0.5, 0, q.z - 4.5); c.wait(k * 70).then(() => { a.play('run', { speed: 1.2 }).face('happy'); a.go(to, 1300, { ry: Math.PI, ease: 'in' }); }, () => {}); }); const g = shotOf(w, 'gate'); if (placed && g.through) w.fly(line3(GATE, { ...g.through, pos: [0, 2.6, -11.5] }), 2300, (k) => k * k); await c.wait(620);
     }
     await through(tv, c, 'jungle', way, () => {
-      tv.pods.hidden = false; dress(w, false);
+      tv.pods.hidden = !!skit; dress(w, false); if (skit) { skit.set(); return; }
       if (!w.on) return; const s = (w.hall && w.hall.shot) || shotOf(w, 'wide'), side = way.roll < 0 ? -1 : 1; w.busyLine = true; // slow and wide over the place it is played in, the monkeys small in it
       w.shot({ pos: [s.pos[0] + side * 3.2, s.pos[1] + 1.8, s.pos[2] + 2.4], look: [s.look[0] + side * 0.8, s.look[1], s.look[2]], fov: s.fov }, 0); travel(w, { pos: s.pos, look: s.look, fov: s.fov }, { ms: 3900, style: 'dolly' });
       ps.forEach((p, k) => { const a = w.actor(p); if (!a) return; const to = waiting(k, ps.length); a.root.scale.setScalar(1.3); a.put(to.clone().add(V(side * 2.5, 9, -1)), 0).play('fall').face('happy'); c.wait(520 + k * 120).then(() => { a.go(to, 460, { ease: 'in' }).then(() => { a.play('idle'); c.sfx('step', { player: p.look, vol: 0.7 }); }); }, () => {}); });
-    }, w.coming, () => hall(w, r.id), r.id);
+    }, w.coming, () => hall(w, r.id).then(async () => { skit = await sketch(w, c, r.id, ps, { short: again(c, r.id) }); }), r.id);
   } else w.shot('wide', 0);
-  const off = nameTags(tv, c, ps); try { await title(tv, c, x, i, n, 3000); } finally { off(); }
+  const off = nameTags(tv, c, ps, skit && skit.named); try { if (skit) await Promise.race([skit.play(), c.wait(12000)]); await title(tv, c, x, i, n, skit ? 2000 : 3000); } finally { off(); }
 }
 /** And back with the result: the winner's monkey goes first, and the same player's contestant comes out of the gate celebrating. */
 export async function home(tv, c, won, r) {

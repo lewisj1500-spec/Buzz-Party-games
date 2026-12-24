@@ -63,3 +63,5 @@ export async function yard(ctx, m) {
     done() { troop.done(); if (pic) { let gone = false; const free = () => { if (gone) return; gone = true; setTimeout(() => pic.free(), 300); }; if (root.parent) root.addEventListener('removed', free); else free(); } }, // the floor stays painted as long as the winner stands on it
   };
 }
+/** the same wet paint on the same stones, for the scene before the game (_sketches.js): stamp(0, x, z, radius, colour), flush() once a picture, free() */
+export function floorPaint(w, A) { const pic = new Picture(w.r, w.low), f = (pic.mesh = new T.Mesh(new T.PlaneGeometry(2 * W, 2 * D), wet(pic, A && A.floor && { map: A.floor.material.map, size: [22, 13] }, w.low))); f.rotation.x = -PI / 2; f.position.y = 0.006; f.renderOrder = 1; return pic; }

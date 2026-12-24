@@ -24,10 +24,10 @@ export async function hall(world, id) {
   if (!A.parts || !(A.floor || Object.keys(A.parts).length)) A.root.add(floor()); const h = (world.hall = { root: A.root, shot: A.shot || SHOT, keep: !!name, arena: name && A.parts ? A : null });
   // from the first frame on, also when the way here is skipped: its own camera, and the monkeys small in their places
   world.busyLine = true; world.shot(h.shot, 0); const ps = (world.players || []).filter((p) => world.actor(p)); ps.forEach((p, k) => { const a = world.actor(p); a.root.scale.setScalar(1.3); a.put(waiting(k, ps.length), 0).play('idle').face('happy'); });
-  world.clear = () => { delete world.add; delete world.remove; delete world.clear; world.hall = null; world.clear(); }; return h;
+  world.clear = () => { delete world.add; delete world.remove; delete world.clear; if (h.sketch) h.sketch.stop(); /* the scene in it: games/_sketches.js */ world.hall = null; world.clear(); }; return h;
 }
 export function carry(world) {
-  const h = world.hall; if (!h || !h.keep) return;
+  const h = world.hall; if (h && h.sketch) h.sketch.stop(); if (!h || !h.keep) return;
   world.add = (o) => {
     if (o !== h.root && /^arena /.test(o.name)) { const s = world.scene, was = [s.background, s.fog, world.r && world.r.toneMappingExposure], old = h.root; h.root = o; delete world.add; world.scene.remove(old); world.extras.delete(old); s.background = was[0]; s.fog = was[1]; if (world.r) world.r.toneMappingExposure = was[2]; world.set.root.visible = false; }
     return Object.getPrototypeOf(world).add.call(world, o);
