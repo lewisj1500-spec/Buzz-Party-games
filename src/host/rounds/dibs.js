@@ -22,9 +22,9 @@ export default {
 
 async function question(ctx, q, i, of) {
   const { options, right } = deal(q), words = q.q.split(' '), double = i === of - 1 ? 2 : 1, locked = new Set(), struck = new Set(), w = ctx.world, tv = ctx.tv;
-  const spans = words.map((x) => el('span.w', x)), prize = el('div.worth'), opts = options.map((t, k) => el(`div.opt.c${k}`, { className: `opt c${k}` + (t.length > 25 ? ' long' : '') }, shape(k), el('span', t))), post = el('div.opts.held', opts);
+  const last = ctx.time(LAST), choose = ctx.time(PICK), spans = words.map((x) => el('span.w', x)), prize = el('div.worth'), opts = options.map((t, k) => el(`div.opt.c${k}`, { className: `opt c${k}` + (t.length > 25 ? ' long' : '') }, shape(k), el('span', t))), post = el('div.opts.held', opts);
   const root = el('div.fill.dibs', el('div.qtab', el('span', double > 1 ? 'Last one: double points' : `${i + 1} of ${of}`)), el('div.qboard', { className: 'qboard' + (q.q.length > 88 ? ' long' : '') }, el('div', spans.map((s, k) => (k ? [' ', s] : s)).flat())), prize, post);
-  const everybody = (cut) => { if (cut) wide(ctx, i, 16000); else still(ctx, 0); }; tv.clearMarks(); tv.tell(); tv.say(''); calm(ctx); ctx.screen(root); everybody(true);
+  const everybody = (cut) => { if (cut) wide(ctx, i, 12000 + last); else still(ctx, 0); }; tv.clearMarks(); tv.tell(); tv.say(''); calm(ctx); ctx.screen(root); everybody(true);
   let shown = 0, due = 0, over = 0; // words on the screen, ms until the next one, ms since the last one
   const total = q.q.length, unread = () => words.slice(shown).join(' ').length / total, worth = () => Math.round((BASE + EARLY * unread()) * double / 10) * 10, value = () => (prize.textContent = '+' + fmt(worth()));
   const word = () => { spans[shown++].classList.add('on'); value(); ctx.sfx('tick', { vol: 0.35 }); };
@@ -37,18 +37,18 @@ async function question(ctx, q, i, of) {
     // ---- everyone's buzzer is live
     const presses = []; let first = null, sealed = false, clock = null; if (shown < words.length) ctx.music('buzzwait');
     /** the same frame the press is accepted: text frozen, lights out, spotlight, their buzzer */
-    const seize = (p) => { tv.tell(); first = p; root.classList.add('shut'); if (clock) { clock.stop(); clock = null; } ctx.music(null); ctx.sfx('buzz', { player: p.look }); tv.tell(p, 'First!'); w.cue('buzz', { player: p, ms: PICK + 2500 }); pick(ctx, p, PICK + 1500); act(ctx, p, 'idle', 'happy'); };
+    const seize = (p) => { tv.tell(); first = p; root.classList.add('shut'); if (clock) { clock.stop(); clock = null; } ctx.music(null); ctx.sfx('buzz', { player: p.look }); tv.tell(p, 'First!'); w.cue('buzz', { player: p, ms: choose + 2500 }); pick(ctx, p, choose + 1500); act(ctx, p, 'idle', 'happy'); };
     const h = ctx.open({ w: 'pad', to: can, p: { dome: { label: 'Dibs!' }, bars: [null, null, null, null], note: 'Know it? Hit it!' },
       input(p, k, d, ms) {
         if (k !== 'a' || d !== 'dome' || p.gone || presses.some((x) => x.p === p)) return; presses.push({ p, ms }); const best = presses.slice().sort((a, b) => a.ms - b.ms)[0];
         if (!sealed && best.p !== first) seize(best.p); // a phone on slow Wi-Fi may really have been earlier: its own clock decides, for a moment
       },
-      async bot(p, emit, wait) { const b = plans.get(p); if (!b) return; for (;;) { await wait(40); const at = shown < words.length ? shown / words.length : 1 + over / LAST; if (at >= b.at) break; } await wait(120 + Math.random() * 380); emit('a', 'dome'); } });
-    let last = ctx.t();
+      async bot(p, emit, wait) { const b = plans.get(p); if (!b) return; for (;;) { await wait(40); const at = shown < words.length ? shown / words.length : 1 + over / last; if (at >= b.at) break; } await wait(120 + Math.random() * 380); emit('a', 'dome'); } });
+    let then = ctx.t();
     try {
       while (!first) {
-        await ctx.wait(20); if (first) break; const t = ctx.t(), dt = t - last; last = t; due -= dt;
-        if (shown < words.length) { if (due <= 0) { word(); due = Math.max(0, due + PACE); } } else { if (!clock) { clock = tv.timer((LAST - over) / ctx.k, ctx.clock); ctx.sfx('tock'); } over += dt; if (over >= LAST) break; }
+        await ctx.wait(20); if (first) break; const t = ctx.t(), dt = t - then; then = t; due -= dt;
+        if (shown < words.length) { if (due <= 0) { word(); due = Math.max(0, due + PACE); } } else { if (!clock) { clock = tv.timer((last - over) / ctx.k, ctx.clock); ctx.sfx('tock'); } over += dt; if (over >= last) break; }
         if (!ctx.players.some((p) => can.includes(p) && !p.gone)) break;
       }
       if (first) { await ctx.wait(GRACE); sealed = true; const p = first, mine = presses.find((x) => x.p === p).ms; ctx.look(`${p.name} was first`, ctx.players.filter((x) => x !== p && !can.includes(x))); ctx.fx(p, 'turn'); await ctx.wait(CLOSE - GRACE); const gap = Math.min(...presses.filter((x) => x.p !== p).map((x) => x.ms - mine)); if (gap < CLOSE) tv.tell(p, `by ${(Math.max(10, gap) / 1000).toFixed(2)} s`); }
@@ -57,7 +57,7 @@ async function question(ctx, q, i, of) {
 
     // ---- the answers, for one player only
     const p = first, sum = worth(), left = ctx.players.filter((x) => x !== p); ctx.look(`${p.name} got there first`, left); await ctx.wait(260); post.classList.remove('held'); ctx.sfx('swoosh'); act(ctx, p, 'think', 'think');
-    const got = ctx.players.includes(p) ? await ctx.ask({ w: 'pad', to: [p], ms: PICK, p: { dome: false, bars: options.map((text, k) => ({ text, off: struck.has(k) })), note: 'Which one?' }, ok: (_, d) => d >= 0 && d < options.length && !struck.has(d), onAnswer: (x, a) => { opts[a.d].style.setProperty('--who', x.color); opts[a.d].style.setProperty('--whok', x.ink); opts[a.d].dataset.s = 'pick'; ctx.sfx('lock', { player: x.look }); },
+    const got = ctx.players.includes(p) ? await ctx.ask({ w: 'pad', to: [p], ms: choose, p: { dome: false, bars: options.map((text, k) => ({ text, off: struck.has(k) })), note: 'Which one?' }, ok: (_, d) => d >= 0 && d < options.length && !struck.has(d), onAnswer: (x, a) => { opts[a.d].style.setProperty('--who', x.color); opts[a.d].style.setProperty('--whok', x.ink); opts[a.d].dataset.s = 'pick'; ctx.sfx('lock', { player: x.look }); },
       bot: () => { const b = plans.get(p), rest = [0, 1, 2, 3].filter((k) => k < options.length && !struck.has(k)); return { after: 900 + Math.random() * 1500, d: b && b.sure && Math.random() < 0.94 ? right : rest[Math.floor(Math.random() * rest.length)] }; } }) : new Map();
     tv.tell(); const x = got.get(p), good = !!x && x.d === right, s = p.stats; if (x) opts[x.d].dataset.s = ''; s.asked++;
     if (good) {

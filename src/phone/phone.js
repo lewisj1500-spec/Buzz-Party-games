@@ -12,7 +12,9 @@ const root = document.getElementById('phone');
 installPrint(); favicon();
 const top = el('header.top'), main = el('main.main'), hold = el('div.hold', { hidden: true }), cover = el('div.cover', { hidden: true });
 let ses = null, cur = null, last = null, me = null, code = '', mounting = 0;
-const loaded = {};
+const loaded = {}, WIDGETS = ['ready', 'look', 'pad', 'spin', 'stick', 'pick', 'type', 'end', 'lobby']; let early = false;
+/** all of them while there is time: then nobody waits for a page in the middle of a game, and a new version that goes online during a show cannot get between its parts (the TV does the same, tv/whole.js) */
+async function whole() { if (early) return; early = true; for (const w of WIDGETS) { await new Promise((r) => setTimeout(r, 150)); if (!loaded[w]) await import(`./widgets/${w}.js`).then((m) => { loaded[w] = loaded[w] || m; }, () => {}); } }
 
 export function parseCode() { const h = location.hash.slice(1).split('.'); return { code: (h[0] || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), key: h[1] || '' }; }
 
@@ -69,7 +71,7 @@ async function onView(v) {
   if (turn !== mounting) return; // a newer view arrived while loading
   if (cur && cur.destroy) cur.destroy(); root.dataset.solo = root.dataset.lay = ''; // the layout belongs to the handset: whatever comes without it starts clean
   const box = el('div.widget.w-' + v.w); main.replaceChildren(box);
-  const vid = v.vid;
+  setTimeout(whole, 1500); const vid = v.vid;
   cur = mod.mount(box, v.p, {
     /** send one reliable input: kind + data */
     send: (k, d) => { if (last.vid === vid && !last.paused) ses.input(vid, k, d); },

@@ -10,6 +10,7 @@ import { qrSvg } from '../shared/qr.js';
 import { loadRounds, ROUNDS } from '../host/rounds/index.js';
 import { loadBanks } from '../content/index.js';
 import { store } from '../shared/util.js';
+import { whole } from './whole.js';
 
 const params = new URLSearchParams(location.search);
 const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', rnd = (n, set) => Array.from(crypto.getRandomValues(new Uint32Array(n)), (x) => set[x % set.length]).join('');
@@ -35,7 +36,7 @@ async function boot() {
   if (mode === 'lan') { try { const j = await (await fetch('/pq-lan?info')).json(); if (/^(localhost|127\.)/.test(location.hostname) && j.ip) base = new URL('play.html', `http://${j.ip}:${j.port}/`); } catch { /* use our own address */ } }
   const net = params.get('net'); if (net && net !== 'page') base.searchParams.set('net', net);
   tv.setJoin({ code: room.code, url: base.host + base.pathname.replace(/play\.html$/, ''), full: `${base}#${room.code}`, qr: qrSvg(`${base}#${room.code}`) });
-  tv.lobby(game); audio.music('lobby'); tv.early();
+  tv.lobby(game); audio.music('lobby'); tv.early(); setTimeout(whole, 1500);
 }
 boot();
 addEventListener('beforeunload', (e) => { if (game.phase === 'show') e.preventDefault(); });

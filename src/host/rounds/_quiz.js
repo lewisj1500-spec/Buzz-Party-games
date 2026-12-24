@@ -13,25 +13,25 @@ const asks = async (ctx, o) => { const lv = evening.level; if (evening.night && 
 export const knows = (p, d = 2) => Math.random() < clamp(p.skill + (2 - d) * 0.12, 0.12, 0.95);
 /**
  * o: { tall: answers in one column on the left, for sets that need the full height; extra: a node that goes up with the board;
- *   q (question object with q, a, w, d, cat, fact), options?, right?, ms = 12000, n, of, art, to?: who may answer, read?: ms before answers open, timer?, until?, music? (bed instead of 'think'), musicOpts?, dome?(player) → {label} when the buzzer is an answer too (d = 'dome'), bot?(player) → {after, d} | undefined }
- * → { board, options, right, got: Map(player → {d, ms}) }. Nothing on phones or the TV gives the answer away before reveal().
+ *   q (question object with q, a, w, d, cat, fact), options?, right?, ms = 12000 (as at the normal setting: ctx.time() is applied here), open?(ms): called as the answers open, n, of, art, to?: who may answer, read?: ms before answers open, timer?, until?, music? (bed instead of 'think'), musicOpts?, dome?(player) → {label} when the buzzer is an answer too (d = 'dome'), bot?(player) → {after, d} | undefined }
+ * → { board, options, right, got: Map(player → {d, ms}), ms: how long they had }. Nothing on phones or the TV gives the answer away before reveal().
  */
 export async function ask(ctx, o) {
-  const dealt = o.options ? o : deal(o.q), options = dealt.options, right = dealt.right, ms = o.ms || 12000;
+  const dealt = o.options ? o : deal(o.q), options = dealt.options, right = dealt.right, ms = ctx.time(o.ms || 12000);
   await ctx.landed(); await asks(ctx, o); ctx.tv.clearMarks(); const board = questionBoard({ q: o.text || o.q.q, options, cat: o.q.cat, n: o.n, of: o.of, art: o.art, hold: true }); if (o.tall) board.node.classList.add('tall'); if (o.extra) board.node.append(o.extra); ctx.screen(board.node);
   const w = ctx.world, read = o.read === undefined ? 350 + (o.text || o.q.q).length * 40 : o.read, live = !o.tall && !o.extra && !o.art && directed(w), i = (o.n || 1) - 1; board.live = live; // live: this question is cut like television, see travel.js
   if (!live) w.shot('question'); else if (read < 1200 || !reading(w, i, read + 400)) thinking(w, ctx.players.length, i, ms + read); else { board.node.classList.add('read'); posed(w, o.q.cat, o.text || o.q.q, o.of > 1 ? `Question ${o.n} of ${o.of}` : ''); }
-  ctx.look('Read the question'); await ctx.wait(read); if (live && read >= 1200) { subject(w); board.node.classList.remove('read'); thinking(w, ctx.players.length, i, ms + 1500); } board.open(); ctx.music(o.music || 'think', o.musicOpts);
+  ctx.look('Read the question'); await ctx.wait(read); if (live && read >= 1200) { subject(w); board.node.classList.remove('read'); thinking(w, ctx.players.length, i, ms + 1500); } board.open(); ctx.music(o.music || 'think', o.musicOpts); if (o.open) o.open(ms);
   const busy = new Set(); for (const p of o.to || ctx.players) ctx.wait(250 + Math.random() * 1700).then(() => { const a = w.actor(p); if (!busy.has(p) && !busy.over && a && !w.busyLine && a.base.name === 'idle') a.play('think').face('think'); }, () => {}); // one after the other gets down to it, until they have answered
   const got = await ctx.ask({ w: 'pad', to: o.to, p: (pl) => ({ dome: (o.dome && o.dome(pl)) || undefined, bars: [0, 1, 2, 3].map((i) => (options[i] === undefined ? null : { text: options[i] })), note: typeof o.note === 'function' ? o.note(pl) : o.note }), ms, until: o.until, timer: o.timer, ok: (p, d) => (d === 'dome' ? !!(o.dome && o.dome(p)) : d >= 0 && d < options.length),
     onAnswer: (p, a, map) => { busy.add(p); ctx.tv.mark(p, 'in'); ctx.sfx('lock', { player: p.look }); if (o.onAnswer) o.onAnswer(p, a, map); },
-    bot: (p) => (o.bot && o.bot(p)) || ({ after: 1200 + Math.random() * ms * (0.75 - p.skill * 0.4), d: knows(p, o.q.d) ? right : (right + 1 + Math.floor(Math.random() * (options.length - 1))) % options.length }) });
+    bot: (p) => (o.bot && o.bot(p)) || ({ after: 1200 + Math.random() * ms * (0.75 - p.skill * 0.4), grows: true, d: knows(p, o.q.d) ? right : (right + 1 + Math.floor(Math.random() * (options.length - 1))) % options.length }) });
   busy.over = true; if (!o.until) await second(ctx, { board, options, right, got, d: o.q.d });
   return { board, options, right, got, ms };
 }
 /** 'Second chance', won in the jungle: whoever holds it and got it wrong may choose again from what is left, without the bonus for speed */
 async function second(ctx, { board, options, right, got, d }) {
-  const who = ctx.players.filter((p) => ctx.prize(p) === 'second' && got.has(p) && got.get(p).d !== right); if (!who.length) return; const LIMIT = 5000;
+  const who = ctx.players.filter((p) => ctx.prize(p) === 'second' && got.has(p) && got.get(p).d !== right); if (!who.length) return; const LIMIT = ctx.time(5000);
   // the same picture, but the lights go down on everybody else, and the podium says what is happening
   ctx.sfx('steal'); const card = el('div.qfact', `Not that one. ${names(who)} may choose again.`), w = ctx.world; board.node.append(card); ctx.tv.clearMarks(); w.cue('spot', { player: who[0], ms: LIMIT + 1500 }); for (const p of ctx.players) if (!who.includes(p) && w.set && w.set.mark && w.actor(p)) w.set.mark(w.actor(p), 'dim'); for (const p of who) { ctx.spend(p, 'Second chance'); ctx.fx(p, 'turn'); ctx.tv.tell(p, 'Try again'); ctx.tv.mark(p, 'hot'); const a = w.actor(p); if (a) a.play('think').face('shock'); }
   const was = new Map(who.map((p) => [p, got.get(p).d])), again = await ctx.ask({ w: 'pad', to: who, ms: LIMIT, p: (p) => ({ bars: options.map((text, i) => ({ text, off: i === was.get(p) })), note: 'Not that one. Choose again' }), ok: (p, x) => x >= 0 && x < options.length && x !== was.get(p), onAnswer: (p) => { ctx.tv.tell(p); ctx.tv.mark(p, 'in'); ctx.sfx('lock', { player: p.look }); },

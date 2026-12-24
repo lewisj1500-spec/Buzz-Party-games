@@ -7,6 +7,7 @@ import { compose, tonight, firstBeat } from '../content/openings.js';
 import { Director } from './director.js';
 import { Crew } from './crew.js';
 import { evening } from './evening.js';
+import { untrue } from '../shared/pace.js';
 
 const KEEP = 140, PATIENCE = 5000, CHAIN = 30000; // recordings kept in memory · how long a line that has to be said waits for a decisive moment to pass · the longest that one of tonight's lines may take with everything behind it
 /** ms a caption stays: long enough to read; the more he has had, the longer he takes */
@@ -17,7 +18,7 @@ export class Host {
   /** pack: { clips: { id: ms }, url(id) }, for the tests */
   constructor(tv, audio, pack = { clips: CLIPS, url: clipUrl }) {
     this.tv = tv; this.audio = audio; this.pack = pack; this.enabled = true; this.n = 0; this.clips = new Map(); this.ways = new Map(); this.way = -1; this.run = null; this.told = null; this.voice = null; this.endsAt = 0; this.beats = null; this.chain = this.coming = null;
-    const some = Object.keys(pack.clips).length > 0; this.director = new Director({ lines: linesOf, now: () => evening, t: () => this.t(), secs: (l) => this.secs(l), spoken: (l) => this._has(l), hears: () => this.voiced && some });
+    const some = Object.keys(pack.clips).length > 0; this.director = new Director({ lines: linesOf, now: () => evening, t: () => this.t(), secs: (l) => this.secs(l), spoken: (l) => this._has(l), hears: () => this.voiced && some, untrue: (l) => !!this.game && untrue(l.text, this.game.settings.time) });
     this.crew = new Crew(this); evening.on(() => { this._colours(); this._soon(); });
   }
   get voiced() { return !!this.game && this.enabled && this.game.settings.voice && !this.game.speed; }
@@ -86,7 +87,7 @@ export class Host {
     const s = o.signal, turn = (this.turn = (this.turn || 0) + 1), go = async () => {
       const k = this.game.speed || 1, sleep = (ms) => (s ? this.game.clock.wait(ms / k, s) : new Promise((r) => this.game.clock.after(ms / k, r)));
       if (c.beat) await sleep(c.beat); for (let w = 0; d.held && c.rank > 2 && w < PATIENCE; w += 100) await sleep(100); if (turn !== this.turn || (d.held && c.rank < 3) || (s && s.aborted)) return; // somebody else was quicker, or the moment has gone
-      const began = (ms, voice) => { d.began(c, ms); if (o.began) o.began(ms, voice); }; if (c.night) await this._night(c, o, began); else await this.say(c.line, { ...o, p: c.p, began }); if (c.key !== 'saga') this.ahead([key]);
+      const began = (ms, voice) => { d.began(c, ms); if (o.began) o.began(ms, voice); }; if (c.night) await this._night(c, o, began); else await this.say(c.line, { ...o, p: c.p, began }); if (c.key !== 'saga') this.ahead([key], { room: o.room, all: !vars.p });
     };
     const own = c.night ? (this.coming = {}) : null, end = go().finally(() => { if (this.near === end) this.near = null; if (this.coming === own) this.coming = null; }); this.near = end; if (o.wait === false) { end.catch(() => {}); return Promise.resolve(true); } return end.then(() => true);
   }

@@ -11,7 +11,7 @@ export default {
     const qs = ctx.questions.take({ type: 'num', n: 3, level: ctx.game.settings.level, filter: (q) => q.q.length <= 84 }), set = new Ruler(ctx);
     try {
       for (let n = 0; n < qs.length; n++) {
-        const q = qs[n], up = UP[n], ms = up * (1 + BACK), at = new Map(), span = q.max - q.min, value = (k) => clamp(q.min + Math.round(k * span / q.step) * q.step, q.min, q.max), along = (v) => (v - q.min) / span, path = (t) => (t < up ? t / up : Math.max(0, 1 - (t - up) / (up * BACK)));
+        const q = qs[n], up = ctx.time(UP[n]), ms = up * (1 + BACK), at = new Map(), span = q.max - q.min, value = (k) => clamp(q.min + Math.round(k * span / q.step) * q.step, q.min, q.max), along = (v) => (v - q.min) / span, path = (t) => (t < up ? t / up : Math.max(0, 1 - (t - up) / (up * BACK)));
         ctx.tv.clearMarks(); set.screen(questionBoard({ q: q.q, cat: q.cat, n: n + 1, of: qs.length }).node); set.start(!n); set.say(text(q, q.min)); ctx.look('Read the question'); await ctx.wait(reading(q.q));
         ctx.music('think'); const t0 = ctx.t(); set.sweep(() => path(ctx.t() - t0), (k) => text(q, value(k)));
         const props = (p) => ({ multi: true, dome: at.has(p) ? false : { label: 'Stop!' }, bars: [], big: at.has(p) ? text(q, at.get(p)) : undefined, locked: at.has(p) });

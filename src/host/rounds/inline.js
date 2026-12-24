@@ -15,7 +15,7 @@ export default {
         const options = idx.map((i) => q.items[i]), right = [0, 1, 2, 3].map((k) => idx.indexOf(k)), order = new Map();
         ctx.tv.clearMarks(); const board = questionBoard({ q: q.q, options, cat: q.cat, n: n + 1, of: qs.length, hold: true }); pit.screen(board.node); pit.start(); ctx.look('Read the question'); await ctx.wait(reading(q.q)); board.open(); ctx.music('think');
         const props = (p) => { const l = order.get(p) || []; return { multi: true, dome: l.length && l.length < 4 ? { label: 'Clear' } : false, bars: options.map((text) => ({ text })), picked: l, locked: l.length === 4 }; };
-        await gather(ctx, { ms: TIME[n], p: props,
+        await gather(ctx, { ms: ctx.time(TIME[n], 'think'), p: props,
           press(p, id, ms, h) {
             let l = order.get(p) || []; if (id === 'dome') { if (!l.length) return false; order.set(p, []); pit.kick(p); ctx.sfx('swoosh', { player: p.look }); h.set(p, props(p)); return false; }
             if (!(id >= 0 && id < 4) || l.includes(id)) return false; l = [...l, id]; order.set(p, l); pit.drop(p); ctx.sfx(l.length === 4 ? 'lock' : 'pop', { player: p.look, pitch: 0.9 + l.length * 0.12 }); if (l.length === 4) ctx.tv.mark(p, 'in'); h.set(p, props(p)); return l.length === 4;

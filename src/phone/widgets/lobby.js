@@ -1,6 +1,7 @@
 import { el, store } from '../../shared/util.js';
 import { PLAYER_LOOKS, MAX_PLAYERS, OFFER, faceFile } from '../../shared/brand.js';
 import { key, sound } from '../feel.js';
+import { PACES, secondsOf, paceOf } from '../../shared/pace.js';
 // The waiting room (css/phone-lobby.css). First page: who you are and your colour. Second: you wait; the lead player sets the show up and starts it.
 // Two people may be the same character (a face somebody has already wears their name), a colour belongs to one person only.
 let step = store.get('who', null) === null || store.get('look', null) === null ? 0 : 1; // whoever has played before is ready at once
@@ -26,12 +27,13 @@ export function mount(box, p, api) {
         el('h3', 'Colour'), el('div.lb-row', PLAYER_LOOKS.map((l, i) => { const gone = i !== me.look && taken.includes(i), by = (p.has || [])[i] || 'somebody'; return key('.lb-hue', { ariaLabel: gone ? `${l.name}, taken by ${by}` : l.name, disabled: gone, ariaPressed: String(i === me.look), style: { '--c': l.color }, onclick: hue(i) }, el('i'), el('small', gone ? 'Taken' : l.name)); /* whose it is stands on the faces above */ })),
         key('.big', { onclick: tap(() => { store.set('who', me.who); store.set('look', me.look); step = 1; again(); }) }, 'Ready'));
     } else {
-      const seg = (label, on, opts, set) => el('div.lb-set', { role: 'group', ariaLabel: label }, el('span', label), opts.map(([val, t]) => key('.lb-opt', { ariaPressed: String(on === val), onclick: tick(() => set(val)) }, t))), show = (k, label, opts) => seg(label, s[k], opts, (val) => api.cmd('set', { k, v: val }));
+      const seg = (label, on, opts, set) => el('div.lb-set', { role: 'group', ariaLabel: label }, el('span', label), opts.map(([val, t, say]) => key('.lb-opt', { ariaPressed: String(on === val), onclick: tick(() => set(val)), ...(say ? { ariaLabel: say } : {}) }, t))), show = (k, label, opts) => seg(label, s[k], opts, (val) => api.cmd('set', { k, v: val }));
       const others = (p.cast || []).filter((x) => x[2] !== v.me.look), ears = seg('Phone sounds', sound.on, [[true, 'On'], [false, 'Off']], (val) => { sound.set(val); again(); }), full = taken.length >= MAX_PLAYERS;
       const you = el('div.lb-you', key('.lb-card', { ariaLabel: 'Wave on the TV', onclick: tap(() => api.cmd('react', 0)) }, ...pair(me.who, me.look)), key('.lb-btn', { onclick: go(0) }, 'Change character or colour'));
       const vic = seg('Vic', vicOf(s)[0], VIC, (val) => api.cmd('set', { k: 'vic', v: val })); vic.classList.add('lb-vic'); vic.append(el('small', vicOf(s)[2]));
+      const pace = seg('Time to answer', paceOf(s.time), Object.keys(PACES).map((k) => [k, [PACES[k].name, el('small', secondsOf(k) + ' s')], `${PACES[k].name}, ${secondsOf(k)} seconds for an ordinary question`]), (val) => api.cmd('set', { k: 'time', v: val })); pace.classList.add('lb-time');
       w = v.vip ? el('div.lb.lead', you,
-        show('mode', 'Show', [['mix', 'Full mix'], ['quiz', 'Quiz'], ['jungle', 'Jungle']]), vic, show('length', 'Length', [['quick', 'Quick'], ['standard', 'Standard'], ['long', 'Long']]), show('level', 'Questions', [['easy', 'Easy'], ['mixed', 'Pub quiz'], ['hard', 'Fiendish']]),
+        show('mode', 'Show', [['mix', 'Full mix'], ['quiz', 'Quiz'], ['jungle', 'Jungle']]), vic, show('length', 'Length', [['quick', 'Quick'], ['standard', 'Standard'], ['long', 'Long']]), show('level', 'Questions', [['easy', 'Easy'], ['mixed', 'Pub quiz'], ['hard', 'Fiendish']]), pace,
         el('div.lb-two', show('voice', 'Host voice', [[true, 'On'], [false, 'Off']]), ears),
         el('div.lb-two', el('div.lb-set.lb-bots', { role: 'group', ariaLabel: 'Robots' }, el('span', 'Robots'), key('.lb-opt.lb-pm', { ariaLabel: 'One robot fewer', disabled: !p.bots, onclick: tick(() => api.cmd('unbot')) }, '−'), el('b', String(p.bots || 0)), key('.lb-opt.lb-pm', { ariaLabel: 'Add a robot', disabled: full, onclick: tick(() => api.cmd('bot')) }, '+')),
           key('.lb-btn.lb-lag', { onclick: tick(() => api.cmd('sync')) }, 'TV timing', el('small', typeof p.lag === 'number' ? 'Checked' : '14-second check'))),

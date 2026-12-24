@@ -3,6 +3,7 @@ import { AbortError } from './clock.js';
 import { clamp, now, el, fmt } from '../shared/util.js';
 import { address } from '../tv/show.js';
 import { PRIZES, DOUBLE_MAX, TOP_UP } from './prizes.js';
+import { timeFor, easeOf } from '../shared/pace.js';
 
 let VID = 1;
 
@@ -28,6 +29,8 @@ export class RoundCtx {
   t() { return this.clock.t() * this.k; }
   /** how far behind the picture on this TV is, in show time (sync.js). Press times already allow for it; whatever closes a window for presses waits this much longer */
   get lag() { return (this.game.lag || 0) * this.k; }
+  /** how long people get tonight for something that takes ms at the normal setting. kind: 'pick' (default) 'think' 'type' 'said' 'patience', see shared/pace.js. Give it to everything that hangs on that time: ask, clock, robots, camera, words */
+  time(ms, kind) { return timeFor(this.game.settings.time, ms, kind); }
   wait(ms) { return this.clock.wait(ms / this.k, this.signal); }
   raf(fn) { const k = this.k; return this.clock.raf((dt, t) => fn(dt * k, t * k), this.signal); }
   check() { if (this.signal.aborted) throw new AbortError(); }
@@ -91,7 +94,7 @@ export class RoundCtx {
   /**
    * Ask every player for ONE answer. Resolves to Map(player -> {d, ms}) in press order.
    * o: open() options plus {ms: time limit, grace, until: 'all'|'first'|fn(map)->bool, ok(player,d)->bool,
-   *    onAnswer(player, ans, map), timer: true|false, bot(player) -> {after, d} | null}
+   *    onAnswer(player, ans, map), timer: true|false, bot(player) -> {after, d, grows?: `after` got longer with ms} | null}
    */
   async ask(o) {
     const got = new Map(), limit = o.ms || 15000, real = limit / this.k;
@@ -101,7 +104,9 @@ export class RoundCtx {
       if (o.until === 'first') return got.size > 0;
       return [...h.who].every((p) => got.has(p) || (!p.up && !p.bot) || p.gone);
     };
-    const bot = o.bot && (async (pl, emit, wait) => { const b = o.bot(pl); if (b) { await wait(b.after); emit('a', b.d); } });
+    /** with more time robots think longer too; but as soon as no person is still thinking they go on at the normal pace, so nobody waits for them longer than usual */
+    const ease = easeOf(this.game.settings.time), think = async (ms, wait) => { if (ease === 1) return wait(ms); for (let left = ms, t = this.t(); left > 0;) { await wait(Math.min(100, left)); const n = this.t(); left -= (n - t) * ([...h.who].some((p) => !p.bot && !p.gone && p.up && !got.has(p)) ? 1 : ease); t = n; } };
+    const bot = o.bot && (async (pl, emit, wait) => { const b = o.bot(pl); if (b) { await (b.grows ? think(b.after, wait) : wait(b.after)); emit('a', b.d); } });
     const h = this.open({
       ...o, ms: limit, bot,
       input: (pl, k, d, ms) => {
@@ -140,8 +145,8 @@ export class RoundCtx {
   spend(pl, text) { pl.prize = null; this.note(pl, text); this.tv.spent(pl, text); }
   /** a reason for points, for the scoreboard */
   note(pl, text) { const l = this.notes.get(pl); if (l) l.push(text); else this.notes.set(pl, [text]); }
-  /** Points for a correct answer: 700 flat plus up to 300 for speed (full bonus inside the first 2 s). */
-  speedPoints(ms, limit, max = 1000) { return Math.round((max * 0.7 + max * 0.3 * clamp(1 - (ms - 2000) / (limit - 2000), 0, 1)) / 10) * 10; }
+  /** Points for a correct answer: 700 flat plus up to 300 for speed (full bonus inside the first sixth of the time: 2 s of 12). limit: the time they really had */
+  speedPoints(ms, limit, max = 1000) { const free = limit / 6; return Math.round((max * 0.7 + max * 0.3 * clamp(1 - (ms - free) / (limit - free), 0, 1)) / 10) * 10; }
 
   say(text, o) { return this.game.host.say(text, { signal: this.signal, ...o }); }
   line(key, vars, o) { return this.game.host.line(key, vars, { signal: this.signal, ...o }); }

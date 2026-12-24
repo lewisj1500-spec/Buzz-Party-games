@@ -5,9 +5,8 @@
 // Nobody ready at all: it waits, and says nothing. ?ready=0 leaves the step out (filming single rounds).
 import { briefOf } from '../content/briefs.js';
 import { board } from '../tv/ready.js';
-import { CALL, ANY, OFF, AGAIN, ROBOT, missing, enough, mayStart, Enough, soft } from './ready-rules.js';
+import { CALL, ANY, OFF, AGAIN, ROBOT, GO, missing, enough, mayStart, Enough, soft } from './ready-rules.js';
 
-/** ms there are for his word as they set off */ const GO = 2600;
 export const skipped = (c) => c.game.params.get('ready') === '0' || !!c.round.toy;
 
 /** a monkey that snaps to attention: scene/cast/monkey-mischief.js */

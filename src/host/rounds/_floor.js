@@ -46,11 +46,11 @@ export async function gather(ctx, { ms, p, press, bot, to, timer = true }) {
   try { while (ctx.t() - t0 < ms + 250 + ctx.lag) { await ctx.wait(50); if (done.size && [...h.who].every((x) => done.has(x) || !here(x))) break; } await ctx.wait(100); } finally { if (bar) bar.stop(); h.close(); } return done;
 }
 /**
- * o: { q, n, of, ms = 7000, to (who may answer), pace = 1 (below 1: less time to read), floor (gets the board), start() (staging, called once the board is up), open() (called as the answers open), onAnswer(p) }
+ * o: { q, n, of, ms = 7000 (at the normal setting: ctx.time() is applied here), to (who may answer), pace = 1 (below 1: less time to read), floor (gets the board), start() (staging, called once the board is up), open() (called as the answers open), onAnswer(p) }
  * → { board, options, right, got: Map(player → {d, ms}) in press order }, ready for reveal() of _quiz.js
  */
 export async function quiz(ctx, o) {
-  const q = o.q, tf = q.type === 'tf', dealt = tf ? { options: ['True', 'False'], right: q.a ? 0 : 1 } : deal(q), { options, right } = dealt, text = tf ? 'True or false? ' + q.q : q.q, ms = o.ms || 7000, got = new Map();
+  const q = o.q, tf = q.type === 'tf', dealt = tf ? { options: ['True', 'False'], right: q.a ? 0 : 1 } : deal(q), { options, right } = dealt, text = tf ? 'True or false? ' + q.q : q.q, ms = ctx.time(o.ms || 7000), got = new Map();
   await ctx.landed(); ctx.tv.clearMarks(); const board = questionBoard({ q: text, options, cat: q.cat, n: o.n, of: o.of, hold: true }); o.floor.screen(board.node); if (o.start) o.start(); ctx.look('Read the question', o.to); await ctx.wait(reading(text) * (o.pace || 1)); board.open(); ctx.music('think'); if (o.open) o.open(ms);
   const props = (p) => { const a = got.get(p); return { multi: true, dome: false, bars: [0, 1, 2, 3].map((i) => (options[i] === undefined ? null : { text: options[i] })), picked: a ? [a.d] : [], locked: !!a }; };
   await gather(ctx, { ms, to: o.to, p: props,

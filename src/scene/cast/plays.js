@@ -348,7 +348,7 @@ const burst = (r, k, o) => {
 /** o.at: the camera that isn't on, a point in the room (or it is somewhere to his left; o.other: to his right). o.stay: seconds he talks to it, 0.6 */
 const wrongcamera = (r, k, o) => {
   const a = o.stay === undefined ? 0.6 : o.stay, b = 0.56 + a, wait = a > 1.2 ? [[0.9, both({ '': [0.6, -0.06, 0.58] })], [0.4 + a * 0.7, mix(both({ '': [0.54, 0.02, 0.6] }), { head: [0.02, 0.05, -0.03] })]] : [];
-  return { fix: true, turned: !!o.other, len: b + 1.35, spots: o.at ? [[0, o.at]] : null, keys: cut([[0, mix(CALM, { look: o.at ? 'spot' : 'camera', cue: 'warm' })], [0.1, { str: -0.25, back: [0.05, 0.05, 0], hips: [0, -0.02, 0] }],
+  return { fix: true, turned: !!o.other, len: b + 1.35, spots: o.at ? [[0, [].concat(o.at)[0]]] : null, keys: cut([[0, mix(CALM, { look: o.at ? 'spot' : 'camera', cue: 'warm' })], [0.1, { str: -0.25, back: [0.05, 0.05, 0], hips: [0, -0.02, 0] }],
     [0.44, mix(PALM, both({ '': [0.64, 0.08, 0.56], n: [0.05, 0.75, 0.6, -0.12], s: [0.1, 0] }), { turn: [0, 0.4, 0], str: 0.4, back: [-0.1, 0.12, 0.03], head: [-0.06, 0.1, 0.05], hips: [0.02, 0.006, 0], cue: 'hello' })], [0.66, both({ '': [0.6, -0.02, 0.58] })]], wait, [
     [b, { head: [0, 0.1, 0.02] }], [b + 0.02, { look: 'lens', cue: 'oops' }], [b + 0.24, mix(both({ '': [0.42, -0.24, 0.54], g: 'easy', s: [0.26, 0.02] }), { str: 0.15, back: [-0.02, 0.1, 0], turn: [0, 0.34, 0] })],
     [b + 0.52, mix({ cL: 'belly', gL: 'cup', L: [0.1, -0.5, 0.5], oL: [0, 0.02, 0.004], R: [0.32, 0.12, 0.5], gR: 'point', nR: [-0.6, 0.1, 0.7, 0.05], eR: [0.45, -1, -0.1], sL: [0, 0], sR: [0.04, 0] }, { turn: [0, 0, 0], back: [0.03, -0.04, -0.04], head: [-0.05, 0, 0.12], hips: [-0.03, 0, 0], str: 0.2, cue: 'ah' })],

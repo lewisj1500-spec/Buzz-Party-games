@@ -14,10 +14,10 @@ export default {
 async function show(ctx) {
   const { world, tv } = ctx, gold = table(ctx), cats = ctx.questions.cats('mc', 1).slice(0, ROUNDS);
   for (let i = 0; i < ROUNDS; i++) {
-    const q = ctx.questions.take({ type: 'mc', n: 1, cat: cats[i], level: ctx.game.settings.level })[0]; if (!q) break; const stakes = STAKES.map((s) => s * (i + 1)), subject = CATS[q.cat] || q.cat; // the same bet, for more every time
+    const q = ctx.questions.take({ type: 'mc', n: 1, cat: cats[i], level: ctx.game.settings.level })[0]; if (!q) break; const stakes = STAKES.map((s) => s * (i + 1)), subject = CATS[q.cat] || q.cat, ms = ctx.time(6000); // the same bet, for more every time
     // 1. the secret stake: same reaction from everyone, whatever they press
-    gold.clear(); const root = questionBoard({ q: `${subject}. How sure are you?`, cat: i ? (i > 1 ? 'Three times the stakes' : 'Twice the stakes') : `${ROUNDS} questions` }).node; await aloud(ctx, 'brass', subject, 'How sure are you?', i, root); ctx.screen(root); fact(root, `Stake ${stakes.slice(0, 3).map(fmt).join(', ')} or ${fmt(stakes[3])}, in secret`); wide(ctx, i, 7000); ctx.music('wager'); for (const p of ctx.players) act(ctx, p, 'think', 'think');
-    const bets = await ctx.ask({ w: 'pad', p: { bars: stakes.map((s) => ({ text: fmt(s) })), note: 'Secret stake' }, ms: 6000, ok: (p, d) => d >= 0 && d < 4,
+    gold.clear(); const root = questionBoard({ q: `${subject}. How sure are you?`, cat: i ? (i > 1 ? 'Three times the stakes' : 'Twice the stakes') : `${ROUNDS} questions` }).node; await aloud(ctx, 'brass', subject, 'How sure are you?', i, root); ctx.screen(root); fact(root, `Stake ${stakes.slice(0, 3).map(fmt).join(', ')} or ${fmt(stakes[3])}, in secret`); wide(ctx, i, ms + 1000); ctx.music('wager'); for (const p of ctx.players) act(ctx, p, 'think', 'think');
+    const bets = await ctx.ask({ w: 'pad', p: { bars: stakes.map((s) => ({ text: fmt(s) })), note: 'Secret stake' }, ms, ok: (p, d) => d >= 0 && d < 4,
       onAnswer: (p) => { tv.mark(p, 'in'); gold.cover(p); ctx.sfx('clang', { vol: 0.5, player: p.look }); act(ctx, p, 'idle', 'smug'); }, bot: (p) => ({ after: 700 + Math.random() * 2600, d: Math.min(3, Math.floor(Math.random() * 2.2 + p.skill * 2.2)) }) });
     const lvl = new Map(ctx.players.map((p) => [p, bets.has(p) ? bets.get(p).d : 0])), k = (p) => lvl.get(p) || 0, of = (p) => stakes[k(p)];
     // 2. lids off, all together. Whoever has everything on it alone gets the picture

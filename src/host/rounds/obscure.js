@@ -7,7 +7,7 @@ import { matcher, norm, same } from '../match.js';
 import { PROMPTS } from '../../content/obscure.js';
 import { here, rnd, ruling, fresh, act, calm, floor, typeAll, poll, votes, cap, aloud, wide, still, alone, fact, list as names } from './_type.js';
 
-export const RULES = { prompts: 3, ms: 25000, per: 6, best: 400, least: 50, voted: 50, late: 115000 }; // points = (100 - obviousness) × per, plus `best` for the deepest; voted: what an answer scores that the others let in
+export const RULES = { prompts: 3, ms: 25000, vote: 9000, per: 6, best: 400, least: 50, voted: 50, late: 115000 }; // points = (100 - obviousness) × per, plus `best` for the deepest; voted: what an answer scores that the others let in
 const matchers = new Map(); /** the reader for one prompt */
 export const reader = (q) => { let m = matchers.get(q.id); if (!m) matchers.set(q.id, (m = matcher(q.a, { last: q.last, real: q.no }))); return m; };
 /** a mistake people really make (Woolly mammoth is no dinosaur): no vote and no judge needed */
@@ -35,23 +35,23 @@ export default {
   id: 'obscure', name: 'Deep End', kind: 'quiz', min: 1, secs: 140, how: ['Give a right answer nobody else thinks of.', 'The obvious ones go out first.'],
   async play(ctx) {
     const bank = fresh('obscure', PROMPTS, RULES.prompts), t0 = ctx.t();
-    try { for (let i = 0; i < bank.length; i++) { if (i && ctx.t() - t0 > RULES.late) break; await dive(ctx, bank[i], i, bank.length); } floor(ctx); await ctx.wait(500); } finally { calm(ctx); }
+    try { for (let i = 0; i < bank.length; i++) { if (i && ctx.t() - t0 > ctx.time(RULES.late, 'patience')) break; await dive(ctx, bank[i], i, bank.length); } floor(ctx); await ctx.wait(500); } finally { calm(ctx); }
   },
 };
 
 const HANG = 236, SINK = 80, LOW = 510; // px: where an answer hangs at 100, how much lower at 0, and where the hair begins below them
 async function dive(ctx, q, nth, of) {
-  const { tv, world } = ctx, ps = ctx.players.slice(), list = [], n = ps.length, xs = across(n), w = Math.min(420, Math.floor(1880 / n) - 12), cols = new Map();
+  const { tv, world } = ctx, ps = ctx.players.slice(), list = [], n = ps.length, xs = across(n), w = Math.min(420, Math.floor(1880 / n) - 12), cols = new Map(), ms = ctx.time(RULES.ms, 'type'), vote = ctx.time(RULES.vote);
   // ---- the picture: the board with the prompt, later the number that falls; its lamps go out as it does. Over every head their own answer, on two cords
   const board = questionBoard({ q: q.q, n: nth + 1, of }), root = board.node, slab = root.querySelector('.qboard'), num = el('b.de-num', '100'), lamps = Array.from({ length: 32 }, () => el('u')), rail = el('div.timer', el('i', lamps)), note = (big, small) => { slab.textContent = big || q.q; root.classList.remove('falls'); fact(root, small); };
   root.classList.add('de'); ps.forEach((p, i) => { const text = el('span'), mark = el('em'), c = el('div.de-key', { style: { width: w + 'px', left: Math.max(16, Math.min(1904 - w, xs[i] - w / 2)) + 'px', transform: `translateY(${HANG}px)` } }, text, mark); cols.set(p, { c, text, num: mark }); });
   const put = (p, score) => { cols.get(p).c.style.transform = `translateY(${(HANG + (100 - score) / 100 * SINK).toFixed(1)}px)`; }, set = (p, s) => { cols.get(p).c.dataset.s = s; }, say = (p, t) => { const c = cols.get(p); words(c.text, t, w - 46, { max: 42, lines: 3, h: 112 }); if (!c.c.isConnected) root.append(c.c); };
   const level = (v) => { num.textContent = Math.round(v); lamps.forEach((l, i) => l.classList.toggle('dead', Math.abs(i - 15.5) > v / 100 * 16)); };
-  await aloud(ctx, 'obscure', q.q, 'The rarer, the better', nth, root); ctx.screen(root); fact(root, 'The obvious ones go out first. The numbers are our judge’s estimate'); wide(ctx, nth, RULES.ms, LOW); ctx.look('Read the prompt on the TV');
+  await aloud(ctx, 'obscure', q.q, 'The rarer, the better', nth, root); ctx.screen(root); fact(root, 'The obvious ones go out first. The numbers are our judge’s estimate'); wide(ctx, nth, ms, LOW); ctx.look('Read the prompt on the TV');
 
   // ---- everybody types at once; the screen only knows who is done
   ctx.music('think'); for (const p of ps) act(ctx, p, 'think', 'think');
-  const got = await typeAll(ctx, { q: q.q, ms: RULES.ms, to: ps, note: 'Right, but not obvious', bot: (p) => robot(q, p), onIn: (p) => { tv.mark(p, 'in'); ctx.sfx('lock', { player: p.look }); act(ctx, p, 'idle', 'smug'); } });
+  const got = await typeAll(ctx, { q: q.q, ms, to: ps, note: 'Right, but not obvious', bot: (p) => robot(q, p), onIn: (p) => { tv.mark(p, 'in'); ctx.sfx('lock', { player: p.look }); act(ctx, p, 'idle', 'smug'); } });
   ctx.music('buzzwait'); for (const p of ps) list.push({ p, text: cap(got.get(p) || '') });
   const need = list.some((x) => x.text && !ctx.players.find((p) => p === x.p && p.bot) && !reader(q).find(x.text)), wait = need ? ruling('rarity', q.q, list.map((x) => x.text), { ms: 2500, known: q.closed ? q.a.map((a) => a.name) : undefined }) : Promise.resolve(null);
   ctx.look('No going back now'); fact(root); tv.clearMarks(); still(ctx, 500, LOW); await ctx.wait(500);
@@ -60,8 +60,8 @@ async function dive(ctx, q, nth, of) {
 
   // ---- what is not an answer goes first; what we cannot tell goes to the others
   const vetoed = async (x) => { const voters = ctx.players.filter((p) => p !== x.p && here(p)); if (!voters.length) return true; set(x.p, 'vote'); ctx.sfx('tock'); ctx.look('The others are deciding…', x.p);
-    const voting = poll(ctx, { to: voters, ms: 9000, yes: 'It counts', no: 'No chance', note: `“${x.text}”`, bot: () => Math.random() < 0.55, onIn: (p) => tv.mark(p, 'in') }); voting.catch(() => {}); act(ctx, x.p, 'think', 'shock'); const back = await alone(ctx, root, x.p, [`“${x.text}”`, 'Not on our list. The others decide'], 2300); // whoever said it, then everybody: their light stays on, and the podiums of the others say how they voted
-    note(`Does “${x.text}” count?`); back(); still(ctx); world.cue('spot', { player: x.p, ms: 9000 }); const v = await voting, ok = v.yes >= v.no; await ctx.wait(200); await votes(ctx, v, 'Counts', 'No'); note(ok ? 'It counts' : 'It does not count', v.got.size ? `${Math.max(v.yes, v.no)} to ${Math.min(v.yes, v.no)}` : 'Nobody objects'); world.cue('lights'); ctx.sfx(ok ? 'right' : 'wrong', { vol: 0.7 }); act(ctx, x.p, ok ? 'cheer' : 'idle', ok ? 'happy' : 'sad'); await ctx.wait(1700); tv.tell(); tv.clearMarks(); return ok; };
+    const voting = poll(ctx, { to: voters, ms: vote, yes: 'It counts', no: 'No chance', note: `“${x.text}”`, bot: () => Math.random() < 0.55, onIn: (p) => tv.mark(p, 'in') }); voting.catch(() => {}); act(ctx, x.p, 'think', 'shock'); const back = await alone(ctx, root, x.p, [`“${x.text}”`, 'Not on our list. The others decide'], 2300); // whoever said it, then everybody: their light stays on, and the podiums of the others say how they voted
+    note(`Does “${x.text}” count?`); back(); still(ctx); world.cue('spot', { player: x.p, ms: vote }); const v = await voting, ok = v.yes >= v.no; await ctx.wait(200); await votes(ctx, v, 'Counts', 'No'); note(ok ? 'It counts' : 'It does not count', v.got.size ? `${Math.max(v.yes, v.no)} to ${Math.min(v.yes, v.no)}` : 'Nobody objects'); world.cue('lights'); ctx.sfx(ok ? 'right' : 'wrong', { vol: 0.7 }); act(ctx, x.p, ok ? 'cheer' : 'idle', ok ? 'happy' : 'sad'); await ctx.wait(1700); tv.tell(); tv.clearMarks(); return ok; };
   for (const x of list) if (x.state === 'vote') { const twin = list.find((y) => y !== x && y.key === x.key && y.judged !== undefined), ok = twin ? twin.judged : await vetoed(x); x.judged = ok; x.state = ok ? 'in' : 'out'; if (ok) x.score = RULES.voted; set(x.p, 'shown'); }
   note();
   const bad = list.filter((x) => x.state === 'out' && !x.p.gone); for (const x of bad) { set(x.p, 'wrong'); tv.mark(x.p, 'out'); ctx.sfx('wrong'); ctx.fx(x.p, 'bad'); act(ctx, x.p, null, 'sad'); ctx.view('look', { good: false, text: x.text ? 'That is not one of them' : 'No answer, no points' }, x.p); x.p.stats.asked++; x.p.stats.streak = 0; await ctx.wait(600); }

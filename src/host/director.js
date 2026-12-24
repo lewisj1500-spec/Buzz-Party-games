@@ -33,9 +33,9 @@ const THEMES = { divorce: /wife|wives|wedding|marriage|married|divorce|altar|hon
 export const themeOf = (l) => { const t = l.text || l, k = Object.keys(THEMES).find((x) => THEMES[x].test(t)) || ''; return k === 'drink' && l.version === 'dirty' && +l.stages[l.stages.length - 1] >= SOAKED ? '' : k; };
 
 export class Director {
-  /** o: { lines(version, bank) → all its lines (entries, see content/lines.js), now() → { version, stage, rounds, of }, t(): ms of show time, secs(line): ms it lasts, spoken(line): is there a recording that can be heard now, hears(): can he be heard at all } */
+  /** o: { lines(version, bank) → all its lines (entries, see content/lines.js), now() → { version, stage, rounds, of }, t(): ms of show time, secs(line): ms it lasts, spoken(line): is there a recording that can be heard now, hears(): can he be heard at all, untrue(line): would it be wrong tonight, as it is set up } */
   constructor(o) {
-    Object.assign(this, { keep: store, rnd: Math.random, now: () => ({ version: 'clean', stage: 0 }), spoken: () => false, hears: () => false, night, secs: (l) => Math.max(1400, 700 + l.text.length * 48) }, o);
+    Object.assign(this, { keep: store, rnd: Math.random, now: () => ({ version: 'clean', stage: 0 }), spoken: () => false, hears: () => false, untrue: () => false, night, secs: (l) => Math.max(1400, 700 + l.text.length * 48) }, o);
     this.mem = { show: 0, said: {}, saga: {}, last: {}, ...this.keep.get('host', {}) }; if (typeof this.mem.saga !== 'object') this.mem.saga = {}; this.holds = new Map(); this.plans = {}; this.past = []; this.begin(false);
   }
   /** a new evening */
@@ -69,7 +69,7 @@ export class Director {
   }
   // ---- tonight's evening
   /** what it has left for this bank now, all of it recorded (as long as he can be heard at all), and nothing they heard in the last show: as long as there is only one evening, every other show is made of what is in vic-dirty.js */
-  tonight(key) { const e = this.now(), N = e.night && this.night(e.night), lv = levelFor(key, e); return ((N && N.banks[key]) || []).filter((l) => l.lv === lv && !this.used.has(l.id) && this.age(l) > 1 && this.whole(l)); }
+  tonight(key) { const e = this.now(), N = e.night && this.night(e.night), lv = levelFor(key, e); return ((N && N.banks[key]) || []).filter((l) => l.lv === lv && !this.used.has(l.id) && this.age(l) > 1 && this.whole(l) && !this.untrue(l)); }
   whole(l) { return !this.hears() || (this.spoken(l) && (l.more || []).every((m) => !m.line || this.spoken(m.line))); }
   /** 'lead': whoever is in front, alone in front if only: true · 'last': whoever is behind · from the last scores → player or null */
   role(who, only) { const b = (this.past[this.past.length - 1] || []).filter((x) => !x.p.gone), n = b.length; if (!n || !b[0].score) return null; if (who === 'lead') return only && n > 1 && b[1].score === b[0].score ? null : b[0].p; return n > 1 && b[n - 1].score < b[0].score && (n < 3 || b[n - 2].score > b[n - 1].score) ? b[n - 1].p : null; }
@@ -105,7 +105,7 @@ export class Director {
   // ---- what there is to say now
   /** the lines of a bank in this version at this stage. near: rather one from the stage next to it than none, the soberer one first */
   of(key, near) {
-    const { version, stage } = this.now(), all = this.lines(version, key), at = (s) => all.filter((l) => l.stages.includes(String(s))); let l = at(stage); if (l.length || !near) return l;
+    const { version, stage } = this.now(), all = this.lines(version, key).filter((l) => !this.untrue(l)), at = (s) => all.filter((l) => l.stages.includes(String(s))); let l = at(stage); if (l.length || !near) return l;
     for (let d = 1; d < 4; d++) { l = at(stage - d); if (!l.length) l = at(stage + d); if (l.length) return l; } return l;
   }
 

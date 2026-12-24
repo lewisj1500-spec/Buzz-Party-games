@@ -10,10 +10,12 @@ import { whose } from './spin.js';
 import { evening, VERSIONS } from './evening.js';
 import { gags } from './gags.js';
 import { ready } from './ready.js';
+import { GO } from './ready-rules.js';
 import { spin, offer, early, away, home, intro } from '../tv/show.js';
 import { opening } from '../tv/opening.js';
 import { farewell } from '../tv/farewell.js';
 import { cleanName, pick, store } from '../shared/util.js';
+import { paceOf } from '../shared/pace.js';
 import { PLAYER_LOOKS, MAX_PLAYERS, OFFER, SHOW } from '../shared/brand.js';
 
 const BOT_NAMES = [1, 2, 3, 4, 5].map((n) => 'Robot ' + n); // never something that could pass for a person's name
@@ -23,7 +25,7 @@ export class Game {
     Object.assign(this, { tv, host, audio, questions, params });
     this.clock = clock || new Clock(); this.players = []; this.handles = new Map(); this.phase = 'lobby'; this.ctx = null; this.vip = null;
     this.lag = params.has('lag') ? +params.get('lag') || 0 : store.get('lag', TYPICAL); this.speed = +params.get('speed') || 0; // tests can run the show faster
-    this.settings = { length: 'quick', level: 'mixed', mode: 'mix', voice: true, vic: 'clean', ...store.get('settings', {}) }; if (!VERSIONS.includes(this.settings.vic)) this.settings.vic = 'clean';
+    this.settings = { length: 'quick', level: 'mixed', mode: 'mix', voice: true, vic: 'clean', time: 'normal', ...store.get('settings', {}) }; this.settings.time = paceOf(this.settings.time); if (!VERSIONS.includes(this.settings.vic)) this.settings.vic = 'clean';
     this.net = new HostSession({
       hello: (cid, m) => this._hello(cid, m), input: (cid, m, t) => this._input(cid, m, t), fast: (cid, m) => this._fast(cid, m),
       cmd: (cid, c, a) => this._cmd(cid, c, a), link: (cid, up) => this._link(cid, up),
@@ -85,11 +87,12 @@ export class Game {
   }
 
   // ---------- phones ----------
-  setView(p, view) { p.view = view; this._send(p); }
+  setView(p, view) { view.at = this.clock.t(); p.view = view; this._send(p); }
   _send(p) {
     if (p.bot || p.gone) return;
     const rank = 1 + this.players.filter((x) => !x.gone && x.score > p.score).length;
-    this.net.view(p.cid, { ...p.view, t: p.view.t ? { left: Math.max(0, Math.round(p.view.t.at - this.clock.t())), ms: Math.round(p.view.t.ms) } : undefined, me: { name: p.name, look: p.look, who: p.who, score: p.score, rank, of: this.players.filter((x) => !x.gone).length }, vip: this.vip === p, phase: this.phase, paused: this.clock.paused, wild: this.tv.root.dataset.skin === 'jungle' || undefined });
+    const v = p.view, old = v.at === undefined ? 0 : this.clock.t() - v.at, late = old > 0 && v.p && v.p.left > 0 ? { p: { ...v.p, left: Math.max(0, v.p.left - old) } } : null; // a phone that comes back while somebody types: their clock has gone on
+    this.net.view(p.cid, { ...v, ...late, at: undefined, t: p.view.t ? { left: Math.max(0, Math.round(p.view.t.at - this.clock.t())), ms: Math.round(p.view.t.ms) } : undefined, me: { name: p.name, look: p.look, who: p.who, score: p.score, rank, of: this.players.filter((x) => !x.gone).length }, vip: this.vip === p, phase: this.phase, paused: this.clock.paused, wild: this.tv.root.dataset.skin === 'jungle' || undefined });
   }
   sendAll() { this.players.forEach((p) => this._send(p)); }
   /** a moment the player feels: 'good' 'bad' 'win' 'turn' 'hit' 'robbed' 'boom' 'tick', or 'fuse' with {ms, from, to} (gap between ticks) */
@@ -114,7 +117,7 @@ export class Game {
     if (c === 'start' && this.phase === 'lobby' && this.players.length) this.run();
     else if (c === 'bot' && this.phase === 'lobby') this.addBot();
     else if (c === 'unbot' && this.phase === 'lobby') this._removeBot();
-    else if (c === 'set' && this.phase === 'lobby' && a && a.k in this.settings && (a.k !== 'vic' || VERSIONS.includes(a.v))) { this.settings[a.k] = a.v; store.set('settings', this.settings); evening.choose(this.settings.vic); this.host.enabled = this.settings.voice; this._lobbyAll(); }
+    else if (c === 'set' && this.phase === 'lobby' && a && a.k in this.settings && (a.k !== 'vic' || VERSIONS.includes(a.v)) && (a.k !== 'time' || paceOf(a.v) === a.v)) { this.settings[a.k] = a.v; store.set('settings', this.settings); evening.choose(this.settings.vic); this.host.enabled = this.settings.voice; this._lobbyAll(); }
     else if (c === 'sync' && this.phase === 'lobby' && this.players.some((p) => p.up && !p.bot && !p.gone)) this._sync();
     else if (c === 'pause') this.clock.paused ? this.resume() : this.pause('Paused');
     else if (c === 'skip' && this.ctx && this.ctx.round.id !== 'bye' && (a !== 'soft' || this.ctx.round.soft)) { if (this.clock.paused) this.resume(); this.ctx.end(); }
@@ -141,7 +144,7 @@ export class Game {
     const only = this.params.get('round'), live = () => this.players.filter((p) => !p.gone), asked = only ? only.split(',').map(roundOf).filter(Boolean).map((round) => ({ key: round.key || round.id, sort: round.kind === 'mini' ? 'jungle' : 'game', name: round.name, round })) : null;
     const plan = asked ? null : new Running(this.settings, live().length), total = (this.total = asked ? asked.length : plan.total); evening.begin(total); let x = asked ? asked[0] : plan.next(0);
     if (x) { this.tv.world.next(x.round); this.host.ahead([`intro_${x.round.id}`]); }
-    if (!asked && !this.quit) await this._segment({ id: 'open', soft: true }, async (c) => { this.host.ahead(['right', 'wrong', 'allright', 'allwrong', 'out', 'outwho', 'lasttwo', 'spare', 'minigood', 'minibad']); await opening(this.tv, c, live, this.host); });
+    if (!asked && !this.quit) await this._segment({ id: 'open', soft: true }, async (c) => { this.host.ahead(['right', 'wrong', 'allright', 'allwrong', 'out', 'outwho', 'lasttwo', 'spare', 'minigood', 'minibad']); this.host.ahead(['allready'], { all: true, room: GO }); await opening(this.tv, c, live, this.host); });
     if (evening.night && x && x.round.kind !== 'mini' && x.round.id !== 'finale') gags.gap(['intro']); /* he has words with them before the first round, too */
     for (let i = 0; i < total && !this.quit; i++) {
       this.index = i; x = asked ? asked[i] : plan.next(i);

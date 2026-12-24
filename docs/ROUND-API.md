@@ -29,7 +29,8 @@ Phone widgets are one file each, `src/phone/widgets/<name>.js`, loaded on demand
 | `await ctx.wait(ms)` / `ctx.raf((dt,t)=>…)` / `ctx.t()` | pausable game time. Never use setTimeout/Date.now/requestAnimationFrame for game logic |
 | `ctx.award(player, pts)` | clamps at zero, animates the podium, returns the actual change |
 | `ctx.payout([[first],[tied,tied],…])` | mini-game prizes by rank |
-| `ctx.speedPoints(ms, limit, max=1000)` | 70% flat + 30% speed |
+| `ctx.speedPoints(ms, limit, max=1000)` | 70% flat + 30% speed; `limit` = the time they really had (`a.ms` from `_quiz.js`) |
+| `ctx.time(ms, kind)` | how long people get tonight for what takes `ms` at the normal setting. The host of the evening chooses (Quick, Normal, Relaxed, No rush); all the numbers are in `src/shared/pace.js`. Use it for everything people read, think about and answer, and for whatever hangs on it (clock, robots, camera, words that name seconds). `kind`: `pick` one press · `think` several presses or a lot to read · `type` · `said` typed, and the seconds are named · `patience` "no new board after so long". `ask()` in `_quiz.js` and `quiz()` in `_floor.js` do it themselves. Not for jungle games and reactions |
 | `ctx.tv.mark(player, state)` | podium state: `in` `good` `bad` `out` `hot` `''`; `ctx.tv.clearMarks()` |
 | `ctx.tv.timer(ms, ctx.clock)` | countdown; `ask` does this itself |
 | `ctx.line(bank, vars, {wait:false})` / `ctx.say(text)` | host speaks (await it, or `wait:false`). `vars.p` = the player it is about, `bare` = no caption, `polite` = not over herself. New lines need a recording: `tools/voice.md` |

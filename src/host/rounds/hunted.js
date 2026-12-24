@@ -10,7 +10,7 @@ import { here, rnd, act, calm, aloud, wide, alone, fact, list } from './_type.js
 
 /** lead: steps the fox starts ahead, home: steps the fox needs. By number of hunters. Checked with tools/fox-odds.mjs: with equal skill each side wins about half */
 export const TRACK = { 1: { lead: 2, home: 6 }, 2: { lead: 2, home: 6 }, 3: { lead: 2, home: 5 }, 4: { lead: 3, home: 7 } };
-export const RULES = { double: 6, most: 10, ms: 9000, right: 100, away: 1800, packPays: 300, caught: 600, packGets: 800, least: 200 }; // from question `double` on every step counts twice; after `most` questions whoever is nearer has it
+export const RULES = { double: 6, most: 10, vote: 10000, ms: 9000, right: 100, away: 1800, packPays: 300, caught: 600, packGets: 800, least: 200 }; // from question `double` on every step counts twice; after `most` questions whoever is nearer has it
 /** what a pack answers. list: [{ d, ms }] → option or -1 */
 export function verdict(list) { const c = new Map(); for (const x of list) { const g = c.get(x.d) || { d: x.d, n: 0, ms: Infinity }; g.n++; g.ms = Math.min(g.ms, x.ms); c.set(x.d, g); } const s = [...c.values()].sort((a, b) => b.n - a.n || a.ms - b.ms); return s.length ? s[0].d : -1; }
 /** one question later. s: { fox, pack, home } → 'away' | 'caught' | '' */
@@ -29,9 +29,9 @@ export default {
 };
 
 async function choose(ctx) {
-  const { tv, world } = ctx, ps = ctx.players.slice(), votes = [], board = questionBoard({ q: 'Who runs alone?' }), root = board.node; await aloud(ctx, 'hunted', 'Who runs alone?', `Get away: +${fmt(RULES.away)}. Caught: −${RULES.caught}`, 0, root);
-  ctx.screen(root); fact(root, 'Say “Me!” to volunteer, or pick somebody'); wide(ctx, 0, 11000); ctx.music('wager');
-  const others = (p) => ps.filter((x) => x !== p); await ctx.ask({ w: 'pad', ms: 10000, p: (p) => ({ dome: { label: 'Me!' }, bars: [0, 1, 2, 3].map((i) => (others(p)[i] ? { text: others(p)[i].name } : null)), note: 'Who runs alone?' }), ok: (p, d) => d === 'dome' || !!others(p)[d],
+  const { tv, world } = ctx, ps = ctx.players.slice(), votes = [], ms = ctx.time(RULES.vote), board = questionBoard({ q: 'Who runs alone?' }), root = board.node; await aloud(ctx, 'hunted', 'Who runs alone?', `Get away: +${fmt(RULES.away)}. Caught: −${RULES.caught}`, 0, root);
+  ctx.screen(root); fact(root, 'Say “Me!” to volunteer, or pick somebody'); wide(ctx, 0, ms + 1000); ctx.music('wager');
+  const others = (p) => ps.filter((x) => x !== p); await ctx.ask({ w: 'pad', ms, p: (p) => ({ dome: { label: 'Me!' }, bars: [0, 1, 2, 3].map((i) => (others(p)[i] ? { text: others(p)[i].name } : null)), note: 'Who runs alone?' }), ok: (p, d) => d === 'dome' || !!others(p)[d],
     onAnswer: (p, a) => { votes.push({ from: p, to: a.d === 'dome' ? p : others(p)[a.d] }); ctx.sfx('lock', { player: p.look }); tv.mark(p, 'in'); }, bot: (p) => ({ after: rnd(1200, 4200), d: Math.random() < 0.1 + p.skill * 0.2 ? 'dome' : Math.floor(Math.random() * others(p).length) }) });
   const live = ctx.players; if (live.length < 2) return live[0]; const valid = votes.filter((v) => live.includes(v.to)), r = elect(live, valid); fact(root); ctx.look('And the fox is…'); ctx.music('buzzwait'); tv.clearMarks(); await ctx.wait(500);
   // every podium says how many want its owner to run
@@ -48,14 +48,14 @@ async function hunt(ctx, fox) {
   const said = async (key, vars, a, b) => { set.blank(); tv.close3(true); set.high(true); const spoke = await ctx.line(key, vars, { wait: false }); if (!spoke) line(a, b); return spoke; };
   try {
     line(`${steps(s.fox)} ahead`, `${steps(s.home - s.fox)} to the door. ${many() ? 'The pack moves on the answer most of them give' : `${pack()[0] ? pack()[0].name : 'The pack'} hunts alone`}`); set.whole(0); set.place(s); ctx.sfx('swoosh'); act(ctx, fox, null, 'smug'); await ctx.wait(3000);
-    let end = '', i = 0; const qs = ctx.questions.take({ type: 'mc', n: RULES.most, level: ctx.game.settings.level, filter: (q) => q.q.length <= 88 && q.a.length <= 26 && q.w.every((x) => x.length <= 26) });
+    let end = '', i = 0; const ms = ctx.time(RULES.ms); const qs = ctx.questions.take({ type: 'mc', n: RULES.most, level: ctx.game.settings.level, filter: (q) => q.q.length <= 88 && q.a.length <= 26 && q.w.every((x) => x.length <= 26) });
     for (; i < qs.length && !end; i++) {
       if (fox.gone || !pack().length) return; const q = qs[i], { options, right } = deal(q), step = i + 1 >= RULES.double ? 2 : 1, hunters = pack(), all = ctx.players.slice();
       if (i + 1 === RULES.double) { ctx.sfx('gong'); ctx.look('Double steps!'); await said('fox_double', {}, 'Double steps', 'Every right answer now counts twice'); await ctx.wait(1900); await ctx.landed(); }
       tv.clearMarks(); const board = questionBoard({ q: q.q, options, cat: step > 1 ? 'Double steps' : q.cat, hold: true }), root = board.node; set.screen(root); fact(root, `${steps(s.fox - s.pack)} ahead, ${s.home - s.fox} to go`); set.whole(500); set.think(); ctx.look('Read the question');
       await ctx.wait(300 + q.q.length * 36); board.open(); ctx.music('think');
-      const got = await ctx.ask({ w: 'pad', ms: RULES.ms, to: all, p: (p) => ({ dome: false, bars: options.map((text) => ({ text })), note: p === fox ? 'You run alone' : hunters.length > 1 ? 'The pack’s most given answer counts' : 'You are the pack' }), ok: (_, d) => d >= 0 && d < options.length,
-        onAnswer: (p) => { ctx.sfx('lock', { player: p.look }); tv.mark(p, 'in'); act(ctx, p, 'idle', 'smug'); }, bot: (p) => ({ after: 1100 + Math.random() * RULES.ms * (0.7 - p.skill * 0.35), d: knows(p, q.d) ? right : (right + 1 + Math.floor(Math.random() * 3)) % options.length }) });
+      const got = await ctx.ask({ w: 'pad', ms, to: all, p: (p) => ({ dome: false, bars: options.map((text) => ({ text })), note: p === fox ? 'You run alone' : hunters.length > 1 ? 'The pack’s most given answer counts' : 'You are the pack' }), ok: (_, d) => d >= 0 && d < options.length,
+        onAnswer: (p) => { ctx.sfx('lock', { player: p.look }); tv.mark(p, 'in'); act(ctx, p, 'idle', 'smug'); }, bot: (p) => ({ after: 1100 + Math.random() * ms * (0.7 - p.skill * 0.35), grows: true, d: knows(p, q.d) ? right : (right + 1 + Math.floor(Math.random() * 3)) % options.length }) });
       if (fox.gone) return;
       // ---- the pack shows its hand, then the fox, then the answer, then the steps
       const mine = got.get(fox), theirs = hunters.filter((p) => got.has(p)).map((p) => ({ p, ...got.get(p) })), vote = verdict(theirs), picks = new Map(theirs.map((x) => [x.p, x.d])), tells = (k) => (k < 0 ? 'has no answer' : `says “${options[k]}”`);

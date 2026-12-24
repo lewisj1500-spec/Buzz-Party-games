@@ -8,7 +8,7 @@ export const subject = (cat) => ({
     const qs = ctx.questions.take({ type: 'mc', n: N, cat, level: ctx.game.settings.level }), right = new Map();
     for (let i = 0; i < qs.length; i++) {
       const a = await ask(ctx, { q: qs[i], n: i + 1, of: qs.length }), last = i === qs.length - 1, all = (p) => (right.get(p) || 0) === N; let clean = [];
-      await reveal(ctx, a, { q: qs[i], score: (p, x, ok) => { if (ok) right.set(p, (right.get(p) || 0) + 1); if (last && all(p)) clean.push(p); return (ok ? ctx.speedPoints(x.ms, 12000) : 0) + (last && all(p) ? CLEAN : 0); } });
+      await reveal(ctx, a, { q: qs[i], score: (p, x, ok) => { if (ok) right.set(p, (right.get(p) || 0) + 1); if (last && all(p)) clean.push(p); return (ok ? ctx.speedPoints(x.ms, a.ms) : 0) + (last && all(p) ? CLEAN : 0); } });
       for (const p of clean) ctx.note(p, 'All four right');
     }
   },

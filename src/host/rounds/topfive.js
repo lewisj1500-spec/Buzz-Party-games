@@ -13,7 +13,7 @@ export default {
   id: 'topfive', name: 'High Five', kind: 'quiz', min: 1, secs: 100, how: ['Five obvious answers are hidden. Find them.', 'Miss twice and you are out for that board.'],
   async play(ctx) {
     const off = stageMode(ctx, 'board'), bank = fresh('topfive', BOARDS, RULES.boards), times = new Map(), t0 = ctx.t(), first = Math.floor(Math.random() * ctx.players.length);
-    try { for (let i = 0; i < bank.length; i++) { if (i && ctx.t() - t0 > RULES.late) break; await board(ctx, bank[i], i, bank.length, times, first + i); } off(); ctx.tv.clearMarks(); calm(ctx); together(ctx); ctx.world.cue('applause'); floor(ctx); await ctx.wait(1500); } finally { off(); calm(ctx); }
+    try { for (let i = 0; i < bank.length; i++) { if (i && ctx.t() - t0 > ctx.time(RULES.late, 'patience')) break; await board(ctx, bank[i], i, bank.length, times, first + i); } off(); ctx.tv.clearMarks(); calm(ctx); together(ctx); ctx.world.cue('applause'); floor(ctx); await ctx.wait(1500); } finally { off(); calm(ctx); }
   },
 };
 
@@ -50,7 +50,7 @@ async function board(ctx, b, nth, of, times, start) {
     function callPad(q) { return { dome: false, bars: [{ text: `${p.name} gets it` }, { text: `${p.name} misses` }, null, null], note: calls.has(q) ? 'Called it. Watch the TV' : `Will ${p.name} make it?`, picked: calls.has(q) ? [calls.get(q)] : undefined }; }
     try {
       for (;;) {
-        n++; heard = []; limit = misses ? RULES.second : RULES.first; if (!here(p)) limit = 3000; deadline = ctx.t() + limit; if (n > 1) type.set(p, view()); else if (!p.bot) type.set(p, view());
+        n++; heard = []; limit = ctx.time(misses ? RULES.second : RULES.first, 'type'); if (!here(p)) limit = 3000; deadline = ctx.t() + limit; if (n > 1) type.set(p, view()); else if (!p.bot) type.set(p, view());
         const clock = tv.timer(limit / k, ctx.clock), typing = p.bot ? robot(p, misses) : null;
         if (typing) { const wait = typing.after; (async () => { try { await ctx.wait(wait * 0.35); for (let c = 1; c <= typing.text.length && !heard.length; c++) { letters(c); await ctx.wait(wait * 0.6 / typing.text.length); } if (!heard.length) { heard.push(typing.text); sealed = true; } } catch (e) { /* the round was skipped */ } })(); }
         while (!heard.length && ctx.t() < deadline && (here(p) || limit === 3000) && !p.gone) await ctx.wait(50);
