@@ -117,7 +117,7 @@ export function pass(world, actors, prop, o = {}) {
 }
 
 /** attention! Everybody has a way of their own */
-const READY = ['salute', 'strut', 'salute', 'strut', 'salute', 'strut', 'salute', 'strut'], nr = (a) => (a.p && a.p.who !== undefined ? a.p.who : 0) % 8;
+const READY = ['salute', 'strut', 'salute', 'strut', 'salute', 'strut', 'salute', 'strut', 'salute', 'strut', 'strut', 'salute'], nr = (a) => (a.body.pup.who || 0) % 12;
 export function ready(a) { if (!isMonkey(a)) return ''; if (a.body.job) a.body.job.cut(a); if (a.body.pup.grudge) a.body.pup.grudge(null, 0); const n = READY[nr(a)]; a.play(n, { restart: true }); return n; }
 
 /** whoever waits is up to something: one piece of business at a time, every 3 to 6 seconds, everybody as often the joker as the victim. actors: a list, or a function that gives one. o: calm: only solos, and fewer · pairs: false · first: seconds until the first one · not(actor): true = leave this one alone · quiet: true = also those whose buttons are off (a.quiet) */
@@ -140,4 +140,5 @@ const WIDE = /chase|wrestle|tug/;
 const WAYS = [
   { solo: ['sly', 'plot', 'nyah', 'bum', 'whistle'], duo: ['tap', 'steal', 'ear', 'bump'] }, { solo: ['sniff', 'strut', 'boxer', 'sly'], duo: ['bump', 'holdoff', 'noses', 'shake'] }, { solo: ['nyah', 'handstand', 'boxer', 'snigger'], duo: ['tail', 'ear', 'slaps', 'chase'] }, { solo: ['scratch', 'sniff', 'bum', 'whistle'], duo: ['bump', 'bunny', 'pat', 'shove'] },
   { solo: ['whistle', 'scratch', 'huff', 'idea'], duo: ['tap', 'scold', 'shake', 'ear'] }, { solo: ['snigger', 'nyah', 'bum', 'handstand'], duo: ['bunny', 'blow', 'tail', 'wrestle'] }, { solo: ['idea', 'plot', 'huffhair', 'shush'], duo: ['blow', 'tap', 'scold', 'steal'] }, { solo: ['huffhair', 'sly', 'strut', 'plot'], duo: ['shake', 'bunny', 'noses', 'pat'] },
+  { solo: ['scratch', 'whistle', 'sniff', 'sly'], duo: ['steal', 'pat', 'tap', 'shove'] }, { solo: ['huffhair', 'strut', 'whistle', 'nyah'], duo: ['blow', 'scold', 'tail', 'pat'] }, { solo: ['boxer', 'strut', 'nyah', 'handstand'], duo: ['noses', 'bump', 'holdoff', 'bunny'] }, { solo: ['whistle', 'snigger', 'idea', 'handstand'], duo: ['ear', 'slaps', 'chase', 'blow'] },
 ];
