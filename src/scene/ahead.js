@@ -15,8 +15,11 @@ const now = () => performance.now();
 
 export class Ahead {
   constructor(world) { this.w = world; this.halls = {}; this.list = []; this.running = null; this.sent = new WeakSet(); this.linked = new WeakSet(); this.made = new Set(); this.depth = {}; this.dummy = new T.WebGLRenderTarget(4, 4); this.jobs = 0; this.hurry = 0; this.since = now(); }
-  /** the next free moment: after the coming frame has been drawn (or a little later when the page is hidden and draws nothing) */
-  pause() { return new Promise((r) => { let done = false; const go = () => { if (!done) { done = true; this.since = now(); r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 250); }); }
+  /** the next free moment: after the coming frame has been drawn (or a little later when the page is hidden and draws nothing), and never in the middle of a camera move */
+  async pause() { const t = now(); do await this._frame(); while (this.quiet && now() - t < 2500); this.since = now(); }
+  _frame() { return new Promise((r) => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 250); }); }
+  /** the camera is on its way (world.sweeping): whatever is got ready now would show in it. Not when somebody waits for it, nor behind the leaves */
+  get quiet() { const w = this.w; return !this.hurry && !w.film && !!w.set && w.sweeping; }
   /** the leaves are shut: nothing but them is drawn, so a frame has room for more work */
   get shut() { const f = this.w.film; return !!f && !(f.gap > 0.002 || f.prime > 0); }
   /** for long builders: `await world.breathe()` between two steps gives the picture a turn once enough time is used up */
@@ -51,7 +54,7 @@ export class Ahead {
   }
   /** once per frame: finish shaders the graphics driver has done, a few at a time. The first question about an unfinished one is what freezes a frame */
   settle() {
-    const r = this.w.r, t = now(), most = this.hurry || !this.w.set ? 40 : this.shut ? 16 : SLICE; let left = 0;
+    if (this.quiet) return; const r = this.w.r, t = now(), most = this.hurry || !this.w.set ? 40 : this.shut ? 16 : SLICE; let left = 0;
     for (const p of r.info.programs) if (!this.linked.has(p)) { if (now() - t > most || !p.isReady()) { left++; continue; } p.getUniforms(); p.getAttributes(); this.linked.add(p); }
     this.left = left;
   }

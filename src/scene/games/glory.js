@@ -1,6 +1,6 @@
 // The end of the show. First the winner alone, close, on a lit round stage with the trophy, their name in lights beside them; then everybody in one picture, whole, in the order they came in: the winner in the middle with the presenter, second and third next to them. Gold paper at the start of each.
 // Their names and final scores: tv/scores.js finish(), on plates at their feet (foot() says where).
-import { T } from '../world.js';
+import { T, run } from '../world.js';
 import { part, melt } from '../sets/studio-geo.js';
 import { bulbs } from '../sets/studio-wall.js';
 import { confetti } from '../sets/studio-lights.js';
@@ -32,7 +32,7 @@ export function glory(ctx, winners, rest) {
   // the trophy, on a slim pillar beside them
   const cup = trophy(); cup.scale.setScalar(1.25); cup.position.set(-R, TOP + 0.6, -0.06); cup.traverse((o) => { o.castShadow = true; }); const post = new T.Mesh(mesh([part(new T.CylinderGeometry(0.17, 0.21, 0.76, 40), NAVY, { p: [-R, TOP + 0.22, -0.06] })]), lacquer()), cap = new T.Mesh(mesh([part(new T.TorusGeometry(0.175, 0.016, 10, 48), PALE, { p: [-R, TOP + 0.595, -0.06], r: [PI / 2, 0, 0] }), part(new T.TorusGeometry(0.21, 0.016, 10, 48), PALE, { p: [-R, TOP + 0.02, -0.06], r: [PI / 2, 0, 0] })]), metal()); hall.add(cup, post, cap); if (set.chaos && set.chaos.toast) set.chaos.toast(cup); /* somebody has been drinking out of it */
   w.tick((dt) => { cup.rotation.y += dt * 0.5; if (host && t > 5.8 && !host._claps) { host._claps = 1; host.play('clap').face('happy'); } }); if (host) host._claps = 0;
-  const line = (a, b, ms, ease) => { const mix = (p, q, e) => p.map((v, i) => v + (q[i] - v) * e); w.shot(a, 0); w.fly((e) => ({ pos: mix(a.pos, b.pos, e), look: mix(a.look, b.look, e), fov: a.fov + (b.fov - a.fov) * e }), ms, ease || ((k) => k * (1.3 - 0.3 * k))); };
+  const line = (a, b, ms, ease) => { const mix = (p, q, e) => p.map((v, i) => v + (q[i] - v) * e); w.shot(a, 0); w.fly((e) => ({ pos: mix(a.pos, b.pos, e), look: mix(a.look, b.look, e), fov: a.fov + (b.fov - a.fov) * e }), ms, ease || run(ms, 0, 1500)); };
   const lens = (s, d) => 2 * Math.atan(540 / (s * d)) * 180 / PI, V = new T.Vector3();
   return {
     hall,

@@ -6,6 +6,7 @@
 // Add a scene: an entry in SCENES below. Its play() is a plain list of moments (await k.till(2.4)), 0 = the leaves are nearly open; k.sign() is the payoff. The short version is the same scene, run ahead to S.short while nobody sees it.
 import { T, K, V, Show, ease } from './_craft.js';
 import { prop, bigCat } from './_props.js';
+import { glide, sweep } from '../world.js';
 import { glb } from '../glb.js';
 import { within } from '../../shared/fetch.js';
 import { PRANKS, gap, mischief } from '../cast/monkey-mischief.js';
@@ -115,12 +116,12 @@ class Skit {
   /** everybody in the lower half: the sign comes */
   all(o) { return this.shot(this.ps, { high: 4, up: 3, feet: 0.95, top: 0.45, sign: true, ...o }); }
   cut(a, b, s = 3) { this.view = { a, b: b || a, t: 0, s }; this.down = a.down || 0; this.see(0); return this; }
-  move(b, s = 1) { const c = this.w.cam; this.view = { a: { pos: c.pos.toArray(), look: c.look.toArray(), fov: c.fov, down: this.down }, b, t: 0, s }; return this; }
+  move(b, s = 1) { const c = this.w.cam, v = { pos: V(...b.pos), look: V(...b.look), fov: b.fov }; s = Math.min(s + 0.6, Math.max(s, 1.25 * sweep(c, v))); /* never in a rush: world.js */ this.view = { a: { pos: c.pos.toArray(), look: c.look.toArray(), fov: c.fov, down: this.down }, b, t: 0, s }; return this; }
   /** goes along with something: f() says what the picture should be by now */
   along(f, quick = 4) { this.view = { f, quick }; return this; }
   see(dt) {
     const v = this.view, c = this.w.cam; if (!v) return; if (v.f) { const b = v.f(), e = 1 - Math.exp(-dt * v.quick); this.w.shot({ pos: mix(c.pos.toArray(), b.pos, e), look: mix(c.look.toArray(), b.look, e), fov: c.fov + (b.fov - c.fov) * e }, 0); return; }
-    v.t += dt; const k = v.t >= v.s ? 1 : v.t / v.s, e = k * k * (3 - 2 * k), y0 = v.a.down || 0, y1 = Math.max(this.down, v.b.down || 0), y = y0 + (y1 - y0) * e; if (y !== this.down) { this.down = y; this.w.frame(0, Math.round(y), 1); } this.w.shot({ pos: mix(v.a.pos, v.b.pos, e), look: mix(v.a.look, v.b.look, e), fov: v.a.fov + (v.b.fov - v.a.fov) * e }, 0);
+    v.t += dt; const k = v.t >= v.s ? 1 : v.t / v.s, e = glide(k), y0 = v.a.down || 0, y1 = Math.max(this.down, v.b.down || 0), y = y0 + (y1 - y0) * e; if (y !== this.down) { this.down = y; this.w.frame(0, Math.round(y), 1); } this.w.shot({ pos: mix(v.a.pos, v.b.pos, e), look: mix(v.a.look, v.b.look, e), fov: v.a.fov + (v.b.fov - v.a.fov) * e }, 0);
   }
 
   step(dt) {

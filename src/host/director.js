@@ -140,7 +140,7 @@ export class Director {
     const q = this.plans[key]; return l.includes(q) ? q : l[Math.floor(this.rnd() * l.length)];
   }
   /** the line this bank would give next, so that its recording can be fetched */
-  plan(key, players = []) { const n = this.tonight(key)[0]; if (n) return n; if (key === 'saga') return this._next(); const t = this.pick(key, players[0], {}); if (t) this.plans[key] = t; return t; }
+  plan(key, players = [], o = {}) { const n = this.tonight(key)[0]; if (n) return n; if (key === 'saga') return this._next(); const t = this.pick(key, o.all ? null : players[0], o); if (t) this.plans[key] = t; return t; }
 
   // ---- the story of his life: in order, never skipping ahead, and never drunker than he is. What was told soberly last week goes on tonight
   _tale() { const v = this.now().version; return [...this.lines(v, 'saga'), ...this.lines(v, 'saga2')]; }

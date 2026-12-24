@@ -24,7 +24,7 @@ Name plates (`.pods`) along the bottom, y 880–1080. Characters stand directly 
 |---|---|
 | `world.T` import: `import { T } from '../../scene/world.js'` | three.js |
 | `world.actor(p)` | that player's Actor (exists also with `?gfx=off`). Until the body has come (`actor.body.ghost`) there is nothing to see at their place, never a stand-in; the show starts when `world.missing()` is empty, after 20 s at the latest |
-| `world.shot(name or {pos,look,fov}, ms)` | camera; common names in both sets: `wide` `front` (straight on, for mini-games) `question` `winner` `title`; `ms` 0 = cut |
+| `world.shot(name or {pos,look,fov}, ms)` | camera; common names in both sets: `wide` `front` (straight on, for mini-games) `question` `winner` `title`; `ms` 0 = cut. How the camera behaves: "The camera" below |
 | `world.point(x, y, z)` | world position under board pixel x,y on the depth plane z. Best way to place things: `world.point(world.slotX(i, n), 900, 0)` = feet of player i above their plate |
 | `world.project(v)` | the reverse, for DOM labels |
 | `world.add(obj)`, `world.tick((dt, t) => …)`, `world.guest(body)` | props, animation and extra creatures for this round; removed automatically |
@@ -76,6 +76,15 @@ The starter picks the host's version on their phone: **clean** (coffee, no swear
 ## Testing
 `node tools/play.mjs --round <id> --phones 2 --bots 4 --secs 40 --every 3000 --res 0.5 --shots <dir>`: real pages, software 3D, slow (a few frames a second; that is the test machine, not a bug). **Look at the pictures.**
 Logic only, fast: add `--gfx off --speed 6`. Check 2 players, 12 players (`--phones 2 --bots 10`) and `--idle`. `node tools/lint.mjs` must pass. The machine is shared: at most one browser run at a time each, and keep runs short.
+
+## The camera
+Lewis, 24 December: "some of the animation and camera pans are a bit janky". So, everywhere:
+- **Every move sets off and comes to rest softly** (`glide`, `run(ms, up, down)` in `src/scene/world.js`): neither its speed nor its push jumps. `world.shot(d, ms)` does that by itself and takes up the speed of a move it interrupts; with `world.fly(path, ms, ease)` leave `ease` out or use `run`. Never `(k) => k`, never an ease that starts at full speed from a standing picture.
+- **No whips.** There is no blur, so anything over 1.6 picture heights a second is a row of single pictures: `world.shot` and `operator().turn` make a cut of it. To the other side of the room: `arrive(world, to, ms)` in `src/scene/travel.js`, a cut to the last metre of a crane.
+- **A slow move goes on until the cut, or it comes to rest.** It never stops dead. Right after a cut it may already be on its way (`run(ms, 0, 900)`).
+- **A cut is a step**: another place, another person, or at least 1.5 times as large or as small. Otherwise no cut, the camera moves over (`frame()` in `src/tv/opening.js`, `closeOn`, `reading`). No picture is shorter than 1.2 s.
+- While the camera is quick (`world.sweeping`) nothing is compiled, built or resized (`src/scene/ahead.js`, `_strained`), for two and a half seconds at the most.
+- Check it: `node tools/motion.mjs out.jsonl --secs 440 --play …`, then `python3 tools/motion.py out.jsonl --cam` (HARD, FAST, JUMP, SHORT, BROKEN, OFF), and `node --test tools/camera.test.mjs`. And look at it.
 
 ## Smoothness
 - `world.next(round)` (called by the show) builds the place and compiles the shaders of the coming round while the scores or title are up. If your round dresses a place or adds lamps of its own, give it a line in `PLAN` in `src/scene/ahead.js`; another number of lamps means another set of shaders for everything.

@@ -18,6 +18,13 @@ C.lights_physical_fragment += `
 `;
 
 const load = (f) => bring(() => import(f)).catch((e) => { console.warn(f, e.message); return null; }), LATE = 20000, SHUT = 12000; // SHUT: the longest wait behind the leaves for the place and for everybody's body. LATE: ms after which somebody whose body has not come is shown by a picture on their podium
+/** How a camera goes: a run-up, an even middle, a run-out. up, down: which share of the time each of the two takes (together 1 at most). Neither its speed nor its push ever jumps. up 0: already on its way, which is how a slow move begins at a cut */
+export const glide = (k, up = 0.38, down = up) => { const v = 1 / (1 - (up + down) / 2), r = (u) => u * u * u * (1 - u / 2); return k <= 0 ? 0 : k >= 1 ? 1 : k < up ? v * up * r(k / up) : k > 1 - down ? 1 - v * down * r((1 - k) / down) : v * (up / 2 + k - up); };
+/** the same for a move of ms, as an ease: so many ms of run-up and of run-out */
+export const run = (ms, up = 600, down = 700) => { const a = Math.min(0.5, up / ms), b = Math.min(0.5, down / ms); return (k) => glide(k, a, b); };
+const soft = (k) => glide(k), PEAK = 1.62 /* how much faster than its average such a move is in the middle */, MOST = 1.6; // picture heights a second. Without blur anything faster is a row of single pictures: world.shot() makes a cut of it
+/** how much of the picture goes by between two views, in picture heights */
+export const sweep = (a, b) => { const u = a.look.clone().sub(a.pos), v = b.look.clone().sub(b.pos), deg = 180 / Math.PI; return (u.angleTo(v) * deg + Math.atan(a.pos.distanceTo(b.pos) / Math.max(2, v.length())) * deg) / b.fov + Math.abs(Math.log(b.fov / a.fov)); };
 export class World {
   /** ?gfx=off: everything works but nothing is drawn (fast logic tests). ?gfx=low: old TVs; chosen by itself on TV browsers, sticks, phones and tablets. ?gfx=high: full, whatever the machine. ?res=0.5: fixed sharpness */
   constructor(canvas, clock, params) {
@@ -111,10 +118,21 @@ export class World {
   line() { if (!this.set) return; const as = (this.players || []).map((p) => this.actors.get(p)); if (this.set.seat) this.set.seat(as); else as.forEach((a, i) => a.put(this.point(this.slotX(i, as.length), 900, 0), 0)); }
   /** screen x of name plate i of n */
   slotX(i, n) { const w = Math.min(340, Math.floor(1860 / n) - 10) + 10; return 960 + (i - (n - 1) / 2) * w; }
-  /** camera. A named shot of the set, or {pos:[x,y,z], look:[x,y,z], fov}. ms of show time */
-  shot(s, ms = 900) { const d = typeof s === 'string' ? (this.set && this.set.shots && this.set.shots[s]) || { pos: [0, 2.4, 11], look: [0, 1.7, 0], fov: 30 } : s; const to = { pos: new T.Vector3(...d.pos), look: new T.Vector3(...d.look), fov: d.fov || 30 }; if (!ms || !this.on) { this.cam = to; this.pan = null; this._place(); if (this.oncut) this.oncut(); } else this.pan = { a: { pos: this.cam.pos.clone(), look: this.cam.look.clone(), fov: this.cam.fov }, b: to, t: 0, ms }; return this; }
+  /** camera. A named shot of the set, or {pos:[x,y,z], look:[x,y,z], fov}. ms of show time. A move that would have to rush becomes a cut (MOST); a short way takes a little longer instead, 600 ms at the most. Whatever is still moving turns into the new move without a stop */
+  shot(s, ms = 900) { const d = typeof s === 'string' ? (this.set && this.set.shots && this.set.shots[s]) || { pos: [0, 2.4, 11], look: [0, 1.7, 0], fov: 30 } : s; const to = { pos: new T.Vector3(...d.pos), look: new T.Vector3(...d.look), fov: d.fov || 30 }; if (ms && this.on) { const far = sweep(this.cam, to), need = far * PEAK / MOST * 1000; if (need > ms) ms = need <= Math.max(600, ms * 1.25) ? need : 0; } if (!ms || !this.on) { this.cam = to; this.pan = null; this.going = null; this.since = this.time; this._place(); if (this.oncut) this.oncut(); } else { this.cam.goes = null; this.pan = { a: this._view(), b: to, t: 0, ms, v: this.pan && this.going }; } return this; }
   /** a camera move along a path of its own: path(e) → {pos:[x,y,z], look:[x,y,z], fov} for e from 0 to 1. ease(k) optional. Ends exactly at path(1) */
-  fly(path, ms = 1200, ease) { const v = (d) => ({ pos: new T.Vector3(...d.pos), look: new T.Vector3(...d.look), fov: d.fov || 30 }), b = v(path(1)); if (!ms || !this.on) { this.cam = b; this.pan = null; this._place(); return this; } this.pan = { a: { pos: this.cam.pos.clone(), look: this.cam.look.clone(), fov: this.cam.fov }, b, t: 0, ms, path, ease }; return this; }
+  fly(path, ms = 1200, ease) { const v = (d) => ({ pos: new T.Vector3(...d.pos), look: new T.Vector3(...d.look), fov: d.fov || 30 }), b = v(path(1)); if (!ms || !this.on) { this.cam = b; this.pan = null; this.going = null; this._place(); return this; } this.pan = { a: this._view(), b, t: 0, ms, path, ease }; return this; }
+  _view() { return { pos: this.cam.pos.clone(), look: this.cam.look.clone(), fov: this.cam.fov }; }
+  /** one picture further along the move. A late picture must not make the camera leap: at most a twentieth of a second at once (or what this machine needs for every picture anyway), the rest is made up over the next ones */
+  _pan(dt) {
+    const p = this.pan, was = this._view(), ms = dt * 1000, c = this.cam; this.pace = this.pace ? this.pace + (ms - this.pace) * 0.1 : ms; p.owe = (p.owe || 0) + ms; const step = Math.min(p.owe, Math.max(Math.min(50 * this.speed, ms * 1.35), this.pace * 1.2, p.owe - 250 * this.speed)); p.owe -= step; p.t += step;
+    const k = Math.min(1, p.t / p.ms), e = (p.ease || soft)(k); if (p.path) { const d = p.path(e); c.pos.set(...d.pos); c.look.set(...d.look); c.fov = d.fov || 30; } else { c.pos.lerpVectors(p.a.pos, p.b.pos, e); c.look.lerpVectors(p.a.look, p.b.look, e); c.fov = p.a.fov + (p.b.fov - p.a.fov) * e; if (p.v) { const h = p.ms / 1000 * k * (1 + k * k * (-6 + k * (8 - 3 * k))); /* what is left of the move before this one: all of its speed at the start, none at the end */ c.pos.addScaledVector(p.v.pos, h); c.look.addScaledVector(p.v.look, h); c.fov += p.v.fov * h; } }
+    const s = Math.max(1, step) / 1000; this.going = { pos: c.pos.clone().sub(was.pos).divideScalar(s), look: c.look.clone().sub(was.look).divideScalar(s), fov: (c.fov - was.fov) / s, fast: sweep(was, c) / s }; if (k >= 1) this.pan = null;
+  }
+  /** ms of show time this picture has stood since its cut */
+  get stood() { return (this.time - (this.since || 0)) * 1000; }
+  /** the camera is on its way and quick enough for a late picture to show. What can wait waits for it, but not for ever: the first two and a half seconds of a move */
+  get sweeping() { const p = this.pan; return !!(p && this.going && this.going.fast > 0.2 && p.t < 2500 * this.speed); }
   /** slide and scale the whole picture behind the panels: screen pixel = k * board pixel + (x, y). point() keeps speaking board pixels, project() gives real screen pixels */
   frame(x = 0, y = 0, k = 1) { const f = this._fr || [0, 0, 1]; if (f[0] === x && f[1] === y && f[2] === k) return this; this._fr = x || y || k !== 1 ? [x, y, k] : null; if (!this._fr) this.camera.clearViewOffset(); this._place(); return this; }
   _place(extra) { const c = this.camera; c.position.copy(this.cam.pos); if (this.shake > 0.001) c.position.add(new T.Vector3((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake, 0)); c.fov = this.cam.fov; c.lookAt(this.cam.look); if (this._fr) { const [x, y, k] = this._fr; c.setViewOffset(1920, 1080, -x / k, -y / k, 1920 / k, 1080 / k); } c.updateProjectionMatrix(); c.updateMatrixWorld(); }
@@ -135,15 +153,16 @@ export class World {
     requestAnimationFrame(this._loop); const late = now - this._last; if (!(late > 0)) return; /* a busy browser calls twice for the same moment: no time has passed, and nothing may be divided by it */ const real = Math.min(0.1, late / 1000); this._last = now; if (this.clock.paused) return; const dt = real * this.speed, t = (this.time += dt);
     for (const f of [...this.ticks]) try { f(dt, t); } catch (e) { console.error(e); this.ticks.delete(f); }
     if (!this.on) return;
-    if (this.pan) { const p = this.pan; p.t += dt * 1000; const k = Math.min(1, p.t / p.ms), e = p.ease ? p.ease(k) : k * k * (3 - 2 * k); if (p.path) { const d = p.path(e); this.cam.pos.set(...d.pos); this.cam.look.set(...d.look); this.cam.fov = d.fov || 30; } else this.cam.pos.lerpVectors(p.a.pos, p.b.pos, e); if (!p.path) { this.cam.look.lerpVectors(p.a.look, p.b.look, e); this.cam.fov = p.a.fov + (p.b.fov - p.a.fov) * e; } if (k >= 1) this.pan = null; }
+    if (this.pan) this._pan(dt); else this.going = null;
     this.shake *= Math.exp(-6 * dt); this._place(); for (const a of this.actors.values()) a.update(dt, t); for (const a of this.guests) a.update(dt, t); if (this.set && this.set.update) this.set.update(dt, t);
     this.ahead.settle(); const still = this._fresh && this.r.shadowMap; if (still) { this._fresh = false; still.autoUpdate = false; } const film = this.film; if (film) film.update(dt); if (!film || film.sees()) this.r.render(this.scene, this.camera); if (film) film.draw(this.r); if (still) still.autoUpdate = !(this.strain > 2); // the first picture of a place goes without shadows: three.js would compile them for the lamps of the place before
+    const q = this.shown || (this.shown = this._view()); q.pos.copy(this.cam.pos); q.look.copy(this.cam.look); q.fov = this.cam.fov; // the picture everybody has just seen
     if (!document.hidden) this._strained(late);
   }
   /** struggling TV: draw fewer pixels rather than fewer frames. A second and a half of slow frames (under 28 a second) is enough; one long pause is not */
   _strained(ms) {
     if (this.fixed || this.film || this.ahead.hurry || (this.ahead.jobs && this.time < 25 * this.speed)) return; // getting everybody ready is hard work, and so is changing places: judge the machine afterwards
-    this._slow = Math.max(0, ms > 36 ? this._slow + Math.min(150, ms) * (this.ahead.jobs ? 0.35 : 1) : this._slow - ms); if (this._slow < 1500 || this.strain >= 4) return; this._slow = 0;
+    this._slow = Math.max(0, ms > 36 ? this._slow + Math.min(150, ms) * (this.ahead.jobs ? 0.35 : 1) : this._slow - ms); if (this._slow < 1500 || this.strain >= 4 || this.sweeping /* new sizes hold up a picture: not in the middle of a move */) return; this._slow = 0;
     if (this.scale > 0.45) { this.scale = Math.max(0.45, this.scale * (ms > 90 ? 0.6 : 0.75)); this._size(); } this.strain = (this.strain || 0) + 1; for (const x of this.actors.values()) if (x.body.thin) x.body.thin(this.strain); this._shade();
   }
   /** very tired: no moving shadows. The lamp's shadow box is emptied and left alone: turning shadows off instead would compile every shader again */

@@ -1,13 +1,14 @@
-// The camera that stands in front of the presenter. It never leaves its place there; the person behind it turns it and zooms, and is now and then a moment late: he whips round to him, runs a little past, catches up. For the opening and the end of the show (tv/opening.js, tv/farewell.js).
+// The camera that stands in front of the presenter. It never leaves its place there; the person behind it turns it and zooms, and is now and then a moment late: he swings round to him and catches up; where that would take a rush he cuts. For the opening and the end of the show (tv/opening.js, tv/farewell.js).
 //   const cam = operator(world);  cam.home() the picture the set gives him (shots.host) · cam.on(point, sx, sy, fov) the picture in which that point lies at sx, sy of it (0 to 1 from the top left)
 //   cam.cut(view) · cam.turn(view, ms, 'whip' | 'soft' | 'crash') → Promise · cam.follow(() => point, view, ms) runs after something that moves and comes to rest in view → Promise · cam.wide(point…)
 // The set keeps the presenter on his own step as long as the camera is at this place (sets/studio.js), so nothing in here ever moves it. A second one may stand elsewhere: operator(world, MIDDLE).
 import * as T from './vendor/three.js';
+import { glide, run } from './world.js';
 
 const RAD = Math.PI / 180, W = 16 / 9, ease = {
   /** gently away, gently there */ soft: (k) => k * k * k * (k * (k * 6 - 15) + 10),
-  /** a snap of the wrist: gone at once, a little too far, back */ whip: (k) => { const q = 1.25, x = k - 1; return 1 + (q + 1) * x * x * x + q * x * x; },
-  /** the zoom ring, all the way: starts slowly, stops hard */ crash: (k) => (k < 0.72 ? 1.04 * Math.pow(k / 0.72, 2.4) : 1.04 - 0.04 * (k - 0.72) / 0.28),
+  /** a quick turn: briskly away, and it takes its time to settle */ whip: (k) => glide(k, 0.3, 0.6),
+  /** the zoom ring, all the way */ crash: (k) => glide(k, 0.5, 0.44),
 };
 const wrap = (a) => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
 /** where the presenter stands in the picture the set has for him: [x, z], on his own round step */ export const PLACE = [1.7, -2.6];
@@ -21,7 +22,7 @@ export function operator(world, spot) {
   const o = {
     on, here, home, there, mix, place: P, shot,
     cut(v) { world.shot(shot(v), 0); return o; },
-    turn(v, ms = 420, how = 'whip') { if (!there()) { o.cut(v); return Promise.resolve(); } const from = here(), f = ease[how] || ease.whip; world.fly((k) => shot(k >= 1 ? v : mix(from, v, f(k))), ms, (k) => k); return until(); },
+    turn(v, ms = 420, how = 'whip') { if (!there()) { o.cut(v); return Promise.resolve(); } const from = here(), f = ease[how] || ease.whip, far = (Math.hypot(wrap(v.a - from.a) * Math.cos(v.b), v.b - from.b) / RAD) / v.fov, need = (far * 1.85 / 1.6 + Math.abs(Math.log(v.fov / from.fov)) * 1.85 / 3) * 1000; /* ms: people pulled across the picture any faster are a row of single pictures; a zoom may be quicker, they stay where they are */ if (need > ms) { if (need > Math.max(750, ms * 1.3)) { o.cut(v); return Promise.resolve(); } ms = need; } world.fly((k) => shot(k >= 1 ? v : mix(from, v, f(k))), ms, (k) => k); return until(); },
     /** after something that moves: turned and zoomed by hand, so a little behind, and a little past it when it stops. rate: how quick the hand is. lead: seconds it looks ahead of whoever runs, so that nobody runs out of the picture */
     follow(point, v, ms, { rate = 8.5, sx = 0.42, sy = 0.36, fov, hold = 0.62, lead = 0 } = {}) {
       if (!there()) o.cut(o.here()); let x = here(), vel = { a: 0, b: 0, f: 0 }, was = 0, seen = null, runs = 0; const zoom = fov || v.fov, D = 0.72;
@@ -32,7 +33,7 @@ export function operator(world, spot) {
       }, ms, (k) => k); return until();
     },
     /** hardly anything: a slow push that makes a still picture live. k: how much nearer */
-    creep(v, ms, k = 0.94) { o.cut(v); let n = 0; const mine = o.shotId = (o.shotId || 0) + 1, off = world.tick(() => { if (++n < 3) return; off(); if (mine !== o.shotId || world.pan) return; world.fly((e) => shot(mix(v, { ...v, fov: v.fov * k }, e)), ms, (e) => e * (1.3 - 0.3 * e)); }); },
+    creep(v, ms, k = 0.94) { o.cut(v); let n = 0; const mine = o.shotId = (o.shotId || 0) + 1, off = world.tick(() => { if (++n < 3) return; off(); if (mine !== o.shotId || world.pan) return; world.fly((e) => shot(mix(v, { ...v, fov: v.fov * k }, e)), ms, run(ms)); }); },
   };
   return o;
 }

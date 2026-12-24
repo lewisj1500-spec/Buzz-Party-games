@@ -116,14 +116,15 @@ function aim(j, dir) { j.updateWorldMatrix(true, false); j.getWorldQuaternion(q1
 /**
  * Bend one arm so the wrist is at a world point. Call after actor.update(), or from a set's update().
  * body: actor.body, side 'L' | 'R', to: Vector3, w: 0-1. fingers: world direction the fingers point, laid flat (palm down). Arms stretch a little when the point is too far.
+ * bend: 0 the elbow stays on the side where the pose has it, 1 it is out to the side and down. Whoever comes and goes softly lets this come and go as well, or the elbow jumps
  */
-export function reach(body, side, to, w = 1, fingers = null, flatW = w) {
+export function reach(body, side, to, w = 1, fingers = null, flatW = w, bend = 1) {
   if (w <= 0.001) return; const J = body.joints, a = J['arm' + side], f = J['fore' + side], h = J['hand' + side], d = side === 'L' ? 1 : -1;
   h.updateWorldMatrix(true, false); a.getWorldPosition(B); f.getWorldPosition(C); h.getWorldPosition(D); let l1 = B.distanceTo(C), l2 = C.distanceTo(D); E.copy(to).lerp(D, 1 - w); F.subVectors(E, B); const full = F.length() || 1e-4; let len = full;
   const far = len / ((l1 + l2) * 0.985); if (far > 1) { const k = Math.min(body.stretch || 1.35, far); f.position.multiplyScalar(k); h.position.multiplyScalar(k); l1 *= k; l2 *= k; len = Math.min(len, (l1 + l2) * 0.985); }
   F.divideScalar(full); const x = (l1 * l1 - l2 * l2 + len * len) / (2 * len), y = Math.sqrt(Math.max(0, l1 * l1 - x * x));
   // the elbow goes out to the side and down
-  body.root.getWorldQuaternion(q1); K.set(d, -0.55, -0.25).applyQuaternion(q1); K.addScaledVector(F, -K.dot(F)).normalize(); G.copy(B).addScaledVector(F, len); N.copy(F).multiplyScalar(x).addScaledVector(K, y).normalize();
+  body.root.getWorldQuaternion(q1); K.set(d, -0.55, -0.25).applyQuaternion(q1); K.addScaledVector(F, -K.dot(F)).normalize(); if (bend < 1) { A.subVectors(C, B); A.addScaledVector(F, -A.dot(F)); const r = A.length(); if (r > 1e-3) K.multiplyScalar(bend).addScaledVector(A.divideScalar(r), (1 - bend) * Math.min(1, r / (0.15 * l1))).normalize(); } G.copy(B).addScaledVector(F, len); N.copy(F).multiplyScalar(x).addScaledVector(K, y).normalize();
   aim(a, N); f.updateWorldMatrix(true, false); f.getWorldPosition(C); aim(f, N.subVectors(G, C).normalize());
   if (fingers) {
     // palm normal in the hand's own space; of the two ways to lay it flat take the one with the thumb inside
@@ -149,14 +150,18 @@ export function podiumHands(actor, seat, dt) {
   }
 }
 const HAND = new T.Vector3(), OVER = new T.Vector3();
-/** a grown-up at the button: the hand goes from wherever it was, up and over, is on the button at 0.12 s, stays there a while (the answer is mine) and comes away slowly */
+/** seconds from a press until the hand is all the way down; it touches the dome a moment earlier. Quick, but with a soft landing: a hand that is stopped dead by the button looks like a machine */
+const DOWN = 0.23;
+/** how far the dome is down, t seconds after the press (0-1): the hand pushes it, rests on it with a little of its weight, and lets it come up. The podium asks this as well (sets/studio-podium.js) */
+export const pushed = (t) => key(t, 0.15, 0, 0.25, 1, 0.31, 0.96, 0.52, 0.3, 0.66, 0.3, 0.86, 0);
+/** a grown-up at the button: the hand goes from wherever it was (and with the speed it had), up and over, is on the button after DOWN seconds, stays there a while (the answer is mine) and comes away slowly */
 function slap(actor, seat, dt) {
-  const st = actor._slap || (actor._slap = { sh: null, t: 9, off: 9, from: new T.Vector3(), was: new T.Vector3(), seen: false, flat: 0, flat0: 0 }), h = actor.body.joints.handR, sh = actor.shot && actor.shot.name === 'press' ? actor.shot : null, sc = actor.root.scale.y; if (seat.dome) actor.body.desk = 2; if (seat.dome) actor.body.top = (seat.dome.y - 0.092 - actor.root.position.y) / sc; // the desk's top as this body sees it (some stand on a box)
-  if (sh && sh !== st.sh) { st.t = sh.t - dt; st.off = 9; st.flat0 = st.flat; h.getWorldPosition(HAND); st.from.copy(st.seen ? st.was : HAND).sub(actor.root.position); } if (sh !== st.sh) { st.sh = sh; if (!sh && st.t < 9) st.off = Math.min(st.off, Math.max(st.t, 0.3)); }
-  st.t += dt; const t = st.t, off = Math.min(st.off, 0.62);
-  if (t < off + 0.5) {
-    PD.set(seat.dome.x - 0.01, seat.dome.y + 0.028 - 0.03 * key(t, 0.08, 0, 0.12, 1, 0.3, 0), seat.dome.z - 0.085 * sc); const u = Math.min(1, t / 0.12), k = Math.pow(u, 1.35), w = 1 - key(t, off, 0, off + 0.5, 1);
-    if (u < 1) { HAND.copy(st.from).add(actor.root.position); OVER.lerpVectors(HAND, PD, 0.45); OVER.y = Math.max(HAND.y + 0.05, PD.y + 0.24 * sc); OVER.z = PD.z + 0.02; PT.copy(HAND).multiplyScalar((1 - k) * (1 - k)).addScaledVector(OVER, 2 * k * (1 - k)).addScaledVector(PD, k * k); } else { PT.copy(PD); PT.y += 0.09 * sc * key(t, off, 0, off + 0.25, 1); }
-    FD.set(0, -0.12, 1); st.flat = w * Math.max(st.flat0, k); reach(actor.body, 'R', PT, w, FD, st.flat);
-  } else st.flat = 0; h.getWorldPosition(st.was); st.seen = true;
+  const st = actor._slap || (actor._slap = { sh: null, t: 9, off: 9, from: new T.Vector3(), was: new T.Vector3(), v: new T.Vector3(), v0: new T.Vector3(), seen: false, flat: 0, flat0: 0, bend: 0, bend0: 0, over: 0.24 }), h = actor.body.joints.handR, sh = actor.shot && actor.shot.name === 'press' ? actor.shot : null, sc = actor.root.scale.y; if (seat.dome) actor.body.desk = 2; if (seat.dome) actor.body.top = (seat.dome.y - 0.092 - actor.root.position.y) / sc; // the desk's top as this body sees it (some stand on a box)
+  if (sh && sh !== st.sh) { st.t = sh.t - dt; st.off = 9; st.flat0 = st.flat; st.bend0 = st.bend; h.getWorldPosition(HAND); st.from.copy(st.seen ? st.was : HAND).sub(actor.root.position); st.v0.copy(st.v).clampLength(0, 3); st.over = Math.min(0.24, 0.13 + 0.5 * Math.hypot(st.was.x - seat.dome.x, st.was.z - seat.dome.z)); /* again, before it was off the button: a short lift is enough */ } if (sh !== st.sh) { st.sh = sh; if (!sh && st.t < 9) st.off = Math.min(st.off, Math.max(st.t, 0.34)); }
+  st.t += dt; const t = st.t, off = Math.min(st.off, 0.66);
+  if (t < off + 0.55) {
+    PD.set(seat.dome.x - 0.01, seat.dome.y + 0.028 - 0.03 * pushed(t), seat.dome.z - 0.085 * sc); const u = Math.min(1, t / DOWN), k = u * u * u * (u * (6 * u - 15) + 10), w = 1 - key(t, off, 0, off + 0.55, 1);
+    if (u < 1) { const v = DOWN * (u - u * u * u * (6 - u * (8 - 3 * u))); HAND.copy(st.from).add(actor.root.position); OVER.lerpVectors(HAND, PD, 0.45); OVER.y = Math.max(HAND.y + 0.03, PD.y + st.over * sc); OVER.z = Math.max(OVER.z, PD.z + 0.02); PT.copy(HAND).multiplyScalar((1 - k) * (1 - k)).addScaledVector(OVER, 2 * k * (1 - k)).addScaledVector(PD, k * k).addScaledVector(st.v0, v); } else { PT.copy(PD); PT.y += 0.09 * sc * key(t, off, 0, off + 0.3, 1); }
+    FD.set(0, -0.12, 1); st.flat = w * Math.max(st.flat0, k); st.bend = w * Math.max(st.bend0, k); reach(actor.body, 'R', PT, w, FD, st.flat, st.bend);
+  } else st.flat = st.bend = 0; h.getWorldPosition(HAND); if (st.seen && dt > 0) st.v.lerp(PT.subVectors(HAND, st.was).divideScalar(dt), 0.6); else st.v.set(0, 0, 0); st.was.copy(HAND); st.seen = true;
 }

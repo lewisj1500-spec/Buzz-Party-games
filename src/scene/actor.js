@@ -3,6 +3,8 @@ import * as T from './vendor/three.js';
 import { makeRig } from './rig.js';
 import { CLIPS } from './clips.js';
 
+/** at a steady pace, and slower and slower over the last part r of the time */ const arrive = (k, r) => (k < 1 - r ? k : k - (k - 1 + r) * (k - 1 + r) / (2 * r)) / (1 - r / 2);
+
 const E3 = new T.Euler(), Q = new T.Quaternion(), A1 = new T.Quaternion(), A2 = new T.Quaternion(), W = new T.Vector3();
 /** the turn from quaternion b to a, the short way round, as an axis times an angle */
 const turnOf = (a, b, out) => { A1.copy(b).invert().premultiply(a); if (A1.w < 0) A1.set(-A1.x, -A1.y, -A1.z, -A1.w); const n = Math.hypot(A1.x, A1.y, A1.z); return n < 1e-6 ? out.set(0, 0, 0) : out.set(A1.x, A1.y, A1.z).multiplyScalar(2 * Math.atan2(n, A1.w) / n); };
@@ -46,13 +48,13 @@ export class Actor {
   /** a move that somebody waits for is over, or something else took its place */
   _over() { const x = this.shot; this.shot = null; if (x && x.done) x.done(); }
   /** one-shot on top of the base movement, e.g. react('press'). Then falls back by itself. o: {len seconds, fade seconds, speed}. The presenter's own moves (plays.js) return a promise: over, or taken over by another one */
-  react(name, o = {}) { if (name === 'tada' && this.body.clips && this.base.name === 'cheer') return this; /* their own cheer says it better */ if (name === 'press' && this.body.clips) this.joiner.cut(0.15, 0.3); else this._cut(o.fade || (name === 'press' ? 0.1 : this.body.clips ? 0.22 : 0.14)); this._over(); const x = this.shot = this._st(name, o); if (x.c.then) { this.base = this._st(x.c.then, x.c.passes ? o : {}); this.wait = 0; } /* what they go on with afterwards */ x.len = o.len || x.len || 1; return x.c.keeps !== 2 ? this : new Promise((done) => { x.done = done; if (!this.world.on) done(); }); }
+  react(name, o = {}) { if (name === 'tada' && this.body.clips && this.base.name === 'cheer') return this; /* their own cheer says it better */ if (name === 'press' && this.body.clips) this.joiner.cut(0.2, 0.34); else this._cut(o.fade || (name === 'press' ? 0.1 : this.body.clips ? 0.22 : 0.14)); this._over(); const x = this.shot = this._st(name, o); if (x.c.then) { this.base = this._st(x.c.then, x.c.passes ? o : {}); this.wait = 0; } /* what they go on with afterwards */ x.len = o.len || x.len || 1; return x.c.keeps !== 2 ? this : new Promise((done) => { x.done = done; if (!this.world.on) done(); }); }
   face(mood) { this.mood = mood; return this; }
   /** turn the head to a point (Vector3), an actor, or null */
   lookAt(v) { if ((v || null) !== this.look) this._cut(0.4); this.look = v || null; return this; }
   /** put at a world point; ry = facing (0 = audience) */
   put(v, ry) { this.root.position.copy(v); if (ry !== undefined) this.root.rotation.y = ry; this.mv = null; return this; }
-  /** travel to a point in ms of show time. o: {arc: height of a hop, ry, ease: 'linear'|'in'|'out'|'inout', spin: turns} → promise */
+  /** travel to a point in ms of show time. o: {arc: height of a hop, ry, ease: 'linear'|'in'|'out'|'inout'|'arrive' (walks steadily and slows down over the last steps), spin: turns} → promise */
   go(v, ms = 600, o = {}) { if (this.mv) this.mv.done(); return new Promise((done) => { this.mv = { a: this.root.position.clone(), b: v.clone(), r0: this.root.rotation.y, r1: o.ry === undefined ? this.root.rotation.y : o.ry, t: 0, ms, o, done }; if (!this.world.on) { this.put(v, o.ry); done(); } }); }
   /** hold a prop: hold(object3D, 'R'|'L'|'head'), hold(null, 'R') lets go. Returns the old one */
   hold(obj, k = 'R') { const j = this.body.joints[k === 'head' ? 'head' : 'hand' + k]; const old = j.userData.held; if (old) { j.remove(old); if (this.world && this.world._gone) this.world._gone.add(old); } j.userData.held = obj || null; if (obj) j.add(obj); return old; }
@@ -64,7 +66,7 @@ export class Actor {
   peak(dy = 0.35) { const v = new T.Vector3(), h = new T.Vector3(), J = this.body.joints; J.head.getWorldPosition(v); let y = v.y + (this.body.crown ? this.body.crown * this.root.scale.y + 0.08 : dy + (this.body.tall || 0) * this.root.scale.y); for (const k of ['handL', 'handR']) if (J[k]) y = Math.max(y, J[k].getWorldPosition(h).y + 0.2); v.y = y; return this.world.project(v); }
   update(dt, t) {
     if (!(dt > 0)) dt = 1e-4; /* springs divide by it: a single picture without time in it, and somebody's upper body was gone for good */
-    const m = this.mv; if (m) { m.t += dt * 1000; const k = Math.min(1, m.t / m.ms), e = m.o.ease === 'linear' ? k : m.o.ease === 'in' ? k * k : m.o.ease === 'out' ? 1 - (1 - k) * (1 - k) : k * k * (3 - 2 * k); this.root.position.lerpVectors(m.a, m.b, e); if (m.o.arc) this.root.position.y += Math.sin(k * Math.PI) * m.o.arc; this.root.rotation.y = m.r0 + (m.r1 - m.r0) * e + (m.o.spin || 0) * e * Math.PI * 2; if (k >= 1) { this.root.rotation.y = m.r1; this.mv = null; if (this.body.clips) this._cut(0.3); m.done(); } }
+    const m = this.mv; if (m) { m.t += dt * 1000; const k = Math.min(1, m.t / m.ms), e = m.o.ease === 'linear' ? k : m.o.ease === 'arrive' ? arrive(k, Math.min(0.5, 380 / m.ms)) : m.o.ease === 'in' ? k * k : m.o.ease === 'out' ? 1 - (1 - k) * (1 - k) : k * k * (3 - 2 * k); this.root.position.lerpVectors(m.a, m.b, e); if (m.o.arc) this.root.position.y += Math.sin(k * Math.PI) * m.o.arc; this.root.rotation.y = m.r0 + (m.r1 - m.r0) * e + (m.o.spin || 0) * e * Math.PI * 2; if (k >= 1) { this.root.rotation.y = m.r1; this.mv = null; if (this.body.clips) this._cut(0.3); m.done(); } }
     if (this.up) { const u = this.up, k = Math.min(1, (u.t += dt * 1000) / u.ms), e = 1 - k; this.body.root.position.y = -1.9 * e * e * e + 0.07 * Math.sin(k * Math.PI) * k; if (k >= 1) { this.up = null; this.body.root.position.y = 0; } }
     const pose = {}; let mood = null, at = null, raw = null;
     const put = (st, w) => { if (w <= 0) return; const P = (j, x = 0, y = 0, z = 0) => { const q = pose[j] || (pose[j] = [0, 0, 0, 0, 0, 0]); q[0] += x * w; q[1] += y * w; q[2] += z * w; }; P.move = (j, x, y, z) => { const q = pose[j] || (pose[j] = [0, 0, 0, 0, 0, 0]); q[3] += x * w; q[4] += y * w; q[5] += z * w; }; P.face = (f) => { if (w >= 0.5) mood = f; }; P.o = st.o; P.going = !!this.mv; P.raw = (r) => { raw = r; }; P.grip = (S, x) => { (at || (at = {}))[S] = x; }; const len = st.c.len && st.len; st.c.f(st.c.loop || !len ? st.t : Math.min(st.t, len), P); };

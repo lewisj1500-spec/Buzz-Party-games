@@ -7,6 +7,7 @@ import { briefOf } from '../content/briefs.js';
 import { board } from '../tv/ready.js';
 import { CALL, ANY, OFF, AGAIN, ROBOT, missing, enough, mayStart, Enough, soft } from './ready-rules.js';
 
+/** ms there are for his word as they set off */ const GO = 2600;
 export const skipped = (c) => c.game.params.get('ready') === '0' || !!c.round.toy;
 
 /** a monkey that snaps to attention: scene/cast/monkey-mischief.js */
@@ -16,7 +17,7 @@ function learn() { if (asked) return; asked = true; import('../scene/cast/monkey
 export async function ready(c) { if (skipped(c)) return; if (c.round.shown) { c.brief = briefOf(c.round); return; } await ask(c); }
 
 export async function ask(c, o = {}) {
-  const game = c.game, w = c.world, b = c.brief || briefOf(c.round), side = !!c.round.side, snd = (n, q) => game.audio.sfx(n, q), pressed = new Set(), robots = new Set(), t0 = c.t(), sign = board(c, b); c.brief = null; if (w.name === 'jungle') learn();
+  const game = c.game, w = c.world, b = c.brief || briefOf(c.round), side = !!c.round.side, snd = (n, q) => game.audio.sfx(n, q), pressed = new Set(), robots = new Set(), t0 = c.t(), sign = board(c, b); c.brief = null; if (w.name === 'jungle') learn(); if (game.host && game.host.ahead) { game.host.ahead(['waiting']); game.host.ahead(['allready'], { all: true, room: GO }); } /* else his word as they set off comes without a voice */
   let go = false, may = [], called = -1e9, now, key = ''; const over = new Promise((r) => { now = r; });
   const props = (p) => { const l = missing(c.players, pressed).filter((q) => q !== p), names = l.map((q) => q.name); return { name: b.name, do: b.do, end: b.end, hands: b.hands, side, s: pressed.has(p) ? 'on' : 'ask', miss: names, go: may.includes(p) ? `Start without ${l.length > 1 ? `${l.length} players` : names.join('')}` : '' }; };
   const tell = () => { const k = [...pressed].map((p) => p.id).join() + '|' + missing(c.players, pressed).map((p) => p.id + p.name).join() + '|' + may.map((p) => p.id).join(); if (k === key || go) return; key = k; for (const p of c.players) if (h.who.has(p) && !p.gone) h.set(p, props(p)); };
@@ -40,7 +41,7 @@ export async function ask(c, o = {}) {
   const play = (o.behind ? o.behind(stage) : sign.hands.loop(stage.wait)).catch((e) => { if (!(e instanceof Enough)) throw e; });
   try {
     await Promise.race([over, watch.then(() => over), play.then(() => over)]); c.check(); h.close(); c.front = 0;
-    c.view('look', { text: 'Here we go' }); sign.off(); snd('go', { vol: 0.6 }); c.line('allready', {}, { wait: false, polite: true, room: 2600 });
+    c.view('look', { text: 'Here we go' }); sign.off(); snd('go', { vol: 0.6 }); c.line('allready', {}, { wait: false, polite: true, room: GO });
     await Promise.all([c.wait(OFF), play]); // a demonstration that cannot be cut short is seen to its end
   } finally { go = true; h.close(); c.front = 0; sign.gone(); }
 }

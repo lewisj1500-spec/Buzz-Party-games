@@ -2,9 +2,10 @@
 // Studio: a walnut board with brass. Jungle: boards on two ropes. Looks: css/ready.css. When it comes and goes: src/host/ready.js
 import * as T from '../scene/vendor/three.js';
 import { el, token, fit, words } from './kit.js';
+import { glide } from '../scene/world.js';
 import { hands, sideways } from '../shared/hands.js';
 
-const ROOM = [900, 1896], LIFE = 1.95, WIDE = 0.52, IN = 620; // ROOM: what the sign leaves free, from x to x. LIFE, WIDE: how tall people are, and half a podium, in metres
+const ROOM = [900, 1896], LIFE = 1.95, WIDE = 0.52, IN = 760, OUT = 580 /* it is gone after OFF (host/ready-rules.js) */; // ROOM: what the sign leaves free, from x to x. LIFE, WIDE: how tall people are, and half a podium, in metres
 /** how the picture has to lie so that everybody stands beside the sign, whole, the host too: [px right, px down, scale], see World.frame */
 function beside(w, jungle) {
   const at = w.pan ? w.pan.b : w.cam, cam = new T.PerspectiveCamera(at.fov, 16 / 9, 0.1, 200), xs = [], ys = [], who = [...w.actors.values()], H = !jungle && w.set && w.set.host;  cam.position.copy(at.pos); cam.lookAt(at.look); cam.updateMatrixWorld();
@@ -24,7 +25,7 @@ export function board(c, b) {
   const all = end ? [...lines, end.firstChild] : lines, thin = Math.min(...all.map((n) => parseFloat(n.style.fontStretch) || 100)); if (thin < 100) for (const n of all) n.style.fontStretch = thin + '%'; // one cut of letters for the whole sign
   // the picture makes room, and comes back
   const was = (w._fr || [0, 0, 1]).slice(), to = w.on ? beside(w, jungle) : was; let slide = null, cur = was;
-  const move = (there) => { if (slide) slide(); const from = cur, t0 = c.t(); slide = c.raf(() => { const k = Math.min(1, (c.t() - t0) / IN), e = 1 - (1 - k) ** 3; cur = from.map((v, i) => v + (there[i] - v) * e); w.frame(...cur); return k < 1; }); };
+  const move = (there, ms = IN) => { if (slide) slide(); const from = cur, t0 = c.t(); slide = c.raf(() => { const k = Math.min(1, (c.t() - t0) / ms), e = glide(k); cur = from.map((v, i) => v + (there[i] - v) * e); w.frame(...cur); return k < 1; }); };
   let left = false; if (w.on) move(to);
   if (w.on && !jungle) { /* the camera may still have been on its way when the sign came down: in the end everybody has to stand beside it */ const eye = () => (w.pan ? w.pan.b : w.cam).pos, at = eye().clone(); c.raf(() => { if (left) return false; if (eye().distanceTo(at) > 0.05) { at.copy(eye()); move(beside(w, jungle)); } return true; }); }
   const H0 = !jungle && w.on && w.set && w.set.host; if (H0) H0.play('think').face('idle').lookAt(new T.Vector3(-3.4, 2.1, 4)); // he reads it too
@@ -36,7 +37,7 @@ export function board(c, b) {
       for (const p of l) { const s = seats.get(p); s.classList.toggle('on', pressed.has(p)); s.classList.toggle('lost', !p.bot && !p.up && !pressed.has(p)); }
     },
     on(p) { const s = seats.get(p); if (s) s.classList.add('on', 'hit'); },
-    off() { left = true; node.classList.add('go'); crew.classList.add('go'); if (w.on) move(was); },
+    off() { left = true; node.classList.add('go'); crew.classList.add('go'); if (w.on) move(was, OUT); },
     gone() { left = true; if (slide) slide(); if (H0) H0.play('idle').lookAt(null); w.frame(...was); node.remove(); crew.remove(); tv.root.dataset.ready = ''; tv.pods.classList.remove('behind'); },
   };
   api.crew(c.players, new Set()); return api;

@@ -6,6 +6,7 @@
 //   T5.play() the game is on: the names fold down to signs · T5.note(p, 'Pushed by Sam') says what happened to them, right there · T5.phew(p) that was close
 //   T5.fling(p, body) flies to its seat · T5.hide(p) · T5.hop(p) · T5.hit(p, by, {x, z, dx, dz, k}) · T5.land(x, z, k) · T5.guard(p, ms) nobody can touch them yet · T5.win(p | [p, q], body) the winner in close-up · T5.only([p, q], shot) the demonstration, the others wait and squabble · T5.only(null) it is over · T5.ready(p) · T5.between() · T5.carry(p, object | null) · T5.done()
 import { T, V, tidy } from './_craft.js';
+import { run } from '../world.js';
 import { Tags, crown } from './_tags.js';
 import { mischief, prank, ready as attention } from '../cast/monkey-mischief.js';
 const PI = Math.PI, lim = (v, m) => Math.max(-m, Math.min(m, v)), flat = (c, a = 1) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: a, depthWrite: false, toneMapped: false });
@@ -228,7 +229,7 @@ export class Troop {
       const cx = at.x + ux * far + uz * mid, cz = at.z + uz * far - ux * mid, h = EYE * K, pitch = Math.atan2(h, far) - Math.atan((FEET - 540 - off) / F), sp = Math.sin(pitch), cp = Math.cos(pitch), c = spot(mid, 0); shot = { pos: [cx, h, cz], look: [c.x, h - Math.tan(pitch) * far, c.z], fov: FOV };
       if (must.every(([x, y, z, r, top]) => { const vx = x - cx, vy = y - h, vz = z - cz, along = -(vx * ux + vz * uz), dep = along * cp - vy * sp, px = 960 + F * (vx * uz - vz * ux) / dep, py = 540 + off - F * (along * sp + vy * cp) / dep, w = F * r / dep; return px - w > 36 && px + w < 1884 && py < 985 && (!top || py > (Math.abs(px - 960) < wide + w ? top : 206)); })) break;
     }
-    this.w.shot(shot, 1300); const there = rest.map((e, i) => ({ e, t: take[i] })).filter((o) => o.t).map(({ e, t }) => ({ p: e.p, a: e.a, x: t.x, y: 0, z: t.z, yaw: this.gaze(S, t), side: t.g < 0 ? -1 : 1, at: t.g })); let left = there.length; rest.forEach((e, i) => { const t = take[i]; if (t) this.join(e, t, S, i, () => { if (!--left) this.play_up(l, there); }); });
+    { /* from high above down to them would be a fall: a cut, and the camera comes to rest in front of them */ const p = shot.pos, l = shot.look; this.w.shot({ pos: [p[0] + (p[0] - l[0]) * 0.13, p[1] + 0.35 * K, p[2] + (p[2] - l[2]) * 0.13], look: l, fov: shot.fov }, 0); this.w.fly((e) => ({ pos: p.map((q, i) => q + (i === 1 ? 0.35 * K : (q - l[i]) * 0.13) * (1 - e)), look: l, fov: shot.fov }), 1700, run(1700, 0, 1300)); } const there = rest.map((e, i) => ({ e, t: take[i] })).filter((o) => o.t).map(({ e, t }) => ({ p: e.p, a: e.a, x: t.x, y: 0, z: t.z, yaw: this.gaze(S, t), side: t.g < 0 ? -1 : 1, at: t.g })); let left = there.length; rest.forEach((e, i) => { const t = take[i]; if (t) this.join(e, t, S, i, () => { if (!--left) this.play_up(l, there); }); });
     if (!left && float.size) this.s.later(1100, () => this.play_up(l, [...float].map(([p, e]) => ({ p, a: this.s.actor(p), x: e.x, y: e.y, z: e.z, yaw: this.P.get(p).sr, side: e.x < at.x ? -1 : 1, at: e.x - at.x, afloat: true }))));
   }
   /** everybody stands where they belong: now the others may get up to something, see antics */

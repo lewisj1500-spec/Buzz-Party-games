@@ -1,7 +1,9 @@
 // Camera moves between the areas of the studio, the way a broadcast would do them. The set says where things are (set.areas, sets/studio-areas.js); with an older set the camera falls back to its named shots.
-//   await travel(world, 'wheel', { ms, style })   style: 'dolly' (slides, a little higher in the middle) | 'crane' (up and over) | 'whip' (a fast turn that hides a cut) | left out: the best that does not run into anybody
+//   await travel(world, 'wheel', { ms, style })   style: 'dolly' (slides, a little higher in the middle) | 'crane' (up and over) | left out: the best that does not run into anybody. Where there is no way, and where it would have to rush, it cuts (arrive)
+//   arrive(world, to, ms)                          cuts there while the camera is still just coming to rest: for everything that is on the other side of the room. There is no whip any more: without blur a fast turn is a handful of single pictures
 //   stand(world, 'wheel', players)                 puts the contestants at that area's places (do it while the camera looks elsewhere). Afterwards world.clear() and line() bring them back
 import * as T from './vendor/three.js';
+import { run } from './world.js';
 
 export const HOME = {}; // where a studio round is played, by its id, when that is not at the podiums
 const NAMED = { podiums: 'wide', wheel: 'title', board: 'wide', chase: 'wide', gate: 'wide' };
@@ -14,15 +16,16 @@ const smooth = (k) => k * k * k * (k * (k * 6 - 15) + 10), mix = (a, b, k) => a.
 const blocked = (p) => p[2] > -1 && p[2] < 1.3 && Math.abs(p[0]) < 3.6 && p[1] < 2.7;
 function arc(a, b, lift) { return (e) => { const pos = mix(a.pos, b.pos, e); pos[1] += Math.sin(Math.PI * e) * lift; return { pos, look: mix(a.look, b.look, e), fov: a.fov + (b.fov - a.fov) * e }; }; }
 const clear = (f) => { for (let i = 1; i < 20; i++) if (blocked(f(i / 20).pos)) return false; return true; };
-/** turn the camera about its own upright by q */
-const turned = (d, q) => { const x = d.look[0] - d.pos[0], z = d.look[2] - d.pos[2], c = Math.cos(q), s = Math.sin(q); return { pos: d.pos, look: [d.pos[0] + x * c - z * s, d.look[1], d.pos[2] + x * s + z * c], fov: d.fov }; };
+/** b in the last metre of a crane: a cut, and what is left of the way. side: which way it comes from. The people have to stand there before it: the first picture is already the new place */
+export function arrive(world, to, ms = 1500, { back = 0.7, up = 0.4, side = 0.5 } = {}) {
+  const b = typeof to === 'string' ? shotOf(world, to) : to, x = b.look[0] - b.pos[0], z = b.look[2] - b.pos[2], n = Math.hypot(x, z) || 1, a = { pos: [b.pos[0] - x / n * back - z / n * side, b.pos[1] + up, b.pos[2] - z / n * back + x / n * side], look: b.look.slice(), fov: b.fov };
+  if (world.set && world.set.focus && typeof to === 'string') world.set.focus(to); drift(world, a, b, ms, 1); return b;
+}
 
 /** to: an area, a shot's name, or { pos, look, fov }. Resolves when the camera has arrived. The promise follows world time, so a pause holds it */
 export function travel(world, to, { ms, style, wait } = {}) {
-  const b = typeof to === 'string' ? shotOf(world, to) : to, c = world.pan ? world.pan.b : world.cam, a = { pos: c.pos.toArray(), look: c.look.toArray(), fov: c.fov }, far = new T.Vector3(...a.pos).distanceTo(new T.Vector3(...b.pos)); let path, f = smooth;
-  if (style !== 'whip') { const tries = style === 'crane' ? [1.6 + far * 0.1, 3] : [Math.min(0.5, far * 0.06), 1.4 + far * 0.08]; path = tries.map((l) => arc(a, b, l)).find(clear); }
-  if (!path) { const side = (b.look[0] - b.pos[0]) * (a.look[2] - a.pos[2]) - (b.look[2] - b.pos[2]) * (a.look[0] - a.pos[0]) > 0 ? -1 : 1, W = 1.15; f = (k) => k; ms = ms || 950; path = (k) => (k < 0.46 ? turned(a, side * W * Math.pow(k / 0.46, 3)) : turned(b, -side * W * Math.pow(1 - (k - 0.46) / 0.54, 3.4))); }
-  ms = ms || Math.max(900, Math.min(2000, 700 + far * 130)); if (world.set && world.set.focus && typeof to === 'string') world.set.focus(to); world.fly(path, ms, f); return wait ? wait(ms) : new Promise((r) => { const mine = world.pan; const look = () => (world.pan !== mine || !mine ? r() : setTimeout(look, 30)); look(); });
+  const b = typeof to === 'string' ? shotOf(world, to) : to, c = world.cam, a = { pos: c.pos.toArray(), look: c.look.toArray(), fov: c.fov }, far = new T.Vector3(...a.pos).distanceTo(new T.Vector3(...b.pos)), tries = style === 'crane' ? [1.6 + far * 0.1, 3] : [Math.min(0.5, far * 0.06), 1.4 + far * 0.08], path = tries.map((l) => arc(a, b, l)).find(clear);
+  ms = ms || Math.max(900, Math.min(2000, 700 + far * 130)); if (world.set && world.set.focus && typeof to === 'string') world.set.focus(to); if (path) world.fly(path, ms, smooth); else arrive(world, b, ms); return wait ? wait(ms) : new Promise((r) => { const mine = world.pan; const look = () => (world.pan !== mine || !mine ? r() : setTimeout(look, 30)); look(); });
 }
 /** first: who stands nearest to the thing. Returns the order they stand in */
 export function stand(world, name, players, first) {
@@ -46,13 +49,18 @@ export const fresh = (a) => { if (a && a.base && /^(cheer|sad)$/.test(a.base.nam
 export function across(n) { const r = row(n), turn = Math.atan((r.look[0] - r.pos[0]) / r.pos[2]), k = 540 * K / Math.tan(r.fov * Math.PI / 360); return Array.from({ length: n }, (_, i) => Math.round(960 + k * Math.tan(Math.atan(((i - (n - 1) / 2) * GAP - r.pos[0]) / r.pos[2]) - turn))); }
 /** that picture standing still: from wherever the slow move has got to, gently */
 export function hold(world, n, ms = 500, top) { turnId++; world.shot(row(n, top), ms); }
-const lean = (k) => k * (1.25 - 0.25 * k); // already moving at the cut, a little slower at the end
-/** cut to a, then drift to b. The cut has to be drawn before the drift starts: the set moves its people about on a cut only */
-export function drift(world, a, b, ms) { const mine = ++turnId; world.shot(a, 0); if (!world.on) return; world.cam.goes = b; /* what the set hangs up for this shot has to suit both ends of it */ let k = 0; const at = world.cam.pos.clone(), off = world.tick(() => { if (++k < 3) return; off(); if (mine !== turnId || world.pan || world.cam.pos.distanceTo(at) > 0.001) return; world.fly((e) => ({ pos: mix(a.pos, b.pos, e), look: mix(a.look, b.look, e), fov: a.fov + (b.fov - a.fov) * e }), ms, lean); }); }
+/** f puts something into the picture that was just cut to (arrive, drift) before anybody has seen it: somebody at the back who has been there all along. It runs as if the camera were still on its way to where that picture ends */
+export function unseen(world, f) { const g = world.cam.goes; if (!world.on || world.pan || !g) return f(); world.pan = { b: { pos: new T.Vector3(...g.pos), look: new T.Vector3(...g.look), fov: g.fov } }; try { return f(); } finally { world.pan = null; } }
+/** cut to a, then drift to b, for as long as the picture stands: it sets off gently and comes to rest gently if nothing cuts it off (settle: it is already on its way at the cut and only comes to rest). The cut has to be drawn before the drift starts: the set moves its people about on a cut only */
+export function drift(world, a, b, ms, settle) { const mine = ++turnId; world.shot(a, 0); if (!world.on) return; world.cam.goes = b; /* what the set hangs up for this shot has to suit both ends of it */ let k = 0; const at = world.cam.pos.clone(), off = world.tick(() => { if (++k < 3) return; off(); if (mine !== turnId || world.pan || world.cam.pos.distanceTo(at) > 0.001) return; world.fly((e) => ({ pos: mix(a.pos, b.pos, e), look: mix(a.look, b.look, e), fov: a.fov + (b.fov - a.fov) * e }), ms, settle ? run(ms, 350, ms / 2) : run(ms)); }); }
 /** the long look at everybody while they think. i: which question, so that it comes from another side each time. top: the line their hair touches */
 export function thinking(world, n, i, ms, top) { const h = world.set && world.set.host; if (h && h.base.name === 'ask') h.play('idle'); const b = row(n, top), from = [[-1.15, 1.12, 10.3], [0.9, 1.8, 10.4], [0, 0.95, 10.6], [-1, 1.85, 10.3]][i % 4]; drift(world, { pos: from, look: [b.look[0] - (n < 5 ? 0 : 0.06), b.look[1] + 0.02, 0], fov: b.fov }, b, ms); }
 /** the host at the lens on the left, the big screen with the subject on it beside him */
-export function reading(world, i, ms) { const s = world.set.shots.host, h = world.set.host; if (!s) return false; if (h) h.play('ask', { restart: true, fade: 0 }).face('idle'); /* done with clapping: he has something to ask */ const a = { pos: s.pos.slice(), look: [s.look[0], s.look[1] + 0.02, s.look[2]], fov: 28.4 }, b = { ...a, look: [a.look[0] + (i % 2 ? 0.012 : -0.012), a.look[1], a.look[2]], fov: 27 }; drift(world, a, b, ms); return true; }
+export function reading(world, i, ms) {
+  const s = world.set.shots.host, h = world.set.host; if (!s) return false; const c = world.shown || world.cam /* what everybody has just seen: when his line ends, tv/show.js already goes back to the picture before it */, here = !world.pan && c.pos.distanceTo(new T.Vector3(...s.pos)) < 0.05 && c.look.distanceTo(new T.Vector3(...s.look)) < 0.35 && c.fov < 36; /* he has just been talking to us: the same picture, no cut, only slowly nearer */
+  if (h) h.play('ask', here ? { restart: true, fade: 0.3 } : { restart: true, fade: 0 }).face('idle'); /* done with clapping: he has something to ask */ const a = { pos: s.pos.slice(), look: [s.look[0], s.look[1] + 0.02, s.look[2]], fov: 28.4 }, b = { ...a, look: [a.look[0] + (i % 2 ? 0.012 : -0.012), a.look[1], a.look[2]], fov: here ? 28 : 27 };
+  if (here) { turnId++; world.cam = { pos: c.pos.clone(), look: c.look.clone(), fov: c.fov }; world.shot(b, ms); } else drift(world, a, b, ms); return true;
+}
 /**
  * One contestant in front, from the hair down to the name front, below the line that stays at the top (y 180). Seen along the row, so that behind them stand some of the others, whole, and whoever is next to them on the other side is out of the picture altogether.
  * To which side: always one where another contestant stands, never only the host and the dark; where there is somebody on both, the other way than the last picture of somebody else. So no seat has the worst place, and the two at the ends are mirror images.
@@ -64,7 +72,7 @@ export function closeOn(world, p, ms = 2600, top = 186, big = 620) {
   flank = side; lastOne = p;
   // half the width of the picture, in metres where the one in front stands, so that everybody behind them fits: r = how much smaller something is there, w = how far to the side it reaches (a body with its elbows; a podium, a little nearer to the lens)
   const half = Math.max(960 / big, ...(side > 0 ? right : left).map((q) => { const u = Math.abs(q - x), need = (w, back) => { const r = d / (d + back); return (w - from) * r / (1 + r) + 0.04; }; return Math.max(need(u * c + (q === host ? 0.66 : 0.42), u * n), need(u * c + 0.46 * n + 0.3, u * n - 0.46 * c)); })), s = 960 / half, y = 2.15 + lift - (MID - top) / s;
-  const at = (up, more) => { const off = side * (from + half + more); return { pos: [x + off * c - side * n * d, up + lift, off * side * n + c * d], look: [x + off * c, y, off * side * n], fov: tall(s, d) }; }; if (ms) drift(world, at(1.02, 0.03), at(1.28, 0), ms); else { turnId++; world.shot(at(1.28, 0), 0); }
+  const at = (up, more) => { const off = side * (from + half + more); return { pos: [x + off * c - side * n * d, up + lift, off * side * n + c * d], look: [x + off * c, y, off * side * n], fov: tall(s, d) }; }; { const b = at(1.28, 0), g = world.pan ? world.pan.b : world.cam.goes || world.cam, q = [].concat(g.pos.toArray ? g.pos.toArray() : g.pos); if (Math.hypot(q[0] - b.pos[0], q[1] - b.pos[1], q[2] - b.pos[2]) < 0.12 && Math.abs(g.fov / b.fov - 1) < 0.04) return; /* they are the picture already: no cut to the same one */ } if (ms) drift(world, at(1.02, 0.03), at(1.28, 0), ms); else { turnId++; world.shot(at(1.28, 0), 0); }
 }
 /** The same with the question and its answers still up: whoever hit the buzzer, large, the hair just under the answers and the name front in the picture */
 export const choosing = (world, p, ms = 5200) => closeOn(world, p, ms, 402, 468);

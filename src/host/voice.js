@@ -49,8 +49,8 @@ export class Host {
   }
   /** one of the ways to call this player, not the one he used last → clip or null */
   _way(p) { const l = (this.ways.get(p.look) || []).filter((w) => w.c.buf), x = l.filter((w) => w.i !== this.way), from = x.length ? x : l; if (!from.length) return null; const w = from[Math.floor(Math.random() * from.length)]; this.way = w.i; return w.c; }
-  /** have the next line of these banks ready */
-  ahead(keys) { if (!this.voiced) return; this._evening(); this._colours(); const live = this.game.players.filter((p) => !p.gone); this.fetch(keys.map((key) => this.director.plan(key, live)).concat(...keys.map((key) => this.director.tonight(key)))); }
+  /** have the next line of these banks ready. o: as it will be asked for: { room: ms there are for it, all: not to one player } */
+  ahead(keys, o = {}) { if (!this.voiced) return; this._evening(); this._colours(); const live = this.game.players.filter((p) => !p.gone); this.fetch(keys.map((key) => this.director.plan(key, live, o)).concat(...keys.map((key) => this.director.tonight(key)))); }
   /** a show has its own log (see Game.run): a new one means a new evening */
   _evening() { const l = this.game && this.game.log; if (l && l !== this.run) { this.run = l; this.beats = null; this.director.begin(); } }
 

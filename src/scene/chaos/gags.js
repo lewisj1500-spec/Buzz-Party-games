@@ -51,7 +51,7 @@ export function scenes({ world, set, it, gags, tv }) {
     poised(); g.shot(HOST, 0); it.eye = lens; const go = V(-0.894, 0, 0.447), mid = V(2.10, 0.246, -2.12), a = mid.clone().addScaledVector(go, -1.8), b = mid.clone().addScaledVector(go, 1.5); fist(host.body, CUP, null); let has = true, w = 1; const hand = V();
     run((t) => {
       const u = curve(t, [[0, 0.28], [0.3, 0.28], [0.65, 0.50], [0.95, 0.40], [2.35, 1], [3.05, 1], [3.45, 0.45]]), tip = curve(t, [[2.2, 0], [2.75, 1.0], [3.0, 1.0], [3.3, 0]]); host.body.joints.head.rotateX(-0.45 * curve(t, [[2.2, 0], [2.7, 1], [3.0, 1], [3.35, 0]])); host.root.updateMatrixWorld(true);
-      if (t < 4) limp('R'); if (t > 4.1) w = Math.max(0, w - 0.06); hand.copy(toLips('tumbler', u, tip)); if (w > 0) bear(host, 'L', 'tumbler', hand, tip, w, !has);
+      if (t < 4.4) limp('R', 1 - soft(part(t, 4, 4.4))); if (t > 4.1) w = Math.max(0, w - 0.06); hand.copy(toLips('tumbler', u, tip)); if (w > 0) bear(host, 'L', 'tumbler', hand, tip, w, !has);
       if (!s) return; s.a.root.updateMatrixWorld(true); const k = curve(t, [[1.55, 0], [1.93, 1]]); if (has && t > 1.93) has = false; if (has) { grip(s.a.body, 'R', A.copy(hand).setY(hand.y + 0.05), 0.04, way(s.a, 0.4, 0.2, 0.9, F), way(s.a, 0.8, 0, 0.3, C), k); } else { const c = soft(part(t, 1.93, 2.25)); near(s.a, -0.16, 1.32, 0.46, L0); hand.lerp(L0, c); bear(s.a, 'R', 'tumbler', hand, 0, 1); }
     });
     let s = null; await g.wait(780); s = on('sandra', a.toArray(), [b.x, b.z], 'walk'); s.see = () => V(b.x + go.x * 3, 1.5, b.z + go.z * 3); s.a.go(b, 2350, { ease: 'linear' }); await g.wait(1180); sfx(g, 'clink', { vol: 0.35 }); await g.wait(1450); it.eyes = () => near(host, 0.12, 1.3, 0.4); await g.wait(420); host.face('shock'); await g.wait(420); host.face('idle'); it.eyes = () => V(0.4, 1.55, -1.1); await g.say(); it.eyes = null; await g.wait(250);
@@ -61,7 +61,7 @@ export function scenes({ world, set, it, gags, tv }) {
   const swap = { places: ['scores', 'bridge'], ms: 4000, can: free, async play(g) {
     poised(); g.shot(TWO, 0); it.eye = lens; const s = on('sandra', [2.28, 0, -2.90], [1.75, -2.45], 'idle', true); s.see = () => lips(host); fist(host.body, CUP, null); fist(s.a.body, CUP, CUP); const his = V(), mine = V(), hers = V(), H = V();
     run((t) => {
-      const u = curve(t, [[0, 0.02], [2.0, 0.02], [2.65, 1], [3.15, 1], [3.6, 0.30]]), tip = curve(t, [[2.55, 0], [2.95, 0.95], [3.1, 0.95], [3.4, 0]]); host.body.joints.head.rotateX(-0.42 * curve(t, [[2.5, 0], [2.95, 1], [3.1, 1], [3.45, 0]])); host.root.updateMatrixWorld(true); s.a.root.updateMatrixWorld(true); if (t < 4.6) limp('R');
+      const u = curve(t, [[0, 0.02], [2.0, 0.02], [2.65, 1], [3.15, 1], [3.6, 0.30]]), tip = curve(t, [[2.55, 0], [2.95, 0.95], [3.1, 0.95], [3.4, 0]]); host.body.joints.head.rotateX(-0.42 * curve(t, [[2.5, 0], [2.95, 1], [3.1, 1], [3.45, 0]])); host.root.updateMatrixWorld(true); s.a.root.updateMatrixWorld(true); if (t < 5) limp('R', 1 - soft(part(t, 4.6, 5)));
       his.copy(toLips(t < 1.45 ? 'tumbler' : 'mug', u, tip, 'L', [0.27, 1.12, 0.36])); near(s.a, -0.20, 1.02, 0.30, mine); near(s.a, 0.16, 0.98, 0.34, hers);
       // the glass: his, then hers
       if (t < 0.95) { bear(host, 'L', 'tumbler', his, tip); H.copy(his).y += 0.03; grip(s.a.body, 'R', H, 0.045, way(s.a, 0.25, 0.1, 0.95, F), way(s.a, 0.9, 0, 0.1, C), curve(t, [[0.4, 0], [0.9, 1]])); }
@@ -76,22 +76,22 @@ export function scenes({ world, set, it, gags, tv }) {
   add({ name: 'hide', places: ['scores', 'bridge'], stages: '1', ms: 4400, bank: 'gag_hide', can: free, async play(g) {
     poised(); g.shot(HOST, 0); it.eye = lens; fist(host.body, CUP, null); const G = V(), B0 = V(); let s = null;
     run((t) => {
-      const u = curve(t, [[0, 1], [0.95, 1], [1.25, 0.45], [1.7, 0.45]]), tip = curve(t, [[0, 1], [0.8, 1], [1.05, 0]]), b = curve(t, [[1.7, 0], [2.2, 1]]); host.body.joints.head.rotateX(-0.42 * curve(t, [[0, 1], [0.8, 1], [1.1, 0]])); host.root.updateMatrixWorld(true); if (t < 4.6) limp('R');
+      const u = curve(t, [[0, 1], [0.95, 1], [1.25, 0.45], [1.7, 0.45]]), tip = curve(t, [[0, 1], [0.8, 1], [1.05, 0]]), b = curve(t, [[1.7, 0], [2.2, 1]]); host.body.joints.head.rotateX(-0.42 * curve(t, [[0, 1], [0.8, 1], [1.1, 0]])); host.root.updateMatrixWorld(true); if (t < 5) limp('R', 1 - soft(part(t, 4.6, 5)));
       G.copy(toLips('tumbler', u, tip)); near(host, 0.40 - 0.30 * soft(part(t, 1.95, 2.3)), 1.02, 0.34 - 0.62 * soft(part(t, 1.8, 2.3)), B0); G.lerp(B0, b); if (b > 0) G.x += 0.10 * Math.sin(Math.PI * b); bear(host, 'L', 'tumbler', G, tip);
     });
-    await g.wait(700); s = on('sandra', [3.72, 0.1, -3.55], [2.0, -2.6], 'walk'); s.see = () => head(host); s.a.go(V(2.98, 0.1, -3.45), 620, { ease: 'linear' }); await g.wait(560); it.eyes = () => head(s.a); host.face('shock'); await g.wait(120); s.a.play('idle'); await g.wait(420); host.face('smug'); await g.wait(700); it.eyes = null; await g.wait(650); const said = g.say(); await g.wait(600); s.a.react('sigh'); await said; await g.wait(300);
+    await g.wait(700); s = on('sandra', [3.72, 0.1, -3.55], [2.0, -2.6], 'walk'); s.see = () => head(host); s.a.go(V(2.98, 0.1, -3.45), 620, { ease: 'arrive' }); await g.wait(560); it.eyes = () => head(s.a); host.face('shock'); await g.wait(120); s.a.play('idle'); await g.wait(420); host.face('smug'); await g.wait(700); it.eyes = null; await g.wait(650); const said = g.say(); await g.wait(600); s.a.react('sigh'); await said; await g.wait(300);
   } });
 
   // ---- Gary takes the drinks away. The drinks come back
   add({ name: 'trolley', places: ['scores', 'bridge'], stages: '2', clean: '01', ms: 4800, can: () => free() && !!it.pile, async play(g) {
-    poised(); g.shot(HOST, 0); const cart = it.pile.cart, H = it.HOME, q = on('gary', [3.75, 0, -5.05], [2.2, -4.7], 'walk'); q.see = () => V(1.9, 1.3, -4.5); undo.push(() => it.hold(null)); q.a.go(V(2.28, 0, -4.74), 950, { ease: 'linear' }); const GO = 1.35; let roll = 0, was = 0;
+    poised(); g.shot(HOST, 0); const cart = it.pile.cart, H = it.HOME, q = on('gary', [3.75, 0, -5.05], [2.2, -4.7], 'walk'); q.see = () => V(1.9, 1.3, -4.5); undo.push(() => it.hold(null)); q.a.go(V(2.28, 0, -4.74), 950, { ease: 'arrive' }); const GO = 1.5; let roll = 0, was = 0;
     // along a bend out of the picture; the edge of his corner is two small bumps
     run((t) => {
       const out = part(t, GO, GO + 1.75), home = part(t, 3.45, 4.3), d = 3.1 * out * out * (1.7 - 0.7 * out) * (1 - (1 - Math.pow(1 - home, 2.2))), k = d / 3.1; cart.position.set(H.x + 2.95 * k, d < 0.05 ? H.y : d > 1 ? 0 : H.y * 0.5 * (2 - soft(part(d, 0.40, 0.48)) - soft(part(d, 0.62, 0.70))), H.z + 0.22 * k + 0.30 * k * k); cart.rotation.y = H.ry - 0.30 * soft(k); roll = d;
       for (const e of [0.44, 0.66]) if ((was - e) * (roll - e) < 0) { it.knock(0.09); sfx(g, 'rattle', { vol: 0.35 }); } was = roll; cart.updateMatrixWorld(true);
-      if (t > GO - 0.35 && out < 1) { const w = part(t, GO - 0.35, GO); q.a.root.updateMatrixWorld(true); for (const [S, z] of [['R', 0.13], ['L', -0.13]]) { if (out > 0 && S === 'L') continue; H1.set(0.56, 1.06, z).applyMatrix4(cart.matrixWorld); grip(q.a.body, S, H1, 0.01, way(q.a, 0, -0.2, out > 0 ? -1 : 1, F), way(q.a, 0, -1, 0, C), w); } }
+      if (t > GO - 0.35 && out < 1) { const v = soft(part(t, GO - 0.35, GO)); q.a.root.updateMatrixWorld(true); for (const [S, z] of [['R', 0.13], ['L', -0.13]]) { const w = S === 'L' ? v * (1 - soft(part(t, GO, GO + 0.4))) : v; if (w <= 0) continue; H1.set(0.56, 1.06, z).applyMatrix4(cart.matrixWorld); grip(q.a.body, S, H1, 0.01, way(q.a, 0, -0.2, out > 0 ? -1 : 1, F), way(q.a, 0, -1, 0, C), w); } }
     });
-    await g.wait(920); q.a.play('idle'); await g.wait(360); q.a.play('walk'); face(q.a, [5.4, -4.6]); q.a.go(V(5.45, 0, -4.05), 1800, { ease: 'in' }); await g.wait(2020); sfx(g, 'rattle', { vol: 0.3 }); await g.wait(960); it.knock(0.07); sfx(g, 'rattle', { vol: 0.5 }); sfx(g, 'clink', { vol: 0.3, delay: 0.1 }); await g.wait(560);
+    await g.wait(920); q.a.play('idle'); { const p = q.a.root.position.clone(); q.a.go(p, 510, { ry: Math.atan2(5.4 - 2.28, -4.6 + 4.74) }); } /* on his feet, not on a turntable */ await g.wait(510); q.a.play('walk'); q.a.go(V(5.45, 0, -4.05), 1800, { ease: 'in' }); await g.wait(1870); sfx(g, 'rattle', { vol: 0.3 }); await g.wait(960); it.knock(0.07); sfx(g, 'rattle', { vol: 0.5 }); sfx(g, 'clink', { vol: 0.3, delay: 0.1 }); await g.wait(560);
   } });
 
   // ---- There is somebody on the crew's mark with lovely hair
@@ -114,7 +114,7 @@ export function scenes({ world, set, it, gags, tv }) {
   // ---- He is listening with his eyes shut. Somebody has to ask
   add({ name: 'doze', places: ['scores', 'bridge'], stages: '23', ms: 4800, bank: 'gag_doze', can: free, async play(g) {
     poised(); g.shot(HOST, 0); it.eye = lens; host.face('sleep'); undo.push(() => { host.face('idle'); C1.crew({ on: false, own: false }); }); C1.crew({ on: true, own: false, alone: true, sign: 'IS HE BREATHING?', by: 'sandra', ms: 2300, place: 'host', here: 1.0 }); /* she has been standing back there for a while */
-    run((t) => { const w = curve(t, [[0, 1], [3.72, 1], [3.86, 0]]), b = Math.min(t, 1.75) + 0.6 * soft(part(t, 1.75, 2.6)), nod = 0.20 + 0.09 * Math.sin(b * 2.1) + 0.12 * Math.pow(Math.max(0, Math.sin(b * 0.95 - 0.4)), 6); host.root.rotation.z = w * 0.05 * Math.sin(b * 1.05 + 0.6) + 0.09 * curve(t, [[3.72, 0], [3.86, 1], [4.3, 0]]); host.root.rotation.x = w * 0.05 * Math.sin(b * 0.8); host.body.joints.head.rotateX(w * nod - 0.22 * curve(t, [[3.72, 0], [3.88, 1], [4.4, 0]])); host.body.joints.head.rotateZ(w * 0.16); host.root.updateMatrixWorld(true); if (t < 3.8) limp(); });
+    run((t) => { const w = curve(t, [[0, 1], [3.72, 1], [3.86, 0]]), b = Math.min(t, 1.75) + 0.6 * soft(part(t, 1.75, 2.6)), nod = 0.20 + 0.09 * Math.sin(b * 2.1) + 0.12 * Math.pow(Math.max(0, Math.sin(b * 0.95 - 0.4)), 6); host.root.rotation.z = w * 0.05 * Math.sin(b * 1.05 + 0.6) + 0.09 * curve(t, [[3.72, 0], [3.86, 1], [4.3, 0]]); host.root.rotation.x = w * 0.05 * Math.sin(b * 0.8); host.body.joints.head.rotateX(w * nod - 0.22 * curve(t, [[3.72, 0], [3.88, 1], [4.4, 0]])); host.body.joints.head.rotateZ(w * 0.16); host.root.updateMatrixWorld(true); if (t < 4.12) limp('', 1 - soft(part(t, 3.74, 4.12))); });
     sfx(g, 'snore', { delay: 0.3, vol: 0.6 }); await g.wait(3580); /* not a sound any more, and nothing moves: the question is a fair one */ sfx(g, 'snore', { vol: 0.75, pitch: 1.5 }); await g.wait(140); host.face('shock'); await g.wait(330); C1.crew({ on: false, own: false }); await g.wait(250); host.face('idle'); await g.say(); await g.wait(200);
   } });
 
@@ -130,7 +130,7 @@ export function scenes({ world, set, it, gags, tv }) {
       p.y = -0.03 * heavy; host.root.rotation.z = -0.09 * heavy; host.body.joints.head.rotateZ(-0.10 * heavy); host.root.updateMatrixWorld(true); q.a.root.updateMatrixWorld(true); if (w <= 0) return; /* wherever the two of them are swaying to: his shoulder stays near enough to Gary's head for the hand to lie on top */ { const s = host.body.joints.armL.getWorldPosition(H1), c = head(q.a), k = w * Math.max(0, (c.x - s.x) * RIGHT.x + (c.z - s.z) * RIGHT.z - 0.42); host.root.position.x += RIGHT.x * k; host.root.position.z += RIGHT.z * k; host.root.updateMatrixWorld(true); }
       top.set(...CAP).applyMatrix4(q.a.body.joints.head.matrixWorld); top.y += 0.24 * (1 - soft(part(t, 2.62, 2.98))) + 0.045 * Math.max(0, Math.sin(12 * (t - 4.0))) * part(t, 4.0, 4.02) * (1 - part(t, 5.02, 5.05)); grip(host.body, 'L', top, 0.004, F.copy(RIGHT).multiplyScalar(0.92).addScaledVector(BACK, -1.2).setY(-0.30).normalize(), C.set(0, -1, 0), w);
     });
-    await g.wait(1350); q = on('gary', along(2.7), flat(-9), 'walk'); q.see = () => head(host); q.a.go(V(...along(at)).add(BACK), 1050, { ease: 'linear' }); await g.wait(1050); q.a.play('idle'); from = now; await g.wait(250); q.see = () => lens; await g.wait(480); g.shot(BOTH, 0); /* on his face, as he understands what he is */ await g.wait(750); await g.say(); await g.wait(200); q.a.react('sigh'); await g.wait(800);
+    await g.wait(1350); q = on('gary', along(2.7), flat(-9), 'walk'); q.see = () => head(host); q.a.go(V(...along(at)).add(BACK), 1050, { ease: 'arrive' }); await g.wait(1050); q.a.play('idle'); from = now; await g.wait(250); q.see = () => lens; await g.wait(480); g.shot(BOTH, 0); /* on his face, as he understands what he is */ await g.wait(750); await g.say(); await g.wait(200); q.a.react('sigh'); await g.wait(800);
   } });
 
   // ---- He can't be bothered to walk any more. The people greet him, he thinks, so he greets them back
@@ -155,7 +155,7 @@ export function scenes({ world, set, it, gags, tv }) {
       if (a > 0) { host.body.joints.armL.getWorldPosition(H1).addScaledVector(way(host, 1, 0.2, 0, W), 0.09); grip(s.a.body, 'L', H1, 0, way(s.a, 0, 0.5, 0.85, F), way(s.a, 0, -0.4, 1, C), a); }
       if (b > 0) { host.body.joints.handL.getWorldPosition(H1).addScaledVector(way(host, 0.5, 0.3, 0.8, W), 0.10); grip(s.a.body, 'R', H1, 0, way(s.a, 0.2, 0.2, 0.95, F), way(s.a, 0.7, -0.5, 0.2, C), b); }
     });
-    await g.wait(1500); s = on('sandra', along(1.9), flat(-9), 'walk', true); s.see = () => head(host); s.a.go(V(...along(0.62)), 850, { ease: 'linear' }); await g.wait(850); s.a.play('idle'); await g.wait(1950); s.see = () => lens; await g.say(); s.a.react('sigh'); await g.wait(500);
+    await g.wait(1500); s = on('sandra', along(1.9), flat(-9), 'walk', true); s.see = () => head(host); s.a.go(V(...along(0.62)), 850, { ease: 'arrive' }); await g.wait(850); s.a.play('idle'); await g.wait(1950); s.see = () => lens; await g.say(); s.a.react('sigh'); await g.wait(500);
   } });
 
   // ---- Somebody has won something, the people clap. He is reading. She takes the paper down; he looks at us; it goes up again
@@ -166,7 +166,7 @@ export function scenes({ world, set, it, gags, tv }) {
       for (const [S, d] of [['L', 1], ['R', -1]]) { /* the fingers lie on the outside, along the bend of the paper, the thumbs are on his side */ H1.set(d * 0.392, -0.19, -0.066).applyMatrix4(N.matrixWorld); grip(host.body, S, H1, 0, F.set(-d * 0.92, 0.18, 0.34).transformDirection(N.matrixWorld), C.set(-d * 0.5, 0, -0.54).transformDirection(N.matrixWorld)); }
       if (!s) return; s.a.root.updateMatrixWorld(true); const w = curve(t, [[1.55, 0], [1.92, 1], [2.75, 1], [3.05, 0]]); if (w > 0) { e.set(0.30, 0.245, 0.0).applyMatrix4(N.matrixWorld); grip(s.a.body, 'R', e, 0, way(s.a, 0.3, 0.1, 0.95, F), way(s.a, 0.1, -1, 0.1, C), w); }
     });
-    sfx(g, 'applause', { vol: 0.5 }); await g.wait(500); s = on('sandra', [3.55, 0, -3.42], [2.32, -2.86], 'walk', true); s.see = () => head(host); s.a.go(V(2.34, 0, -2.86), 1000, { ease: 'linear' }); await g.wait(1000); s.a.play('idle'); face(s.a, [SPOT.x, SPOT.z]); await g.wait(400); sfx(g, 'swoosh', { vol: 0.2, pitch: 1.6 }); host.face('idle'); it.eyes = () => lens; await g.wait(330); g.shot(HOST, 0); await g.wait(1020); await g.say(); await g.wait(250); up2 = now; sfx(g, 'swoosh', { vol: 0.2, pitch: 1.8 }); await g.wait(640);
+    sfx(g, 'applause', { vol: 0.5 }); await g.wait(500); s = on('sandra', [3.55, 0, -3.42], [2.32, -2.86], 'walk', true); s.see = () => head(host); s.a.go(V(2.34, 0, -2.86), 1000, { ease: 'arrive' }); await g.wait(1000); s.a.play('idle'); face(s.a, [SPOT.x, SPOT.z]); await g.wait(400); sfx(g, 'swoosh', { vol: 0.2, pitch: 1.6 }); host.face('idle'); it.eyes = () => lens; await g.wait(330); g.shot(HOST, 0); await g.wait(1020); await g.say(); await g.wait(250); up2 = now; sfx(g, 'swoosh', { vol: 0.2, pitch: 1.8 }); await g.wait(640);
     s.a.root.position.x += RIGHT.x * 0.09; s.a.root.position.z += RIGHT.z * 0.09; /* or his cuff lies over her eye */ /* and only now, from close by, what he has been reading all the time */ const a = F.set(0.15, 0.0, 0).applyMatrix4(N.matrixWorld).toArray(), n = C.set(0, 0.03, 1).transformDirection(N.matrixWorld); g.shot({ pos: [a[0] + n.x * 0.94, a[1] + n.y * 0.94, a[2] + n.z * 0.94], look: a, fov: 32 }, 0); await g.wait(1500);
   } });
 
@@ -251,8 +251,8 @@ export function scenes({ world, set, it, gags, tv }) {
     const d = side === 'L' ? 1 : -1, h = body.joints['hand' + side], n = body.palm; X1.set(n[0] * d, 0, n[2]).normalize(); Z1.crossVectors(X1, Y); M1.makeBasis(X1, Y, Z1).transpose(); Y2.copy(fingers).normalize().negate(); X2.copy(palm).addScaledVector(Y2, -palm.dot(Y2)).normalize(); Z2.crossVectors(X2, Y2); M2.makeBasis(X2, Y2, Z2).multiply(M1); Q2.setFromRotationMatrix(M2);
     W1.copy(at).addScaledVector(X2, -(thick + 0.02)).addScaledVector(Y2, 0.075); reach(body, side, W1, w); h.updateWorldMatrix(true, false); h.parent.getWorldQuaternion(Q1); h.quaternion.slerp(Q1.invert().multiply(Q2), w); h.scale.setScalar(h.scale.x + (1 - h.scale.x) * w); /* a hand in a pocket is tiny (cast/people.js), and this one has just come out */
   }
-  /** his arms hang from him like somebody else's */
-  function limp(only) { for (const [S, d] of [['L', 1], ['R', -1]]) { if (only && S !== only) continue; A.set(d * 0.30, 0.80, 0.07).applyMatrix4(host.root.matrixWorld); F.set(d * 0.1, -1, 0.05).transformDirection(host.root.matrixWorld); C.set(-d, 0, 0).transformDirection(host.root.matrixWorld); grip(host.body, S, A, 0, F, C); } }
+  /** his arms hang from him like somebody else's. w: and come back to him by and by */
+  function limp(only, w = 1) { for (const [S, d] of [['L', 1], ['R', -1]]) { if (only && S !== only) continue; A.set(d * 0.30, 0.80, 0.07).applyMatrix4(host.root.matrixWorld); F.set(d * 0.1, -1, 0.05).transformDirection(host.root.matrixWorld); C.set(-d, 0, 0).transformDirection(host.root.matrixWorld); grip(host.body, S, A, 0, F, C, w); } }
   /** a hand round his upper arm, just above the elbow: the palm lies on it from behind and outside, the fingers come out in front. It goes wherever the arm goes */ const HELD = [0.55, 0.6, 0.42, 0.5, 0.25, 0.4];
   function hold(a, side, arm) {
     const J = host.body.joints, d = arm === 'armL' ? 1 : -1, M = host.root.matrixWorld; fist(a.body, side === 'L' ? HELD : null, side === 'R' ? HELD : null); J[arm].getWorldPosition(A); J[arm.replace('arm', 'fore')].getWorldPosition(B); W1.subVectors(B, A).normalize(); A.lerp(B, 0.85);

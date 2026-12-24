@@ -58,7 +58,7 @@ const TADA = [m(0, two(0.2, -0.3, 0.45), two(0.2, -0.3, 0.45), { up: -0.05, bow:
 const WAVE = [m(0, DOWN, two(0.5, 0, 0.35), { c: [0.3, 0.05] }), m(0.28, DOWN, two(0.55, 0.62, 0.16), { hx: 0.03, tilt: 0.1, cock: 0.12, c: [0.3, 0.05] }), m(1.4, DOWN, two(0.55, 0.62, 0.16), { hx: 0.03, tilt: 0.1, cock: 0.14, c: [0.3, 0.05] })];
 /** steady applause for somebody else */
 const H0 = two(0.17, -0.2, 0.46), H1 = two(0.17, -0.14, 0.46), CLAP = [m(0, two(0.3, -0.3, 0.4), two(0.3, -0.3, 0.4), { bow: 0.04 }), m(0.3, H0, H0, { hx: -0.015, bow: 0.02, nod: 0.02, c: F }), m(1.5, H1, H1, { hx: 0.015, bow: -0.03, nod: -0.07, c: F }), m(2.7, H0, H0, { hx: -0.015, bow: 0.02, nod: 0.02, c: F })];
-/** the body's part of a slap on the button. The hand itself is taken there by podiumHands (clips.js), on the button at 0.12 s */
+/** the body's part of a slap on the button. The hand itself is taken there by podiumHands (clips.js), on the button at 0.2 s */
 const PRESS = [m(0, two(0.5, -0.6, 0.2), two(0.3, -0.1, 0.55), { bow: 0, c: [0.4, 0.05] }), m(0.05, two(0.5, -0.6, 0.18), two(0.26, 0.12, 0.6), { up: 0.005, bow: 0.02, nod: -0.05, c: [0.4, 0.05] }), m(0.16, two(0.52, -0.58, 0.06), two(0.16, -0.42, 0.74), { up: -0.035, bow: 0.34, turn: 0.2, nod: -0.22, c: [0.5, 0.05] }), m(0.55, two(0.52, -0.6, 0.06), two(0.16, -0.42, 0.74), { up: -0.03, bow: 0.3, turn: 0.18, nod: -0.24, c: [0.5, 0.05] }), m(1, two(0.5, -0.68, 0.12), two(0.36, -0.55, 0.45), { bow: 0.06, turn: 0.04, nod: -0.04 })];
 
 const fit = (o, f) => { const n = o.tab.find((k) => Math.abs(k.t - o.from) < 0.001); if (o.from !== undefined && !n) throw new Error('moves: a loop starts between two moments, ' + f); return o; };

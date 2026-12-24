@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Reads what tools/motion.mjs wrote and lists what jolts: python3 tools/motion.py file.jsonl [--cam] [--cast] [--from s] [--to s]
-Camera: every shot and every move. HARD: it starts or stops from full speed. FAST: more than 1.6 picture heights a second (without blur that is a slide show). SHORT: a shot under 1.1 s. JUMP: a cut to nearly the same picture. BROKEN: a move that was cut off by another.
+Camera: every shot and every move, also when the camera is set anew for every picture without world.pan. HARD: from standing still it goes off at full speed, or stops dead, or its speed jumps on the way (a slow move that begins or ends with the cut is neither). FAST: more than 1.6 picture heights a second (without blur that is a slide show). OFF: cut away from while it is still quick. SHORT: a shot under 1.2 s. JUMP: a cut to nearly the same picture of the same people. BROKEN: a move that was cut off by another and jolts.
 Cast: a hand, head, hip or foot whose speed changes by more than a body can within one picture, while it is on screen and no cut hides it; and whoever is somewhere else from one picture to the next."""
 import json,sys,math
 from collections import Counter,defaultdict
@@ -13,30 +13,32 @@ def dirv(c):
 def ang(u,v): return math.degrees(math.acos(max(-1,min(1,sum(x*y for x,y in zip(u,v))))))
 cut=[True]*len(R); vel=[0]*len(R); D=[dirv(r['c']) for r in R]
 for i in range(1,len(R)):
-    p,q=R[i-1],R[i]; dt=max(1e-3,q['t']-p['t']); dp=math.dist(p['c'][:3],q['c'][:3]); an=ang(D[i-1],D[i]); df=abs(p['c'][6]-q['c'][6])
-    hop=dp>0.35 or an>9 or df>4
-    cut[i]=q['w']!=p['w'] or q['f']!=p['f'] or (hop and (not q['p'] or q['p']!=p['p'])) or (not q['p'] and not p['p'] and (dp>0.03 or an>0.4 or df>0.3))
-    look=math.dist(q['c'][:3],q['c'][3:6]); vel[i]=(an+math.degrees(dp/max(2,look)))/q['c'][6]/dt + abs(math.log(q['c'][6]/p['c'][6]))/dt
+    p,q=R[i-1],R[i]; dt=max(1e-3,q['t']-p['t']); dp=math.dist(p['c'][:3],q['c'][:3]); an=ang(D[i-1],D[i]); look=math.dist(q['c'][:3],q['c'][3:6])
+    vel[i]=((an+math.degrees(dp/max(2,look)))/q['c'][6] + abs(math.log(q['c'][6]/p['c'][6])))/max(dt,1/70)
+for i in range(1,len(R)): # a cut: one picture leaps and its neighbours don't. Whoever moves the camera, and also between two pictures of one whip
+    p,q=R[i-1],R[i]; near=max(vel[i-1] if i>1 else 0,vel[i+1] if i+1<len(R) else 0); cut[i]=q['w']!=p['w'] or q['f']!=p['f'] or vel[i]>0.6+3*near or (vel[i]>8 and q['p']!=p['p'] and vel[i]>2*near)
+def seen(r): return set(n for n,o in r['a'].items() if o[2])
 if both or '--cam' in a:
     C=[i for i in range(len(R)) if cut[i]]; print(f"{R[-1]['t']-R[0]['t']:.0f} s, {len(C)} shots"); C.append(len(R)); short=Counter(); n=Counter()
     for x,y in zip(C,C[1:]):
         r=R[x]; secs=(R[y-1]['t']-r['t']); tags=[]
-        if r['f']: continue
+        if r['f'] or (not x and secs<0.3): continue
         if x and not R[x-1]['f'] and R[x-1]['w']==r['w']:
             p=R[x-1]['c']; q=r['c']
-            if math.dist(p[:3],q[:3])<0.6 and ang(D[x-1],D[x])<0.35*q[6] and 0.75<p[6]/q[6]<1.33: tags.append('JUMP')
-        if secs<1.1 and y<len(R): tags.append('SHORT')
+            if math.dist(p[:3],q[:3])<0.6 and ang(D[x-1],D[x])<0.35*q[6] and 0.75<p[6]/q[6]<1.33 and (seen(R[x-1])&seen(r) or not seen(r)): tags.append('JUMP')
+        if secs<1.18 and y<len(R): tags.append('SHORT')
         moves=[]; i=x+1
         while i<y:
             if vel[i]>0.012:
                 j=i
                 while j<y and vel[j]>0.012: j+=1
-                pans=[R[k]['p'] for k in range(i,j)]; top=max(vel[i:j]); up=max([vel[k]-vel[k-1] for k in range(i,j)]+[vel[i]]); dn=max([vel[k-1]-vel[k] for k in range(i+1,j)]+[vel[j-1]]); s=R[j-1]['t']-R[i-1]['t']; m=[]
-                first=vel[i]; last=vel[j-1]
+                stood=i>x+1; stands=j<y; pans=[R[k]['p'] for k in range(i,j)]; top=max(vel[i:j]); up=max([vel[k]-vel[k-1] for k in range(i+1,j)]+[vel[i] if stood else 0]); dn=max([vel[k-1]-vel[k] for k in range(i+1,j)]+[vel[j-1] if stands else 0]); s=R[j-1]['t']-R[i-1]['t']; m=[]
+                first=vel[i] if stood else 0; last=vel[j-1] if stands else 0
                 if first>0.12 or up>0.25: m.append('HARD start %.2f'%max(first,up))
                 if last>0.12 or dn>0.25: m.append('HARD stop %.2f'%max(last,dn))
                 if top>1.6: m.append('FAST %.1f'%top)
-                if len(set(q for q in pans if q))>1: m.append('BROKEN')
+                if not stands and vel[j-1]>0.6 and y<len(R) and not R[y]['f']: m.append('OFF %.1f'%vel[j-1])
+                if len(set(q for q in pans if q))>1 and max(up,dn)>0.12: m.append('BROKEN')
                 moves.append((R[i]['t'],s,ang(D[i-1],D[j-1]),R[j-1]['c'][6]-R[i-1]['c'][6],m)); i=j
             i+=1
         for g in tags: n[g]+=1
@@ -45,7 +47,7 @@ if both or '--cam' in a:
         if tags or any(mv[4] for mv in moves): print(f"{r['t']:7.1f} {r['r']:9} shot {secs:4.1f}s {' '.join(tags)} "+' | '.join(f"+{mv[0]-r['t']:.1f}s move {mv[1]:.2f}s {mv[2]:.0f}deg fov{mv[3]:+.0f} {', '.join(mv[4])}" for mv in moves if mv[4]))
     print(dict(n))
 if both or '--cast' in a:
-    N=['head','hips','handL','handR','footL','footR']; LIM=dict(head=3.0,hips=2.6,handL=7,handR=7,footL=5,footR=5); hits=[]
+    N=['head','hips','handL','handR','footL','footR','elbowL','elbowR','kneeL','kneeR','nose','fingersL','fingersR']; LIM=dict(head=3.0,hips=2.6,handL=7,handR=7,footL=5,footR=5,elbowL=5,elbowR=5,kneeL=4.5,kneeR=4.5,nose=3.6,fingersL=9,fingersR=9); hits=[]
     for i in range(2,len(R)):
         if cut[i] or cut[i-1] or R[i]['f']: continue
         d1=R[i]['t']-R[i-1]['t']; d2=R[i-1]['t']-R[i-2]['t']
@@ -55,9 +57,9 @@ if both or '--cast' in a:
             if not o[2]: continue
             if not p:
                 hits.append((R[i]['t'],R[i]['r'],who,'APPEARS',9.9,o[0],o[1],'','')); continue
-            if not q: continue
+            if not q or not p[2] or not q[2]: continue # came into the picture just now: nobody saw where from
             worst=None
-            for k,nm in enumerate(N):
+            for k,nm in enumerate(N[:(len(o)-7)//3]):
                 A,B,Cc=o[7+3*k:10+3*k],p[7+3*k:10+3*k],q[7+3*k:10+3*k]; v1=[(x-y)/d1 for x,y in zip(A,B)]; v2=[(x-y)/d2 for x,y in zip(B,Cc)]; dv=math.dist(v1,v2)/LIM[nm]
                 if dv>1 and (not worst or dv>worst[1]): worst=(nm,dv,math.dist(A,B))
             if worst: hits.append((R[i]['t'],R[i]['r'],who,worst[0]+' %.0fcm'%(worst[2]*100),worst[1],o[0],o[1],p[0],p[1]))

@@ -262,7 +262,7 @@ const lost = [after(mix(HIPL, { hips: [0.04, -0.01, 0], back: [0.08, 0, 0.05], h
   after({ hips: [0.04, -0.01, 0], back: [0.13, 0, 0.05], head: [0.06, 0, 0.08], str: -0.5 }), after(mix(HIPL, { hips: [0.04, 0, 0], back: [0, 0, 0.05], head: [-0.01, -0.06, 0.05] })), after(mix({ cR: 'heart', gR: 'open', cL: 'hip', gL: 'hip' }, { hips: [0.02, 0, 0], back: [0.03, 0, 0.02], head: [0.04, 0, 0.06], str: -0.1 })), after(mix(FOLD, { hips: [0.035, 0, 0], back: [0.08, 0, 0.05], head: [0.04, 0, 0.1], str: -0.25 }))];
 /** somebody else was right: a few soft claps, everyone their own way */
 const glad = clap.map((f, k) => (r) => { const o = f(r), C = o.claps, n = [4, 5, 5, 4, 3, 4, 5, 5, 3, 3, 3, 4, 5][k]; C.at = C.at.slice(0, n); [[1, 0.42], [2, 0.7]].forEach(([b, x]) => { const c = C.at[n - b]; c.a *= x; c.g *= x; }); const z = last(C); return { len: z + 1.8, claps: C, keys: [...o.keys.filter((q) => q[0] < 0.6), [z * 0.6, { head: [0.06, 0.06, 0.06] }], [z + 0.25, mix(CLAP, { head: [-0.02, 0.05, 0.05] })], [z + 0.9, REST], [z + 1.8, {}]] }; });
-// ---- the button. The right hand is on it at 0.12 s and stays till 0.6 (clips.js takes it there); here is what the rest of them does with that, and what the hand does afterwards
+// ---- the button. The right hand is on it at 0.2 s and stays till 0.66 (clips.js takes it there); in these rows it is there at 0.12, and SOFT makes 0.2 of that: a body needs that long to get down there and not be stopped short; here is what the rest of them does with that, and what the hand does afterwards
 const HIT = { hips: [0, -0.035, 0.025], str: -0.45, back: [0.24, 0.1, 0.04], head: [0.04, 0, 0], sR: [0.02, 0.1] }, UP = { hips: [0, 0.012, 0], str: 0.3, back: [-0.04, -0.04, 0], head: [-0.05, 0, 0] };
 const press = [
   // the show-off: swings his whole side into it, stays down on it for a moment, then shows us the empty hand: there you are
@@ -403,5 +403,6 @@ sad[4] = slowly(sad[4], [0.36, 0.52, 2]); sad[8] = slowly(sad[8], [0, 0.13, 1.7]
 /** nobody is glad in the same way every time: whose way they borrow every other time, one that suits them and touches nothing they don't have (a beard, glasses) */
 const ALSO = { cheer: [8, 6, 6, 10, 0, , 1, 2, 0, 4, 3, 6, 1], sad: [8, 6, 12, 10, 0, , 1, 4, 3, 1, 3, 0, 2], laugh: [11, 6, 12, 0, 1, , 1, 2, 3, 11, 3, 9, 6] };
 const ways = (book, n, k, then) => { const q = ALSO[n][k], l = q === undefined ? [book[k]] : [book[k], book[q]]; return Object.assign(l.concat(then || []), { opens: l.length, again: then ? l.length : 0 }); };
-export const PLAYS = clap.map((_, k) => ({ clap: [clap[k]], cheer: ways(cheer, 'cheer', k, [won[k]]), sad: ways(sad, 'sad', k, [lost[k]]), think: Object.assign(think[k], { opens: think[k].length }), glad: [glad[k]], press: [press[k]], laugh: ways(laugh, 'laugh', k), stop: [stop[k]], point: [point[k]] }));
+const SOFT = 0.08, soft = (f) => (...a) => { const o = f(...a); return mix(o, { len: o.len + SOFT, keys: o.keys.map(([t, p]) => [t > 0 ? t + SOFT : 0, p]) }); };
+export const PLAYS = clap.map((_, k) => ({ clap: [clap[k]], cheer: ways(cheer, 'cheer', k, [won[k]]), sad: ways(sad, 'sad', k, [lost[k]]), think: Object.assign(think[k], { opens: think[k].length }), glad: [glad[k]], press: [soft(press[k])], laugh: ways(laugh, 'laugh', k), stop: [stop[k]], point: [point[k]] }));
 Object.assign(PLAYS[5], SAYS, START);

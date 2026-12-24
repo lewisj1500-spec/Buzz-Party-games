@@ -44,7 +44,7 @@ export async function crew({ world, set, it }) {
     const first = body(by); X.men = [first, first === A.sandra ? A.gary : A.sandra].map((a, i) => { clean(a); const p = i ? BEHIND : FRONT; a.root.position.set(...p); a.root.rotation.y = Math.atan2(HIM[0] - p[0], HIM[1] - p[2]); a.root.visible = true; snap(a, 'idle'); return { a, up: false }; });
     if (by === 'camera') { const p = first.root.position, y = first.root.rotation.y; rig.position.set(p.x + 0.33 * Math.sin(y), 0, p.z + 0.33 * Math.cos(y)); rig.rotation.y = y; rig.visible = true; }
   }
-  const him = () => { if (X.at === 'him') return; X.at = 'him'; world.shot(set.shots.host, 0); }, them = () => {
+  const him = () => { if (X.at === 'him') return false; const was = cam.here(), there = world.cam.pos.distanceTo(lens) < 0.05; X.at = 'him'; world.shot(set.shots.host, 0); const now = cam.here(); return !there || Math.abs(was.a - now.a) > 0.05 || Math.abs(was.fov - now.fov) > 2; }, them = () => {
     if (X.at === 'them') return; const v = cam.on(SEES.look, 0.5, 0.5, SEES.fov), first = X.at === 'him' && !X.turned && !X.cut; X.at = 'them'; X.turned = true; if (!first || world.cam.pos.distanceTo(lens) > 0.05) { cam.cut(v); return; }
     const from = cam.here(); world.fly((k) => { if (k >= 1) return cam.shot(v); const m = cam.mix(from, v, TURN(k)); m.fov += 7 * Math.sin(Math.PI * k) ** 2; /* a little wider on the way, so less rushes past */ return cam.shot(m); }, SWING * 1000, (k) => k);
   };
@@ -53,7 +53,7 @@ export async function crew({ world, set, it }) {
   function sign(o) {
     X.plan.length = 0; if (!X.men) arrive(o.by); const c = X.men.find((q) => q.a === body(o.by)), other = X.men.find((q) => q !== c); X.on = c; X.eyes = () => P.set(c.a.root.position.x, 1.35, c.a.root.position.z);
     const show = () => { if (other.up) { other.up = false; other.a.react('signdrop'); } if (c.up) { give(c.a, 'back', o.sign, o.by); c.a.react('signnext'); } else { c.a.body.sign.out = true; give(c.a, 'front', o.sign, o.by); c.a.react('signup'); } c.up = true; };
-    let t = 0; X.cut = !!o.cut; if (!X.at) { /* first of all he sees something back there */ him(); t = NOTICE; host.react('readsign', { at: P.set(FRONT[0], 1.35, FRONT[2]).clone(), stay: 0.9 }); if (host.body.joiner) host.body.joiner.cut(0); }
+    let t = 0; X.cut = !!o.cut; if (!X.at) { /* first of all he sees something back there */ const fresh = him(); t = NOTICE; host.react('readsign', { at: P.set(FRONT[0], 1.35, FRONT[2]).clone(), stay: 0.9 }); if (fresh && host.body.joiner) host.body.joiner.cut(0); /* only on a cut: when we are looking at him already his arm has to go there */ }
     /* the card goes up while we are still on our way to it */ if (t) { later(t + (o.cut ? -0.1 : 0.55), show); later(t, them); } else { show(); them(); } later(t + (t && !o.cut ? SWING : 0) + 0.9, () => aside(o.by));
     /* and then him again, before he says a word: that is the joke. If he has nothing more to say, he looks at us */ const back = o.next ? o.next / 1000 - BEAT : o.last ? o.ms / 1000 + t : 0; if (back) later(back, () => { him(); if (o.next) X.eyes = () => head(c.a); else us(); });
   }

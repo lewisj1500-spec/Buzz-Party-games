@@ -1,6 +1,7 @@
 // The contestants' podiums on their raised step: a narrow walnut lectern with a brass foot and lip, a small name front let into it (name on the player's colour, score below), a red buzzer on top. Five share the same few draw calls.
 import * as T from '../vendor/three.js';
 import { PLAYER_LOOKS, PLAYER_SIGNS } from '../../shared/brand.js';
+import { pushed } from '../clips.js';
 const LIP = '#ffcf86', MAX = 5, TW = 512, TH = 260, BAND = 122, PAID = 1500, RED = new T.Color('#d8160e');
 /** the name front: middle (above the step), width, height, how far in front of the podium's own middle */
 const FRONT = { y: 0.688, w: 0.63, h: 0.32, z: 0.119 };
@@ -84,7 +85,7 @@ export function podiums(U, low, part) {
       list.forEach((s, i) => {
         if (s.rl) { s.rt = Math.min(s.rl, s.rt + dt); const k = s.rt / s.rl; s.lift = s.r0 + (s.r1 - s.r0) * k * k * (3 - 2 * k); if (k >= 1) s.rl = 0; } const H = STEP + s.lift, on = s.lift > 0.004;
         pic.draw(i, s.actor.p, s.color, s.win ? 'good' : s.state, t, s.note, s.actor.body.ghost && s.actor.photo);
-        s.hit += dt; const st = s.state, press = s.hit < 0.07 ? s.hit / 0.07 : Math.exp(-(s.hit - 0.07) * 9), fl = Math.exp(-s.hit * 3.5);
+        s.hit += dt; const st = s.state, press = pushed(s.hit), fl = Math.exp(-s.hit * 3.5);
         // how a desk speaks: brighter = in, brightest = right, low = wrong, breathing = in danger, dark = out, dim = somebody else is on
         const want = s.win ? 2.0 : st === 'good' ? 2.0 : st === 'in' ? 1.5 : st === 'hot' ? 1.0 + 0.75 * Math.sin(t * 7) : st === 'bad' ? 0.22 : st === 'out' ? 0.04 : st === 'dim' ? 0.3 : 0.85; s.g += (want - s.g) * Math.min(1, dt * 9); const g = (s.g + 1.3 * fl) * (0.45 + 0.55 * dim);
         for (const m of all) {
