@@ -1,0 +1,45 @@
+/* The upright games on a phone that lies sideways (after a jungle game many just leave it there). Loaded last. On the left the question and what is being said, on the right what there is to press; without either, your character on the left and the words on the right.
+   The games made for sideways have their own page (phone-stick.css, [data-stick=1]) and are not touched here. Every screen stays clear of the notch. */
+@media (min-aspect-ratio:1/1) and (max-height:520px){
+  #phone:not([data-stick="1"]){--in-l:calc(12px + var(--sal));--in-r:calc(12px + var(--sar))} /* for what hangs in the page itself; everything in the flow is already kept clear of the notch by #phone */
+  #phone:not([data-stick="1"]) .sk-wall,#phone:not([data-stick="1"]) .sk-desk{display:none!important}
+  #phone[data-skin=a]:not([data-stick="1"]) .sk{background:linear-gradient(rgba(8,5,4,.25),rgba(8,5,4,.62)),url(../assets/phone/a-slats.webp) center/auto 100%}
+  #phone[data-skin=a][data-wild="1"]:not([data-stick="1"]) .sk{background:linear-gradient(rgba(6,10,8,.25),rgba(6,10,8,.5)),url(../assets/phone/a-stone.webp) 50% 50%/cover}
+  #phone:not([data-stick="1"]) .sk-nook{left:calc(var(--in-l) + 22vw)!important;bottom:0!important;--big:min(84vh,44vw - var(--sal)*.6)!important;margin-left:calc(var(--big)/-2)}
+  /* question left, answers right, the line under the question */
+  #phone[data-skin][data-lay]:not([data-stick="1"]) .set{display:grid;width:100%;max-width:none;grid-template:auto minmax(0,1fr)/minmax(0,46fr) minmax(0,54fr);gap:8px 16px;padding:9px 12px calc(8px + var(--sab));justify-content:stretch}
+  #phone[data-lay] .set>.ask{grid-area:1/1;align-self:start;padding:9px 15px 10px}#phone[data-lay] .set>.ask p{font-size:19px}#phone[data-lay] .set>.ask p.l{font-size:17px}#phone[data-lay] .set>.ask p.xl{font-size:15px}#phone[data-lay] .set>.ask .clock{margin-top:8px}
+  #phone[data-lay][data-skin] .set>.sign{grid-area:2/1;align-self:center;justify-self:center;margin:0!important;height:auto!important;min-height:44px;max-width:100%}
+  #phone[data-lay=ask] .set>.sign[data-good=true],#phone[data-lay=ask] .set>.sign[data-good=false]{height:auto!important;flex-direction:column;gap:2px;padding:8px 24px 10px!important}#phone[data-lay=ask][data-skin] .set>.sign[data-good=true]>*,#phone[data-lay=ask][data-skin] .set>.sign[data-good=false]>*{font-size:26px;white-space:normal}
+  #phone[data-lay=ask] .set>.bars,#phone[data-lay=bars] .set>.bars{grid-area:1/2/3/3;align-self:center;display:flex;gap:7px;padding:0;width:100%}#phone[data-lay=ask] .set .bar,#phone[data-lay=bars] .set .bar{flex:0 0 auto;height:min(58px,15.6vh);min-height:46px}
+  /* answers alone: your character under the line on the left */
+  #phone[data-lay=bars][data-skin] .set>.sign{grid-area:1/1}#phone[data-lay=bars] .sk-nook{--big:min(66vh,44vw)!important}
+  /* nothing to press */
+  #phone[data-lay=read] .sk-nook{left:74%!important}
+  #phone[data-lay=calm][data-skin] .set>.sign,#phone[data-lay=calm][data-skin] .set>.sign.has-big{grid-area:1/2/3/3;margin:0!important}#phone[data-lay=calm][data-skin] .set>.sign p{font-size:23px}#phone[data-lay=calm][data-skin] .set>.sign p.long{font-size:20px}#phone[data-lay=calm][data-skin] .set>.sign strong{font-size:46px}
+  /* the buzzer on the right, under the thumb; the whole phone is the buzzer anyway */
+  #phone[data-skin=a][data-lay=solo]:not([data-stick="1"]),#phone[data-skin=a][data-lay=asksolo]:not([data-stick="1"]),#phone[data-skin=a][data-podium="1"]{--pod:min(76vh,330px)}#phone[data-lay=solo] .sk-pod,#phone[data-podium="1"] .sk-pod{left:75%}
+  #phone[data-skin][data-lay=solo] .set.solo .dome,#phone[data-skin=a][data-podium="1"] .set .dome{left:75%}
+  #phone[data-skin][data-lay=solo] .set>.sign{grid-area:1/1}#phone[data-lay=solo] .sk-nook{--big:min(66vh,44vw)!important}
+  #phone[data-lay=asksolo] .set.solo .dome-well{grid-area:1/2/3/3;position:relative;height:100%;min-height:0}#phone[data-skin][data-lay=asksolo] .set.solo .dome{width:min(66vh,40vw);height:min(66vh,40vw)}
+  #phone[data-skin=a] .set .dome-label{font-size:42px!important}#phone[data-skin=a] .set .dome-label.mid{font-size:29px!important}#phone[data-skin=a] .set .dome-label.long{font-size:25px!important}
+  #phone[data-podium="1"] .sk-nook{left:19%!important}#phone[data-lay=calm][data-podium="1"][data-skin] .set>.sign.has-big{position:absolute;left:47%;top:56%;transform:translate(-50%,-50%)}
+  /* typing and choosing */
+  #phone[data-skin] .ty{max-width:none;padding:9px 12px calc(8px + var(--sab));gap:7px}#phone[data-skin] .ty .ask{padding:8px 15px 9px}#phone[data-skin] .ty .ask p{font-size:19px}#phone[data-skin] .ty .clock{margin-top:7px}
+  #phone[data-skin] .ty:not(.open):not(.pk) .ty-field{min-height:56px}#phone[data-skin] .ty:not(.open) .ty-go{min-height:52px}#phone[data-skin] .ty[data-s=sent] .ty-echo{font-size:28px}
+  #phone[data-skin] .pk-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:minmax(46px,62px);gap:7px 12px;align-content:start}#phone[data-skin] .pk-list .pk{max-height:none;height:100%;font-size:20px}#phone[data-skin] .pk-list .pk>span.long{font-size:17px}
+  #phone[data-skin] .pk{padding:6px 12px calc(6px + var(--sab));gap:4px}#phone[data-skin] .pk .ask{padding:5px 14px 11px}#phone[data-skin] .pk .clock{margin-top:5px}#phone[data-skin] .pk .ty-row{min-height:21px;font-size:17px}#phone[data-skin] .pk-list{grid-auto-rows:minmax(44px,60px);gap:5px 12px}
+  /* with the keyboard there is a strip left: question, one word about it, the field */
+  #phone[data-skin] .ty.open{padding:5px 12px;gap:4px 8px;grid-template-rows:auto auto minmax(46px,56px)}#phone[data-skin] .ty.open .ask{padding:6px 13px 9px}#phone[data-skin] .ty.open .ask p{font-size:17px}#phone[data-skin] .ty.open .clock{margin-top:4px}#phone[data-skin] .ty.open .clock i{width:8px;height:8px}#phone[data-skin] .ty.open .ty-row{min-height:19px;font-size:16px;flex-wrap:nowrap}#phone[data-skin] .ty.open .ty-field,#phone[data-skin] .ty.open .ty-go{min-height:46px}
+  .ty-list{max-height:30px}.ty.open .ty-list{display:none}
+  /* the wheel lies on the left, what to do about it stands on the right */
+  #phone[data-skin=a] .spinner .dial{left:calc(var(--in-l) + 22vw);top:calc(50% + 24px);width:min(74vh,40vw);height:min(74vh,40vw)}
+  #phone[data-skin=a] .spinner .line,#phone[data-skin=a] .spinner[data-phase=nudge] .line{left:50%;right:var(--in-r);top:calc(50% + 24px);transform:translateY(-50%);font-size:34px}#phone[data-skin=a] .spinner[data-phase=nudge] .line{left:var(--in-l);right:53%}
+  #phone[data-skin=a] .spinner .nudge{left:50%;right:calc(var(--in-r) + 6px);top:calc(50% + 24px);transform:translateY(-50%);min-height:120px}
+  /* joining, looking for the TV, the menu, a pause */
+  #phone[data-skin=a][data-scene=join] .sk-wall{display:none!important}
+  #phone[data-skin] .join,#phone[data-skin] .join.two{display:grid;max-width:none;height:100%;grid-template-columns:44% minmax(0,1fr);align-content:center;gap:8px 26px;padding:14px 24px calc(12px + var(--sab))}#phone[data-skin] .join>*{grid-column:2}#phone[data-skin] .join .logo{grid-area:1/1/7/2;align-self:center;height:auto;margin:0;padding:0;font-size:min(8.4vw,64px)}#phone[data-skin] .join .field{height:54px}#phone[data-skin] .join .err{margin:0}
+  #phone[data-skin=a] .cover{--up:0px;justify-content:center;gap:12px;padding:16px calc(var(--in-r) + 20px) calc(16px + var(--sab)) calc(var(--in-l) + 20px);background:linear-gradient(rgba(8,5,4,.25),rgba(8,5,4,.62)),url(../assets/phone/a-slats.webp) center/auto 100%}#phone[data-skin] .cover>div:not(.searching){position:static;transform:none}#phone[data-skin] .searching{position:static;width:74px;height:74px;margin:0}#phone[data-skin] .cover p{max-width:34em}
+  #phone[data-skin] .sheet>div{display:grid;grid-template-columns:1fr 1fr;max-width:none;gap:12px 14px;padding:62px calc(var(--in-r) + 8px) calc(14px + var(--sab)) calc(var(--in-l) + 8px)}
+  .hold{padding:0 28px calc(24px + var(--sab))}.hold b{font-size:48px}
+}

@@ -82,7 +82,7 @@ export class TV {
     this.world.people(players); this._portraits(live);
   }
   /** pictures of everybody for this place now, and for the other one while there is time */
-  async _portraits(live) { const w = this.world; if (!w.on) return; this._send(); await w.busy; await w.ahead.idle(); const here = w.name || 'studio', there = here === 'jungle' ? 'studio' : 'jungle'; this.faces.want(here, live, 300); if (w.sets[there]) this.faces.want(there, live, 700); }
+  async _portraits(live) { const w = this.world; if (!w.on) return; this._send(); await w.busy; this.faces.early(live); await w.ahead.idle(); const here = w.name || 'studio', there = here === 'jungle' ? 'studio' : 'jungle'; this.faces.want(here, live, 300); if (w.sets[there]) this.faces.want(there, live, 700); }
   /** every phone gets the same portrait as the plate, on its buzzer. again: also to phones that already have it */
   _send(again) {
     if (!this.net2) return; const kind = this.root.dataset.skin; for (const p of this._list || []) { if (p.bot || p.gone || !p.cid || !p.up) continue; const f = this.faces.get(kind, p), k = kind + whoOf(p) + '|' + p.look + !!f; if (p._face === k && !again) continue; p._face = k; this.net2.fx(p.cid, { k: 'face', look: p.look, img: f ? f.small : '' }); }
@@ -129,11 +129,13 @@ export class TV {
 
   paused(why) { this.pauseEl.hidden = !why; this.pauseEl.replaceChildren(...(why ? [el('div.card', word(), el('h1', why), el('p', why === 'Paused' ? 'Press play on the lead phone to carry on' : 'Your seats and scores are safe. The show carries on by itself.'))] : [])); }
   /** the caption's first line: who speaks, and to whom when it is one player */
-  spokenTo(p, by) { const h = this.bubble.firstChild; h.replaceChildren(by || SHOW.host.split(' ')[0], ...(p ? [el('span.to', { style: { '--c': p.color, '--k': p.ink } }, 'to', token(p), p.name)] : [])); }
+  spokenTo(p, by) { const h = this.bubble.firstChild; h.replaceChildren(by || SHOW.host.split(' ')[0], ...(p ? [el('span.to', { style: { '--c': p.color, '--k': p.ink } }, 'to', token(p), p.name)] : [])); this._snug(); }
+  /** two lines: the box is as wide as the longer one, not as wide as it might have been */
+  _snug() { const p = this.bubbleText; p.style.width = ''; if (this.bubble.hidden || !p.firstChild || !p.offsetWidth) return; const r = document.createRange(); r.selectNodeContents(p); const l = [...r.getClientRects()], k = p.getBoundingClientRect().width / p.offsetWidth, c = getComputedStyle(p); if (l.length > 1) p.style.width = Math.ceil((Math.max(...l.map((q) => q.right)) - Math.min(...l.map((q) => q.left))) / k + parseFloat(c.paddingLeft) + parseFloat(c.paddingRight)) + 2 + 'px'; }
   /** the host's caption */
   say(text) {
     const told = this.root.dataset.at === 'quiz' && this.stage.querySelector('.qfact'); this.bubble.hidden = !text || !!told; if (!text || told) return; /* the fact is there to be read: one thing at a time */ this.bubbleText.textContent = text; this.bubble.classList.toggle('long', text.length > 64); pop(this.bubble);
-    const quiz = this.root.dataset.at === 'quiz', art = quiz && this.stage.querySelector('.with-art'); this.bubble.classList.toggle('left', !!(quiz && this.stage.querySelector('.tall'))); if (art) art.classList.add('told');
+    const quiz = this.root.dataset.at === 'quiz', art = quiz && this.stage.querySelector('.with-art'); this.bubble.classList.toggle('left', !!(quiz && this.stage.querySelector('.tall'))); if (art) art.classList.add('told'); this._snug();
   }
 
   /** things the show needs later, made while nobody is waiting: the wheel and the passage to the jungle */

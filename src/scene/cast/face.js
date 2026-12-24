@@ -7,34 +7,34 @@ const wave = (t, a, b, c, d) => soft(a, b, t) * (1 - soft(c, d, t));
 /** shared by everybody on the stage: who has the word, where the camera is */
 export const STAGE = { talks: 0, at: [0, 0, 0], lens: null };
 
-// rest: the face when nothing happens; side: the corner of the mouth that goes first (1 left, -1 right); open: how wide they laugh; tempo; blink: seconds between two; turns: how often they blink when the eyes go somewhere else (0.65); nerves: how restless the eyes are; proud: hides a defeat; warm: smiles for others; big: how far everything goes, more where a beard, a cap or glasses hide half of it
+// first: how the very first moment of good or bad news shows: 'gasp' it is all over the face at once; 'grin' a corner of the mouth, or the eyes screwed up, is quicker than they are; 'still' nothing, for a moment, and then one brow. rest: the face when nothing happens; side: the corner of the mouth that goes first (1 left, -1 right); open: how wide they laugh; tempo; blink: seconds between two; turns: how often they blink when the eyes go somewhere else (0.65); nerves: how restless the eyes are; proud: hides a defeat; warm: smiles for others; big: how far everything goes, more where a beard, a cap or glasses hide half of it
 const SOULS = [
-  /* the show-off */ { rest: { grinl: 0.22, browr: 0.06, squint: 0.02 }, side: 1, open: 1, tempo: 1.05, blink: 3.6, nerves: 0.8, proud: 0.8, warm: 0.5, big: 1.25 },
-  /* the jolly bluffer */ { rest: { grinl: 0.14, grinr: 0.2, browl: 0.08 }, side: -1, open: 0.95, tempo: 0.85, blink: 2.9, nerves: 0.8, proud: 0.1, warm: 1, big: 1.3 },
-  /* the nervous one */ { rest: { worry: 0.26, grinl: 0.1, wide: 0.12 }, side: 1, open: 1, tempo: 1.4, blink: 2.1, nerves: 1.6, proud: 0, warm: 0.9, big: 1 },
-  /* the smoothie */ { rest: { grinr: 0.26, squint: 0.06, browl: 0.1 }, side: -1, open: 0.8, tempo: 0.8, blink: 4.4, nerves: 0.5, proud: 0.7, warm: 0.6, big: 1.15 },
-  /* the know-all */ { rest: { browl: 0.18, down: 0.08 }, side: 1, open: 0.6, tempo: 0.8, blink: 4, nerves: 0.6, proud: 1, warm: 0.35, big: 1.4 },
-  /* the presenter */ { rest: { grinl: 0.3, grinr: 0.16 }, side: 1, open: 0.7, tempo: 1, blink: 6, turns: 0.25, nerves: 0.6, proud: 0.4, warm: 1, big: 1.2 },
-  /* the hearty one */ { rest: { grinl: 0.18, grinr: 0.2, squint: 0.04 }, side: -1, open: 1, tempo: 0.88, blink: 3.1, nerves: 0.6, proud: 0.2, warm: 1, big: 1.1 },
-  /* the bookish one */ { rest: { browr: 0.12, worry: 0.08, grinl: 0.08 }, side: 1, open: 1, tempo: 0.95, blink: 2.7, nerves: 1.1, proud: 0.35, warm: 0.7, big: 1.15 },
-  /* the quick one */ { rest: { grinl: 0.18, grinr: 0.1, browl: 0.06, squint: 0.02 }, side: 1, open: 0.95, tempo: 1.12, blink: 3.5, nerves: 0.7, proud: 0.55, warm: 0.8, big: 1.1 },
-  /* the easygoing one, behind a beard */ { rest: { grinl: 0.2, grinr: 0.16, browl: 0.04, squint: 0.06 }, side: 1, open: 0.95, tempo: 0.7, blink: 4.2, nerves: 0.45, proud: 0.1, warm: 1, big: 1.35 },
-  /* the cool one */ { rest: { grinr: 0.12, browr: 0.14, squint: 0.05 }, side: -1, open: 0.55, tempo: 0.78, blink: 4.6, nerves: 0.4, proud: 0.9, warm: 0.45, big: 1.05 },
-  /* the grand one, behind a moustache */ { rest: { browl: 0.12, browr: 0.12, grinl: 0.12 }, side: 1, open: 0.9, tempo: 0.95, blink: 3.6, nerves: 0.65, proud: 0.6, warm: 0.6, big: 1.4 },
-  /* the warm one */ { rest: { grinl: 0.24, grinr: 0.26, browr: 0.06 }, side: -1, open: 1, tempo: 1.08, blink: 2.9, nerves: 0.7, proud: 0.15, warm: 1, big: 1.1 },
-  /* the floor manager */ { rest: { squint: 0.1, purse: 0.1, down: 0.12 }, side: 1, open: 0.8, tempo: 0.7, blink: 4.8, nerves: 0.45, proud: 0.9, warm: 0.2, big: 1.15 },
-  /* the stagehand */ { rest: { grinl: 0.26, grinr: 0.16, worry: 0.1 }, side: 1, open: 1, tempo: 0.72, blink: 2.6, nerves: 0.9, proud: 0, warm: 1, big: 1.3 },
+  /* the show-off */ { first: 'grin', rest: { grinl: 0.22, browr: 0.06, squint: 0.02 }, side: 1, open: 1, tempo: 1.05, blink: 3.6, nerves: 0.8, proud: 0.8, warm: 0.5, big: 1.25 },
+  /* the jolly bluffer */ { first: 'gasp', rest: { grinl: 0.3, grinr: 0.36, browl: 0.12, squint: 0.1 }, side: -1, open: 0.95, tempo: 0.85, blink: 2.9, nerves: 0.8, proud: 0.1, warm: 1, big: 1.3 },
+  /* the nervous one */ { first: 'gasp', rest: { worry: 0.22, grinl: 0.24, grinr: 0.14, wide: 0.1 }, side: 1, open: 1, tempo: 1.4, blink: 2.1, nerves: 1.6, proud: 0, warm: 0.9, big: 1 },
+  /* the smoothie */ { first: 'grin', rest: { grinr: 0.26, squint: 0.06, browl: 0.1 }, side: -1, open: 0.8, tempo: 0.8, blink: 4.4, nerves: 0.5, proud: 0.7, warm: 0.6, big: 1.15 },
+  /* the know-all */ { first: 'still', rest: { browl: 0.18, grinr: 0.12, squint: 0.04 }, side: 1, open: 0.6, tempo: 0.8, blink: 4, nerves: 0.6, proud: 1, warm: 0.35, big: 1.4 },
+  /* the presenter */ { first: 'gasp', rest: { grinl: 0.3, grinr: 0.16 }, side: 1, open: 0.7, tempo: 1, blink: 6, turns: 0.25, nerves: 0.6, proud: 0.4, warm: 1, big: 1.2 },
+  /* the hearty one */ { first: 'gasp', rest: { grinl: 0.26, grinr: 0.3, squint: 0.05 }, side: -1, open: 1, tempo: 0.88, blink: 3.1, nerves: 0.6, proud: 0.2, warm: 1, big: 1.1 },
+  /* the bookish one */ { first: 'gasp', rest: { browr: 0.12, worry: 0.06, grinl: 0.26, grinr: 0.16 }, side: 1, open: 1, tempo: 0.95, blink: 2.7, nerves: 1.1, proud: 0.35, warm: 0.7, big: 1.15 },
+  /* the quick one */ { first: 'grin', rest: { grinl: 0.3, grinr: 0.18, browl: 0.06, squint: 0.02 }, side: 1, open: 0.95, tempo: 1.12, blink: 3.5, nerves: 0.7, proud: 0.55, warm: 0.8, big: 1.1 },
+  /* the easygoing one, behind a beard */ { first: 'still', rest: { grinl: 0.3, grinr: 0.26, browl: 0.06, squint: 0.08 }, side: 1, open: 0.95, tempo: 0.7, blink: 4.2, nerves: 0.45, proud: 0.1, warm: 1, big: 1.35 },
+  /* the cool one */ { first: 'still', rest: { grinr: 0.12, browr: 0.14, squint: 0.05 }, side: -1, open: 0.55, tempo: 0.78, blink: 4.6, nerves: 0.4, proud: 0.9, warm: 0.45, big: 1.05 },
+  /* the grand one, behind a moustache */ { first: 'still', rest: { browl: 0.12, browr: 0.12, grinl: 0.12 }, side: 1, open: 0.9, tempo: 0.95, blink: 3.6, nerves: 0.65, proud: 0.6, warm: 0.6, big: 1.4 },
+  /* the warm one */ { first: 'grin', rest: { grinl: 0.24, grinr: 0.26, browr: 0.06 }, side: -1, open: 1, tempo: 1.08, blink: 2.9, nerves: 0.7, proud: 0.15, warm: 1, big: 1.1 },
+  /* the floor manager */ { first: 'still', rest: { squint: 0.1, purse: 0.1, down: 0.12 }, side: 1, open: 0.8, tempo: 0.7, blink: 4.8, nerves: 0.45, proud: 0.9, warm: 0.2, big: 1.15 },
+  /* the stagehand */ { first: 'gasp', rest: { grinl: 0.26, grinr: 0.16, worry: 0.1 }, side: 1, open: 1, tempo: 0.72, blink: 2.6, nerves: 0.9, proud: 0, warm: 1, big: 1.3 },
 ];
 /** how fast a muscle gets there: brows jump, corners of the mouth creep */
-const SPEED = { browl: 17, browr: 16, worry: 12, frown: 12, wide: 22, squint: 13, grinl: 11, grinr: 10, down: 9, purse: 11, laugh: 17, smile: 11, shock: 20, oh: 18, talk: 22, sad: 9, angry: 11, think: 9, smug: 10 };
+const SPEED = { browl: 17, browr: 16, worry: 12, frown: 12, wide: 17, squint: 13, grinl: 11, grinr: 10, down: 9, purse: 11, laugh: 17, smile: 11, shock: 20, oh: 18, talk: 22, sad: 9, angry: 11, think: 9, smug: 10 };
 /** single muscles are pulled further than a real face would: it has to read from the sofa */
 const GAIN = { browl: 1.6, browr: 1.6, worry: 1.75, frown: 1.6, grinl: 1.4, grinr: 1.4, down: 1.45, purse: 1.3, squint: 1.2, wide: 1.25 };
 /** sounds of a recorded line → shapes, for say() */
 const SOUNDS = { A: { talk: 1 }, E: { talk: 0.45, smile: 0.4 }, I: { talk: 0.2, smile: 0.5 }, O: { oh: 1 }, U: { oh: 0.6, purse: 0.5 }, M: { purse: 0.25 }, F: { talk: 0.14, purse: 0.2 }, L: { talk: 0.4 }, _: {} };
 
 export function soul(kind) {
-  const me = SOULS[kind] || SOULS[0], N = [R() * 9, R() * 9, R() * 9], cur = {}, vel = {}, want = {}, out = {}, lead = me.side > 0 ? 'grinl' : 'grinr', lag = me.side > 0 ? 'grinr' : 'grinl', up = me.side > 0 ? 'browl' : 'browr', up2 = me.side > 0 ? 'browr' : 'browl';
-  let mood = 'idle', since = 9, held = 0, burst = 0, nextBurst = 1.6, line = null, lineT = 0, lidNow = 0;
+  const me = Object.assign({}, SOULS[kind] || SOULS[0]), N = [R() * 9, R() * 9, R() * 9], cur = {}, vel = {}, want = {}, side = {}, out = {}, lead = me.side > 0 ? 'grinl' : 'grinr', lag = me.side > 0 ? 'grinr' : 'grinl', up = me.side > 0 ? 'browl' : 'browr', up2 = me.side > 0 ? 'browr' : 'browl';
+  me.pace = 0.78 + 0.24 * me.tempo; let mood = 'idle', since = 9, held = 0, burst = 0, nextBurst = 1.6, line = null, lineT = 0, lidNow = 0;
   const wake = { n: '', t: 0 }, whim = { n: '', t: 0, len: 1, k: 0, next: rnd(1, 3) }, lid = { t: 9, k: 1, hold: 0.03, next: rnd(0.4, me.blink), twice: false };
   const eye = { y: 0, p: 0, ay: 0, ap: 0, by: 0, bp: 0, t: 1, T: 0.05, wait: 0, dy: 0, dp: 0, next: 0.6, step: 0, hy: 0, hp: 0, vy: 0, vp: 0, late: 0, ty: 0, tp: 0, fresh: false };
   /** somebody's slow, never repeating change of mind, -1 to 1 */
@@ -93,13 +93,15 @@ export function soul(kind) {
     },
     happy(v, t, T, c) {
       if (c.doing === 'clap' || c.doing === 'idle') { const w = 0.5 + 0.5 * me.warm, q = 0.85 + 0.25 * drift(T, 0, 0.8), hi = wave(t, 0, 0.15, 0.5, 1.3); add(v, lead, (0.7 + 0.3 * hi) * w * q); add(v, lag, (0.55 + 0.3 * hi) * w * q); add(v, 'squint', 0.3 * w * soft(0.2, 0.6, t)); add(v, 'browl', 0.7 * hi * w + 0.16 + 0.12 * drift(T, 1, 0.7)); add(v, 'browr', 0.62 * hi * w + 0.14); whims(c.dt, v, 0.5); return; } // for somebody else: a smile, not a shout
-      const start = wave(t, 0, 0.08, 0.2, 0.45); add(v, 'browl', start); add(v, 'browr', 0.95 * start); add(v, 'wide', start); add(v, 'oh', 0.5 * wave(t, 0, 0.07, 0.13, 0.26)); // is that me?
+      const start = wave(t, 0, 0.08, 0.2, 0.45); // is that me?
+      if (me.first === 'grin') { add(v, lead, 0.9 * wave(t, 0, 0.1, 0.35, 0.6)); add(v, 'squint', 0.35 * start); add(v, up, 0.6 * start); } else if (me.first === 'still') { add(v, up, 0.95 * wave(t, 0.08, 0.2, 0.45, 0.8)); add(v, 'purse', 0.35 * start); } else { add(v, 'browl', start); add(v, 'browr', 0.95 * start); add(v, 'wide', start); add(v, 'oh', 0.5 * wave(t, 0, 0.07, 0.13, 0.26)); }
       nextBurst -= c.dt * me.tempo; if (nextBurst < 0) { burst = t; nextBurst = rnd(2.3, 3.8); } const own = Math.max(wave(t, 0.14, 0.27, 1.2, 1.7), t > 1.9 && !c.cue ? 0.85 * wave(t - burst, 0, 0.16, 0.6, 1.1) : 0), b = Math.max(own, wave(cue(c, 'burst'), 0, 0.1, 0.62, 1.05)) * me.open;
       const pride = Math.max(cue(c, 'proud') < 9 ? wave(c.cueT, 0, 0.25, 1.5, 2.2) : 0, 0.7 * wave(t, 1.6, 2.1, 3, 3.8)), g = soft(0.2, 0.45, t) * (1 - 0.35 * soft(3.5, 6, t)); // yes!, and then: well, what did you expect
       add(v, 'laugh', b); add(v, lead, g * (1 - 0.8 * b)); add(v, lag, g * (0.75 - 0.6 * b) * (1 - 0.75 * pride)); add(v, 'squint', g * (0.3 + 0.35 * b)); add(v, 'browl', 0.55 * b); add(v, 'browr', 0.5 * b); add(v, up, 0.95 * pride * (1 - b)); add(v, 'blink', 0.18 * pride * (1 - b));
     },
     sad(v, t, T, c) {
-      const no = wave(t, 0, 0.08, 0.26, 0.5); add(v, 'wide', no); add(v, 'browl', 0.9 * no); add(v, 'browr', 0.85 * no); add(v, 'oh', 0.85 * wave(t, 0.02, 0.1, 0.28, 0.5)); // no!
+      const no = wave(t, 0, 0.08, 0.26, 0.5); // no!
+      if (me.first === 'grin') { add(v, 'squint', 0.9 * no); add(v, 'worry', 0.6 * no); add(v, 'grinl', 0.55 * no); add(v, 'grinr', 0.55 * no); add(v, 'down', 0.6 * no); add(v, 'blink', 0.95 * wave(t, 0.06, 0.12, 0.3, 0.48)); } else if (me.first === 'still') { add(v, 'wide', 0.45 * no); add(v, up, 0.5 * no); add(v, 'purse', 0.5 * wave(t, 0.1, 0.25, 0.5, 0.8)); } else { add(v, 'wide', no); add(v, 'browl', 0.9 * no); add(v, 'browr', 0.85 * no); add(v, 'oh', 0.85 * wave(t, 0.02, 0.1, 0.28, 0.5)); }
       const pr = me.proud, d = soft(0.35, 0.75, t), late = soft(2.8, 4.6, t), a = drift(T, 0, 0.6), sigh = Math.max(wave(cue(c, 'sigh'), 0, 0.25, 0.9, 1.6), wave(t, 0.4, 0.7, 1.4, 2.1)), hide = cue(c, 'hide') < 6 ? 1 : 0, peek = wave(cue(c, 'peek'), 0, 0.14, 1.1, 1.7), nose = Math.max(wave(cue(c, 'nose'), 0, 0.25, 1.8, 2.6), c.cue === undefined ? pr * 0.8 * wave(t, 2.1, 2.6, 4, 5) : 0), q = d * (1 - 0.7 * Math.max(peek, nose));
       add(v, 'worry', q * (1 - 0.35 * pr) * (1 - 0.5 * late)); add(v, 'frown', q * 0.4 * pr); add(v, 'down', q * (1 - 0.55 * late) * (0.92 + 0.08 * a)); add(v, 'purse', q * Math.max(0, 0.2 + 0.4 * drift(T, 2, 0.9)) + 0.3 * sigh); add(v, 'blink', 0.34 * sigh * (1 - 0.8 * soft(1, 1.3, t)) + 0.07 * q * (1 - late)); // the air goes out
       add(v, up, 0.95 * peek); add(v, 'purse', 0.6 * peek); add(v, 'blink', 0.32 * nose); add(v, 'purse', 0.75 * nose); add(v, 'browl', 0.55 * nose); add(v, 'browr', 0.5 * nose); if (hide) { add(v, 'blink', 1); add(v, 'frown', 0.5); }
@@ -112,6 +114,19 @@ export function soul(kind) {
     dizzy(v, t, T) { add(v, 'oh', 0.4 + 0.12 * s(T * 3)); add(v, 'worry', 0.5); add(v, 'blink', 0.3 + 0.12 * s(T * 2.3)); add(v, up, 0.4); },
     sleep(v) { add(v, 'blink', 1); },
   };
+  // What somebody else does to them (sets/studio-notice.js): small, short, and in front of whatever they feel themselves. LASTS: seconds
+  const ASIDE = {
+    /* did you see that, too? */ see(v, t) { const q = wave(t, 0.04, 0.2, 1, 1.5); add(v, 'browl', 0.75 * q); add(v, 'browr', 0.7 * q); add(v, 'wide', 0.4 * q); add(v, 'purse', 0.7 * wave(t, 0.35, 0.6, 1.1, 1.6)); add(v, lag, 0.25 * q); },
+    /* one brow; nothing else moves */ brow(v, t) { const q = wave(t, 0.05, 0.4, 1.9, 2.6); add(v, up, q); add(v, 'squint', 0.22 * q); add(v, 'blink', 0.14 * q); add(v, lag, 0.3 * wave(t, 0.7, 1.1, 1.9, 2.6)); add(v, 'purse', 0.3 * q); },
+    /* oh, he is fun */ amused(v, t) { const q = wave(t, 0.05, 0.35, 1.9, 3); add(v, lead, 0.95 * q); add(v, lag, 0.75 * wave(t, 0.25, 0.6, 1.8, 2.9)); add(v, 'squint', 0.45 * wave(t, 0.2, 0.5, 1.8, 2.6)); add(v, 'browl', 0.4 * wave(t, 0, 0.2, 0.9, 1.6)); add(v, 'browr', 0.35 * wave(t, 0, 0.22, 0.9, 1.6)); add(v, 'smile', 0.3 * wave(t, 0.5, 0.8, 1.4, 2.1)); },
+    /* one must not laugh now. One nearly does */ holding(v, t) { const q = wave(t, 0.05, 0.25, 2.6, 3.4), out = wave(t, 1.05, 1.16, 1.3, 1.55); add(v, 'purse', 1.15 * q * (1 - out)); add(v, lead, 0.55 * q); add(v, lag, 0.5 * q); add(v, 'squint', 0.6 * q); add(v, 'browl', 0.55 * q); add(v, 'browr', 0.5 * q); add(v, 'worry', 0.35 * q); add(v, 'laugh', 0.42 * out); add(v, 'blink', 0.95 * wave(t, 1.3, 1.45, 1.75, 1.95)); },
+    /* somebody ought to tell him. It hurts to watch */ cringe(v, t) { const q = wave(t, 0.03, 0.2, 1.9, 2.8); add(v, 'squint', 0.7 * q); add(v, 'worry', 0.95 * q); add(v, 'down', 0.75 * q); add(v, 'smile', 0.3 * wave(t, 0.08, 0.25, 1.1, 1.9)); add(v, 'grinl', 0.3 * q); add(v, 'grinr', 0.3 * q); add(v, 'blink', 0.95 * wave(t, 0.75, 0.9, 1.25, 1.5)); add(v, 'purse', 0.6 * wave(t, 1.4, 1.8, 2.2, 2.9)); },
+    /* he never said that */ appalled(v, t) { const q = wave(t, 0.03, 0.15, 2.2, 3); add(v, 'wide', 0.85 * q); add(v, 'browl', 0.95 * wave(t, 0.02, 0.14, 1.1, 1.7)); add(v, 'browr', 0.9 * wave(t, 0.02, 0.14, 1.1, 1.7)); add(v, 'oh', 0.6 * wave(t, 0.05, 0.2, 0.95, 1.35)); add(v, up, 0.6 * wave(t, 1.2, 1.7, 2.3, 3)); add(v, 'down', 0.6 * wave(t, 1, 1.4, 2.2, 3)); add(v, 'purse', 0.5 * wave(t, 1, 1.4, 2.2, 3)); },
+    /* better say nothing: the lip is held */ bite(v, t) { const q = wave(t, 0.05, 0.3, 1.8, 2.5); add(v, 'purse', 1.2 * q); add(v, 'worry', 0.6 * q); add(v, lead, 0.4 * wave(t, 0.5, 0.9, 1.7, 2.4)); add(v, up, 0.45 * q); add(v, 'squint', 0.15 * q); add(v, 'wide', 0.2 * wave(t, 0.05, 0.2, 0.5, 0.9)); },
+    /* the best evening in years */ delight(v, t) { const q = wave(t, 0.05, 0.3, 2.1, 3.1), ha = Math.max(wave(t, 0.1, 0.26, 0.85, 1.3), 0.55 * wave(t, 1.35, 1.5, 1.8, 2.2)) * me.open; add(v, 'laugh', 0.85 * ha); add(v, lead, q); add(v, lag, 0.85 * q); add(v, 'squint', 0.55 * q); add(v, 'browl', 0.45 * ha); add(v, 'browr', 0.4 * ha); },
+    /* how very nice. Next, please */ polite(v, t) { const q = wave(t, 0.1, 0.4, 1.9, 2.7); add(v, lead, 0.62 * q); add(v, lag, 0.58 * q); add(v, 'browl', 0.45 * q); add(v, 'browr', 0.45 * q); add(v, 'purse', 0.35 * q); add(v, 'blink', wave(t, 0.8, 0.95, 1.15, 1.35)); },
+    /* that was about me. Very well */ mine(v, t) { const a = wave(t, 0.02, 0.12, 0.45, 0.8), q = wave(t, 0.7, 1, 2.1, 3); add(v, 'browl', a); add(v, 'browr', 0.95 * a); add(v, 'wide', 0.7 * a); add(v, 'oh', 0.35 * wave(t, 0.03, 0.14, 0.35, 0.6)); add(v, lead, 0.85 * q); add(v, lag, 0.45 * q * me.warm); add(v, up, 0.6 * q); add(v, 'squint', 0.3 * q); add(v, 'blink', 0.9 * wave(t, 0.62, 0.72, 0.8, 0.95)); },
+  }, LASTS = { see: 1.6, brow: 2.6, amused: 3, holding: 3.4, cringe: 2.9, appalled: 3, bite: 2.5, delight: 3.1, polite: 2.7, mine: 3 }, aside = { n: '', t: 99, len: 0, k: 1 };
   /**
    * One frame of it. now: the mood by name; extra: shapes somebody asks for himself instead (the presenter while he has the word);
    * c: {kind: of thing looked at, listens, doing: name of the clip, doT: how long already, pitch: of the eyes in the head}. Returns shape → 0 to 1, always the same object
@@ -119,6 +134,7 @@ export function soul(kind) {
   function update(dt, T, now, extra, c) {
     since += dt; if (now !== mood) { if (since > 0.4 && now === 'idle') { wake.n = mood; wake.t = 0; } else wake.n = ''; mood = now; since = 0; nextBurst = 1.6; burst = -9; held = 0; whim.k *= 0.3; } for (const n in want) want[n] = 0; c.dt = dt;
     if (extra) { for (const n in extra) add(want, n, extra[n]); whims(dt, want, 0.5); } else (PLAY[mood] || PLAY.idle)(want, since, T, c);
+    if (aside.n && (aside.t += dt) < aside.len) { const w = wave(aside.t, 0, 0.22, aside.len - 0.7, aside.len); for (const n in want) want[n] *= 1 - 0.85 * w * aside.k; for (const n in side) side[n] = 0; ASIDE[aside.n](side, aside.t * me.pace); for (const n in side) if (side[n]) add(want, n, side[n] * aside.k); } else aside.n = '';
     if (c.doing === 'press') { const q = c.doT; add(want, 'frown', 0.35 * wave(q, 0, 0.06, 0.2, 0.5)); add(want, 'squint', 0.4 * wave(q, 0, 0.06, 0.16, 0.4)); add(want, 'purse', 0.6 * wave(q, 0, 0.05, 0.2, 0.4)); add(want, 'browl', 0.5 * wave(q, 0.28, 0.45, 0.8, 1.2)); add(want, 'browr', 0.45 * wave(q, 0.3, 0.48, 0.8, 1.2)); } // mouth shut, down it goes; and now?
     if (line) { lineT += dt; let i = 0; while (i < line.length - 1 && line[i + 1][0] <= lineT) i++; const q = lineT >= line[0][0] ? SOUNDS[line[i][1]] || SOUNDS._ : SOUNDS._; for (const n in q) want[n] = Math.max(want[n] || 0, q[n] * (line[i][2] === undefined ? 1 : line[i][2])); if (lineT > line[line.length - 1][0] + 0.2) line = null; }
     // blinking: when they feel like it, more often when nervous, hardly while reading or thinking hard
@@ -127,10 +143,10 @@ export function soul(kind) {
     const b = lid.t < 0.075 ? soft(0, 0.075, lid.t) : 1 - soft(0.075 + lid.hold, 0.075 + lid.hold + 0.17, lid.t), low = c.pitch > 0 ? 0.95 * Math.min(0.55, c.pitch) : 0; if (c.pitch < 0) add(want, 'wide', Math.min(0.45, -c.pitch * 1.1)); // the lids go with the eyes
     const h = Math.min(dt, 0.04); for (const n in want) { if (n === 'blink') continue; const W = (SPEED[n] || 10) * (c.cueT < 0.2 || since < 0.3 ? 1.5 : 1), x = clamp(want[n], 0, 1); cur[n] = cur[n] || 0; vel[n] = ((vel[n] || 0) + W * W * (x - cur[n]) * h) / (1 + 1.75 * W * h + W * W * h * h); cur[n] += vel[n] * h; } // steady at any frame rate
     // muscles that pull the same skin share it
-    const o = out; for (const n in cur) o[n] = clamp(cur[n], 0, 1.05); const jaw = (o.laugh || 0) + (o.shock || 0) + (o.oh || 0) + (o.talk || 0) + (o.smile || 0); if (jaw > 1) for (const n of ['laugh', 'shock', 'oh', 'talk', 'smile']) if (o[n]) o[n] /= jaw; // one jaw for all of them
+    const o = out; for (const n in o) if (cur[n] === undefined) o[n] = 0; /* mouth.js writes into this one, too: what nobody here ever wanted must not stay and grow */ for (const n in cur) o[n] = clamp(cur[n], 0, 1.05); const jaw = (o.laugh || 0) + (o.shock || 0) + (o.oh || 0) + (o.talk || 0) + (o.smile || 0); if (jaw > 1) for (const n of ['laugh', 'shock', 'oh', 'talk', 'smile']) if (o[n]) o[n] /= jaw; // one jaw for all of them
     const open = Math.max(o.laugh || 0, o.shock || 0, o.smile || 0), grin = Math.max(o.grinl || 0, o.grinr || 0); if (o.purse) o.purse *= 1 - 0.7 * Math.max(grin, open); if (o.down) o.down *= 1 - 0.5 * grin; for (const n of ['grinl', 'grinr']) if (o[n]) o[n] *= (1 - 0.8 * open) * (1 - 0.6 * (o.smug || 0)); for (const n of ['browl', 'browr']) if (o[n]) o[n] *= 1 - 0.45 * Math.max(o.shock || 0, o.frown || 0);
     for (const n in GAIN) if (o[n]) o[n] *= GAIN[n] * (n === 'wide' || n === 'squint' ? 1 : me.big);
     lidNow += (((want.blink || 0) > 0.9 ? 1 : Math.min(0.56, low * 0.8 + (want.blink || 0))) - lidNow) * (1 - Math.exp(-dt * 26)); const base = clamp(lidNow, 0, 1); o.blink = base + (1 - base) * b * lid.k * (1 - 0.25 * (o.laugh || 0)); if (o.wide) o.wide *= (1 - o.blink) * (1 - 0.6 * (o.shock || 0)); if (o.squint) o.squint *= 1 - o.blink; return o;
   }
-  return { me, eye, look, update, blink, /** a recorded line: [[seconds, sound (A E I O U M F L _), how much], …], counted from now */ say(track) { line = track && track.length ? track : null; lineT = 0; }, get since() { return since; } };
+  return { me, eye, look, update, blink, aside, /** a small reaction to somebody else: a name in ASIDE. k: how much of it. → seconds */ feel(n, k = 1) { if (!ASIDE[n]) { aside.n = ''; return 0; } aside.n = n; aside.t = 0; aside.k = k; aside.len = LASTS[n] / me.pace; return aside.len; }, /** a recorded line: [[seconds, sound (A E I O U M F L _), how much], …], counted from now */ say(track) { line = track && track.length ? track : null; lineT = 0; }, get since() { return since; } };
 }

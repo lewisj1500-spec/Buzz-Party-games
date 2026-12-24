@@ -33,8 +33,14 @@ export class Crew {
   /** one call to the stage → does it show this itself? */
   _tell(o) { const set = this._set(); if (!set || !set.crew) return false; try { return set.crew(o) === true; } catch (e) { console.error('crew', e); return false; } }
   /** → who shows it: 'stage', 'edge' (the flat one) or '' */
-  _card(o) { if (this._tell(o)) { if (this.flat) this.flat.down(); return 'stage'; } if (CRAMPED.includes(o.place)) return ''; if (!this.flat) this.flat = new FlatCard(this.host.tv); this.flat.up(o.sign, o.by, o.alone); return 'edge'; }
+  _card(o) { if (!o.own) { const s = this._set(); if (s && s.react) s.react('card', { after: 0.5 }); } if (this._tell(o)) { if (this.flat) this.flat.down(); return 'stage'; } if (CRAMPED.includes(o.place)) return ''; if (!this.flat) this.flat = new FlatCard(this.host.tv); this.flat.up(o.sign, o.by, o.alone); return 'edge'; }
   _off(o) { this._tell({ on: false, ...o }); if (this.flat) this.flat.down(); }
+
+  /** the winners' picture: a card comes in at the top left there, above everybody's head. With five winners at once the first of them stands in that corner, crown and all → false */
+  clear() {
+    const { world: w, root } = this.host.tv; if (!w || !w.on || !w.actors || !w.project || root.dataset.at !== 'win') return true;
+    for (const a of w.actors.values()) { const h = a.root.visible && a.body && a.body.joints && a.body.joints.head; if (!h) continue; const v = h.getWorldPosition(a.root.position.clone()); v.y += h.userData && h.userData.held ? 0.6 : 0.3; const p = w.project(v); if (p.x < 570 && p.y < 390) return false; } return true;
+  }
 
   // ---- which
   _now(l, lax = 0) { const s = String(evening.stage); return this.dir.rested(l.filter((x) => x.stages.includes(s)), lax); }

@@ -7,6 +7,7 @@
 import { T, K, V, Show, ease } from './_craft.js';
 import { prop, bigCat } from './_props.js';
 import { glb } from '../glb.js';
+import { within } from '../../shared/fetch.js';
 import { PRANKS, gap, mischief } from '../cast/monkey-mischief.js';
 import './_closing.js'; // what the others get up to in the closing picture
 
@@ -144,7 +145,7 @@ class Skit {
 /** gentle things that lie or hang about, with a plain stand-in when the file can't be had */
 const thing = async (n, c = 0xf2c14e, r = 0.2) => (await prop(n)) || ball(r, c);
 const ball = (r, c) => { const m = K.mesh([K.ball(r, { c, seg: 14 })], { glossy: true }); m.castShadow = true; return m; };
-const fruits = async () => { let f = null; try { f = await glb('crossing-props'); } catch (e) { f = null; } return (i) => { const o = f && f.scene.getObjectByName('fruit-' + ['pome', 'plum', 'mango', 'melon', 'coco'][i % 5]); if (!o) return K.mesh([K.ball(0.27, { c: 0xb81c28, seg: 20 })]); const g = o.clone(); g.material.side = T.DoubleSide; g.castShadow = true; g.position.set(0, 0, 0); return g; }; };
+const fruits = async () => { const f = await within(6000, glb('crossing-props')); return (i) => { const o = f && f.scene.getObjectByName('fruit-' + ['pome', 'plum', 'mango', 'melon', 'coco'][i % 5]); if (!o) return K.mesh([K.ball(0.27, { c: 0xb81c28, seg: 20 })]); const g = o.clone(); g.material.side = T.DoubleSide; g.castShadow = true; g.position.set(0, 0, 0); return g; }; };
 
 const SCENES = {
   /** Let It Lie: on tiptoe past the sleeping cat. The first one turns round to hush the others, and behind that back somebody just has to touch the nose. One eye opens. Nobody breathes */

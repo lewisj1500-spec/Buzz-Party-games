@@ -9,6 +9,7 @@
 // It goes away by itself when the round ends (world.clear); off() does it earlier, and as often as you like.
 import * as T from '../vendor/three.js';
 import { glb, baked } from '../glb.js';
+import { get, within } from '../../shared/fetch.js';
 import { air } from './arena-air.js';
 import { PLAYER_LOOKS, PLAYER_SIGNS } from '../../shared/brand.js';
 export const ARENA_SHOT = { pos: [0, 20.5, 15], look: [0, 0, 0.4], fov: 36 };
@@ -44,11 +45,11 @@ function dyed(light, i, color, ink, sign) {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.repeat.set(5, 1); t.offset.set(-i, 0); return t;
 }
 const SHOTS = { ravine: RAVINE_SHOT, hollow: HOLLOW_SHOT, store: STORE_SHOT, chase: CHASE_SHOT, crossing: CROSSING_SHOT };
-const json = {}, notes = (name) => json[name] || (json[name] = !/^(hollow|store|ravine)$/.test(name) ? Promise.resolve({}) : fetch(`assets/models/${name}.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
+const json = {}, notes = (name) => json[name] || (json[name] = !/^(hollow|store|ravine)$/.test(name) ? Promise.resolve({}) : get(`assets/models/${name}.json`).then((b) => JSON.parse(new TextDecoder().decode(b))).catch(() => ({})));
 
 export async function arena(world, name) {
   const L = LOOKS[name] || LOOKS.courtyard, root = new T.Group(), parts = {}; root.name = 'arena ' + name;
-  const [file, data] = await Promise.all([world.on ? glb(name).catch((e) => { console.warn('arena', name, e.message); return null; }) : null, name === 'courtyard' || name === 'chase' || name === 'crossing' ? {} : notes(name)]);
+  const [file, data] = await Promise.all([world.on ? within(10000, glb(name)) : null, name === 'courtyard' || name === 'chase' || name === 'crossing' ? {} : within(6000, notes(name)).then((d) => d || {})]);
   if (file) {
     const scene = baked(file.scene.clone(true), { lit: ['rock'] }); root.add(scene);
     scene.traverse((o) => { if (!o.name || o === scene) return; parts[o.name] = o; if (!o.isMesh) return; if (/^shade\d/.test(o.name)) { o.renderOrder = 0; o.material.depthWrite = false; } if (/^(plants|banner|bush)/.test(o.name) && o.material.transparent) { o.renderOrder = o.name === 'plants' ? 6 : 5; o.material.depthWrite = false; } });

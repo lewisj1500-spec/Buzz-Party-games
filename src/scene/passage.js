@@ -3,6 +3,7 @@
 // Every plant is a picture of a modelled one (tools/blender/passage_make.py), taken twice: in soft light from the front, and with only the sun behind it. The shader mixes the two, so the light at the end shines through the leaves.
 // Plants keep their place in the world: ferns stand on the ground, boughs come from the sides, vines hang. All of it is one draw call, sorted from the back to the front.
 import * as T from './vendor/three.js';
+import { patient } from '../shared/fetch.js';
 
 const LONG = 24, TAN = Math.tan(25 * Math.PI / 180), OPEN = 2.15, EYE = 1.22, SIZE = 28;
 /** three ways through. bend: where the track leads (x, y per metre squared), roll: how the camera turns, speed in metres a second; deep: the dark between the leaves, light: what is waiting at the end, sun: what shines through the leaves, sky: the light from above,
@@ -63,7 +64,7 @@ void main() {
   float y = uEnd.y - 0.06 - q.y; if (y > 0.0) { float z = ${EYE.toFixed(2)} / (y * ${TAN.toFixed(4)}); vec2 w = vec2((q.x - uEnd.x) * ${TAN.toFixed(4)} * z, z + uFly); float m = n(w * vec2(1.3, 0.9)), f = n(w * vec2(9.0, 5.0)) * 0.5 + n(w * vec2(23.0, 9.0)) * 0.5, spot = smoothstep(0.35, 0.95, sin(-w.y * 0.9 + w.x * 0.8) * 0.5 + 0.5 + 0.35 * sin(-w.y * 2.3));
     vec3 e = mix(vec3(0.055, 0.032, 0.016), vec3(0.035, 0.055, 0.014), smoothstep(0.4, 0.75, m + abs(w.x) * 0.2)) * (0.45 + 1.1 * f); e = e * uSky * 1.6 + e * uSun * spot * 5.0 * uWarm; e = mix(e * smoothstep(0.6, 3.0, z), uDeep * 1.6 + uLight * mix(uSky * 1.5, vec3(1.0), g) * (0.12 + 1.1 * g) * (0.2 + 0.8 * end), 1.0 - exp(-max(0.0, z - 2.5) * 0.085 * uMist)); far = mix(far, e, smoothstep(0.0, 0.2, y) * smoothstep(4.5, 1.8, abs(w.x))); }
   vec3 c = uDeep * 1.4 + far; c = mix(c, uLight * mix(uSky * 1.5, vec3(1.0), g) * 1.7, (0.12 + 0.88 * g) * exp(-r * r * mix(9.0, 2.0, g))) + uLight * (0.04 + 0.2 * g) * mix(1.0, ray, smoothstep(0.05, 0.5, r)) * exp(-r * 1.9);
-  float a = uGap < 0.002 ? 1.0 : smoothstep(uGap * 0.8, uGap * 1.5 + 0.02, r); gl_FragColor = vec4(sqrt(c / (1.0 + 0.35 * c)) * a, a);
+  float a = uGap < 0.002 ? 1.0 : max(smoothstep(uGap * 0.8, uGap * 1.5 + 0.02, r), 1.0 - smoothstep(0.02, 0.12, uGap)); /* the last of the hole fades: no dark dot is left in the light, however few pictures a second there are */ gl_FragColor = vec4(sqrt(c / (1.0 + 0.35 * c)) * a, a);
 }`;
 // shafts of sun across the track, and specks that stream past: light only, laid over the rest
 const AIRV = `attribute vec4 aAt, aTurn; uniform float uFly, uGap, uSpeed; uniform vec2 uBend; varying vec3 vA; varying vec2 vQ;
@@ -141,7 +142,7 @@ export class Passage {
   open(ms = 1000) { return this._run(ms, (k) => { const g = Math.min(1, k / 0.45); this.U.uGlow.value = Math.max(this.U.uGlow.value, 0.25 + 0.75 * g); this.speed = this.way.speed * (1 + 0.5 * k); const q = Math.max(0, (k - 0.36) / 0.64); this.gap = q * q * OPEN; }); }
   glow(ms = 700) { return this._run(ms, (k) => { this.U.uGlow.value = Math.max(this.U.uGlow.value, 0.25 * k); }); }
 }
-const picture = (file) => new Promise((ok, no) => new T.TextureLoader().load(new URL(`../../assets/tv/${file}`, import.meta.url).href, ok, undefined, no));
+const picture = (file) => patient(() => new T.TextureLoader().loadAsync(new URL(`../../assets/tv/${file}`, import.meta.url).href));
 let only = null, making = null;
 /** the passage, made once; null where there is none (no 3D, or its pictures did not arrive): the show then uses its doors. Ask early: pictures are fetched and shaders compiled when first asked for */
 export async function passage(world) {

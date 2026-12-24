@@ -9,6 +9,7 @@ import { crowd } from './studio-crowd.js';
 import { podiums, STEP } from './studio-podium.js';
 import { beams, gloss, contacts, grade } from './studio-lights.js';
 import { evening } from '../../host/evening.js';
+import { noticing } from './studio-notice.js';
 import { STAGE } from '../cast/face.js';
 
 const GAP = 1.15, PX = 350 / GAP, PQ = 272, SIDE = 0.45, PL = 250 / 0.74 / GAP, PZ = 0.46, PD = 9, QD = 9.5; // metres from player to player, for every camera: nobody ever moves over for a picture. Board pixels per metre where they stand: 'front' (350 apart), 'question' (faces between the answers and the lower edge), lobby (straight above their name plates, tv.js FRAME.lobby); desk distance in front of them; usual camera distance
@@ -72,15 +73,17 @@ export async function build(world) {
   /** where the host stands: beside the last player, whatever the camera does; on his own step for his close-up; in the lobby in the gap behind the last two. [x, z] */
   const spotsFor = (mode) => { if (mode === 'host') return [1.7, -2.6]; const n = pods.list.length, last = (n - 1) / 2 * GAP; if (turns) return [-last - 1.6, 3.6]; /* in a queue: beside the camera, so that they look nearly at the lens when they look at him */ return mode === 'lobby' ? [(last - GAP / 2) * (QD + 2.2) / QD, -2.2] : [last + 1.12, -0.15]; };
   // ---- people waiting at their desks: each looks about and shifts about in their own time. Eyes and head are moved by people.js; here is only what there is to look at
-  const BOARDS = new T.Vector3(0, 3.1, 7), HALL = new T.Vector3(0, 1.6, 12), /* in a queue the board hangs at the left, and that is where the camera is */ aside = () => { BOARDS.set(turns ? -5.6 : 0, 3.1, turns ? 4.6 : 7); HALL.x = turns ? -7 : 0; }, AT = new T.Vector3(), rnd = (a, b) => a + Math.random() * (b - a); let seen = null;
+  const BOARDS = new T.Vector3(0, 3.1, 7), HALL = new T.Vector3(0, 1.6, 12), /* in a queue the board hangs at the left, and that is where the camera is */ aside = () => { BOARDS.set(turns ? -5.6 : 0, 3.1, turns ? 4.6 : 7); HALL.x = turns ? -7 : 0; }, HUB = new T.Vector3(WHEEL.center[0], 1.95, WHEEL.center[2]), AT = new T.Vector3(), rnd = (a, b) => a + Math.random() * (b - a); let seen = null;
   /** somebody buzzed, or got it right or wrong: the others turn to them, not all, and one after the other */
   const notice = (a, ms) => { seen = { a, id: (seen ? seen.id : 0) + 1, until: now + ms / 1000 }; };
   /** somebody was right: the others glance at the nearest one who was, some of them clap, each in their own time; whoever was wrong themselves only looks, and later */
   const share = (a, s) => { const i = pods.list.findIndex((q) => q.actor === a); if (i < 0) return; const L = a._life || {}; if (s === 'bad' && L.glad) L.glad.at += 0.8; else if (s !== 'in') L.glad = null; if (s !== 'good') return; pods.list.forEach((q, j) => { const l = q.actor._life; if (j === i || !l || (l.glad && Math.abs(l.glad.d) <= Math.abs(j - i))) return; l.glad = { a, d: j - i, at: rnd(0.3, 0.75) + 0.13 * Math.abs(j - i) + (q.state === 'bad' ? 0.8 : 0) }; }); };
+  /** what they make of him, one or two at a time: studio-notice.js */ const company = noticing({ pods, host, evening, world });
   const life = (dt, t, calm) => {
+    company.update(dt);
     const talks = !!(host && host._hush), list = pods.list, n = list.length;
     for (let i = 0; i < n; i++) {
-      const a = list[i].actor, b = a.body; if (!b.gaze) continue; const L = a._life || (a._life = { t: rnd(0.2, 2), s: rnd(2, 8), to: null, id: 0, heard: false, late: 9 }); if (world.busyLine || a.mv) { b.gaze(null); b.shift(0); b.lean(false); L.to = null; continue; }
+      const a = list[i].actor, b = a.body; if (!b.gaze) continue; const L = a._life || (a._life = { t: rnd(0.2, 2), s: rnd(2, 8), to: null, id: 0, heard: false, late: 9 }); const see = company.eyes(a); if (world.busyLine || a.mv) { /* at the wheel they watch the wheel, and now and then whoever is at it */ if (!see && !a.mv && area === 'wheel') { if ((L.t -= dt) < 0) { const d = Math.random(), q = list[Math.floor(Math.random() * n)].actor; L.to = d < 0.72 || q === a ? HUB : d < 0.9 ? q : HALL; L.t = L.to === HUB ? rnd(2, 4.5) : rnd(0.7, 1.4); } const q = L.to; b.gaze(q && q.body ? q.body.joints.head.getWorldPosition(AT) : q && q.isVector3 ? q : HUB); b.shift(0); b.lean(false); continue; } b.gaze(a.mv ? null : see); b.shift(0); b.lean(false); L.to = null; continue; }
       if (seen && seen.id !== L.id) { L.id = seen.id; if (seen.a !== a && Math.random() < 0.8) L.late = rnd(0.12, 0.6); }
       if (talks && !L.heard && Math.random() < 0.75) L.t = Math.min(L.t, rnd(0.15, 1.1)); L.heard = talks; L.late -= dt; L.t -= dt; L.s -= dt;
       if (L.glad && (L.glad.at -= dt) < 0) { const g = L.glad, s = list[i].state; L.glad = null; if (s !== 'good') { L.to = g.a; L.t = rnd(0.8, 1.4); if (s !== 'bad' && s !== 'out' && a.base.name !== 'sad' && !a.shot && b.clips && b.clips.glad && Math.random() < 0.8) a.react('glad', { len: rnd(1.8, 2.6), fade: 0.3 }); } }
@@ -90,7 +93,7 @@ export async function build(world) {
         if (r < pick[0] && host) { L.to = host; L.t = rnd(0.9, 1.9); } else if (r < pick[1]) { L.to = BOARDS; L.t = rnd(2.4, 6); } else if (r < pick[2] && mate) { L.to = mate; L.t = rnd(0.6, 1.1); } else if (r < pick[3]) { L.to = HALL; L.t = rnd(1.5, 4); } else { L.to = list[i]; L.t = rnd(0.7, 1.4); }
       }
       if (L.s < 0) { const r = Math.random(); if (b.leans()) { b.lean(false); L.s = rnd(4, 9); } else if (r < 0.28 && a.base.name === 'idle' && !a.shot) { b.lean(true); L.s = rnd(3.5, 7); } else { b.shift(Math.random() < 0.3 ? 0 : (Math.random() < 0.5 ? -1 : 1) * rnd(0.5, 1)); L.s = rnd(5, 12); } }
-      const q = L.to; if (!q) b.gaze(null); else if (q.isVector3) b.gaze(q); else if (q.body) b.gaze(q.body.joints.head.getWorldPosition(AT)); else b.gaze(AT.set(q.x, STEP + 1, q.z));
+      const q = L.to; if (see) { b.gaze(see); L.t = Math.max(L.t, 0.3); } else if (!q) b.gaze(null); else if (q.isVector3) b.gaze(q); else if (q.body) b.gaze(q.body.joints.head.getWorldPosition(AT)); else b.gaze(AT.set(q.x, STEP + 1, q.z));
     }
     // the host: at whoever he speaks to; at whoever buzzed or was right; otherwise at us. Standing beside the row he looks along it now and then, in his close-up never
     if (host && host.body.gaze) {
@@ -145,13 +148,14 @@ export async function build(world) {
       const at = (a) => { const i = turns.indexOf(a); return i < 0 ? 9 : i; }, list = actors.filter(Boolean), n = list.length; if (turns) list.sort((a, b) => at(a) - at(b));
       pods.set(list.map((a, i) => { a.put(new T.Vector3(0, 0, 0), turns ? (i ? -0.16 : -0.36) : 0); return { actor: a, u: world.slotX(i, n) - 960, x: 0, z: PZ, k: 1, kh: 1, color: a.p ? a.p.color : '#ffffff' }; })); place(); lifts = null;
     },
-    reset() { pinned = null; gone = []; for (const k in dark) dark[k] = 0; turns = null; aside(); focus = null; one = null; away = null; tintTo = 0; won = wonAt = swell = 0; dimTo = 1; chosen = null; set.gate(0); set.focus(); clearFloor(false); pods.tell(); for (const s of pods.list) { s.state = ''; s.win = false; } for (const k in till) till[k] = 0; if (set.chaos && set.chaos.reset) set.chaos.reset(); for (const a of cast) a.play('idle').face('idle').lookAt(null); },
+    /** something happened to him: one or two of them show what they make of it (studio-notice.js) */ react: company.react,
+    reset() { company.stop(true); pinned = null; gone = []; for (const k in dark) dark[k] = 0; turns = null; aside(); focus = null; one = null; away = null; tintTo = 0; won = wonAt = swell = 0; dimTo = 1; chosen = null; set.gate(0); set.focus(); clearFloor(false); pods.tell(); for (const s of pods.list) { s.state = ''; s.win = false; } for (const k in till) till[k] = 0; if (set.chaos && set.chaos.reset) set.chaos.reset(); for (const a of cast) a.play('idle').face('idle').lookAt(null); },
     /** the scores as a staircase: everybody's place comes up out of the step, metres above it. Whoever raises them takes them down again. lifted(a): how high somebody stands now */ raise(a, y, ms) { pods.raise(a, y, ms); }, lifted(a) { const s = pods.find(a); return s ? s.lift : 0; },
     /** a struggling machine: 1 = no grading, 2 = no beams and no walls in the polish */ thin(k) { if (film) film.visible = !(k > 0); bm.root.visible = !(k > 1); if (R && R.thin) R.thin(k > 1); },
     /** the presenter stands here and faces that way until told otherwise. at: [x, z], to: [x, y, z] he looks at (nothing = the camera), step: on his own round step. null: wherever the camera finds him (spotsFor) */
     pin(o) { pinned = o ? { at: o.at || [1.7, -2.6], to: o.to || null, up: o.at && !o.step ? (Math.abs(o.at[1] + 0.05) < 1.12 ? STEP : 0) : PERCH, fresh: !o.turn } : null; },
     /** one more lectern, for somebody who isn't playing. p: { name, score }. → { root, height, hit() its buzzer lights up, say(text) in the place of the score, gone() } */
-    lectern(p, color, x = 0) { if (!R) return null; const d = podiums(U, low, { ...R.part, desk_dome: R.part.desk_dome.clone() }), who = { p: { up: true, ...p }, root: new T.Group() }; who.root.position.set(x, STEP, 0); d.set([{ actor: who, u: x * PX, x, z: PZ, k: 1, kh: 1, color }]); root.add(d.root); extra = d; return { root: d.root, height: STEP + 0.92, hit: () => d.hit(who), say: (t) => d.tell(who, t), gone() { root.remove(d.root); if (extra === d) extra = null; } }; },
+    lectern(p, color, x = 0) { if (!R) return null; const d = podiums(U, low, { ...R.part, desk_dome: R.part.desk_dome.clone() }), who = { p: { up: true, ...p }, body: {}, root: new T.Group() }; who.root.position.set(x, STEP, 0); d.set([{ actor: who, u: x * PX, x, z: PZ, k: 1, kh: 1, color }]); root.add(d.root); extra = d; return { root: d.root, height: STEP + 0.92, hit: () => d.hit(who), say: (t) => d.tell(who, t), gone() { root.remove(d.root); if (extra === d) extra = null; } }; },
     /** lamps that are out, one group after the other: beams crowd cool walls (and the bulbs) rims key. Nothing = all are on again */ out(list) { gone = list || []; },
     pressed(a) { pods.hit(a); },
     mark(a, s) { if (typeof a === 'string') return PLACES[a]; pods.mark(a, s); share(a, s); }, /** a new evening: the fronts say 0 from the first moment, not what has just been taken away */ fresh() { pods.fresh(); }, /** a word on somebody's podium instead of the score; without an actor: the scores again */ tell(a, text) { pods.tell(a, text); },
@@ -170,7 +174,7 @@ export async function build(world) {
       else if (name === 'lights') { dimTo = 1; focus = null; if (o && o.ms) pace = 3000 / o.ms; /* they come up over so long */ }
       else if (name === 'win') { chosen = who(o) || (star() && star().actor); wonAt = now + 0.55; dimTo = 0.12; back4 = now + 5; focus = null; mood({ gasp: [0.6, 0.6] });
         for (const s of pods.list) { const a = s.actor, p = o && o.players ? o.players.includes(a.p) : a === chosen; if (world.busyLine) continue; a.play('idle').face('happy').lookAt(p ? null : chosen); a._w = p; s.win = p; } }
-      else if (name === 'talk') { const a = o && o.who === 'bongo' ? null : host; if (a && a.body.talk) { const on = !(o && o.on === false), to = on && o && o.to === 'one' && p1 && pods.find(p1) ? p1 : null; a._to = to; if (to) { notice(to, 1200); if (to._life) { to._life.to = host; to._life.t = 3; } } a.body.talk(on, on ? manner(o || {}) : '', on && o ? o.voice : null, { stage: evening.stage, dirty: evening.dirty }); a._hush = on ? now + ((o && o.ms) || 4000) / 1000 : 0; } }
+      else if (name === 'talk') { const a = o && o.who === 'bongo' ? null : host; if (a && a.body.talk) { const on = !(o && o.on === false), to = on && o && o.to === 'one' && p1 && pods.find(p1) ? p1 : null; a._to = to; if (to) { notice(to, 1200); if (to._life) { to._life.to = host; to._life.t = 3; } } if (on) { const dry = o.mood === 'dry', far = evening.dirty && evening.stage > 1; if (o.to !== 'crew' && Math.random() < (dry ? 0.6 : far ? 0.2 : 0)) company.react(dry ? (evening.dirty ? 'rude' : 'joke') : 'slur', { after: Math.max(0.4, ((o.ms || 3000) - 400) / 1000 - 0.35), at: to || null }); } a.body.talk(on, on ? manner(o || {}) : '', on && o ? o.voice : null, { stage: evening.stage, dirty: evening.dirty }); a._hush = on ? now + ((o && o.ms) || 4000) / 1000 : 0; } }
       else if (name === 'floor') clearFloor(!(o && o.on === false));
     },
     update(dt, t) {

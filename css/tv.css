@@ -39,6 +39,7 @@ h1,h2,h3,p,ol{margin:0;padding:0;font-weight:inherit;list-style:none}b{font-weig
 /* a board comes down, goes a little too far, and hangs */
 @keyframes hang{0%{opacity:0;transform:translateY(-110px)}45%{opacity:1;transform:translateY(7px)}72%{transform:translateY(-3px)}100%{opacity:1;transform:none}}
 /* a sign on ropes swings once */
+@keyframes lift{to{transform:translateY(-760px) rotate(1.2deg)}}
 @keyframes sway{0%{transform:translateY(-190px) rotate(1.6deg)}45%{transform:translateY(8px) rotate(-1.1deg)}72%{transform:translateY(-3px) rotate(.5deg)}100%{transform:none}}
 @keyframes key{0%{opacity:0;transform:translateY(-22px) scale(.985)}60%{opacity:1;transform:translateY(3px)}100%{opacity:1;transform:none}}
 @keyframes draw{0%{transform:scaleX(0)}100%{transform:none}}
@@ -140,7 +141,7 @@ h1,h2,h3,p,ol{margin:0;padding:0;font-weight:inherit;list-style:none}b{font-weig
 /* jungle: a rope across the top, a stone tag for everybody, evenly over the whole width */
 [data-skin=jungle] .pods,.lanes{top:16px;bottom:auto;left:0;height:112px;padding:0 6px;justify-content:space-around;z-index:3}
 [data-skin=jungle] .pods::before{content:"";position:absolute;left:-10px;top:-12px;width:1940px;height:26px;background:url(../assets/tv/rope.webp) 0 0/96px 26px repeat-x;box-shadow:0 10px 14px -6px rgba(3,6,2,.5)}
-[data-skin=jungle][data-at=title] .pods{z-index:6}
+[data-skin=jungle][data-at=title] .pods,[data-skin=jungle][data-at=way] .pods{z-index:6}
 [data-skin=jungle] .pod,.lane{position:relative;display:block;flex:none;width:368px;height:112px;margin:0;padding:0}
 [data-skin=jungle] .pod{color:var(--k);border:0;border-image:none;border-radius:26px;background:url(../assets/tv/tag.webp) 0 0/100% 100% no-repeat,linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 40%,rgba(0,0,0,.24)) 14px 14px/340px 84px no-repeat,linear-gradient(var(--c),var(--c)) 14px 14px/340px 84px no-repeat;box-shadow:none}
 /* the two loops it hangs by */
@@ -224,7 +225,7 @@ h1,h2,h3,p,ol{margin:0;padding:0;font-weight:inherit;list-style:none}b{font-weig
 .caption3 .rule{display:none}
 .caption3 p{margin-top:8px;font-size:42px;font-weight:600;line-height:1.22;text-wrap:balance}
 .caption3 .extra-line{font-size:36px;color:var(--hi)}
-[data-skin=jungle] .caption3{top:166px;color:#fbeed0;border-image:url(../assets/tv/plank.webp) 60 150 60 150 fill/56px 140px 56px 140px stretch;filter:drop-shadow(0 14px 14px rgba(3,6,2,.5));transform-origin:50% -150px;animation-name:sway}
+[data-skin=jungle] .caption3{top:166px;color:#fbeed0;border-image:url(../assets/tv/plank.webp) 60 150 60 150 fill/56px 140px 56px 140px stretch;filter:drop-shadow(0 14px 14px rgba(3,6,2,.5));transform-origin:50% -150px;animation-name:sway}.caption3.off{animation:lift .42s cubic-bezier(.5,0,.9,.4) both!important}
 [data-skin=jungle] .caption3::before,[data-skin=jungle] .caption3::after{content:"";position:absolute;left:61px;top:-154px;width:28px;height:160px;background:url(../assets/tv/drop.webp) 0 100%/28px 134px repeat-y}[data-skin=jungle] .caption3::after{left:auto;right:61px}
 .skip{position:absolute;right:64px;bottom:64px;font-size:30px;color:var(--soft)}
 /* the name of the show: a board with all its bulbs lit */

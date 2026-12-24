@@ -13,6 +13,8 @@ export async function props(names) {
   let M = null; try { M = await import('./_props.js'); } catch (e) { M = null; } const out = {};
   await Promise.all(names.map(async (n) => { let o = null; if (M) try { o = await M.prop(n); } catch (e) { o = null; } if (!o) { const c = { nest: 0xb89a6a, skin: 0xe0b52e, banana: 0xe0b52e, gold: 0xe8b84a, bunch: 0xd8ac2c, pebble: 0x8b8a84, fruitbowl: 0xa9552f }[n] || 0x999999, r = { nest: 0.36, skin: 0.2, banana: 0.16, pebble: 0.1, fruitbowl: 0.5 }[n] || 0.25; o = K.mesh([K.ball(r, { c, seg: 16 })]); } out[n] = () => o.clone(true); })); return out;
 }
+/** those who are out of Pass It On stand between the roots of the hollow tree, facing us and the field: seen all the time, and in nobody's way */
+const perch = (k) => { const x = [-3.4, 3.1, -5.3, 5][(k - 1) % 4]; return { x, z: -D - 1.1, y: 0, ry: x < 0 ? 0.25 : -0.25 }; };
 /** seats outside the clearing for those who are out */
 const seat = (k) => ({ x: [-3.4, 3.4, -6.8, 6.8][(k - 1) % 4], z: D + 1.2, y: 0, ry: PI });
 async function clearing(ctx, m, place, names, o = {}) {
@@ -31,7 +33,7 @@ const R0 = 1.2, R1 = 1.54, STEPS = 160; let GROOVE = null; const fuse = () => {
 };
 
 export async function hornets(ctx, m) {
-  const { w, A, make, s, root, rocks, troop, shot } = await clearing(ctx, m, 'hollow', ['nest', 'skin']), nest = make.nest(), throws = new Throws(root, () => make.skin()).from(troop); nest.scale.setScalar(1.25);
+  const { w, A, make, s, root, rocks, troop, shot } = await clearing(ctx, m, 'hollow', ['nest', 'skin'], { seat: perch, hidden: false }), nest = make.nest(), throws = new Throws(root, () => make.skin()).from(troop); nest.scale.setScalar(1.25);
   // the swarm: little dots with a trail of their own round whoever carries it
   const N = w.low ? 18 : 34, pos = new Float32Array(N * 3), geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); const bees = new T.Points(geo, new T.PointsMaterial({ color: 0x1c1206, size: 0.17, sizeAttenuation: true, transparent: true })); bees.frustumCulled = false; bees.renderOrder = 7; root.add(bees);
   const amber = new T.Points(geo, new T.PointsMaterial({ color: 0xf0a020, size: 0.09, sizeAttenuation: true, transparent: true })); amber.frustumCulled = false; amber.renderOrder = 8; root.add(amber); const ring = fuse(), hot = ring.o; hot.visible = false; root.add(hot); const skin = []; nest.traverse((x) => { if (!x.isMesh || !x.material || !x.material.color) return; const was = x.material, M = (x.material = was.clone()); M.onBeforeCompile = was.onBeforeCompile; M.customProgramCacheKey = was.customProgramCacheKey; skin.push([M, new T.Color(0xffdcaa)]); if (M.emissive) { M.emissive.set(0xff6410); M.emissiveIntensity = 0.16; } /* a light inside the paper, as in the nests of the old tree */ });
@@ -57,7 +59,7 @@ const NESTPIC = {}; const nestTexture = (p) => {
 };
 
 export async function bandits(ctx, m) {
-  const { w, A, make, s, root, rocks, troop, shot } = await clearing(ctx, m, 'store', ['banana', 'gold']), piles = new Map();
+  const { w, A, make, s, root, rocks, troop, shot } = await clearing(ctx, m, 'store', ['banana', 'gold'], { hero: { x: [0.05, 0.15], z: [-2.15, -2.05] } /* the winner's picture looks through between the two baskets in front */ }), piles = new Map();
   // which nests are in use, so that everybody has it equally far to the others; who gets which is drawn afresh every time
   const nests = foot((A && A.json) || {}, 'nest', null) || [], near = (c) => nests.slice().sort((a, b) => Math.hypot(a.x - c[0], a.z - c[1]) - Math.hypot(b.x - c[0], b.z - c[1]))[0] || { x: c[0], z: c[1], r: 1.3 }, draw = (NESTS[m.ps.length] || NESTS[5]).map((i) => [Math.random(), near(HOMES[i])]).sort((a, b) => a[0] - b[0]).map((e) => e[1]);
   const homes = m.ps.map((p, i) => { const q = draw[i]; let r = A && A.dress ? A.dress(q, p) : null; /* the cloth in the home and the one over it */ if (!r) { r = new T.Mesh(new T.PlaneGeometry(4.4, 4.4).rotateX(-PI / 2), new T.MeshBasicMaterial({ map: nestTexture(p), transparent: true, depthWrite: false, toneMapped: false })); r.position.set(q.x, 0.026, q.z); r.renderOrder = 1; root.add(r); } const g = new T.Group(); g.position.set(q.x, 0, q.z); root.add(g); piles.set(p, { g, r, n: 0 }); return { x: q.x, z: q.z, r: 1.5 }; });

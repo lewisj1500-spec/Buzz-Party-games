@@ -75,9 +75,9 @@ export class RoundCtx {
       /** cheap, lossy prop update: for live meters etc. */
       patch: (pl, p) => { if (h.open && who.has(pl)) this.game.patch(pl, vid, p); },
       drop: (pl) => who.delete(pl),
-      close: () => { if (!h.open) return; h.open = false; ac.abort(); this.handles.delete(h); },
+      close: () => { if (!h.open) return; h.open = false; ac.abort(); this.handles.delete(h); this.world.asks--; },
     };
-    this.handles.add(h); this.game.handles.set(vid, h);
+    this.handles.add(h); this.game.handles.set(vid, h); this.world.asks = (this.world.asks || 0) + 1; // a question is open: the others keep still (sets/studio-notice.js)
     for (const pl of who) {
       this.game.setView(pl, this._with({ w: o.w, p: typeof o.p === 'function' ? o.p(pl) : o.p || {}, vid }, till));
       if (pl.bot && o.bot) {

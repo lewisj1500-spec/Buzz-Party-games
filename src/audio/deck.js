@@ -1,5 +1,6 @@
 // The recorded side of the sound: files are fetched and decoded when they are wanted, and beds are layers that start together and are faded one by one.
 import { TRACKS, FX, PLACES } from './tracks.js';
+import { get, later } from '../shared/fetch.js';
 export const PAD = 0.1; // loops carry this much of themselves before and after, so a decoder's few extra milliseconds never show
 const G = typeof window === 'undefined' ? globalThis : window, dB = (d) => Math.pow(10, d / 20);
 const BASE = new URL('../../assets/audio/', import.meta.url).href;
@@ -13,8 +14,9 @@ function close(b, len) { const sr = b.sampleRate, a = Math.round(PAD * sr), e = 
 export class Library {
   constructor(lite, base) { this.lite = lite; this.base = base || BASE; this.raw = {}; this.buf = {}; this.off = {}; this.busy = {}; this.bad = {}; this.used = []; this.budget = lite ? 150 : 300; }
   get able() { return !!G.fetch && !(typeof process !== 'undefined' && !G.document); }
-  bytes(f) {
-    if (!this.raw[f]) this.raw[f] = fetch(this.base + f + '.mp3').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch((e) => { delete this.raw[f]; this.bad[f] = (this.bad[f] || 0) + 1; throw e; });
+  /** idle: it has time, everything else goes first */
+  bytes(f, idle) {
+    if (!this.raw[f]) this.raw[f] = (idle ? later : get)(this.base + f + '.mp3').catch((e) => { delete this.raw[f]; this.bad[f] = (this.bad[f] || 0) + 1; throw e; });
     return this.raw[f];
   }
   /** decode at the file's own rate, or a lower one on a weak television: half the memory */

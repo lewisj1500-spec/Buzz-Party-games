@@ -13,6 +13,7 @@
 .st{position:absolute;inset:0;z-index:4;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:default;--r:60px;--d:200px}
 .st *{pointer-events:none}#phone[data-paused="1"] .st{opacity:.35}
 .st-head{position:absolute;left:30%;right:30%;top:calc(14px + var(--t));text-align:center;line-height:1.2}
+.st-note{position:absolute;z-index:3;left:0;right:0;bottom:7%;margin:0 auto;width:max-content;max-width:46%;pointer-events:none;text-wrap:balance;padding:6px 20px 7px;border-radius:10px;background:rgba(12,23,48,.92);text-align:center;font-size:21px;line-height:1.15;color:#eceae5}
 .st-name{display:block;font-size:19px}.st-hint{display:block;font-size:17px;color:#a9a69f}
 /* the stick: a thin ring that waits low on the left and jumps under the thumb. --r = how far it travels */
 .st-stick{position:absolute;left:0;top:0;width:0;height:0}

@@ -1,8 +1,9 @@
 // The studio audience: photographed models (tools/blender/studio_audience.py) on cards, one draw call, back rows first. They sit in the dark and clap with their hands, not with light sticks.
 import * as T from '../vendor/three.js';
+import { patient } from '../../shared/fetch.js';
 import { dice } from './studio-geo.js';
 import { FILM, FOCUS } from './studio-room.js';
-const pic = (f) => new Promise((ok) => new T.TextureLoader().load(`assets/models/${f}.webp`, (t) => { t.anisotropy = 4; t.userData.shared = true; ok(t); }, undefined, () => ok(null)));
+const pic = (f) => patient(() => new T.TextureLoader().loadAsync(`assets/models/${f}.webp`)).then((t) => { t.anisotropy = 4; t.userData.shared = true; return t; }, () => null);
 // sixteen people in the picture; who shares a face with whom, and whose hair they wear: such people keep apart as well. CAP: the only one with a cap
 const N = 16, FACE = [0, 1, 2, 3, 4, 1, 0, 5, 3, 0, 2, 1, 4, 5, 3, 2], HAIR = [0, 1, 2, 3, 4, 3, 4, 5, 1, 6, 7, 5, 0, 2, 4, 0], CAP = 10;
 const CLOTH = [[1, 1, 1], [1.35, 0.8, 0.72], [0.7, 0.95, 1.35], [0.8, 1.12, 0.92], [1.3, 1.12, 0.78], [0.55, 0.56, 0.62], [1.75, 1.65, 1.55], [1.12, 0.8, 1.22]], HEAD = [[1, 1, 1], [0.55, 0.5, 0.5], [1.5, 1.2, 0.95], [1.25, 0.85, 0.65]];

@@ -41,7 +41,7 @@ export const directed = (world) => !!(world.on && world.name === 'studio' && wor
 function row(n, top = 470) { const host = n < 5, half = Math.max(2.05, (n - 1) / 2 * GAP + (host ? 0.95 : 0.45)), s = Math.min(352, 948 / half), x = host ? 0.45 : 0; return { pos: [x, REST[1], REST[2]], look: [x + (host ? 0.1 : 0), 2.12 - (MID - top) / s, 0], fov: tall(s, REST[2]) }; }
 let turnId = 0;
 /** a cut to somebody who is glad or sorry shows it from the beginning: the jump and the sinking are over long before the picture gets there. Call it with the cut, never before */
-export const fresh = (a) => { if (a && a.base && /^(cheer|sad)$/.test(a.base.name)) a.play(a.base.name, { restart: true, fade: 0, skip: 0.14 }); };
+export const fresh = (a) => { if (a && a.base && /^(cheer|sad)$/.test(a.base.name)) a.play(a.base.name, { restart: true, fade: 0, skip: a.base.name === 'cheer' ? 0.5 : 0.14 }); }; // glad: cut on the way up. In the wide picture the arms were in the air a moment ago, from the very beginning they would be folded again
 /** where everybody stands across the board in that picture, left to right */
 export function across(n) { const r = row(n), turn = Math.atan((r.look[0] - r.pos[0]) / r.pos[2]), k = 540 * K / Math.tan(r.fov * Math.PI / 360); return Array.from({ length: n }, (_, i) => Math.round(960 + k * Math.tan(Math.atan(((i - (n - 1) / 2) * GAP - r.pos[0]) / r.pos[2]) - turn))); }
 /** that picture standing still: from wherever the slow move has got to, gently */

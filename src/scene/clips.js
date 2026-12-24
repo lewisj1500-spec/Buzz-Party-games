@@ -107,7 +107,7 @@ export const CLIPS = {
   tada: { len: 1.3, f: (t, P) => { const w = key(t, 0, 0.3, 0.12, 1, 0.24, 0), k = key(t, 0.12, 0, 0.26, 1.15, 0.36, 1, 1.08, 1, 1.3, 0), j = s(t * 34) * k; crouch(P, 0.7 * w, 0.1); P.move('hips', 0, 0.12 * key(t, 0.14, 0, 0.24, 1, 0.36, 0), 0); P('chest', 0.45 * w - 0.2 * k); P('spine', 0, 0, 0.1 * k); P('head', 0.35 * w - 0.12 * k, 0, -0.2 * k); arms(P, -0.6 * w - 0.12 * k, 0.1 + 2.05 * k, -1.7 * w, -0.4 * w + 0.15 * k); P('handL', 0, 0, 0.35 * j); P('handR', 0, 0, 0.35 * j); P('legL', -0.2 * k, 0, 0.42 * k); P('footL', -0.35 * k); P.face('happy'); } },
 };
 /** the moments people remember, for whoever has no better way to do them (cast/plays-big.js) */
-for (const [n, was] of Object.entries({ spinready: 'idle', tempted: 'idle', nudge: 'point', rise: 'idle', sink: 'sad', proud: 'cheer', win: 'cheer', reign: 'cheer' })) CLIPS[n] = CLIPS[was];
+for (const [n, was] of Object.entries({ spinready: 'idle', spinthrow: 'throw', tempted: 'idle', nudge: 'point', rise: 'idle', sink: 'sad', proud: 'cheer', win: 'cheer', reign: 'cheer', choose: 'think', chosen: 'cheer', paid: 'idle' })) CLIPS[n] = CLIPS[was];
 
 // ---- hands on furniture. Clips cannot know how long somebody's arms are, so these bend an arm to reach a real point, after the actor has posed.
 const A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3(), D = new T.Vector3(), E = new T.Vector3(), F = new T.Vector3(), N = new T.Vector3(), G = new T.Vector3(), K = new T.Vector3(), UP = new T.Vector3(0, 1, 0), M1 = new T.Matrix4(), M2 = new T.Matrix4(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion();

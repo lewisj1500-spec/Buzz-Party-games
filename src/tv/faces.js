@@ -1,7 +1,7 @@
 // Portraits photographed from the 3D bodies, so a plate always shows exactly who is standing above it: the contestant in the studio, their animal in the jungle.
 // One small picture per character, colour and place, taken while nobody is waiting. Until a picture is there (or with 3D off) the drawn portrait stays.
 import * as T from '../scene/vendor/three.js';
-import { whoOf } from '../shared/brand.js';
+import { faceFile, whoOf } from '../shared/brand.js';
 
 const FILES = { studio: '../scene/cast/contestants.js', jungle: '../scene/cast/monkey.js' }, S = 512, N = 320, canvas = (n) => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
 /** a picture is of one character in one colour in one place */
@@ -23,9 +23,18 @@ function trim(c) {
 /** what the camera sees, before trimming, in metres above the head joint: from the shoulders to the top of the tallest hat */
 const LOW = { studio: -0.2, jungle: -0.2 }, HIGH = { studio: 0.5, jungle: 0.75 };
 export class Faces {
-  constructor(world) { this.world = world; this.pics = {}; this.jobs = Promise.resolve(); this.css = document.head.appendChild(document.createElement('style')); this.onface = null; world.onbody = (kind, p, b) => this._take(kind, p, b); }
+  constructor(world) { this.world = world; this.pics = {}; this.soon = {}; this.jobs = Promise.resolve(); this.css = document.head.appendChild(document.createElement('style')); this.onface = null; world.onbody = (kind, p, b) => this._take(kind, p, b); }
   /** {cut: head and shoulders with no backdrop (WebP or PNG, 320 px), img: the same on the player's colour (JPEG, 256 px), small: img for phones (160 px)}. All data URLs */
   get(kind, p) { return this.pics[id(kind, p)]; }
+  /** what every panel, sign and list shows for them from now on. The last word counts */
+  _show(kind, p, back) {
+    const tok = `[data-skin=${kind}] .tok[data-look="${p.look}"][data-who="${whoOf(p)}"]`, at = `${tok}>span`, s = this.css.sheet, put = (r) => s.insertRule(r, s.cssRules.length);
+    put(`${at}{left:0;bottom:0;width:100%;height:100%;background:${back}}`); put(`${at}+i{left:auto;top:auto;right:0;bottom:0;width:36%;height:36%;padding:5%;background:var(--c);border-radius:22% 0 0 0}`); put(`${tok}{background:linear-gradient(rgba(12,14,18,.5),rgba(12,14,18,.5)),var(--c)}`);
+  }
+  /** fetch their animals' ready-made pictures early: they stand in wherever nobody has come round to taking one, so that no panel in the jungle is ever without a face */
+  early(players) {
+    if (this.world.on) for (const p of players) { const k = id('jungle', p), i = new Image(), f = faceFile('tribe', whoOf(p), p.look); if (this.pics[k] || this.soon[k]) continue; this.soon[k] = i; i.onload = () => { if (!this.pics[k]) this._show('jungle', p, `url(${f}) 50% 0/125% no-repeat`); }; i.onerror = () => { delete this.soon[k]; }; i.src = f; }
+  }
   /** take the missing pictures. gap: pause before each one, in real ms, so the show never stutters */
   want(kind, players, gap = 0) {
     if (!this.world.on) return this.jobs;
@@ -46,7 +55,7 @@ export class Faces {
     await next(); const whole = cutout(dark, light); await next(); const cut = trim(whole); await next();
     const on = (n) => { const o = canvas(n), g = o.getContext('2d'); g.fillStyle = p.color; g.fillRect(0, 0, n, n); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(0, 0, n, n); g.drawImage(cut, 0, 0, n, n); return o; };
     const pic = await Promise.all([url(cut, 'image/webp', 0.9), url(on(256), 'image/jpeg', 0.86), url(on(160), 'image/jpeg', 0.76)]); if (this.pics[k]) return; this.pics[k] = { cut: pic[0], img: pic[1], small: pic[2] };
-    const tok = `[data-skin=${kind}] .tok[data-look="${look}"][data-who="${who}"]`, at = `${tok}>span`; this.css.sheet.insertRule(`${at}{left:0;bottom:0;width:100%;height:100%;background:url(${this.pics[k].cut}) center bottom/contain no-repeat}`); this.css.sheet.insertRule(`${at}+i{left:auto;top:auto;right:0;bottom:0;width:36%;height:36%;padding:5%;background:var(--c);border-radius:22% 0 0 0}`); this.css.sheet.insertRule(`${tok}{background:linear-gradient(rgba(12,14,18,.5),rgba(12,14,18,.5)),var(--c)}`); if (this.onface) this.onface(kind, look);
+    this._show(kind, p, `url(${this.pics[k].cut}) center bottom/contain no-repeat`); if (this.onface) this.onface(kind, look);
   }
   /** one shot on the show's own canvas; the real picture is back before anyone sees */
   _photo(scene, c, set, back) {

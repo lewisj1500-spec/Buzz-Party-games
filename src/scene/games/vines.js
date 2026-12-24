@@ -3,6 +3,7 @@ import { T, K, V, Show, ease, tidy } from './_craft.js';
 import { arena, CROSSING_SHOT as CAM } from '../sets/arena.js';
 import { Tags, crown } from './_tags.js';
 import { heroShot, answer } from './_troop.js';
+import { within } from '../../shared/fetch.js';
 import { glb } from '../glb.js';
 
 const TOP = 10.9, ROPE = 4.97, LONG = 5.75, REACH = 1.56, SIZE = 1.22, ARM = 0.235, WATER = -1.5, Z = 0.1, PI = Math.PI, KINDS = ['pome', 'plum', 'mango', 'melon', 'coco'], MOSS = ['#8a8a5a', '#6f7446'];
@@ -32,7 +33,7 @@ const plain = (i) => K.mesh([K.ball(0.27, { c: [0xb81c28, 0x2f5fd0, 0xf3b52a, 0x
 /** metres up the liana to be out of the picture */
 const AWAY = 5.5;
 export async function canopy(ctx, m) {
-  const w = ctx.world, [A, file] = await Promise.all([w.on ? arena(w, 'crossing') : null, w.on ? glb('crossing-props').catch((e) => { console.warn('crossing-props', e.message); return null; }) : null]), s = new Show(ctx, m), ghosts = new Map(m.ps.map((p) => [p, ghost()])), actor = (p) => s.actor(p) || ghosts.get(p), root = w.add(new T.Group()), set = w.set, pressed = set && set.pressed; if (pressed) set.pressed = () => {};
+  const w = ctx.world, [A, file] = await Promise.all([w.on ? arena(w, 'crossing') : null, w.on ? within(6000, glb('crossing-props')) : null]), s = new Show(ctx, m), ghosts = new Map(m.ps.map((p) => [p, ghost()])), actor = (p) => s.actor(p) || ghosts.get(p), root = w.add(new T.Group()), set = w.set, pressed = set && set.pressed; if (pressed) set.pressed = () => {};
   const part = (n) => (file ? file.scene.getObjectByName(n) : null), make = (i) => { const o = part('fruit-' + KINDS[i]), g = o ? o.clone() : plain(i); if (o) { g.material.side = T.DoubleSide; g.castShadow = true; } g.position.set(0, 0, 0); return g; }, mode0 = m.ps.length;
   let alone = false, time = 0, x = 0, face = 1, runner = null, over = false, quick = 1, mood = '', was = 0, pace = 0, bank = 0, lean = 0, quake = 0; const A0 = [0, 0, 0.74, 0.5, 0.4, 0.29][mode0] || 0.29, OM = [0, 0, 1.75, 1.95, 2.05, 2.1][mode0] || 2.1;
   // a liana is a ribbon that bows while it swings, with a loose end that comes after

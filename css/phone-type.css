@@ -1,11 +1,7 @@
 /* The typing screen (src/phone/widgets/type.js). The same materials as the props on the TV (css/modes.css): navy glass, brass edges, and what you write on is a lit slat of the board. One prompt, one field, one button; everything fits above an iPhone keyboard. */
 .ty{--glass:linear-gradient(172deg,#2b447e,#14234c 46%,#0a132d);--brass:linear-gradient(178deg,#fbe6b4,#c79a55 30%,#7f5828 58%,#e0b971 88%,#a57a3c);--lit:linear-gradient(#fffaf0,#ffe9b9 70%,#ffdb95);--line:rgba(255,235,195,.3);--dim:#b6c0da;position:relative;flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;width:100%;max-width:560px;margin:0 auto;padding:18px 18px calc(18px + var(--sab));color:#f5f3ee}
 .w-type,.w-pick{background:radial-gradient(120% 60% at 50% 0,#29458a,#101d40 62%,#080e20)}
-.ty-clock{position:absolute;left:0;right:0;top:0;height:5px;background:rgba(255,255,255,.1);overflow:hidden}.ty-clock i{display:block;height:100%;background:var(--me);transform-origin:0 0}
-#phone[data-paused="1"] .ty-clock i{animation-play-state:paused!important}
-@keyframes ty-drain{from{transform:none}to{transform:scaleX(0)}}
-.ty-q{font-size:29px;line-height:1.12}.ty-q.long{font-size:25px}
-.ty-row{display:flex;align-items:center;gap:10px;min-height:24px;font-size:17px;line-height:1.15;color:var(--dim)}.ty-tag{flex:none}.ty-told{min-width:0;overflow-wrap:anywhere;color:#f5f3ee}.ty-tag:empty,.ty-told:empty{display:none}
+.ty-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:0 4px;min-height:24px;font-size:17px;line-height:1.15;color:var(--dim)}.ty-tag{flex:none}.ty-told{min-width:0;overflow-wrap:anywhere;color:#f5f3ee}.ty-tag:empty,.ty-told:empty{display:none}
 .ty-field{position:relative;flex:1 1 0;min-height:64px;max-height:260px;display:flex;border:4px solid transparent;border-radius:16px;background:var(--lit) padding-box,var(--brass) border-box;box-shadow:0 0 26px rgba(255,204,112,.28),0 10px 20px rgba(0,0,0,.4)}
 .ty-in{flex:1;min-width:0;width:100%;height:100%;margin:0;padding:0 18px;border:0;border-radius:14px;outline:0!important;background:none;color:#241505;font-size:34px;font-weight:700;text-align:center;caret-color:var(--me);user-select:text;-webkit-user-select:text;-webkit-appearance:none;appearance:none;touch-action:manipulation}
 .ty-hint{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:30px;pointer-events:none}
@@ -21,9 +17,9 @@
 @keyframes ty-in{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
 .ty[data-s=sent] .ty-go{visibility:hidden}
 /* keyboard up: tighter, the send button sits beside the field */
-.ty.open{display:grid;grid-template:auto auto minmax(56px,76px)/1fr 92px;align-content:start;gap:8px 8px;padding:14px 12px 10px}.ty.open .ty-q,.ty.open .ty-row{grid-column:1/-1}.ty.open .ty-q{font-size:26px}.ty.open .ty-q.long{font-size:22px}.ty.open .ty-field{min-height:56px}.ty.open .ty-go{min-height:0;height:100%;font-size:23px}.ty.open .ty-in{font-size:27px;padding:0 12px;text-align:left}.ty.open .ty-hint{text-align:left;padding-left:14px}
+.ty.open{display:grid;grid-template:auto auto minmax(56px,76px)/1fr 92px;align-content:start;gap:8px 8px;padding:14px 12px 10px}.ty.open .ask,.ty.open .ty-row{grid-column:1/-1}.ty.open .ty-field{min-height:56px}.ty.open .ty-go{min-height:0;height:100%;font-size:23px}.ty.open .ty-in{font-size:27px;padding:0 12px;text-align:left}.ty.open .ty-hint{text-align:left;padding-left:14px}
 .ty.open[data-s=sent] .ty-field{grid-column:1/-1}.ty.open[data-s=sent] .ty-go{display:none}
-@media (min-aspect-ratio:1/1){.ty-q,.ty-q.long,.ty.open .ty-q,.ty.open .ty-q.long{font-size:21px}.ty{padding-top:12px;gap:8px}}
+@media (min-aspect-ratio:1/1){.ty{padding-top:12px;gap:8px}}
 /* a choice of up to six (pick.js) */
 .pk{gap:10px}.pk-list{flex:1;min-height:0;display:flex;flex-direction:column;gap:9px}.pk-list .pk{flex:1 1 0;min-height:44px;max-height:86px;display:flex;flex-direction:row;align-items:center;gap:14px;width:100%;padding:0 14px 0 0;border-radius:12px;text-align:left;font-size:23px;line-height:1.05;color:#f8f1e2;border:3px solid transparent;background:var(--glass) padding-box,var(--brass) border-box;box-shadow:0 6px 14px rgba(0,0,0,.35);touch-action:manipulation;transition:opacity .15s}
 .pk-list .pk>i{flex:none;align-self:stretch;width:54px;display:grid;place-items:center;border-radius:9px 0 0 9px;font-style:normal;font-weight:900;font-size:27px;color:#ffe2a6;background:rgba(0,0,0,.28)}.pk-list .pk>span{flex:1;min-width:0;overflow-wrap:anywhere}.pk-list .pk>span.long{font-size:19px}.pk-list .pk>em{font-style:normal;font-size:16px;color:var(--dim)}

@@ -44,10 +44,10 @@
 #phone[data-skin] .dome-side,#phone[data-skin] .dome-cap{left:0;right:0;top:auto;bottom:0;height:83.78%;border-radius:0;background:none center/100% 100% no-repeat;transform:none;overflow:visible;box-shadow:none}
 #phone[data-skin] .dome-cap::before,#phone[data-skin] .dome-cap::after{content:"";position:absolute;inset:0;border-radius:0;box-shadow:none;background:none center/100% 100% no-repeat;opacity:1;transition:none}
 #phone[data-skin] .dome-cap::after,#phone[data-skin] .dome.is-down .dome-cap::before,#phone[data-skin] .dome[data-s=picked] .dome-cap::before{opacity:0}#phone[data-skin] .dome.is-down .dome-cap::after,#phone[data-skin] .dome[data-s=picked] .dome-cap::after{opacity:1}
-#phone[data-skin] .dome-label{font-family:Gabarito,sans-serif;font-weight:900;font-stretch:100%;letter-spacing:-.02em;padding:0!important;transition:transform .12s;transform:translateY(var(--lab,-15%)) scaleY(.84)}
+#phone[data-skin] .dome-label{z-index:1;font-family:Gabarito,sans-serif;font-weight:900;font-stretch:100%;letter-spacing:-.02em;padding:0!important;transition:transform .12s;transform:translateY(var(--lab,-15%)) scaleY(.84)}
 #phone[data-skin] .dome.is-down .dome-label,#phone[data-skin] .dome[data-s=picked] .dome-label{transform:translateY(calc(var(--lab,-15%) + var(--dip,15px))) scaleY(.84);transition:none}
 #phone[data-skin=a] .solo .dome-label{font-size:66px;text-shadow:0 2px 0 rgba(0,0,0,.25)}#phone[data-skin=a] .solo .dome-label.mid{font-size:50px}#phone[data-skin=a] .solo .dome-label.long{font-size:40px}
-#phone[data-skin] .dome-label.face{display:none}#phone[data-skin] .solo .dome[data-s=picked]::after{content:attr(data-word);position:absolute;z-index:2;left:0;right:0;bottom:0;height:83.78%;display:flex;align-items:center;justify-content:center;font:900 66px Gabarito,sans-serif;letter-spacing:-.02em;color:var(--me-ink);transform:translateY(5px) scaleY(.84)}
+#phone[data-skin] .solo .dome-label.long{max-width:54%;--lab:-2%}#phone[data-skin] .dome-label.face{display:none}
 /* nothing to buzz for: your contestant stands there instead, and tapping them still works */
 #phone[data-skin] .set:not(.solo) .dome:not([data-s=lit]):not([data-s=picked]){opacity:0}
 #phone[data-skin] .set:not(.solo) .dome{max-height:46%}
@@ -95,7 +95,7 @@
 #phone[data-skin] .st-cap::before,#phone[data-skin] .st-cap::after{content:"";position:absolute;inset:3.7% 0;background:center/100% 100%}
 #phone[data-skin] .st-cap::after,#phone[data-skin] .st-btn.down .st-cap::before,#phone[data-skin] .st-btn.cool .st-cap::before{opacity:0}#phone[data-skin] .st-btn.down .st-cap::after,#phone[data-skin] .st-btn.cool .st-cap::after{opacity:1}
 #phone[data-skin] .st-sign,#phone[data-skin] .st-verb{position:relative;z-index:1;transform:translateY(-14%)}#phone[data-skin] .st-btn.down .st-sign,#phone[data-skin] .st-btn.down .st-verb,#phone[data-skin] .st-btn.cool .st-sign,#phone[data-skin] .st-btn.cool .st-verb{transform:translateY(12%)}
-#phone[data-skin] .st-sign{width:22%;height:22%}#phone[data-skin] .st-verb{font-family:Gabarito,sans-serif;font-weight:900;font-size:calc(var(--d)*.19)}
+#phone[data-skin] .st-sign{width:22%;height:22%}#phone[data-skin] .st-verb{font-family:Gabarito,sans-serif;font-weight:900;font-size:calc(var(--d)*.19)}#phone[data-skin] .st-verb.long{font-size:calc(var(--d)*.145)}
 #phone[data-skin] .st-ring{opacity:0}#phone[data-skin] .st-btn.cool .st-ring{opacity:1;z-index:2}#phone[data-skin] .st-ring circle{stroke:none}#phone[data-skin] .st-ring .go{stroke:var(--gold);stroke-width:3}
 #phone[data-skin=a][data-look="0"] .st-cap::before{background-image:url(../assets/phone/a-rock0-up.webp)}#phone[data-skin=a][data-look="0"] .st-cap::after{background-image:url(../assets/phone/a-rock0-down.webp)}
 #phone[data-skin=a][data-look="1"] .st-cap::before{background-image:url(../assets/phone/a-rock1-up.webp)}#phone[data-skin=a][data-look="1"] .st-cap::after{background-image:url(../assets/phone/a-rock1-down.webp)}
@@ -117,4 +117,6 @@
 #phone[data-skin=a][data-slot=sign] .sk-name{display:block;z-index:2;left:50%;top:calc(var(--ring) + var(--size)*.5 - 26px);transform:translateX(-50%);color:#ffe9bf;text-shadow:0 0 2px #fff3d6,0 0 12px rgba(255,186,92,.95),0 0 34px rgba(255,140,44,.7),0 3px 0 #6b3412}
 #phone[data-skin=a][data-slot=sign][data-mood=right] .sk-name{animation:sk-lamp .72s steps(1) infinite}@keyframes sk-lamp{0%{opacity:1}50%{opacity:.62}}/* close-up: the name alone, as large as it goes, in a pool of light on the curtain */
 @media(max-height:700px) and (orientation:portrait){#phone[data-skin=a]:not([data-stick="1"]) .sk-wall{top:-34px}#phone[data-skin=a]:not([data-stick="1"]){--size:140px;--ring:calc(max(123.08vw,62vh)*.573 - 48px)}}
-#phone[data-skin=a][data-slot=cast][data-stick="1"] .sk-who{height:90%;bottom:-4%;--mh:302px}
+/* as large as fits the arch and the gap between stick and button, so that no ear is cut off: --high is the short side of the phone */
+#phone[data-stick="1"]{--high:100vh}@media(orientation:portrait){#phone[data-stick="1"]{--high:100vw}}
+#phone[data-skin=a][data-slot=cast][data-stick="1"] .sk-who{left:-200%;right:-200%;bottom:-4%;margin:0 auto;width:min(129%,calc(var(--high)*.82),calc(341% - var(--high)*.9));height:auto;aspect-ratio:1}#phone[data-skin=a][data-slot=cast][data-stick="1"] .sk-who img{width:100%;height:100%;margin:0}

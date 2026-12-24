@@ -40,7 +40,7 @@ async function board(ctx, b, nth, of, times, start) {
   ctx.line(left.length ? 'boardmissed' : 'boardclear', {}, { wait: false, polite: true }); await ctx.wait(1900); await ctx.landed(); tv.clearMarks(); } finally { said.hide(); }
 
   async function go(p) {
-    const k = ctx.k, calls = new Map(); let n = 0, misses = 0, hit = -1, note = null, sealed = false, heard = [], deadline = 0, limit = 0;
+    const k = ctx.k, calls = new Map(); let n = 0, misses = 0, again = 0, hit = -1, note = null, sealed = false, heard = [], deadline = 0, limit = 0;
     for (const q of ctx.players) tv.mark(q, out.has(q) ? 'out' : ''); stage(p); pays(x(p)); says(p, LOT[x(p)] ? `${p.name} plays for ${LOT[x(p)]}` : `${p.name} to answer`, '', 0); act(ctx, p, 'think', 'think'); ctx.fx(p, 'turn'); ctx.music('think');
     const view = () => ({ q: b.q, n, s: 'type', tag: misses ? 'Second and last try' : `Your turn. Worth ×${x(p)}`, ...note, of: limit / k, left: Math.max(0, deadline - ctx.t()) / k });
     const letters = (c) => { if (!heard.length) said.dots(c); };
@@ -55,15 +55,15 @@ async function board(ctx, b, nth, of, times, start) {
         if (typing) { const wait = typing.after; (async () => { try { await ctx.wait(wait * 0.35); for (let c = 1; c <= typing.text.length && !heard.length; c++) { letters(c); await ctx.wait(wait * 0.6 / typing.text.length); } if (!heard.length) { heard.push(typing.text); sealed = true; } } catch (e) { /* the round was skipped */ } })(); }
         while (!heard.length && ctx.t() < deadline && (here(p) || limit === 3000) && !p.gone) await ctx.wait(50);
         clock.stop(); const text = cap(heard[0] || ''); if (p.gone) break; if (!text) heard.push(''); sealed = true;
-        if (text) {
+        let gone = false; if (text) {
           says(p, 'Is it up there?', text, misses); ctx.sfx('lock', { player: p.look }); const spot = m.find(text); hit = spot ? spot.i : -1;
           if (hit < 0 && tried.has(norm(text))) hit = -2;
           const t = ctx.t(), judged = hit === -1 && !p.bot ? ruling('match', b.q, [text], { known: b.a.map((a) => a.name), ms: 1500 }) : null; ctx.music('buzzwait'); await ctx.wait(620); ctx.sfx('tock'); if (judged) { const r = await judged; if (r && r[0] && r[0].slot >= 0 && r[0].slot < 5) hit = r[0].slot; } if (ctx.t() - t < 850) await ctx.wait(850 - (ctx.t() - t)); ctx.check();
-          if ((hit >= 0 && found[hit]) || hit === -2) { // said before: no harm done, same try again
+          if (((hit >= 0 && found[hit]) || hit === -2) && ++again < 3) { // said before: no harm done, same try again; but only twice in a turn, or somebody could hold everybody up for ever
             says(p, 'Already gone. Say something else', text, misses); ctx.sfx('step'); hit = -1; note = { how: 'again', was: text }; await ctx.wait(500); ctx.music('think'); continue; }
-          if (hit >= 0) break; tried.add(norm(text));
+          if (hit >= 0 && !found[hit]) break; gone = hit >= 0 || hit === -2; hit = -1; if (!gone) tried.add(norm(text));
         }
-        misses++; note = text ? { how: 'wrong', was: text } : {}; says(p, text ? 'Not up there' : 'Out of time', text, misses, 'bad'); ctx.sfx('wrong'); ctx.fx(p, 'bad'); act(ctx, p, 'idle', 'sad');
+        misses++; note = text ? { how: 'wrong', was: text } : {}; says(p, gone ? 'Already gone. That counts as a miss' : text ? 'Not up there' : 'Out of time', text, misses, 'bad'); ctx.sfx('wrong'); ctx.fx(p, 'bad'); act(ctx, p, 'idle', 'sad');
         if (!here(p) || limit === 3000) misses = 2; if (misses >= 2) break; if (text && Math.random() < 0.4) await ctx.line('h5_miss', { p }, { wait: false }); await ctx.wait(650); await ctx.landed(); says(p, 'One more try', '', misses); act(ctx, p, 'think', 'think'); ctx.music('think');
       }
     } finally { type.close(); if (side) side.close(); }

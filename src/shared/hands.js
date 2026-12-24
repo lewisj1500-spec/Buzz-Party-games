@@ -7,7 +7,7 @@ import { ANSWERS } from './brand.js';
 const WORD = 'a trumpet'; // what is typed: nobody's answer to anything
 export const sideways = (h) => h.k === 'stick';
 
-/** h: { k, label (on the button), hold } → { node, word(text) under the phone, move(x, y), press(ms), down(ms), loop(wait) until wait throws } */
+/** h: { k, label (on the button), hold } → { node, word(text) under the phone, or on the button if that is all there is, move(x, y), press(ms), down(ms), loop(wait) until wait throws } */
 export function hands(h, { look = -1 } = {}) {
   const art = (kind, s) => el('i.' + s, { style: { backgroundImage: `url(${look < 0 ? `assets/tv/any-${kind}-${s}.webp` : `assets/phone/a-${kind}${look}-${s}.webp`})` } });
   const wide = sideways(h), label = el('b', { className: (h.label || '').length > 7 ? 'long' : '' }, h.label || ''), cap = el('div.h-cap', art(wide ? 'rock' : 'cap', 'up'), art(wide ? 'rock' : 'cap', 'down'), label), finger = el('i.h-finger'), sub = el('div.h-word');
@@ -16,7 +16,7 @@ export function hands(h, { look = -1 } = {}) {
   const ph = el('div.h-ph', parts), node = el('div', { className: `hands k-${h.k}${wide ? ' wide' : ''}${look < 0 ? '' : ' mine'}`, style: look < 0 ? {} : { '--c': 'var(--me)', '--k': 'var(--me-ink)' } }, ph, wide ? [el('i.h-thumb.l'), h.label ? el('i.h-thumb.r') : null] : finger, sub); let n = 0;
   const at = (where) => { node.dataset.at = where; }, on = (x, v) => x.classList.toggle('on', v), free = () => { bars.forEach((b) => on(b, false)); node.classList.remove('down', 'lit'); };
   const T = {
-    node, word(t) { sub.textContent = t || ''; }, down(ms = 170) { return T.press(ms); },
+    node, word(t) { if (h.k === 'buzz') label.textContent = t || h.label || ''; /* what the real button says at that moment, and never two different words */ else sub.textContent = t || ''; }, down(ms = 170) { return T.press(ms); },
     move(x, y) { node.style.setProperty('--x', x); node.style.setProperty('--y', y); },
     async press(ms = 200, wait = later) { const k = ++n; node.classList.add('down'); try { await wait(ms); } finally { if (k === n) node.classList.remove('down'); } },
     /** by itself, over and over, until wait throws */

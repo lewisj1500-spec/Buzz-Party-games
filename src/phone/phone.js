@@ -10,7 +10,7 @@ import { buzz, blip, unlockAudio, moment, burn, snuff } from './feel.js';
 
 const root = document.getElementById('phone');
 installPrint(); favicon();
-const top = el('header.top'), main = el('main.main'), cover = el('div.cover', { hidden: true });
+const top = el('header.top'), main = el('main.main'), hold = el('div.hold', { hidden: true }), cover = el('div.cover', { hidden: true });
 let ses = null, cur = null, last = null, me = null, code = '', mounting = 0;
 const loaded = {};
 
@@ -18,7 +18,7 @@ export function parseCode() { const h = location.hash.slice(1).split('.'); retur
 
 function joinScreen(msg) {
   root.dataset.stick = root.dataset.solo = '';
-  const known = parseCode(); const name = store.get('name', '');
+  const known = parseCode(); root.dataset.two = known.code ? '' : 1; const name = store.get('name', '');
   const nameIn = el('input.field', { id: 'name', value: name, maxLength: 12, placeholder: 'Your name', autocomplete: 'off', autocapitalize: 'words', enterKeyHint: 'go', spellcheck: false });
   const codeIn = known.code ? null : el('input.field.code', { id: 'code', maxLength: 6, placeholder: 'Code on the TV', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, value: store.get('code', '') });
   const err = el('p.err', { role: 'alert' }, msg || '');
@@ -28,11 +28,11 @@ function joinScreen(msg) {
     if (c.length < 4) { err.textContent = 'The code is on the TV screen.'; codeIn && codeIn.focus(); return; }
     unlockAudio(); store.set('name', n); if (codeIn) store.set('code', c); start(c, known.key, n);
   };
-  root.replaceChildren(el('form.join', { onsubmit: go }, el('h1.logo', 'Kerfuffle!'), codeIn && el('label', 'Room code', codeIn), el('label', 'Your name', nameIn), err, el('button.big', { type: 'submit' }, 'Join the game')));
+  root.replaceChildren(el('form.join' + (codeIn ? '.two' : ''), { onsubmit: go }, el('h1.logo', 'Kerfuffle!'), codeIn && el('label', el('span', 'Room code'), codeIn), el('label', el('span', 'Your name'), nameIn), err, el('button.big', { type: 'submit' }, 'Join the game')));
 }
 
 function start(c, key, name) {
-  code = c; root.replaceChildren(top, main, cover); setCover('Finding the TV…');
+  code = c; root.replaceChildren(top, main, hold, cover); setCover('Finding the TV…');
   ses = new ClientSession(clientId(c), { name, look: store.get('look', null), who: store.get('who', null) }, {
     view: onView,
     patch: (m) => { if (cur && last && m.vid === last.vid && cur.patch) cur.patch(m.p); },
@@ -47,7 +47,7 @@ function start(c, key, name) {
 let lost = 0;
 function setCover(t) {
   clearTimeout(lost); if (t) lost = setTimeout(() => { // never leave anybody staring at a dead end
-    cover.hidden = false; cover.replaceChildren(el('div', me ? 'Lost the TV' : 'Can’t find that TV'), el('p', `Is the game still open on the TV, with the code ${code}? The code changes when the TV page has been closed.`),
+    cover.hidden = false; cover.replaceChildren(el('div', me ? 'Lost the TV' : 'Can’t find that TV'), el('p', `Is the game still open on the TV? You are looking for ${code}, and a new TV page has a new code.`),
       el('button.big', { type: 'button', onclick: () => location.reload() }, 'Try again'), el('button.big.quiet', { type: 'button', onclick: () => { history.replaceState(null, '', location.pathname); location.reload(); } }, 'Type a different code'));
   }, 14000);
   cover.hidden = !t; if (!t) { cover.replaceChildren(); return; }
@@ -59,6 +59,7 @@ async function onView(v) {
   me = v.me; root.style.setProperty('--me', PLAYER_LOOKS[me.look].color); root.style.setProperty('--me-ink', PLAYER_LOOKS[me.look].ink);
   top.hidden = false; top.replaceChildren(el('b', me.name), v.phase === 'lobby' ? '' : el('span.score', me.score.toLocaleString('en-GB')), v.vip && v.phase === 'show' ? el('button.menu', { type: 'button', onclick: menu, ariaLabel: 'Game controls', html: v.paused ? ICON.play : ICON.pause }) : '');
   root.dataset.paused = v.paused ? 1 : ''; root.dataset.wild = v.wild ? 1 : ''; /* in the jungle everybody is a monkey, whichever way up the phone is */
+  hold.hidden = !(v.paused && v.phase === 'show'); if (!hold.hidden) hold.replaceChildren(el('b', 'Paused'), v.vip ? el('button.big', { type: 'button', onclick: () => ses.cmd('pause') }, 'Carry on') : el('p', 'The show is waiting. Look at the TV.'));
   dress(me);
   const same = last && last.w === v.w && last.vid === v.vid && cur; last = v;
   if (same && cur.update) { cur.update(v.p, v); return; }
@@ -66,7 +67,7 @@ async function onView(v) {
   const turn = ++mounting;
   let mod; try { mod = loaded[v.w] || (loaded[v.w] = await import(`./widgets/${v.w}.js`)); } catch (e) { console.error(e); delete loaded[v.w]; mod = await import('./widgets/look.js'); }
   if (turn !== mounting) return; // a newer view arrived while loading
-  if (cur && cur.destroy) cur.destroy(); root.dataset.solo = '';
+  if (cur && cur.destroy) cur.destroy(); root.dataset.solo = root.dataset.lay = ''; // the layout belongs to the handset: whatever comes without it starts clean
   const box = el('div.widget.w-' + v.w); main.replaceChildren(box);
   const vid = v.vid;
   cur = mod.mount(box, v.p, {
@@ -77,9 +78,10 @@ async function onView(v) {
     cmd: (c, a) => ses.cmd(c, a), buzz, blip, get me() { return me; }, get view() { return last; }, hostNow: () => ses.hostNow(),
   }) || {};
 }
+/** the lead player's menu. One thing stands out, the pause; what ends something for everybody asks once more */
 function menu() {
-  const close = () => sheet.remove(); const b = (t, c) => el('button.big', { onclick: () => { ses.cmd(c); close(); } }, t);
-  const sheet = el('div.sheet', { onclick: (e) => e.target === sheet && close() }, el('div', b(last.paused ? 'Resume' : 'Pause', 'pause'), b('Skip this round', 'skip'), b('End the game', 'quit'), el('button.big.quiet', { onclick: close }, 'Back')));
+  const close = () => sheet.remove(), cmd = (c) => () => { ses.cmd(c); close(); }, twice = (t, sure, c) => { const n = el('button.big.quiet', { type: 'button', onclick: () => { if (n.dataset.sure) { cmd(c)(); return; } n.dataset.sure = 1; n.classList.remove('quiet'); n.textContent = sure; } }, t); return n; };
+  const sheet = el('div.sheet', { onclick: (e) => e.target === sheet && close() }, el('div', el('button.big', { type: 'button', onclick: cmd('pause') }, last.paused ? 'Carry on' : 'Pause'), twice('Skip this round', 'Tap again to skip it', 'skip'), twice('End the game', 'Tap again: ends it for everybody', 'quit'), el('button.back', { type: 'button', onclick: close }, 'Back to the game')));
   root.append(sheet);
 }
 let lock; async function keepAwake() { try { lock = await navigator.wakeLock.request('screen'); } catch { /* needs https; the player just taps to wake */ } }

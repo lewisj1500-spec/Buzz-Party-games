@@ -1,7 +1,7 @@
 // The contestants, one for each character (CAST in brand.js), from assets/models/people-<name>.glb. Everyone wears one garment in the player's colour and quiet things otherwise.
 // Which of them someone is (player.who) is theirs to choose, and so is the colour of that garment (look). Who has not chosen is the one born with the colour.
 // body(look, player) → {root, joints, rest, face(mood), talk(on), update, dispose}. How they are made and moved: people.js.
-import { person, fetchPerson } from './people.js';
+import { person, fetchPerson, forgetPerson } from './people.js';
 import { whoOf } from '../../shared/brand.js';
 
 const s = Math.sin, NAMES = ['red', 'blue', 'yellow', 'green', 'white', 'silver', 'tall', 'plait', 'big', 'bob', 'velvet', 'waves'];
@@ -40,4 +40,6 @@ const TYPES = [
 ];
 /** fetch a contestant's file before anybody needs it */
 export async function prepare(who) { await fetchPerson(NAMES[who]); }
+/** everybody who is not one of these (numbers of characters) leaves the memory */
+export function spare(whos, each) { NAMES.forEach((n, i) => { if (!whos.includes(i)) forgetPerson(n, each); }); }
 export function body(look, player) { look %= 5; const who = whoOf(player, look); return person(NAMES[who], Object.assign({ kind: who < 5 ? who : who + 1 /* 5 is the presenter */, dye: who === look ? null : [who, look] }, TYPES[who])); }

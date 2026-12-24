@@ -85,7 +85,7 @@ export class Director {
   }
 
   // ---- what to say
-  /** → { key, line, to, p, rank, beat } or null: better to say nothing. o: { room: ms there are for it, must: whatever happened before } */
+  /** → { key, line, to, p, rank, beat } or null: better to say nothing. o: { room: ms there are for it, not: words that would be wrong now, must: whatever happened before } */
   cue(key, vars = {}, o = {}) {
     this.stats.asked++; const h = this.hit; if ((key === 'out' || key === 'outwho') && h && h.victim === vars.p && this.t() - h.t < 1600) { key = h.by ? 'byfriend' : 'selfout'; this.hit = null; }
     const c = cueOf(key), rank = o.must ? MUST : c[0], t = this.t(); if (rank < MUST && this.held) return null;
@@ -98,7 +98,7 @@ export class Director {
     if (key === 'saga') return this.saga(o); const line = this.pick(key, p, o); if (!line) { this.stats.dry++; return null; } const c = cueOf(key); return { key, line, to: line.to, p: line.to === 'one' ? p : null, rank: o.rank || c[0], beat: o.beat === undefined ? c[2] : o.beat };
   }
   /** can this line be said now? */
-  _fits(l, key, p, o) { const th = themeOf(l); return !(l.to === 'one' && !p) && !(/^out/.test(key) && l.text.length < 21 && !this.spoken(l)) /* the panel shows who is out: written down, the bare word is no news */ && !(o.room && this.secs(l) > o.room) && !(th && th === this.theme); }
+  _fits(l, key, p, o) { const th = themeOf(l); return !(l.to === 'one' && !p) && !(/^out/.test(key) && l.text.length < 21 && !this.spoken(l)) /* the panel shows who is out: written down, the bare word is no news */ && !(o.room && this.secs(l) > o.room) && !(o.not && o.not.test(l.text)) && !(th && th === this.theme); }
   /** how many shows ago this was said, to whomever */
   age(l) { const s = this.mem.said[l.id]; return s === undefined ? 1e9 : this.mem.show - s; }
   /** neither in this show nor in the last few */

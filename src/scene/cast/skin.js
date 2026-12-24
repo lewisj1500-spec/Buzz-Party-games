@@ -1,6 +1,7 @@
 // What the people of the studio are made of. One material draws a whole person; every point says what it is (alpha of its colour, KIND in tools/blender/base_tailor.py): 1 skin, 2 hair, 3 eye, 4 wool, 5 satin, 6 cotton, 7 knit, 0 anything else.
 // Skin lets a little light through, so that shadows on it have a warm, soft edge; hair shines in bands across its strands; eyes are wet and lie in the shadow of the lid; cloth has folds (one picture for everybody) and a weave.
 import * as T from '../vendor/three.js';
+import { patient } from '../../shared/fetch.js';
 
 let folds = null, twill = null;
 /** a small piece of twill that repeats: which way its threads lean, and how each one took the dye */
@@ -13,7 +14,7 @@ function weave() {
 /** the folds of a worn suit, made by tools/blender/people_cloth.py. Flat until the picture is there */
 function creases() {
   if (folds) return folds; folds = new T.Texture(); folds.channel = 1; folds.repeat.set(2, 2); folds.flipY = false; folds.anisotropy = 4; folds.userData.shared = true;
-  const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 4, 4); folds.image = c; folds.needsUpdate = true; new T.ImageLoader().loadAsync('assets/models/people-cloth.jpg').then((i) => { folds.dispose(); folds.image = i; folds.needsUpdate = true; }, () => {}); return folds;
+  const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 4, 4); folds.image = c; folds.needsUpdate = true; patient(() => new T.ImageLoader().loadAsync('assets/models/people-cloth.jpg')).then((i) => { folds.dispose(); folds.image = i; folds.needsUpdate = true; }, () => {}); return folds;
 }
 
 const PARS = `
@@ -62,11 +63,17 @@ export function dress(m, low) {
       .replace('#include <color_fragment>', 'gKind = floor( vColor.a * 255.0 / 32.0 + 0.5 ); bool combed = is( 2.0 ) && vColor.a > 0.27; diffuseColor.rgb *= combed ? vColor.rgg : vColor.rgb; if ( is( 1.0 ) ) diffuseColor.rgb = mix( dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * vec3( 1.06, 0.98, 0.97 ), diffuseColor.rgb, 0.74 ); gUp = ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz;')
       .replace('#include <normal_fragment_maps>', `
 	{ vec3 a = dFdx( vViewPosition ), b = dFdy( vViewPosition ); float c = dFdx( vMapUv.x ), d = dFdy( vMapUv.x ); vec3 t = a * d - b * c;
+	float blue = 0.0; // of a whole patch, not of one point: the pictures are JPEGs, their noise is as strong as the mark, and every speck of it was a dark dash in fair hair
 	#ifdef USE_ROUGHNESSMAP
-	if ( combed && texelRoughness.b <= 0.05 ) gShine = 1.0 - 15.0 * max( 0.0, texelRoughness.b - 0.008 ); // a little blue: hair that shines less
-	if ( is( 2.0 ) && texelRoughness.b > 0.05 ) { float e = dFdx( vMapUv.y ), f = dFdy( vMapUv.y ), w = 0.5 * atan( ( texelRoughness.b - 0.55 ) / 0.45, texelRoughness.r * 2.0 - 1.0 ); t = ( a * f - b * e ) * sin( w ) - t * cos( w ); gShine = clamp( 1.0 + 4.0 * ( 0.42 - texelRoughness.g ), 0.5, 2.0 ); }
+	#if __VERSION__ >= 300
+	blue = textureLod( roughnessMap, vRoughnessMapUv, 3.4 ).b;
+	#else
+	blue = texture2D( roughnessMap, vRoughnessMapUv, 4.0 ).b;
 	#endif
-	float n = dot( t, t ); if ( is( 2.0 ) ) { if ( combed && texelRoughness.b <= 0.05 ) t = vStrand; n = dot( t, t ); gStrand = n > 1e-14 ? normalize( t - normal * dot( t, normal ) ) : gUp; metalnessFactor = combed && texelRoughness.b > 0.008 && texelRoughness.b <= 0.05 ? 0.6 : 0.0; } }
+	if ( combed && blue <= 0.05 ) gShine = 1.0 - 15.0 * max( 0.0, blue - 0.008 ); // a little blue: hair that shines less
+	if ( is( 2.0 ) && blue > 0.05 ) { float e = dFdx( vMapUv.y ), f = dFdy( vMapUv.y ), w = 0.5 * atan( ( texelRoughness.b - 0.55 ) / 0.45, texelRoughness.r * 2.0 - 1.0 ); t = ( a * f - b * e ) * sin( w ) - t * cos( w ); gShine = clamp( 1.0 + 4.0 * ( 0.42 - texelRoughness.g ), 0.5, 2.0 ); }
+	#endif
+	float n = dot( t, t ); if ( is( 2.0 ) ) { if ( combed && blue <= 0.05 ) t = vStrand; n = dot( t, t ); gStrand = n > 1e-14 ? normalize( t - normal * dot( t, normal ) ) : gUp; metalnessFactor = combed && blue <= 0.05 ? 0.6 * smoothstep( 0.0128, 0.0160, blue ) : 0.0; } }
 	${low ? '' : `#ifdef USE_NORMALMAP_TANGENTSPACE
 	{ vec3 f = texture2D( normalMap, vNormalMapUv ).xyz, w = texture2D( uWeave, vNormalMapUv * ${own ? '30.0' : '38.0'} ).xyz; float k = is( 4.0 ) ? 0.42 : is( 5.0 ) ? 0.05 : is( 6.0 ) ? 0.20 : is( 7.0 ) ? 0.15 : - 1.0;
 	${own ? 'f = f * 2.0 - 1.0; k = max( k, 0.0 ); normal = normalize( tbn * vec3( f.xy / max( f.z, 0.3 ) + ( w.xy * 2.0 - 1.0 ) * k, 1.0 ) ); diffuseColor.rgb *= 1.0 + ( w.z - 0.5 ) * k * 1.4; k = - 1.0;' : ''}

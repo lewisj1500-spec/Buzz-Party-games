@@ -11,7 +11,7 @@ export default {
   async play(ctx) {
     const m = new Knockout(ctx, 2), set = bridges(ctx, m), on = new Map(), T = () => ctx.t() - t0; let up = [0, 1, 2, 3], weak = -1, turn = 0, until = 0, open = false, h = null, t0 = 0, duel = 0;
     const load = (skip) => [0, 1, 2, 3].map((i) => m.alive.filter((p) => p !== skip && on.get(p) === i).length), goes = (l) => { const most = Math.max(...l), top = up.filter((i) => l[i] === most); return top.includes(weak) || !top.length ? weak : top[0]; };
-    const pad = (p) => (m.is(p) ? { multi: true, bars: NAMES.map((text, i) => (up.includes(i) ? { text } : null)), picked: on.has(p) ? [on.get(p)] : [], note: on.has(p) ? 'Stay, or run?' : 'Pick a bridge!' } : Knockout.toy);
+    const pad = (p) => (m.is(p) ? { multi: true, bars: NAMES.map((text, i) => (up.includes(i) ? { text, tag: '' } : null)), picked: on.has(p) ? [on.get(p)] : [], note: on.has(p) ? 'Stay, or run?' : 'Pick a bridge!' } : Knockout.toy);
     const go = (p, i) => { on.set(p, i); set.run(p, i); h.set(p, pad(p)); };
     const input = (p, k, d, at) => { if (k !== 'press') return; if (!m.is(p)) { set.heckle(p); ctx.sfx('splat', { player: p.look, vol: 0.3 }); return; } if (!open || !up.includes(d) || at > until || on.get(p) === d) return; go(p, d); ctx.sfx('step', { player: p.look }); };
     const bot = async (p, emit, wait) => {

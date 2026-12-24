@@ -6,17 +6,18 @@
 //     C.pose starts as 'sleep'. A quicker, angrier tail: C.tail(t, 2).
 import * as T from '../vendor/three.js';
 import { glb } from '../glb.js';
+import { within } from '../../shared/fetch.js';
 const shadows = (o) => { o.traverse((x) => { if (!x.isMesh) return; const clear = x.material.transparent; x.castShadow = !clear; x.receiveShadow = !clear; }); return o; };
 
 export async function prop(name) {
-  let file; try { file = await glb('props'); } catch (e) { console.warn('props', e.message); return null; }
+  const file = await within(6000, glb('props')); if (!file) return null;
   const from = file.scene.getObjectByName(name); if (!from) return null;
   const o = shadows(from.clone(true)); o.position.set(0, 0, 0); o.traverse((x) => { if (x.name === 'bucketPaint') x.material = x.material.clone(); }); return o;
 }
 
 const POSES = ['sleep', 'stir', 'awake'];
 export async function bigCat() {
-  let file; try { file = await glb('cat'); } catch (e) { console.warn('cat', e.message); return null; }
+  const file = await within(6000, glb('cat')); if (!file) return null;
   const root = new T.Group(), body = shadows(file.scene.clone(true)), parts = {}; root.name = 'big cat'; root.add(body); body.traverse((o) => { if (o.name) parts[o.name] = o; });
   if (!parts.sleep) return null; const tail = parts.tail, bend = []; if (tail) tail.traverse((o) => { if (o.morphTargetInfluences) { o.morphTargetInfluences = o.morphTargetInfluences.slice(); bend.push(o.morphTargetInfluences); } });
   let now = '', raf = 0, on = true; const show = (n) => { now = n; for (const p of POSES) if (parts[p]) parts[p].visible = p === n; }; show('sleep');

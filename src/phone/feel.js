@@ -15,7 +15,7 @@ const FEEL = {
   push: [44], throw: [14, 26, 24], leap: [18, 34, 14], land: [70, 30, 36], dud: [9, 60, 9],
 };
 /** the word on the button says what it feels and sounds like */
-const DOES = { Shove: 'push', Push: 'push', Tackle: 'push', Barge: 'push', Throw: 'throw', Pebble: 'throw', Splat: 'throw', Drop: 'throw', Toss: 'throw', Pass: 'throw', Leap: 'leap', Jump: 'leap', Hop: 'leap' };
+const DOES = { Shove: 'push', Push: 'push', Tackle: 'push', Barge: 'push', Throw: 'throw', 'Wake cat': 'throw', Splat: 'throw', Drop: 'throw', Toss: 'throw', Pass: 'throw', Leap: 'leap', Jump: 'leap', Hop: 'leap' };
 export const does = (verb) => DOES[verb] || 'tap';
 export const KINDS = Object.keys(FEEL);
 let sw = null, own = null;

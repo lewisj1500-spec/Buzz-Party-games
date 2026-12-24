@@ -33,6 +33,7 @@ import { MOUTHS } from './mouths.js';
 import { Flight, TF } from './flight.js';
 import { monkeyOf, whoOf } from '../shared/brand.js';
 import { Cue, CUES, TUNE_TO } from './cue.js';
+import { get } from '../shared/fetch.js';
 /** other names for the same recording; the jungle's own names (jungle.js) fall back on these while their file is not there */
 const ALIAS = { chat: 'select', slide: 'slideup', monkey: 'chatter', wheeltick: 'peg', wheelland: 'wheelstop',
   footstone: 'stepstone', footearth: 'step', footwood: 'stepstone', footwet: 'step', skid: 'slip', leap: 'swoosh', land: 'thump', lunge: 'swoosh', thwack: 'hit', clash: 'hit', bonk: 'hit', trip: 'thump', squash: 'splat', jab: 'stung',
@@ -193,8 +194,8 @@ export class GameAudio {
   /** once there is sound: the effects first, then the bytes of all the beds, one after another */
   _warm() {
     if (this._warmed) return; this._warmed = true; if (!this.lib.on || this.opts.ctx) return; const no = () => {}, L = this.lib, c = this.ctx;
-    const rest = Object.keys(TRACKS).reduce((a, n) => a.concat(filesOf(n)), []); let i = 0; const next = () => { if (i < rest.length) L.bytes(rest[i++]).then(next, next); };
-    L.load(c, ['sfx']).then(() => L.load(c, ['crowd'])).then(() => L.load(c, [TF]).catch(no)).then(() => L.load(c, [MF]).catch(no)).then(() => L.bytes(JF).catch(no)).then(() => { next(); next(); }, no);
+    const rest = Object.keys(TRACKS).reduce((a, n) => a.concat(filesOf(n)), []); let i = 0; const next = () => { if (i < rest.length) L.bytes(rest[i++], true).then(next, next); };
+    L.bytes('sfx', true).then(() => L.load(c, ['sfx'])).then(() => L.bytes('crowd', true)).then(() => L.load(c, ['crowd'])).then(() => L.bytes(TF, true).then(() => L.load(c, [TF])).catch(no)).then(() => L.bytes(MF, true).then(() => L.load(c, [MF])).catch(no)).then(() => L.bytes(JF, true).catch(no)).then(() => { next(); next(); }, no);
   }
   /** have these beds ready to start at once */
   preload(names) { const f = [].concat(names || []).reduce((a, n) => a.concat(/^cue-/.test(n) && CUES[n.slice(4)] ? [n] : filesOf(n === 'tense' ? 'think' : n)), []); if (this.ctx && this.lib.on) this.lib.load(this.ctx, f).catch(() => {}); else if (this.lib.able) f.forEach((x) => this.lib.bytes(x).catch(() => {})); }
@@ -394,7 +395,7 @@ export class GameAudio {
   /** → decoded clip, or null when it can't be had */
   load(url) {
     if (!this._boot() || !G.fetch) return Promise.resolve(null);
-    return fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => new Promise((res, rej) => this.ctx.decodeAudioData(b, res, rej))).then((buf) => { buf.lips = lipsOf(buf); loudness(buf); return buf; }).catch((e) => { warn(url + ': ' + (e && e.message)); return null; });
+    return get(url).then((b) => new Promise((res, rej) => this.ctx.decodeAudioData(b, res, rej))).then((buf) => { buf.lips = lipsOf(buf); loudness(buf); return buf; }).catch((e) => { warn(url + ': ' + (e && e.message)); return null; });
   }
   /**
    * play loaded clips now, one after the other → what is being heard, or null when there is no sound. Every clip comes out equally loud, and the music makes room by itself.

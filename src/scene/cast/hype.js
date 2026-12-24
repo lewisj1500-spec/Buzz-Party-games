@@ -32,7 +32,7 @@ export function hype(r, k, o) {
   // nobody waits longer than this for the next one
   H.forEach(([t, name], i) => { list.push([t, name]); const next = i + 1 < H.length ? H[i + 1][0] : secs + 0.5; const n = Math.max(1, Math.round((next - t) / 1.25)); for (let j = 1; j < n; j++) list.push([t + (next - t) * j / n, '']); });
   list.forEach(([t0, name], i) => {
-    const what = POSE[name] ? name : any(last), p = POSE[what], t = Math.max(0.04, t0), d = i % 2 ? -1 : 1, next = i + 1 < list.length ? list[i + 1][0] : secs + 1.4, free = (S) => !p['c' + S], low = p.str || 0; last = what;
+    const what = POSE[name] ? name : any(last), p = POSE[what], t = Math.max(0.26, t0) /* sooner than that no arm gets there: it would be flung */, d = i % 2 ? -1 : 1, next = i + 1 < list.length ? list[i + 1][0] : secs + 1.4, free = (S) => !p['c' + S], low = p.str || 0; last = what;
     // down into the knees, a moment before the word; up on his toes with it; back on his feet, not all the way
     if (t > 0.3) keys.push([t - 0.13, { hips: [-0.02 * d, -0.055, 0], str: -0.5, back: [0.08, 0, 0], head: [0.03, 0, 0] }]);
     keys.push([t + 0.05, mix(p, { look: what === 'up' ? 'up' : 'lens', hips: [0.035 * d, low < 0 ? -0.05 : 0.018, 0.012], str: low || 0.55 })]);

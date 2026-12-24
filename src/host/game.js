@@ -6,10 +6,11 @@ import { Running, roundOf, SPINNER } from './rounds/index.js';
 import { carry } from '../scene/hall.js';
 import { winner, due, LEVY } from './prizes.js';
 import { sync, TYPICAL } from './sync.js';
+import { whose } from './spin.js';
 import { evening, VERSIONS } from './evening.js';
 import { gags } from './gags.js';
 import { ready } from './ready.js';
-import { spin, offer, away, home, intro } from '../tv/show.js';
+import { spin, offer, early, away, home, intro } from '../tv/show.js';
 import { opening } from '../tv/opening.js';
 import { cleanName, pick, store } from '../shared/util.js';
 import { PLAYER_LOOKS, MAX_PLAYERS, OFFER, SHOW } from '../shared/brand.js';
@@ -135,7 +136,7 @@ export class Game {
     for (const p of this.players) { p.score = 0; p.stats = { right: 0, asked: 0, fastest: Infinity, streak: 0, best: 0 }; } { const s = this.tv.world.sets.studio; if (s && s.fresh) s.fresh(); }
     try { if (navigator.wakeLock) this._wake = await navigator.wakeLock.request('screen'); } catch { /* not available */ }
     if (this.tv.world.missing().length) await this._segment({ id: 'ready', soft: true }, async (c) => { this.tv.hold('Starting as soon as everybody is here'); c.look('Starting as soon as everybody is here'); await Promise.race([this.tv.world.full(), c.wait(60000)]); await c.wait(900); }); /* started very quickly: the lobby stays until the last of them has come up */
-    this.tv.showtime(this.players); for (const p of this.players) { p.prize = null; p.spun = 0; } this.log = new Map(); gags.begin(); this._chaos();
+    this.tv.showtime(this.players); this.tv.world.only(); for (const p of this.players) { p.prize = null; p.spun = 0; } this.log = new Map(); this._brief = false; gags.begin(); this._chaos();
     const only = this.params.get('round'), live = () => this.players.filter((p) => !p.gone), asked = only ? only.split(',').map(roundOf).filter(Boolean).map((round) => ({ key: round.key || round.id, sort: round.kind === 'mini' ? 'jungle' : 'game', name: round.name, round })) : null;
     const plan = asked ? null : new Running(this.settings, live().length), total = (this.total = asked ? asked.length : plan.total); evening.begin(total); let x = asked ? asked[0] : plan.next(0);
     if (x) { this.tv.world.next(x.round); this.host.ahead([`intro_${x.round.id}`]); }
@@ -151,11 +152,12 @@ export class Game {
       await this._segment({ id: 'intro', soft: true }, (c) => (jungle ? away(this.tv, c, { ...x, round: r }, i, total) : intro(this.tv, c, x, i, total))); if (this.quit) break; if (this.tv.world.name !== (jungle ? 'jungle' : 'studio')) { this.tv.root.dataset.skin = jungle ? 'jungle' : 'studio'; await this.tv.world.use(jungle ? 'jungle' : 'studio'); }
       const done = await this._segment(r, async (c) => { if (jungle) carry(this.tv.world); await ready(c); await r.play(c); await c.landed(2600); }); if (this.quit) break;
       const top = Math.max(0, ...done.gains.values()), won = live().filter((p) => top > 0 && done.gains.get(p) === top); for (const p of won) { const l = this._of(p); if (jungle) l.jungle = (l.jungle || 0) + 1; } if (!r.final && r.id !== 'finale') for (const [p, pts] of done.gains) { /* the best round of the evening is a normal one: the pot and double points do not count */ const l = this._of(p); if (pts > 0 && (!l.best || pts > l.best.pts)) l.best = { name: x.name, pts }; }
-      if (last) { evening.end(); if (jungle) await this._segment({ id: 'back', soft: true }, (c) => home(this.tv, c, won, r)); break; } evening.after(i + 1); gags.gap(this._ahead(jungle, i, total, asked ? asked[i + 1] : plan.next(i + 1)));
-      if (!jungle) this._levy(done, x); if (jungle) await this._segment({ id: 'back', soft: true }, (c) => home(this.tv, c, won, r));
-      let prize = null; if (!asked && !this.quit) { const p = winner(done.gains, live()); if (p) { const d = due({ jungle, more: plan.junglesToCome, last: i === total - 2, solo: live().length < 2, only: plan.mode === 'mix' ? '' : plan.mode }); let id = Array.isArray(d) ? null : d; if (!id) await this._segment({ id: 'prize', soft: true }, async (c) => { id = await offer(this.tv, c, p, d); }); id = id || d[0]; p.prize = id; prize = { p, id, told: Array.isArray(d) }; } }
+      if (last) { evening.end(); if (jungle) await this._segment({ id: 'back', soft: true }, (c) => home(this.tv, c, won, r)); break; } evening.after(i + 1); const brief = (this._brief = jungle && i < total - 2 && !this._brief); /* straight from the jungle it goes on quickly, but not twice in a row */ gags.gap(this._ahead(jungle, i, total, asked ? asked[i + 1] : plan.next(i + 1)), { brief });
+      if (!jungle) this._levy(done, x); const p = !asked && !this.quit && winner(done.gains, live()), d = p && due({ jungle, more: plan.junglesToCome, last: i === total - 2, solo: live().length < 2, only: plan.mode === 'mix' ? '' : plan.mode }); let id = Array.isArray(d) ? null : d, seen = false, first = null; const choose = async (c) => { seen = true; id = await offer(this.tv, c, p, d, first); };
+      if (jungle) await this._segment({ id: 'back', soft: true }, async (c) => { await home(this.tv, c, won, r, p && !id ? () => { first = early(c, p, d); } : null); if (first) { /* the winner may choose on the way: no curtain in between, and what he is saying goes on */ this.tv.world.clear(); this.tv.world.line(); await choose(c); } });
+      let prize = null; if (p && !this.quit) { if (!id && first && first.d !== null) id = d[first.d]; first = null; if (!id && !seen) await this._segment({ id: 'prize', soft: true }, choose); id = id || d[0]; p.prize = id; prize = { p, id, told: Array.isArray(d) }; }
       if (this.quit) break; this.tv.seats(this.players); if (i === total - 2 && !asked) for (const p of live()) if (p.prize) p.prize = 'head'; // whatever nobody used is worth a step in the finale
-      await this._segment({ id: 'scores', soft: true }, async (c) => { await this.tv.scoreboard(c, this.standings(), { gains: done.gains, notes: done.notes, name: x.name, i, n: total, prize, word: () => this._gossip(c, total - i - 1, done.taken) }); await c.landed(); }); this.tv.seats(this.players);
+      await this._segment({ id: 'scores', soft: true }, async (c) => { await this.tv.scoreboard(c, this.standings(), { gains: done.gains, notes: done.notes, name: x.name, i, n: total, prize, brief, word: brief ? null : () => this._gossip(c, total - i - 1, done.taken) }); await c.landed(); }); this.tv.seats(this.players);
     }
     if (!this.quit) { this.phase = 'end'; evening.end(); await this._segment({ id: 'podium' }, (c) => { const s = this.standings(), tie = s[1] && s[1].score === s[0].score; const end = this.tv.podium(c, s, this.log); /* first the picture, then the word */ c.line(tie ? 'tie' : 'winner', { p: s[0] }, { wait: false }); return end.then(() => gags.surely('end', c)); }); }
     if (!this.quit) { this.audio.music('credits'); this.host.line('goodbye', {}, { wait: false, polite: true }); }
@@ -169,8 +171,8 @@ export class Game {
   /** the studio's staff, the pile behind him and everything that comes loose: from the first show on, and the show doesn't wait for it */
   _chaos() { if (!this._mess) this._mess = import('../scene/chaos/index.js').then((m) => m.chaos({ tv: this.tv, world: this.tv.world, gags, evening })).catch((e) => console.error('chaos', e)); }
   _of(p) { let l = this.log.get(p); if (!l) this.log.set(p, (l = {})); return l; }
-  /** whoever is behind (or in front, see SPINNER in rounds/index.js); on a tie, whoever has waited longest for the wheel */
-  _whoSpins() { const s = this.players.filter((p) => !p.gone && (p.up || p.bot)), k = this.spinner === 'leader' ? -1 : 1; return s.sort((a, b) => k * (a.score - b.score) || (a.spun || 0) - (b.spun || 0) || Math.random() - 0.5)[0] || null; }
+  /** who gets the wheel now, see whose() in spin.js */
+  _whoSpins() { const x = whose(this.players.filter((p) => !p.gone && (p.up || p.bot)), this.spinner); this.inLine = x.inLine; return x.p; }
   /** the prize called Levy: at the end of a studio round its holder takes from whoever scored most in it */
   _levy(done, x) {
     for (const p of this.players) if (!p.gone && p.prize === 'levy' && x.round.id !== 'finale') {
@@ -187,7 +189,7 @@ export class Game {
   async _segment(r, fn) {
     const c = (this.ctx = new RoundCtx(this, r));
     try { await fn(c); } catch (e) { if (!(e instanceof AbortError) && e.name !== 'AbortError') { console.error(`[${r.id}]`, e); (window.__errors = window.__errors || []).push(`${r.id}: ${e.stack || e}`); } }
-    finally { c.end(); this.tv.world.film = null; this.tv.overlay.hidden = true; if (r.id !== 'podium' && !(this.tv.world.hall && this.tv.world.hall.keep)) { this.tv.world.clear(); this.tv.world.line(); } /* the winner keeps celebrating until the next show */ this.ctx = null; this.tv.clearTimer(); this.handles.clear(); }
+    finally { c.end(); this.tv.world.film = null; this.tv.overlay.hidden = true; if (r.id !== 'podium' && !(this.tv.world.hall && this.tv.world.hall.keep)) { this.tv.tell(); /* "+1,000" from a scoreboard that somebody skipped */ this.tv.world.clear(); this.tv.world.line(); } /* the winner keeps celebrating until the next show */ this.ctx = null; this.tv.clearTimer(); this.handles.clear(); }
     return c;
   }
 }

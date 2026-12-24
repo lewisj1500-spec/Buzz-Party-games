@@ -1,6 +1,6 @@
 // node --test tools/cards.test.mjs : a card the crew holds up from below never covers a name plate, a score, a face or words, in no picture of the studio
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { spot, cover, hits, people, SIZES } from '../src/scene/chaos/spot.js'; import { AREAS, PLACES } from '../src/scene/sets/studio-areas.js';
+import { spot, cover, hits, people, SIZES } from '../src/scene/chaos/spot.js'; import { AREAS, PLACES, WHEEL } from '../src/scene/sets/studio-areas.js';
 const STEP = 0.3, GAP = 1.15, QD = 9.5, W = 1920, H = 1080;
 /** the pictures of sets/studio.js: straight ones by their numbers (distance, height, px per metre), the others by place */
 const lens = (d, s) => 2 * Math.atan(540 / (s * d)) * 180 / Math.PI, flat = (d, h, y, s, x = 0) => { const pitch = Math.atan2(h - STEP, d) - Math.atan((y - 540) / (s * d)); return { pos: [x, h, d], look: [x, h - Math.tan(pitch) * d, 0], fov: lens(d, s) }; };
@@ -22,3 +22,10 @@ test('no plate, no face and no word is ever covered', () => {
 });
 test('five plates in a row under a question: no room, so no card', () => { for (const wish of [0.1, 0.5, 0.9]) assert.equal(spot([...people(row(5, true), eye(S.quiz)), ...BOARD], wish), null); });
 test('close to one of them, and in the wide picture, there is room', () => { for (const n of ['buzz -2.3', 'right -1.15', 'winner 1.15', 'wide', 'wheel', 'title']) assert.ok(spot(n === 'wheel' ? [] : people(row(5, true), eye(S[n])), 0.12), n); });
+test('at the wheel it is let down from above: off the wheel, off everybody, and off the line at the top, also a long one', () => {
+  const lens3 = [34.6, 34.6, 31, 28.6]; for (const n of [5, 4, 3, 2]) for (const strap of [[606, 45, 1311, 112], [430, 45, 1490, 112]]) {
+    const c = WHEEL.center, f = [Math.sin(WHEEL.ry), Math.cos(WHEEL.ry)], r = [f[1], -f[0]], P = (d) => [c[0] + f[0] * d - r[0] * 0.42, c[1] + 1.78, c[2] + f[1] * d - r[1] * 0.42], see = eye({ pos: P(7.6), look: P(0), fov: lens3[5 - n] }), rim = [];
+    for (const i of [-1, 1]) for (const j of [0, 2]) rim.push(see(c[0] + i * 1.5 * Math.cos(WHEEL.ry), c[1] + j * 1.5, c[2] - i * 1.5 * Math.sin(WHEEL.ry))); const xs = rim.map((q) => q[0]), ys = rim.map((q) => q[1]);
+    const taken = [...people(PLACES.wheel.players.slice(0, n).map((q) => ({ x: q.pos[0], y: q.pos[1], z: q.pos[2], top: 1.95, plate: false })), see), [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], [strap[0] - 24, strap[1] - 18, strap[2] + 24, strap[3] + 18]], e = spot(taken, 0.14, true); assert.ok(e, `${n} players: room`); assert.ok(!hits(e, taken)); assert.ok(cover(e)[1] >= 0 && e.x < 0.35);
+  }
+});

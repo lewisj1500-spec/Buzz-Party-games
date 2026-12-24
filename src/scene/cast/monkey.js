@@ -4,7 +4,7 @@
 import * as T from '../vendor/three.js';
 import { makeRig } from '../rig.js';
 import { OFFER, PLAYER_LOOKS, monkeyOf, whoOf } from '../../shared/brand.js';
-import { fetchMonkey, monkeyData, LOW } from './monkey-skin.js';
+import { fetchMonkey, forgetMonkey, monkeyData, LOW } from './monkey-skin.js';
 import { furMat, furTones } from './monkey-fur.js';
 import { FURRY, REST, furryNums } from './monkey-moods.js';
 import { puppet } from './monkey-puppet.js';
@@ -32,6 +32,8 @@ function inverses(h, k) {
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const crownOf = (D) => { if (!D.crown) { const p = D.g.attributes.position; let y = 0; for (let i = 0; i < p.count; i++) y = Math.max(y, p.getY(i)); D.crown = y - D.h.head[1]; } return D.crown; };
 /** fetch the monkey of character `who`, or everybody's */
+/** every monkey that belongs to none of these characters leaves the memory */
+export function spare(whos, each) { const used = whos.map(monkeyOf); for (const k of new Set(OFFER.map(monkeyOf))) if (!used.includes(k)) forgetMonkey(k, each); }
 export async function prepare(who) { await Promise.all((who === undefined ? OFFER : [who]).map((k) => fetchMonkey(monkeyOf(k)))); }
 
 export function body(look, player) {

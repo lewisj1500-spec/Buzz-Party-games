@@ -2,12 +2,13 @@
 import { shuffle, store } from '../../shared/util.js';
 import { BANKS, CATS } from '../../content/index.js';
 import { subject } from './subject.js';
+import { bring } from '../../shared/fetch.js';
 
 const IDS = ['warmup', 'dibs', 'stampede', 'inline', 'nearenough', 'fingers', 'pudding', 'brass', 'heights', 'tune', 'pies', 'topfive', 'obscure', 'hunted', 'bluff', 'dare', 'finale',
   'swan', 'quickdraw', 'photo', 'baby', 'sandwich', 'butler', 'timber', 'yak', 'bridge', 'zap', 'windows', 'summit', 'chase', 'vines', 'shove', 'paint', 'hornets', 'heist', 'creep', 'stroll'];
 export const ROUNDS = [];
 export async function loadRounds() {
-  const mods = await Promise.all(IDS.map((id) => import(`./${id}.js`).then((m) => m.default, (e) => { if (!/fetch|import/i.test(e.message)) console.warn(`round ${id} not available:`, e.message); return null; })));
+  const mods = await Promise.all(IDS.map((id) => bring(() => import(`./${id}.js`)).then((m) => m.default, (e) => { if (!/fetch|import/i.test(e.message)) console.warn(`round ${id} not available:`, e.message); return null; })));
   ROUNDS.push(...mods.filter(Boolean));
 }
 const byId = (id) => ROUNDS.find((r) => r.id === id);

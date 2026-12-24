@@ -1,0 +1,35 @@
+// Five phones play real rounds, and are looked at all the time: does anything leave its box, or stay behind from the screen before? (Views on their own: phone-check.mjs)
+// node tools/phone-evening.mjs [--round swan,warmup,shove] [--length quick] [--mode mix] [--speed 3] [--secs 300] [--shots dir]
+// Two phones lie on their side all the time, three are held upright. A finding counts when it is still there half a second later.
+import { createRequire } from 'node:module'; import { spawn, execSync } from 'node:child_process'; import fs from 'node:fs';
+import { inspect } from './phone-inspect.mjs';
+const pw = createRequire(execSync('npm root -g').toString().trim() + '/')('playwright'), a = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map((s) => { const [k, ...v] = s.trim().split(' '); return [k, v.join(' ') || true]; }));
+const SIZES = [[375, 557], [390, 664], [430, 932], [667, 331], [844, 340]], NAMES = ['Christopher', 'Alexandrina', 'Sam', 'Maximilian', 'Jo-Anne Kate'], bad = new Map(), seen = new Set(); if (a.shots) fs.mkdirSync(a.shots, { recursive: true });
+const port = 9200 + Math.floor(Math.random() * 700), srv = spawn(process.execPath, [new URL('../server.js', import.meta.url).pathname, String(port)], { stdio: 'ignore' }), b = await pw.chromium.launch(), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** in the phone page: what has been left behind by an earlier screen, and pages that say nothing */
+const left = () => {
+  const r = document.getElementById('phone'), w = document.querySelector('.widget'), k = w ? w.className.replace(/^.*w-(\w+).*$/, '$1') : 'none', out = [], v = (q) => { const n = r.querySelector(q); return n && n.offsetWidth > 0; };
+  if (k !== 'stick' && v('.st')) out.push('the stick is still there'); if (!['pad', 'look', 'end'].includes(k) && r.dataset.lay) out.push('the layout of the handset is still there'); if (k !== 'ready' && v('.rp-turn')) out.push('the turn-your-phone hint is still there'); if (k !== 'ready' && k !== 'stick' && r.dataset.stick === '1') out.push('still laid out sideways');
+  if (k !== 'end' && r.dataset.podium) out.push('still the podium of the end'); if (k !== 'lobby' && r.dataset.room) out.push('still the waiting room'); if (r.dataset.paused !== '1' && v('.hold')) out.push('says paused, and is not');
+  if (k !== 'type' && r.style.height) out.push('still as high as the keyboard left it');
+  if (w && !w.innerText.trim() && !v('.st')) out.push('says nothing at all'); return { k, out };
+};
+try {
+  await sleep(600); const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }), code = 'EVE' + Math.floor(Math.random() * 90 + 10), home = `http://localhost:${port}`, tv = await ctx.newPage(), say = (id, t) => { if (!bad.has(t)) bad.set(t, new Set()); const n = !bad.get(t).has(id); bad.get(t).add(id); return n; };
+  tv.on('pageerror', (e) => say('tv', 'page error: ' + e.message)); await tv.goto(`${home}/?net=bc&code=${code}&gfx=off&speed=${a.speed || 3}${a.round ? '&round=' + a.round : ''}`); await tv.waitForFunction(() => window.game && game.tv.join);
+  await ctx.addInitScript(() => { try { delete Navigator.prototype.vibrate; Object.defineProperty(HTMLInputElement.prototype, 'switch', { value: false, configurable: true, writable: true }); } catch (e) { /* then as a button */ } });
+  const phones = []; for (const [i, [w, h]] of SIZES.entries()) { const p = await ctx.newPage(); await p.setViewportSize({ width: w, height: h }); p.on('pageerror', (e) => say(`${w}x${h}`, 'page error: ' + e.message)); await p.goto(`${home}/play.html?net=bc&p=${i}&auto=${NAMES[i]}#${code}`); await p.waitForFunction(() => window.__ses && __ses.state === 'up'); await p.evaluate((k) => __ses.cmd('who', k), i * 2); phones.push({ p, id: `${w}x${h}`, last: [] }); }
+  let on = true; const round = () => tv.evaluate(() => (game.phase === 'show' && game.ctx && game.ctx.round.id) || game.phase);
+  /** plays like somebody who has had a drink */
+  const play = async (x) => { while (on) { await sleep(250 + Math.random() * 500); try { await x.p.evaluate((t) => {
+    const hit = (n) => { const c = n.getBoundingClientRect(), o = { bubbles: true, cancelable: true, pointerId: 1, clientX: c.x + c.width / 2, clientY: c.y + c.height / 2 }; n.dispatchEvent(new PointerEvent('pointerdown', o)); setTimeout(() => n.dispatchEvent(new PointerEvent('pointerup', o)), 90); }, all = (q) => [...document.querySelectorAll(q)].filter((n) => n.offsetWidth), any = (l) => l[Math.floor(Math.random() * l.length)];
+    const r = all('.rp-btn')[0]; if (r) { if (Math.random() < 0.3) r.click(); return; } const f = document.querySelector('.ty[data-s=type]:not(.pk)'); if (f) { const i = f.querySelector('input'); i.value = t; i.dispatchEvent(new Event('input')); if (Math.random() < 0.5) f.requestSubmit(); return; }
+    const d = all('.dial,.nudge')[0]; if (d) { hit(d); d.click(); return; } const n = any(all('.pk-list .pk:not([data-s=off]),.bar[data-s=lit],.dome[data-s=lit],.st-btn')); if (n && !(n.matches('.dome') && document.querySelector('.w-end'))) hit(n);
+  }, ['Malta', 'crisps', 'a wooden leg', 'The Shawshank Redemption', 'his mother in law'][Math.floor(Math.random() * 5)] + ' ' + Math.floor(Math.random() * 99)); } catch (e) { if (on) await sleep(300); } } };
+  const watch = async (x) => { while (on) { await sleep(450); try { const r = await round(), { k, out } = await x.p.evaluate(left), now = [...new Set([...out, ...(await x.p.evaluate(inspect))])].map((t) => `${r} ${k}: ${t}`); if (a.shots && !seen.has(x.id + r + k)) { seen.add(x.id + r + k); await sleep(250); await x.p.screenshot({ path: `${a.shots}/${String(seen.size).padStart(3, '0')}-${x.id}-${r}-${k}.png` }); }
+    for (const t of now) if (x.last.includes(t) && say(x.id, t) && a.shots) await x.p.screenshot({ path: `${a.shots}/BAD-${x.id}-${r}-${k}-${bad.size}.png` }); x.last = now; } catch (e) { if (on) await sleep(300); } } };
+  await tv.evaluate((o) => { Object.assign(game.settings, o); game.control('start'); }, { length: a.length || 'quick', mode: a.mode || 'mix' }); const jobs = phones.flatMap((x) => [play(x), watch(x)]), stop = Date.now() + (+(a.secs || 300)) * 1000, been = [];
+  let since = Date.now(); while (Date.now() < stop) { await sleep(700); const r = await round(); if (been[been.length - 1] !== r) { been.push(r); since = Date.now(); console.log(`${r}`); } else if (Date.now() - since > 150000) { since = Date.now(); console.log(`${r} goes on and on: ` + JSON.stringify(await tv.evaluate(() => [game.clock.paused, game.autoPaused, game.players.map((p) => [p.name, p.up, p.view && p.view.w])]))); } if (r === 'end') { await sleep(3000); break; } }
+  if (been[been.length - 1] === 'end') { await phones[0].p.evaluate(() => __ses.cmd('again')); await sleep(3500); been.push(await round()); } on = false; await Promise.all(jobs);
+} finally { await b.close(); srv.kill(); }
+for (const [t, s] of bad) console.log(`${t}   (${[...s].join(' ')})`); console.log(bad.size ? `${bad.size} to look at` : 'nothing left behind, everything in its box'); process.exit(bad.size ? 1 : 0);

@@ -1,12 +1,15 @@
 // The files of the monkeys (tools/blender/monkey2_make.py): one mesh and three small grey pictures each. What they mean and how the colours are mixed from them: monkey-fur.js.
 import * as T from '../vendor/three.js';
+import { get } from '../../shared/fetch.js';
 const DATA = {}, wait = {};
 export const LOW = /[?&]gfx=low/.test(location.search) || (!/[?&]gfx=high/.test(location.search) && /SMART-TV|SmartTV|Tizen|Web0S|webOS|BRAVIA|AFT[A-Z]|CrKey|HbbTV|VIDAA|NetCast|Android|iPhone|iPad/i.test(navigator.userAgent));
 /** the file of one of them; whose it is: monkeyOf() in brand.js */
 export function fetchMonkey(k = 0) {
-  return wait[k] || (wait[k] = fetch('assets/models/monkey-' + k + '.bin').then((r) => { if (!r.ok) throw new Error('monkey.bin ' + r.status); return r.arrayBuffer(); }).then(unpack).then((d) => (DATA[k] = d), (e) => { wait[k] = null; throw e; }));
+  return wait[k] || (wait[k] = get('assets/models/monkey-' + k + '.bin').then(unpack).then((d) => (DATA[k] = d), (e) => { wait[k] = null; throw e; }));
 }
 export const monkeyData = (k) => DATA[k];
+/** nobody plays this one any more: out of the memory */
+export function forgetMonkey(k, each) { const d = DATA[k]; if (!d) return; delete DATA[k]; wait[k] = null; d.g.dispose(); for (const n in d.pic) { each(d.pic[n].value); d.pic[n].value.dispose(); } }
 async function unpack(buf) {
   const hl = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), n = h.n, g = new T.BufferGeometry(), pic = {}; let o = 4 + hl;
   const take = (C, k) => { const a = new C(buf, o, k); o += Math.ceil(a.byteLength / 4) * 4; return a; }, put = (name, a, k, norm) => g.setAttribute(name, new T.BufferAttribute(a, k, norm));

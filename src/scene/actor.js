@@ -63,6 +63,7 @@ export class Actor {
   /** the same, above whatever is highest: the head or a raised hand */
   peak(dy = 0.35) { const v = new T.Vector3(), h = new T.Vector3(), J = this.body.joints; J.head.getWorldPosition(v); let y = v.y + (this.body.crown ? this.body.crown * this.root.scale.y + 0.08 : dy + (this.body.tall || 0) * this.root.scale.y); for (const k of ['handL', 'handR']) if (J[k]) y = Math.max(y, J[k].getWorldPosition(h).y + 0.2); v.y = y; return this.world.project(v); }
   update(dt, t) {
+    if (!(dt > 0)) dt = 1e-4; /* springs divide by it: a single picture without time in it, and somebody's upper body was gone for good */
     const m = this.mv; if (m) { m.t += dt * 1000; const k = Math.min(1, m.t / m.ms), e = m.o.ease === 'linear' ? k : m.o.ease === 'in' ? k * k : m.o.ease === 'out' ? 1 - (1 - k) * (1 - k) : k * k * (3 - 2 * k); this.root.position.lerpVectors(m.a, m.b, e); if (m.o.arc) this.root.position.y += Math.sin(k * Math.PI) * m.o.arc; this.root.rotation.y = m.r0 + (m.r1 - m.r0) * e + (m.o.spin || 0) * e * Math.PI * 2; if (k >= 1) { this.root.rotation.y = m.r1; this.mv = null; if (this.body.clips) this._cut(0.3); m.done(); } }
     if (this.up) { const u = this.up, k = Math.min(1, (u.t += dt * 1000) / u.ms), e = 1 - k; this.body.root.position.y = -1.9 * e * e * e + 0.07 * Math.sin(k * Math.PI) * k; if (k >= 1) { this.up = null; this.body.root.position.y = 0; } }
     const pose = {}; let mood = null, at = null, raw = null;

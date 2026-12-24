@@ -5,17 +5,27 @@ import { ANSWERS } from '../shared/brand.js';
 import { characterSvg } from '../shared/characters.js';
 
 let H = null, pic = null, drawn = null;
+/** The card with the question and the row of twelve lamps that goes out as the time does; the same one on every screen that asks something.
+ *  set({ text, small?, t?: {left, ms} the time (null = no time left to show, left out = whatever is running goes on), keep?: its row stays without a time, so nothing jumps, paused? }) */
+export function questionCard() {
+  const small = el('small'), p = el('p'), lamps = Array.from({ length: 12 }, () => el('i')), clock = el('div.clock', { hidden: true }, lamps), node = el('div.ask', { hidden: true }, small, p, clock); let end = 0;
+  return { node, set(o) {
+    node.hidden = !o.text; if (!o.text) return; p.textContent = o.text; p.className = o.text.length > 130 ? 'xl' : o.text.length > 92 ? 'l' : ''; small.textContent = o.small || ''; clock.classList.toggle('stop', !!o.paused); if (o.t === undefined) return;
+    clock.hidden = !o.t && !o.keep; clock.style.visibility = o.t ? '' : 'hidden'; if (!o.t) { end = 0; return; } const at = performance.now() + o.t.left; if (Math.abs(at - end) < 300 && !o.paused) return; end = at;
+    lamps.forEach((x, i) => { const gone = o.t.ms * (1 - i / 12); x.style.animation = 'none'; void x.offsetWidth; x.style.animation = `lamp-out .25s linear ${Math.round(gone - (o.t.ms - o.t.left) - 250)}ms both`; });
+  } };
+}
 /** the TV sends a photograph of your character as they look right now (your animal in the jungle); '' = back to the drawing */
 export function portrait(look, img) { if (H) H.mugged = ''; pic = img && /^data:image\/jpeg;base64,/.test(img) ? { look, img } : null; if (H) { H.face = ''; if (drawn) drawn(); } }
 function build() {
-  const askN = el('small'), askQ = el('p'), clock = el('div.clock', { hidden: true }, Array.from({ length: 12 }, () => el('i'))), card = el('div.ask', { hidden: true }, askN, askQ, clock);
+  const card = questionCard();
   const sign = el('div.sign', { role: 'status', ariaLive: 'polite' });
   const label = el('b.dome-label'), mug = el('span.dome-face'), cap = el('span.dome-cap', mug, label);
   const dome = el('button.key.dome', { type: 'button' }, el('span.dome-ring'), el('span.dome-side'), cap);
   const bars = ANSWERS.map((s, i) => { const text = el('span.bar-text'), tag = el('em.bar-tag'); const b = el('button.key.bar.b' + i, { type: 'button' }, el('i.shape.' + s), text, tag); b._text = text; b._tag = tag; return b; });
-  const node = el('div.set', card, sign, el('div.dome-well', dome), el('div.bars', bars));
+  const node = el('div.set', card.node, sign, el('div.dome-well', dome), el('div.bars', bars));
   const all = [...bars, dome], down = new Map();
-  H = { card, askN, askQ, clock, mug, node, sign, dome, cap, label, bars, all, down, on: null };
+  H = { card, mug, node, sign, dome, cap, label, bars, all, down, on: null };
   // Every finger is followed by itself, so two thumbs can drum. While only the buzzer counts, the WHOLE screen is the buzzer: nobody looks at a phone while the TV is running.
   const fingers = new Map(), part = (id) => (id === 'dome' ? dome : bars[id]), left = (id) => [...fingers.values()].some((x) => x === id);
   const hit = (e) => {
@@ -51,9 +61,9 @@ export function handset(box) {
     state = st;
     H.on = st.press ? st : null; H.solo = !!st.solo; H.node.classList.toggle('solo', H.solo); { const r = document.getElementById('phone'); if (r) r.dataset.solo = H.solo ? 1 : ''; } if (H.solo) { const own = pic && pic.look === st.look ? pic.img : '', f = (own ? 'p' : 'd') + st.look; if (H.mugged !== f) { H.mugged = f; H.mug.replaceChildren(own ? el('img', { src: own, alt: '' }) : el('i', { html: characterSvg(st.look, { mood: 'happy' }) })); } }
     ask(st); if (!st.press) { for (const b of H.all) b.classList.remove('is-down'); H.down.clear(); }
-    const any = (st.bars || []).some((x) => x && x.text), r0 = document.getElementById('phone'); if (r0) r0.dataset.lay = H.solo ? (st.q ? 'asksolo' : 'solo') : any ? (st.q ? 'ask' : 'bars') : st.q ? 'read' : 'calm';
-    const s = st.sign || {}, big = s.big !== undefined && s.big !== '' ? String(s.big) : s.pts ? (s.pts > 0 ? '+' : '−') + Math.abs(Number(s.pts)).toLocaleString('en-GB') : '';
-    H.sign.dataset.good = s.good === undefined ? '' : String(s.good); H.sign.classList.toggle('has-big', !!big);
+    const any = (st.bars || []).some((x) => x && x.text), r0 = document.getElementById('phone'); if (r0) r0.dataset.lay = H.solo ? (st.q ? 'asksolo' : 'solo') : any ? (st.q ? 'ask' : 'bars') : st.q ? 'read' : 'calm'; if (r0) r0.dataset.pair = any && ![2, 3].some((i) => st.bars[i] && st.bars[i].text) ? 1 : ''; /* only two to choose from: they go down to where the thumb is */
+    const s = st.sign || {}, loud = s.big === true, /* a line to be said out loud, no figure */ big = !loud && s.big !== undefined && s.big !== false && s.big !== '' ? String(s.big) : s.pts ? (s.pts > 0 ? '+' : '−') + Math.abs(Number(s.pts)).toLocaleString('en-GB') : '';
+    H.sign.dataset.good = s.good === undefined ? '' : String(s.good); H.sign.classList.toggle('has-big', !!big); H.sign.classList.toggle('loud', loud); H.sign.classList.toggle('many', (big + (s.text || '')).length > 22);
     H.sign.replaceChildren(big ? el('strong', big) : '', el('p', { className: (s.text || '').length > (big ? 22 : 34) ? 'long' : '' }, s.text || ''));
     const d = st.dome || { s: 'dark' }, word = d.label || '';
     H.dome.dataset.s = d.s; if (word) { H.label.textContent = word; H.face = ''; } else { const own = pic && pic.look === st.look ? pic.img : '', f = own ? 'p' + st.look : st.look + (s.good === true ? 'happy' : s.good === false ? 'sad' : 'idle'); if (H.face !== f) { H.face = f; if (own) H.label.replaceChildren(el('img', { src: own, alt: '' })); else H.label.innerHTML = characterSvg(st.look, { mood: s.good === true ? 'happy' : s.good === false ? 'sad' : 'idle' }); } }
@@ -73,12 +83,7 @@ function fit(n, t) {
   const w = n.clientWidth, key = t + '|' + w; if (n._fit === key) return; n._fit = key; n.style.fontSize = ''; n.classList.remove('two'); if (!t || !w) { n._fit = ''; return; }
   for (const k of [1, 0.92, 0.84]) { n.style.fontSize = k === 1 ? '' : k + 'em'; if (n.scrollWidth <= n.clientWidth + 1) return; } n.classList.add('two');
 }
-/** the question, and the row of lamps that goes out as the time does */
-function ask(st) {
-  const q = st.q, t = st.t; H.card.hidden = !q; if (q) { H.askQ.textContent = q.q; H.askQ.className = q.q.length > 130 ? 'xl' : q.q.length > 92 ? 'l' : ''; H.askN.textContent = [q.of ? `Question ${q.n} of ${q.of}` : '', q.art ? 'The picture is on the TV' : ''].filter(Boolean).join('. '); }
-  H.clock.hidden = !t && !q; H.clock.style.visibility = t ? '' : 'hidden'; /* its row stays, so nothing jumps when the time is up */ if (!t) { H.end = 0; return; } H.clock.classList.toggle('stop', !!st.paused); const end = performance.now() + t.left; if (Math.abs(end - (H.end || 0)) < 300 && !st.paused) return; H.end = end;
-  [...H.clock.children].forEach((x, i) => { const gone = t.ms * (1 - i / 12); x.style.animation = 'none'; void x.offsetWidth; x.style.animation = `lamp-out .25s linear ${Math.round(gone - (t.ms - t.left) - 250)}ms both`; });
-}
+function ask(st) { const q = st.q; H.card.set({ text: q ? q.q : '', small: q ? [q.of ? `Question ${q.n} of ${q.of}` : '', q.art ? 'The picture is on the TV' : ''].filter(Boolean).join('. ') : '', t: st.t || null, keep: true, paused: st.paused }); }
 const refit = () => { if (H) for (const b of H.bars) { b._text._fit = ''; fit(b._text, b._text.textContent); } }; addEventListener('resize', refit); if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refit);
 /** Quick lamp chase, so players see where everything is. */
 export function lampTest() { if (!H) return; H.node.classList.remove('test'); void H.node.offsetWidth; H.node.classList.add('test'); setTimeout(() => H.node.classList.remove('test'), 1500); }

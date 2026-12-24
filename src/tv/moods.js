@@ -72,9 +72,9 @@ function stage(tv, c, x, small, pics) {
 export async function scene(tv, c, x, i, n, pics) {
   const w = tv.world, r = x.round, f = SCENES[r.id]; if (!f || !w.on || w.name !== 'studio' || !w.set.host || !w.set.kit || !w.set.kit.lamps || !pics.atHost(w)) return false;
   const seen = pics.seen, small = i === n - 1 ? (n > 1 ? 'Final round' : '') : `Round ${i + 1} of ${n}`; c.anyskip = seen; tv.where('title'); tv.pods.hidden = true; tv.overlay.hidden = true; if (w.set.focus) w.set.focus(); c.view('look', { text: r.name, skip: seen ? 'all' : false });
-  const s = stage(tv, c, x, small, pics); try {
-    await f(s); s.strike(); s.wide(); await c.wait(300); await c.landed(4200); /* he is cut off where a segment ends, and under the sign nobody listens */ const mess = r.id === 'finale' ? 'finale' : 'intro'; if (gags.due(mess)) { /* something else goes wrong tonight, in the picture it is made for: him at the lens, the name beside him */ w.shot(pics.atHost(w), 0); if (s.big) { s.big.show({ name: r.name, emblem: emblemOf(r), small }); s.big.full(); } await gags.run(mess, c); s.wide(); await c.wait(700); }
-  } finally { s.strike(); tv.pods.hidden = false; tv.where('free'); } return true;
+  const s = stage(tv, c, x, small, pics); let whole = false; try {
+    await f(s); s.strike(); s.wide(); await c.wait(300); await c.landed(4200); /* he is cut off where a segment ends, and under the sign nobody listens */ const mess = r.id === 'finale' ? 'finale' : 'intro'; if (gags.due(mess)) { /* something else goes wrong tonight, in the picture it is made for: him at the lens, the name beside him */ w.shot(pics.atHost(w), 0); if (s.big) { s.big.show({ name: r.name, emblem: emblemOf(r), small }); s.big.full(); } await gags.run(mess, c); s.wide(); await c.wait(700); } whole = true;
+  } finally { s.strike(); if (!whole) w.shot(pics.crew(w), 0); /* somebody pressed skip in the middle of it: the sign needs the wide picture all the same */ tv.pods.hidden = false; tv.where('free'); } return true;
 }
 
 // ---------- the scenes ----------

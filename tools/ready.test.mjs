@@ -19,9 +19,9 @@ test('somebody never presses: first the starter may go on, later everybody who i
   const l = [P('Lewis'), P('Sam'), P('Priya')], on = new Set([l[0], l[2]]); assert.deepEqual(mayStart(l, on, l[0], CALL - 1), []); assert.deepEqual(mayStart(l, on, l[0], CALL), [l[0]]); assert.deepEqual(mayStart(l, on, l[0], ANY), [l[0], l[2]]);
   assert.deepEqual(mayStart(l, on, l[1], CALL), []); /* the starter is the one who is missing */ assert.deepEqual(mayStart(l, on, l[1], ANY), [l[0], l[2]]); on.add(l[1]); assert.deepEqual(mayStart(l, on, l[0], ANY), []);
 });
-test('every game says in at most three short lines what to do, and in one how it ends', () => {
+test('every game says in three short lines what to do, how to score and how to lose', () => {
   const kinds = ['buzz', 'bars', 'order', 'buzzbars', 'barsbuzz', 'type', 'stick'];
-  for (const [id, b] of Object.entries(BRIEFS)) { assert.ok(b.do.length >= 1 && b.do.length <= 3, id); for (const t of [...b.do, b.end]) { assert.ok(t.length <= 29, `${id}: ${t}`); assert.ok(!/[.]$/.test(t), `${id}: ${t}`); } assert.ok(kinds.includes(b.hands.k), id); }
+  for (const [id, b] of Object.entries(BRIEFS)) { assert.ok(b.do.length >= 1 && b.do.length <= 2, id); for (const t of [...b.do, b.end]) { assert.ok(t.length <= (t === b.end || b.hands.k === 'stick' ? 28 : 23), `${id}: ${t}`); assert.ok(!/[.]$/.test(t), `${id}: ${t}`); } assert.ok(kinds.includes(b.hands.k), id); }
   assert.deepEqual(briefOf({ id: 'new', name: 'New', how: ['Do this.', 'Or that.'] }).do, ['Do this.']);
 });
 test('a demonstration that is cut short: who waits for it is told, where nobody waits nothing is heard, and real mistakes stay loud', async () => {

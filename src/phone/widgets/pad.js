@@ -13,13 +13,13 @@ export function mount(box, p, api) {
   };
   const release = (id, ms) => { if (props.hold) { api.buzz('tick'); api.send('release', { b: id, held: Math.round(ms) }); } };
   const paint = () => {
-    const picked = mine !== null ? [mine] : props.picked || [], locked = !props.multi && picked.length > 0;
-    const state = (id) => (picked.includes(id) ? 'picked' : !usable(id) ? (id !== 'dome' && bar(id) ? 'off' : 'dark') : props.locked ? 'off' : locked ? 'dim' : 'lit');
+    const picked = mine !== null ? [mine] : props.picked || [], one = !!props.locked && picked.length === 1, locked = (!props.multi && picked.length > 0) || one; // chosen, and that is all it says: never a tick before the answer is out
+    const state = (id) => (picked.includes(id) ? 'picked' : !usable(id) ? (id !== 'dome' && bar(id) ? (locked ? 'dim' : 'off') : 'dark') : locked ? 'dim' : props.locked ? 'off' : 'lit');
     draw({
       look: api.me.look, q: api.view.q, t: api.view.t, paused: api.view.paused, press, release, hold: !!props.hold, solo: !!props.dome && ![0, 1, 2, 3].some((i) => bar(i)),
       sign: { text: props.note || (locked ? 'Locked in' : ''), big: props.big },
       dome: { s: state('dome'), label: props.dome ? props.dome.label || 'Buzz' : '' },
-      bars: [0, 1, 2, 3].map((i) => { const b = bar(i), at = picked.indexOf(i); return { s: state(i), text: b ? b.text : '', tag: b && b.tag !== undefined ? b.tag : props.multi && at >= 0 ? at + 1 : undefined }; }),
+      bars: [0, 1, 2, 3].map((i) => { const b = bar(i), at = picked.indexOf(i); return { s: state(i), text: b ? b.text : '', tag: b && b.tag !== undefined ? b.tag : props.multi && !one && at >= 0 ? at + 1 : undefined }; }),
     });
   };
   paint();
