@@ -113,9 +113,9 @@ export function scenes({ world, set, it, gags, tv }) {
 
   // ---- He is listening with his eyes shut. Somebody has to ask
   add({ name: 'doze', places: ['scores', 'bridge'], stages: '23', ms: 4800, bank: 'gag_doze', can: free, async play(g) {
-    poised(); g.shot(HOST, 0); it.eye = lens; host.face('sleep'); undo.push(() => { host.face('idle'); C1.crew({ on: false, own: false }); });
+    poised(); g.shot(HOST, 0); it.eye = lens; host.face('sleep'); undo.push(() => { host.face('idle'); C1.crew({ on: false, own: false }); }); C1.crew({ on: true, own: false, alone: true, sign: 'IS HE BREATHING?', by: 'sandra', ms: 2300, place: 'host', here: 1.0 }); /* she has been standing back there for a while */
     run((t) => { const w = curve(t, [[0, 1], [3.72, 1], [3.86, 0]]), b = Math.min(t, 1.75) + 0.6 * soft(part(t, 1.75, 2.6)), nod = 0.20 + 0.09 * Math.sin(b * 2.1) + 0.12 * Math.pow(Math.max(0, Math.sin(b * 0.95 - 0.4)), 6); host.root.rotation.z = w * 0.05 * Math.sin(b * 1.05 + 0.6) + 0.09 * curve(t, [[3.72, 0], [3.86, 1], [4.3, 0]]); host.root.rotation.x = w * 0.05 * Math.sin(b * 0.8); host.body.joints.head.rotateX(w * nod - 0.22 * curve(t, [[3.72, 0], [3.88, 1], [4.4, 0]])); host.body.joints.head.rotateZ(w * 0.16); host.root.updateMatrixWorld(true); if (t < 3.8) limp(); });
-    sfx(g, 'snore', { delay: 0.3, vol: 0.6 }); await g.wait(1250); C1.crew({ on: true, own: false, alone: false, sign: 'IS HE BREATHING?', by: 'sandra', ms: 2300, place: 'end', wish: 0.62 }); /* not a sound any more, and nothing moves: the question is a fair one */ await g.wait(2330); sfx(g, 'snore', { vol: 0.75, pitch: 1.5 }); await g.wait(140); host.face('shock'); await g.wait(330); C1.crew({ on: false, own: false }); await g.wait(250); host.face('idle'); await g.say(); await g.wait(200);
+    sfx(g, 'snore', { delay: 0.3, vol: 0.6 }); await g.wait(3580); /* not a sound any more, and nothing moves: the question is a fair one */ sfx(g, 'snore', { vol: 0.75, pitch: 1.5 }); await g.wait(140); host.face('shock'); await g.wait(330); C1.crew({ on: false, own: false }); await g.wait(250); host.face('idle'); await g.say(); await g.wait(200);
   } });
 
   /** a play of his own that this scene needs; whatever it is, it is over when the scene is */ const acts = (name, o) => { undo.push(poised); return host.react(name, o); };

@@ -1,31 +1,30 @@
-// node --test tools/cards.test.mjs : a card the crew holds up from below never covers a name plate, a score, a face or words, in no picture of the studio
+// node --test tools/cards.test.mjs : somebody of the crew with a card at the back of a picture never covers a name plate, a face, the wheel or words, and nobody covers them
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { spot, cover, hits, people, SIZES } from '../src/scene/chaos/spot.js'; import { AREAS, PLACES, WHEEL } from '../src/scene/sets/studio-areas.js';
-const STEP = 0.3, GAP = 1.15, QD = 9.5, W = 1920, H = 1080;
-/** the pictures of sets/studio.js: straight ones by their numbers (distance, height, px per metre), the others by place */
-const lens = (d, s) => 2 * Math.atan(540 / (s * d)) * 180 / Math.PI, flat = (d, h, y, s, x = 0) => { const pitch = Math.atan2(h - STEP, d) - Math.atan((y - 540) / (s * d)); return { pos: [x, h, d], look: [x, h - Math.tan(pitch) * d, 0], fov: lens(d, s) }; };
-const near = (x, h, y, d, fov, at = 0.7725) => { const off = (at * 2 - 1) * d * Math.tan(fov * Math.PI / 360) * 16 / 9; return { pos: [x - off, h + 0.15, d], look: [x - off, y + 0.2, 0], fov }; };
-const PX = 350 / GAP, PQ = 272, S = { wide: { pos: [-4.2, 0.92, 6.9], look: [0.34, 1.36, 0], fov: 25 }, front: flat(9, 1.7, 905, PX), quiz: flat(QD, 1.5, 1088, PQ, 0.45), low: flat(QD, 1.5, 1030, 182), lobby: flat(QD, 1.5, 1052, 250 / 0.74 / GAP), title: { pos: [-5, 1.5, 7.6], look: [0.5, 2.6, -3], fov: 40 }, podiums: AREAS.podiums, wheel: AREAS.wheel, board: AREAS.board };
-for (const x of [-2.3, -1.15, 0, 1.15, 2.3]) { S[`buzz ${x}`] = near(x, 1.45, 1.3, 3.9, 33); S[`right ${x}`] = near(x, 1.4, 1.3, 4.1, 34); S[`winner ${x}`] = near(x, 1.25, 1.5, 5.6, 30, 0.25); }
+import { free, people, card, WINGS } from '../src/scene/chaos/spot.js'; import { PLACES, WHEEL } from '../src/scene/sets/studio-areas.js';
+const W = 1920, H = 1080, HOST = [1.7, -2.6];
 /** a pinhole */
 const eye = ({ pos: p, look: l, fov }) => { const n = (v) => { const k = Math.hypot(...v); return v.map((x) => x / k); }, x3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], z = n(p.map((v, i) => v - l[i])), x = n(x3([0, 1, 0], z)), y = x3(z, x), f = 540 / Math.tan(fov * Math.PI / 360); return (...q) => { const d = q.map((v, i) => v - p[i]), dot = (a) => a[0] * d[0] + a[1] * d[1] + a[2] * d[2], k = -dot(z); return k < 0.2 ? null : [960 + f * dot(x) / k, 540 - f * dot(y) / k]; }; };
-const row = (n, host) => [...Array.from({ length: n }, (_, i) => ({ x: (i - (n - 1) / 2) * GAP, y: STEP, z: 0, top: STEP + 2.05 })), ...(host ? [{ x: (n - 1) / 2 * GAP + 1.12, y: STEP, z: -0.15, top: STEP + 2.1, plate: false }] : [])];
-/** what hangs in front of a question picture: question and answers, down to y 380 */
-const BOARD = [[270, 20, 1660, 215], [270, 225, 1660, 385]], BUBBLE = [[700, 960, 1220, 1050]];
+const box = (l) => { const x = l.map((q) => q[0]), y = l.map((q) => q[1]); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]; };
+/** the first free place in this picture, as chaos/crew.js looks for it → [place, box] or null */
+const find = (place, pic, taken) => { const see = eye(pic); for (const q of WINGS[place]) { const b = card(q, [pic.pos[0], pic.pos[2]], see); if (b && free(b, taken)) return [q, b]; } return null; };
+const whole = (b) => b[0] >= 0 && b[1] >= 0 && b[2] <= W && b[3] <= H, apart = (b, R) => R.every((r) => b[0] >= r[2] || b[2] <= r[0] || b[1] >= r[3] || b[3] <= r[1]);
 
-test('no plate, no face and no word is ever covered', () => {
-  let shown = 0, left = 0, right = 0;
-  for (const [name, s] of Object.entries(S)) for (let n = 1; n <= 5; n++) for (const host of [true, false]) for (const words of [[], BOARD, BUBBLE]) for (const wish of [0.12, 0.45, 0.88]) {
-    const taken = [...people(name === 'wheel' ? PLACES.wheel.players.slice(0, n).map((q) => ({ x: q.pos[0], y: q.pos[1], z: q.pos[2], top: 1.95, plate: false })) : row(n, host), eye(s)), ...words], e = spot(taken, wish); if (!e) continue; shown++; if (e.x < 0.5) left++; else right++;
-    assert.ok(!hits(e, taken), `${name}, ${n} players`); const c = cover(e); assert.ok(c[0] >= 0 && c[2] <= W && e.y * H + e.w * W / 2.8 <= H, `${name}: whole on the picture`); assert.ok(SIZES.includes(e.w));
-  } assert.ok(shown > 400, `room in ${shown}`); assert.ok(left > shown * 0.2 && right > shown * 0.2, `both sides: ${left} ${right}`);
-});
-test('five plates in a row under a question: no room, so no card', () => { for (const wish of [0.1, 0.5, 0.9]) assert.equal(spot([...people(row(5, true), eye(S.quiz)), ...BOARD], wish), null); });
-test('close to one of them, and in the wide picture, there is room', () => { for (const n of ['buzz -2.3', 'right -1.15', 'winner 1.15', 'wide', 'wheel', 'title']) assert.ok(spot(n === 'wheel' ? [] : people(row(5, true), eye(S[n])), 0.12), n); });
-test('at the wheel it is let down from above: off the wheel, off everybody, and off the line at the top, also a long one', () => {
-  const lens3 = [34.6, 34.6, 31, 28.6]; for (const n of [5, 4, 3, 2]) for (const strap of [[606, 45, 1311, 112], [430, 45, 1490, 112]]) {
-    const c = WHEEL.center, f = [Math.sin(WHEEL.ry), Math.cos(WHEEL.ry)], r = [f[1], -f[0]], P = (d) => [c[0] + f[0] * d - r[0] * 0.42, c[1] + 1.78, c[2] + f[1] * d - r[1] * 0.42], see = eye({ pos: P(7.6), look: P(0), fov: lens3[5 - n] }), rim = [];
-    for (const i of [-1, 1]) for (const j of [0, 2]) rim.push(see(c[0] + i * 1.5 * Math.cos(WHEEL.ry), c[1] + j * 1.5, c[2] - i * 1.5 * Math.sin(WHEEL.ry))); const xs = rim.map((q) => q[0]), ys = rim.map((q) => q[1]);
-    const taken = [...people(PLACES.wheel.players.slice(0, n).map((q) => ({ x: q.pos[0], y: q.pos[1], z: q.pos[2], top: 1.95, plate: false })), see), [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], [strap[0] - 24, strap[1] - 18, strap[2] + 24, strap[3] + 18]], e = spot(taken, 0.14, true); assert.ok(e, `${n} players: room`); assert.ok(!hits(e, taken)); assert.ok(cover(e)[1] >= 0 && e.x < 0.35);
+test('at the wheel: behind everybody on the ladder, off the wheel, off all faces and off the line at the top, also a long one', () => {
+  const c = WHEEL.center, f = [Math.sin(WHEEL.ry), Math.cos(WHEEL.ry)], r = [f[1], -f[0]], P = (d) => [c[0] + f[0] * d - r[0] * 0.42, 1.78, c[2] + f[1] * d - r[1] * 0.42];
+  for (const n of [5, 4, 3, 2]) for (const strap of [[606, 45, 1311, 112], [430, 45, 1490, 112]]) {
+    const pic = { pos: P(7.6), look: P(0), fov: n > 3 ? 34.6 : n > 2 ? 31 : 28.6 }, see = eye(pic), rim = []; for (const i of [-1, 1]) for (const j of [0, 2]) rim.push(see(c[0] + i * 1.41 * Math.cos(WHEEL.ry), c[1] + j * 1.41, c[2] - i * 1.41 * Math.sin(WHEEL.ry)));
+    const all = PLACES.wheel.players.slice(0, n).map((q) => ({ x: q.pos[0], y: q.pos[1], z: q.pos[2], top: 1.95, plate: false })), taken = [...people(all, see), box(rim), [strap[0] - 24, strap[1] - 18, strap[2] + 24, strap[3] + 18]], e = find('wheel', pic, taken);
+    assert.ok(e, `${n} players: room`); assert.ok(whole(e[1]) && apart(e[1], taken), `${n} players`); const w = (e[1][2] - e[1][0]) / W; assert.ok(w > 0.06 && w < 0.12, `${n} players: ${w.toFixed(3)} wide, small and still to be read`);
+    const far = (q) => (q.x - pic.pos[0]) * -f[0] + (q.z - pic.pos[2]) * -f[1]; assert.ok(all.every((q) => far(e[0]) > far(q) + 0.5), `${n} players: behind them`);
   }
 });
+test('through the gate: at the edge, beside everybody who arrives, or not at all', () => {
+  const pic = { pos: [-0.2, 1.55, -0.3], look: [0, 1.75, -9.6], fov: 38 }; for (let n = 1; n <= 5; n++) {
+    const o = Math.floor((5 - n) / 2), taken = people(PLACES.gate.players.slice(o, o + n).map((q) => ({ x: q.pos[0], y: 0, z: q.pos[2], top: 1.95, plate: false })), eye(pic)), e = find('arrive', pic, taken); if (n < 3) assert.ok(e, `${n} players: room`); if (e) assert.ok(whole(e[1]) && apart(e[1], taken), `${n} players`);
+  }
+});
+test('while he talks alone: far behind him on the right, clear of him and of his words', () => {
+  const p = [HOST[0] + 1.62, 1.666, HOST[1] + 1.85], pic = { pos: p, look: [p[0] - 0.5, p[1] + 0.07, p[2] - 1], fov: 32 }, taken = [...people([{ x: HOST[0], y: 0.246, z: HOST[1], top: 2.3, plate: false }], eye(pic)), [560, 940, 1360, 1060]], e = find('host', pic, taken); assert.ok(e, 'room'); assert.ok(whole(e[1]) && apart(e[1], taken)); assert.ok((e[1][2] - e[1][0]) / W < 0.2, 'at the back');
+});
+test('a picture that is full: nobody comes', () => { const pic = { pos: [-0.2, 1.55, -0.3], look: [0, 1.75, -9.6], fov: 38 }; assert.equal(find('arrive', pic, [[0, 0, W, H]]), null); assert.equal(find('host', { pos: [0, 1.6, -12], look: [0, 1.6, -20], fov: 38 }, []), null, 'and nobody behind the camera'); });
+test('plates and faces of a row at the lectern count, also those that are partly out of the picture', () => { const see = eye({ pos: [0, 1.5, 9.5], look: [0, 1.5, 0], fov: 24 }), R = people([-2, -1, 0, 1, 2].map((i) => ({ x: i * 1.15, y: 0.3, z: 0, top: 2.35 })), see); assert.equal(R.length, 10); assert.ok(!free([900, 300, 1000, 400], R)); assert.ok(!free([-20, 300, 60, 400], []), 'whole on the picture'); assert.ok(free([20, 20, 200, 120], R)); });

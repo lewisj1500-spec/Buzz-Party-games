@@ -42,8 +42,8 @@ import { bigScreen } from '../scene/bigscreen.js';
 import { sfx, music, word, card, act, line3, crew } from './show.js';
 
 const BEAT = 60000 / 112 /* the title music (audio 'titles'), its big entry is on beat 4 */, NAME = 3.8, HOST = { clean: 7, dirty: 9 }, LATELY = 3 * 3600e3, HELLO = ['wave', 'cheer', 'wave', 'cheer', 'wave'];
-/** the one card of each opening, held up by the crew when the beat with this stage is nearly over. after: which sentence it answers (from 0); otherwise the last */
-const CARD = { burst: ['SLOWER', 'sandra'], wrongcamera: ['THAT IS A LAMP', 'sandra'], curtain: ['NOT YET', 'gary', 0], stillme: ['OTHER SIDE', 'camera', 0], chatting: ['WE ARE LIVE', 'sandra', 0], smile: ['SMILE', 'sandra'], notready: ['SMILE', 'sandra'], autocue: ['JUST READ IT', 'sandra'] };
+/** The one card of an opening: when he has said his piece (or after sentence n, from 0), he sees something back there, the camera swings round to Sandra with a card, and back to what he makes of it. Not every opening has one */
+const CARD = { burst: ['SLOWER', 'sandra'], chatting: ['WE ARE LIVE', 'sandra', 0], smile: ['SMILE', 'sandra'], notready: ['SMILE', 'sandra'], autocue: ['JUST READ IT', 'sandra'] };
 
 /** When each sentence of a line starts, in ms from the first word. voice: the recording (host/voice.js), whose pauses decide; without one the letters do */
 export function moments(text, ms, voice) {
@@ -67,10 +67,19 @@ export async function opening(tv, c, players, host) {
     x.beat7 = t0 + HOST.clean * BEAT; if (!short) await titles(x, till); else { x.beat7 = c.t(); music(c, ['sting', 'titles'], { then: 'quiet' }); }
     await host.monologue(c, { short,
       before: async (b, i, beats) => { await done; if (x.back) { x.back(); x.back = null; } c.check(); const p = play[b.stage] || CLEAN[b.stage] || DIRTY[b.stage] || play.any; x.from0 = c.t(); x.first = !i; x.last = i === beats.length - 1; x.on = p; x.until = 0; x.beat = b; if (p.cards && x.sips > c.t()) { await c.wait(x.sips - c.t()); c.check(); } /* first he puts the glass down: nothing turns into cards at his mouth */ if (x.dirty) { if (p.before !== DIRTY.notready.before || short) x.H.root.visible = true; x.hand(!p.cards); /* his cards and his glass want the same hand: one goes and the other comes on the cut */ } if (p.before) await p.before(x, b, i); },
-      began: (b, i, ms, voice) => { const m = moments(b.line.text || String(b.line), ms, voice), p = x.on, from = c.t(); x.when = (t, f) => c.wait(Math.max(0, from + t - c.t())).then(f).catch(quietly); if (p.words) p.words(x, m, voice); const s = i !== x.signed && !x.signed && CARD[b.stage]; if (s && host.crew && host.crew.card) { x.signed = true; const n = s[2] === undefined ? m.length - 1 : s[2], at = n + 1 < m.length ? m[n + 1] - 250 : ms - (x.dirty ? 400 : 1000), long = 1500 + 250 * s[0].split(' ').length; x.when(at, () => host.crew.card(c, { sign: s[0], by: s[1], ms: long, place: 'open' })); if (n + 1 >= m.length) { x.hold(at + long + 60); if (x.dirty && /SMILE/.test(s[0])) x.when(at + 700, () => x.react('trysmile')); if (!x.dirty) x.hype(at + 420, at + long, [[at + 520, 'shrug'], [at + long - 700, 'lens']]); /* he has read it, and what he thinks of it */ } }
+      began: (b, i, ms, voice) => { const m = moments(b.line.text || String(b.line), ms, voice), p = x.on, from = c.t(); x.when = (t, f) => c.wait(Math.max(0, from + t - c.t())).then(f).catch(quietly); if (p.words) p.words(x, m, voice); const s = !x.signed && CARD[b.stage]; if (s && host.crew) { x.signed = true; told(x, host, s, m, ms); }
         if (x.last) blast(x, m); done = c.wait(ms).then(() => c.wait(Math.max(0, from + x.until - c.t()))).then(() => p.after && p.after(x)); done.catch(() => {}); x.from = from; } });
     await done; if (x.fired) await c.wait(Math.max(0, x.fired - c.t()));
   } finally { x.tidy(); }
+}
+/** the card s = [words, who, after which sentence] of this beat */
+function told(x, host, [sign, by, n], m, ms) {
+  const { c, set } = x, crew = host.crew, id = 'open:' + sign, here = () => crew.large(true); /* are they in the building yet? */
+  if (n !== undefined && n + 2 < m.length) { /* in the middle of what he is saying: her card is what makes him say the next word */
+    const on = Math.max(200, m[n + 1] - 1500), back = m[n + 2] - 60; if (back - on < 1700) return; let up = false;
+    x.when(on, () => { up = here() && set.crew({ on: true, sign, by, own: true, place: 'open', ms: back - on, next: back - on + 350, first: true, last: false, exchange: id }) === true; }); const off = () => { if (up) { up = false; set.crew({ on: false, own: true, place: 'open' }); } }; x.when(back + 500, off); x.bin(off); return; }
+  const at = Math.max(0, ms - 250), X = { id, beats: [{ sign, by }] }, secs = crew.secs(X, true); if (n !== undefined) return;
+  x.when(at, () => { if (!here()) return; const smile = sign === 'SMILE'; x.hold(at + secs + (smile ? 1500 : 200)); if (!x.dirty) set.pin({ at: PLACE, step: true }); if (smile) x.when(at + secs - 450, () => x.react('trysmile')); return crew.play(X, c, { own: true, place: 'open' }); });
 }
 const quietly = (e) => { if (e && e.name !== 'AbortError' && !/abort/i.test(e.message || '')) console.error('opening', e); };
 

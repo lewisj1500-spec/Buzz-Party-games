@@ -46,6 +46,6 @@ export async function chaos({ tv, world, gags, evening }) {
   const change = async () => { const v = evening.version; if (P && P.v === v) return; const p = await stocked(v); if (evening.version !== v) return; if (P) P.cart.visible = P.corner.visible = false; P = p; P.v = v; last.x = 1e9; };
   set.chaos = it; await change(); evening.on(() => { change().catch((e) => console.error('chaos', e)); });
   // the two of them come in both versions, but the pile doesn't wait for them
-  crew({ world, set, it }).then((c) => { if (c) { it.crew = c; set.crew = c.crew; set.sandra = c.people.sandra; set.gary = c.people.gary; it.gags = scenes({ world, set, it, gags, tv }); } }).catch((e) => console.error('crew', e));
+  crew({ world, set, it }).then((c) => { if (c) { it.crew = c; set.crew = c.crew; set.crewRoom = c.room; set.sandra = c.people.sandra; set.gary = c.people.gary; it.gags = scenes({ world, set, it, gags, tv }); } }).catch((e) => console.error('crew', e));
   return it;
 }

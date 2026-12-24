@@ -1,125 +1,120 @@
 // Vic against his crew: who stands where, the card, and the pictures. What is said, and when, comes from host/crew.js, one call for every beat (set.crew). Sandra, Gary and whoever drives the camera never say a word.
-// Two pictures, cut like a comedy: OVER his shoulder, the card large, the audience behind it; and TWO, him on the left with his drinks behind him, the crew on the right, the card still in sight while he defends himself.
-// Where the camera must stay as it is (a rule is being explained, somebody is being celebrated) the card comes up from below the edge of the picture.
+// An exchange: he sees something behind our camera, the camera swings round, and there is what he sees: the crew on the floor beside the seats, the card no larger than cards are (SEES). Then a cut back to him, who thinks about it, and answers past the lens. Never a card in front of our nose.
+// A card that nobody answers is held up in the background of whatever picture is on, by somebody who hopes to be noticed; if there is no room for it there, it doesn't come at all.
 import * as T from '../vendor/three.js';
 import { Actor } from '../actor.js';
 import { STAGE } from '../cast/face.js';
-import { reach } from '../clips.js';
 import { card, bin } from './cards.js';
 import { camera } from './gear.js';
-import { spot, hits, people } from './spot.js';
+import { free, people, card as shown, WINGS } from './spot.js';
+import { Bench } from './kit.js';
+import { ladder } from './junk.js';
+import { operator } from '../operator.js';
 import { bigScreen } from '../bigscreen.js';
 import { wheelSpot } from '../travel.js';
 import { R as WHEEL } from '../wheel.js';
 
-/** the crew's mark beside his step, and where the second one of them stands */
-const MARK = [2.95, 0, -3.2], ASIDE = [3.8, 0, -2.92];
-const OVER = { pos: [1.0, 1.82, -1.2], look: [2.52, 1.41, -2.95], fov: 24.5, face: [1.4, -1.5] }, TWO = { pos: [3.75, 1.6, -0.6], look: [2.44, 1.505, -2.7], fov: 33.5, face: [3.4, 0.2] };
-/** seconds: a card is seen large, whole and still for at least this long before anything else happens */ const LARGE = 1.6, LEAD = 0.3;
-/** cards from below: at which side one would like to have them, 0…1 across. Where there really is room is worked out for every picture (spot.js) */
-const WISH = { intro: 0.84, finale: 0.84, end: 0.14, arrive: 0.86, wheel: 0.14 }, /** seconds a card waits for a picture with room for it */ PATIENCE = 3.4;
+/** places and pictures of the gags (gags.js), where one of the two is with him on the stage: the mark beside his step, over his shoulder, and both of them side by side */
+const MARK = [2.95, 0, -3.2], OVER = { pos: [1.0, 1.82, -1.2], look: [2.52, 1.41, -2.95], fov: 24.5, face: [1.4, -1.5] }, TWO = { pos: [3.75, 1.6, -0.6], look: [2.44, 1.505, -2.7], fov: 33.5, face: [3.4, 0.2] };
+/** where they stand while he argues with them: whoever holds the card in front, the other one a step behind; both look at him (HIM) */ const FRONT = [6.0, 0, 0.35], BEHIND = [6.95, 0, 0.1], HIM = [2, -2.4];
+/** the same camera, turned round to them */ const SEES = { look: [5.5, 1.36, -0.8], fov: 43 };
+/** seconds: he notices it before we do · the swing · his face before he answers · and the end of it: what they think of him, or he looks at us */ const NOTICE = 0.45, SWING = 0.36, BEAT = 0.35, AFTER = 0.3;
 
 /** → null as long as the two have no bodies of their own: somebody a player can be must never turn up as staff. ?standin tries it all the same */
 export async function crew({ world, set, it }) {
   const [S, M] = await Promise.all([import('../cast/crew.js'), import('../../tv/marker.js')]), A = {}, crisp = world.low ? 768 : 1024, lens = new T.Vector3(...set.shots.host.pos), P = new T.Vector3(), Q = new T.Vector3(), F = new T.Vector3(), SEE = new T.Vector3(), P2 = new T.Vector3(), any = /[?&]standin/.test(location.search);
   for (const n of ['sandra', 'gary']) { const b = S.staff(n); if (!any && !b.root.name.endsWith(n)) { b.dispose(); return null; } await b.ready; await world.breathe(); const a = (A[n] = new Actor(world, b)); a.root.visible = false; set.root.add(a.root); await world.ahead.warm(a.root, 'studio'); await world.breathe(); }
+  const steps = (() => { const b = new Bench(); ladder(b); return b.build({ cast: false }); })(); steps.userData.rung = 0.095; steps.visible = false; set.root.add(steps); await world.ahead.warm(steps, 'studio');
   const rig = camera(); rig.visible = false; set.root.add(rig); await world.ahead.warm(rig, 'studio'); { const c = card(M, 'STAND BY', 'sandra', 64); await world.ahead.warm(c, 'studio'); bin(c); }
   let X = null, L = null, now = 0, note = ''; const host = set.host, gaze = host.body.gaze, head = (a) => a.body.joints.head.getWorldPosition(new T.Vector3());
   // while they are at it he has eyes for them, and "the lens" is where our camera usually is, not behind his back
   if (gaze) host.body.gaze = (v) => { if (X && X.own) { if (STAGE.lens) STAGE.lens.copy(lens); gaze(X.eyes ? SEE.copy(X.eyes()) : v); } else if (it.eye || it.eyes) { if (STAGE.lens) STAGE.lens.copy(lens); gaze(it.eyes ? SEE.copy(it.eyes()) : v); } else gaze(v); };
   const body = (by) => A[by === 'sandra' ? 'sandra' : 'gary'];
-  const turn = (c) => { const p = c.a.root.position, f = X.shot.face; c.a.root.rotation.y = Math.atan2(f[0] - p.x, f[1] - p.z); if (c.rig) { const y = c.a.root.rotation.y; rig.position.set(p.x + 0.33 * Math.sin(y), 0, p.z + 0.33 * Math.cos(y)); rig.rotation.y = y; } }, cut = (s) => { if (X.shot === s) return; X.shot = s; world.shot(s, 0); for (const c of X.cast) { turn(c); /* seen from the side only the one he talks to: half a card at the edge reads as a mistake */ c.a.root.visible = s === OVER || c === X.on; } };
   const give = (a, slot, text, by) => { const g = a.body.sign[slot]; for (const c of g.children.slice()) bin(c); g.add(card(M, text, by, crisp)); };
   const clean = (a) => { for (const k of ['front', 'back']) for (const c of a.body.sign[k].children.slice()) bin(c); a.body.sign.out = false; a.body.joints.head.scale.setScalar(1); a.body.joints.neck.scale.setScalar(1); a.root.visible = false; a.root.rotation.set(0, 0, 0); };
   /** no way from here to there: the next picture shows them already doing it */
   const snap = (a, base) => { a.shot = null; a.play(base, { fade: 0, restart: true }); if (a.body.joiner) a.body.joiner.cut(0); };
-  /** somebody comes on: already standing there when the picture begins */
-  const enter = (by, mark) => { const a = body(by), c = { a, by, rig: by === 'camera', up: false }; clean(a); a.root.position.set(...mark); a.root.visible = a.body.sign.out = true; snap(a, 'idle'); if (c.rig) rig.visible = true; X.cast.push(c); return c; };
   const later = (s, f) => X.plan.push([now + s, f]);
 
-  // ---- the camera is ours
+  // ---- an exchange: the camera is ours
+  /** both are at their place, and whoever has the word is in front. by: 'camera' is Gary, who has got hold of a camera */
+  function arrive(by) {
+    const first = body(by); X.men = [first, first === A.sandra ? A.gary : A.sandra].map((a, i) => { clean(a); const p = i ? BEHIND : FRONT; a.root.position.set(...p); a.root.rotation.y = Math.atan2(HIM[0] - p[0], HIM[1] - p[2]); a.root.visible = true; snap(a, 'idle'); return { a, up: false }; });
+    if (by === 'camera') { const p = first.root.position, y = first.root.rotation.y; rig.position.set(p.x + 0.33 * Math.sin(y), 0, p.z + 0.33 * Math.cos(y)); rig.rotation.y = y; rig.visible = true; }
+  }
+  const him = () => { if (X.at === 'him') return; X.at = 'him'; world.shot(set.shots.host, 0); }, them = () => { if (X.at === 'them') return; const fast = X.at === 'him'; X.at = 'them'; if (fast) cam.turn(cam.on(SEES.look, 0.5, 0.5, SEES.fov), SWING * 1000, 'whip'); else cam.cut(cam.on(SEES.look, 0.5, 0.5, SEES.fov)); };
+  /** he looks at us: did you see that? */ const us = () => { X.eyes = null; host.react('take', { fade: 0.25 }); };
+  /** the other one has an opinion, too, and keeps it to himself */ const MEANWHILE = { gary: ['shrug', 'nod', 'sigh'], sandra: ['facepalm', 'headshake', 'watch', 'sigh'] }, aside = (by) => { const c = X.men.find((q) => q.a !== body(by)), n = c.a === A.gary ? 'gary' : 'sandra', l = MEANWHILE[n]; if (!c.up) c.a.react(l[(it.asides = (it.asides || 0) + 1) % l.length]); };
   function sign(o) {
-    let c = X.cast.find((q) => q.by === o.by); const fresh = !c; X.eyes = () => P.set(MARK[0], 1.28, MARK[2]); X.plan.length = 0;
-    if (fresh) { X.cast = X.cast.filter((q) => { if (q.rig) rig.visible = false; if (q.a === body(o.by)) { clean(q.a); return false; } q.a.root.position.set(...ASIDE); if (q.up) q.a.react('signdrop'); return true; }); c = enter(o.by, MARK); }
-    if (c.up) { give(c.a, 'back', o.sign, o.by); c.a.react('signnext'); } else { give(c.a, 'front', o.sign, o.by); c.a.react('signup'); }
-    X.since = now + (c.up ? 0.95 : 0.5); c.up = true; X.on = c; X.shot = null; X.fresh = true; cut(OVER); const raised = ['handL', 'handR'].some((n) => host.body.joints[n].getWorldPosition(Q).y > host.root.position.y + 1.45); host.react('readsign', { at: P.set(MARK[0], 1.27, MARK[2]).clone(), stay: Math.max(0.6, Math.min(1.6, o.ms / 1000 - 1.3)) });
-    if (raised && host.body.joiner) host.body.joiner.cut(0); // just had a hand in his hair: it would come down right in front of the lens. In this picture it is down already
+    X.plan.length = 0; if (!X.men) arrive(o.by); const c = X.men.find((q) => q.a === body(o.by)), other = X.men.find((q) => q !== c); X.on = c; X.eyes = () => P.set(c.a.root.position.x, 1.35, c.a.root.position.z);
+    const show = () => { if (other.up) { other.up = false; other.a.react('signdrop'); } if (c.up) { give(c.a, 'back', o.sign, o.by); c.a.react('signnext'); } else { c.a.body.sign.out = true; give(c.a, 'front', o.sign, o.by); c.a.react('signup'); } c.up = true; };
+    let t = 0; if (!X.at) { /* first of all he sees something back there */ him(); t = NOTICE; host.react('readsign', { at: P.set(FRONT[0], 1.35, FRONT[2]).clone(), stay: 0.9 }); if (host.body.joiner) host.body.joiner.cut(0); }
+    if (t) { later(t - 0.1, show); later(t, them); } else { show(); them(); } later(t + SWING + 0.75, () => aside(o.by));
+    /* and then him again, before he says a word: that is the joke. If he has nothing more to say, he looks at us */ const back = o.next ? o.next / 1000 - BEAT : o.last ? o.ms / 1000 + t : 0; if (back) later(back, () => { him(); if (o.next) X.eyes = () => head(c.a); else us(); });
   }
   function line(o) {
     if (host.shot && host.shot.name === 'readsign') { if (host._over) host._over(); else host.shot = null; host.joiner.cut(0.4); } // read enough: now he talks
-    const c = X.on || (X.on = enter(o.by || 'sandra', MARK)); X.eyes = () => head(c.a); const s = (o.line && o.line.ms ? o.line.ms : 2000) / 1000, wait = X.since ? Math.max(LEAD, X.since + LARGE - now) : 0;
-    if (wait > 0.05) later(Math.min(wait, Math.max(LEAD, s - 0.2)), () => cut(TWO)); else { X.shot = null; cut(TWO); }
+    X.plan.length = 0; if (!X.men) arrive(o.by || 'sandra'); const c = X.on || (X.on = X.men[0]), s = (o.line && o.line.ms ? o.line.ms : 2000) / 1000; X.eyes = () => head(c.a); him();
     /* not every answer looks the same: every third one he puts his case with one hand, and then remembers that he is on */ if ((it.said = (it.said === undefined ? Math.floor(Math.random() * 3) : it.said) + 1) % 3 === 2 && s > 1.4) host.react('argue', { at: P.copy(X.eyes()).clone(), stay: Math.max(0.8, s - 0.6) });
-    // nothing at all for a moment. Then, if that was the last word, what she thinks of it
-    if (o.last) { const k = (it.turns = (it.turns || 0) + 1) % 3; if (k) later(s + 0.45, () => c.a.react(k === 1 ? 'headshake' : 'sigh')); }
+    // nothing at all for a moment. Then, if that was the last word, what they think of it; or he looks at us
+    if (o.last) { const k = (it.turns = (it.turns || 0) + 1) % 3; later(s + AFTER, () => { if (!k) { us(); return; } const w = c.up ? { sign: 'up' } : {}; them(); c.a.react(k === 1 ? 'headshake' : 'sigh', w); aside(c.a === A.sandra ? 'sandra' : 'gary'); }); }
   }
   /** nothing to read on the big screen while they stand before it: neither the set's own words nor "Priya leads" (bigscreen.js), whoever writes it and whenever */
   const DARK = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1), U = set.kit.U; let words = null, still = false; DARK.needsUpdate = true;
   const mute = (on) => { if (on === still) return; still = on; if (on) hush(); if (!U.uSay) return; if (on) { words = U.uSay.value; U.uSay.value = DARK; } else { U.uSay.value = words; words = null; } }, hush = () => { const b = bigScreen(world); if (b && b.root.visible) b.blank(); };
-  function begin() { const p = world.pan ? world.pan.b : world.cam; X = { own: true, cast: [], plan: [], shot: null, since: 0, on: null, eyes: null, was: { pos: p.pos.toArray(), look: p.look.toArray(), fov: p.fov } }; it.eye = lens; mute(true); }
-  function end() { const x = X, s = x.shot && x.shot.pos, p = world.cam.pos; X = null; it.eye = null; mute(false); for (const c of x.cast) clean(c.a); rig.visible = false; if (s && !world.pan && Math.abs(p.x - s[0]) + Math.abs(p.z - s[2]) < 0.05) world.shot(x.was, 0); }
+  const cam = operator(world);
+  function begin(o) { const p = world.pan ? world.pan.b : world.cam; X = { own: true, men: null, plan: [], at: '', on: null, eyes: null, was: { pos: p.pos.toArray(), look: p.look.toArray(), fov: p.fov } }; it.eye = lens; if (/scores|bridge/.test(o.place)) mute(true); /* elsewhere the name of the round stands there, and it stays */ }
+  function end() { const x = X; X = null; it.eye = null; mute(false); for (const n in A) clean(A[n]); rig.visible = false; if (x.at && world.cam.pos.distanceTo(lens) < 0.05) world.shot(x.was, 0); }
 
-  // over his shoulder: he leans in to read, and late in the evening he sways. Whatever of him would come between us and the card, or her face, he stands that much further to the left, and he doesn't sway out of the picture either; his feet aren't in it
-  const AX = new T.Vector2(OVER.look[0] - OVER.pos[0], OVER.look[2] - OVER.pos[2]).normalize(), LIMBS = [['head', 0.17], ['armR', 0.09], ['foreR', 0.08], ['handR', 0.09], ['armL', 0.09], ['foreL', 0.08], ['handL', 0.09]]; let aside = 0, seen = null;
-  /** [metres to the right of the middle of that picture, metres away] */ const flat = (o) => { o.getWorldPosition(E); const x = E.x - OVER.pos[0], z = E.z - OVER.pos[2]; return [x * -AX.y + z * AX.x, x * AX.x + z * AX.y]; };
-  const makeway = (dt) => {
-    if (!X || X.shot !== OVER || !X.on) { seen = null; aside = 0; return; } const b = X.on.a.body, c = flat(b.sign.front), f = flat(b.joints.head), top = b.sign.front.getWorldPosition(E).y + 0.27, card = (c[0] - 0.35 + 0.025) / c[1], face = (f[0] - 0.15) / f[1]; let to = -1, out = 0;
-    for (const [n, r] of LIMBS) { const j = host.body.joints[n]; if (!j) continue; const q = flat(j), k = E.y > top || n === 'head' ? Math.min(card + 0.05, face) : card; to = Math.max(to, q[0] + r - k * q[1]); if (n === 'head') out = Math.min(0, q[0] + 0.25 * q[1]); } to = to > 0 ? Math.min(0.75, to) : Math.max(to, out);
-    if (seen !== X.shot || X.fresh) { seen = X.shot; X.fresh = false; aside = to; } else aside += (to - aside) * (1 - Math.exp(-dt * (to > aside && to > 0 ? 14 : 3))); if (Math.abs(aside) > 0.001) { host.root.position.x -= -AX.y * aside; host.root.position.z -= AX.x * aside; host.root.updateMatrixWorld(true); }
-  };
-
-  // ---- the camera is somebody else's: only the card and two hands
-  const tv = world.canvas.parentNode, eye = new T.PerspectiveCamera(), E = new T.Vector3();
+  // ---- the picture is somebody else's: they stand at the back of it
+  const tv = world.canvas.parentNode, eye = new T.PerspectiveCamera(), E = new T.Vector3(), box = (pts) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const q of pts) { if (!q) return null; a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[0]); d = Math.max(d, q[1]); } return [a, b, c, d]; };
+  const see = (x, y, z) => { E.set(x, y, z).applyMatrix4(eye.matrixWorldInverse); if (E.z > -0.2) return null; E.applyMatrix4(eye.projectionMatrix); return [(E.x + 1) * 960, (1 - E.y) * 540]; }, through = (to) => { const c = world.camera; eye.fov = to.fov; eye.aspect = c.aspect; eye.near = c.near; eye.far = c.far; eye.view = c.view; eye.position.copy(to.pos); eye.lookAt(to.look); eye.updateProjectionMatrix(); eye.updateMatrixWorld(); };
   /** what the picture `to` shows that has to be seen: people, their plates, and every word of the show that stands in front of it */
   const taken = (to, high) => {
-    const c = world.camera; eye.fov = to.fov; eye.aspect = c.aspect; eye.near = c.near; eye.far = c.far; eye.view = c.view; eye.position.copy(to.pos); eye.lookAt(to.look); eye.updateProjectionMatrix(); eye.updateMatrixWorld();
-    const see = (x, y, z) => { E.set(x, y, z).applyMatrix4(eye.matrixWorldInverse); if (E.z > -0.2) return null; E.applyMatrix4(eye.projectionMatrix); return [(E.x + 1) * 960, (1 - E.y) * 540]; }, L = [], stand = !world.busyLine;
+    through(to); const L = [], stand = !world.busyLine;
     for (const a of [...world.actors.values(), host]) if (a.root.visible && a.body && a.body.joints && a.body.joints.head) { const p = a.root.position; L.push({ x: p.x, y: p.y, z: p.z, top: a.body.joints.head.getWorldPosition(E).y + 0.3, plate: a !== host && stand }); }
     const R = people(L, see); if (high) { const s = wheelSpot(), c = [], q = WHEEL + 0.16; for (const i of [-1, 1]) for (const j of [0, 2]) { const v = see(s.center[0] + i * q * Math.cos(s.ry), s.center[1] + j * q, s.center[2] - i * q * Math.sin(s.ry)); if (v) c.push(v); } if (c.length === 4) R.push([Math.min(...c.map((v) => v[0])), Math.min(...c.map((v) => v[1])), Math.max(...c.map((v) => v[0])), Math.max(...c.map((v) => v[1]))]); } /* the wheel: no field may be covered */ const b = tv.getBoundingClientRect(), k = 1920 / (b.width || 1920), show = (n) => { for (let e = n; e && e !== tv; e = e.parentElement) { const s = getComputedStyle(e); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity < 0.1) return false; } return true; };
     for (const n of tv.querySelectorAll('*')) { if (n === world.canvas || !(/^(img|canvas|svg)$/i.test(n.tagName) || [...n.childNodes].some((q) => q.nodeType === 3 && q.nodeValue.trim()))) continue; const q = n.getBoundingClientRect(), w = q.width * k, h = q.height * k; if (w < 4 || h < 4 || w * h > 1.1e6 || !show(n)) continue; const x = (q.left - b.left) * k, y = (q.top - b.top) * k; R.push([x - 24, y - 18, x + w + 24, y + h + 18]); }
     return R;
   };
-  /** is there room for it in this picture? → 'same': where it is, 'new': at L.fresh, '': no */
-  const room = () => { const R = taken(world.pan ? world.pan.b : world.cam, L.high); if (world.pan) R.push(...taken(world.cam, L.high)); if (L.e && !hits(L.e, R)) return 'same'; const e = spot(R, L.wish, L.high); if (e) e.tilt = (e.x < 0.5 ? 0.05 : -0.05) + (L.high ? Math.PI : 0); L.fresh = e; return e ? 'new' : ''; };
-  function pop(o) {
-    const a = body(o.by); if (L && L.a !== a) { clean(L.a); L = null; }
-    if (L && !L.down && L.t >= 0) { give(a, 'back', o.sign, o.by); a.react('signnext'); L.need = L.t + o.ms / 1000; return true; }
-    clean(a); L = { a, t: -1, down: 0, e: null, fresh: null, wish: o.wish || WISH[o.place] || (Math.random() < 0.5 ? 0.12 : 0.88), need: o.ms / 1000, late: now + PATIENCE, alone: !!o.alone, look: 0, over: false, /** at the wheel the lower half belongs to the people and the fields: there it is let down from the lamps, by somebody who hangs upside down */ high: o.place === 'wheel' }; const yes = room(); if (!yes && !o.alone) { L = null; return false; }
-    give(a, 'front', o.sign, o.by); if (L.high) for (const c of a.body.sign.front.children) c.rotation.z = Math.PI; a.body.sign.out = true; snap(a, 'signhold'); a.body.joints.neck.scale.setScalar(0.001); if (yes) up(); return true;
+  /** is somebody at the place q to be seen in this picture, card and face, with nothing that counts in the way → [left, top, right, bottom], or null */
+  const there = (q, to, R) => { through(to); const b = shown(q, [to.pos.x, to.pos.z], see); return b && free(b, R) ? b : null; };
+  const goal = () => (world.pan ? world.pan.b : world.cam), high = (place) => place === 'wheel';
+  /** the first of the places for this picture that is free. On the ladder nobody climbs: whoever is up there has to be there when the picture comes, so only while the camera is still on its way */
+  const find = (place) => { const l = WINGS[place]; if (!l || (l[0].y && !world.pan)) return null; const to = goal(), R = taken(to, high(place)); return l.find((q) => there(q, to, R)) || null; };
+  function stand(o) {
+    const a = body(o.by); if (L && (L.a !== a || L.out)) gone(); if (L) { give(a, 'back', o.sign, o.by); a.react('signnext'); L.need = Math.max(L.t, L.up) + 0.4 + o.ms / 1000; L.alone = !!o.alone; L.over = false; return true; }
+    const q = find(o.place); if (!q) return false; const to = goal(), here = o.here !== undefined || !q.from, [fx, fz] = here ? [q.x, q.z] : q.from, way = here ? Math.atan2(to.pos.x - q.x, to.pos.z - q.z) : Math.atan2(q.x - fx, q.z - fz), secs = Math.hypot(q.x - fx, q.z - fz) / 1.55, up = here ? o.here || 0 : secs;
+    clean(a); L = { a, t: 0, up: up + 0.6, need: up + 0.6 + o.ms / 1000, at: q, place: o.place, alone: !!o.alone, over: !o.alone, look: 0, out: false }; a.root.position.set(fx, q.y, fz); a.root.rotation.y = way; a.root.visible = a.body.sign.out = true; give(a, 'front', o.sign, o.by);
+    if (q.y) { steps.position.set(q.x, 0, q.z); steps.rotation.y = way; steps.visible = true; const f = steps.userData.rung; a.root.position.set(q.x + f * Math.sin(way), q.y, q.z + f * Math.cos(way)); snap(a, 'signhold'); L.need += 0.4; return true; }
+    if (here) { snap(a, 'idle'); later2(up, () => { if (L && L.a === a) a.react('signup'); }); return true; }
+    snap(a, 'walk'); a.go(P.set(q.x, 0, q.z).clone(), secs * 1000, { ease: 'linear', ry: way }).then(() => { if (!L || L.a !== a || L.out) return; a.root.rotation.y = turned(a); a.play('idle', { fade: 0.2 }); a.react('signup'); }); return true;
   }
-  const up = () => { L.e = L.fresh; L.t = 0; L.down = 0; L.a.root.visible = true; };
-  /** of whoever holds a card up from below one sees two hands and nothing else: the body goes down behind the card, the hands stay where they are */
-  const SINK = 0.27, hp = [new T.Vector3(), new T.Vector3()], hq = [new T.Quaternion(), new T.Quaternion()], pq = new T.Quaternion();
-  const sink = (a) => {
-    const J = a.body.joints, H = [J.handL, J.handR]; a.root.updateMatrixWorld(true); H.forEach((h, i) => { h.getWorldPosition(hp[i]); h.getWorldQuaternion(hq[i]); });
-    a.root.translateY(-SINK); a.body.sign.front.position.y += SINK; a.body.sign.back.position.y += SINK; a.root.updateMatrixWorld(true); H.forEach((h, i) => { reach(a.body, i ? 'R' : 'L', hp[i]); h.quaternion.copy(h.parent.getWorldQuaternion(pq).invert().multiply(hq[i])); });
-  };
-  const spring = (x) => 1 - Math.pow(1 - x, 3) + 0.9 * x * (1 - x) * (1 - x), gone = () => { clean(L.a); L = null; };
+  /** towards the lens */ const turned = (a) => { const p = a.root.position; return Math.atan2(world.cam.pos.x - p.x, world.cam.pos.z - p.z); };
+  const gone = () => { const a = L.a; L = null; a.mv = null; steps.visible = false; clean(a); };
   function follow(dt) {
-    // a card stays where it is while it is in nobody's way; after a cut it has another look. It would rather not come at all than cover a name
-    const p = world.cam.pos, cut = P2.distanceTo(p) > 0.3 && !world.pan; P2.copy(p); L.look -= dt;
-    if (L.t < 0) { if (now > L.late || L.over) return gone(); if (L.look < 0 || cut) { L.look = 0.2; if (room()) up(); } if (L.t < 0) return; }
-    else if ((L.look < 0 || cut) && !L.down) { L.look = 0.2; const r = room(); if (r !== 'same') { if (!cut) L.down = 0.001; else if (r) { L.e = L.fresh; L.need = Math.max(L.need, L.t + LARGE); } else return gone(); } }
-    L.t += dt; if (L.over && L.t > L.need && !L.down) L.down = 0.001; if (L.down) { L.down += dt; if (L.down > 0.26) return gone(); } const a = L.a, e = L.e, cam = world.camera, k = L.down ? 1 - Math.pow(L.down / 0.26, 2) : spring(Math.min(1, L.t / 0.34));
-    /* through the lens as it is: under panels the whole picture hangs lower (world.frame), and the last word of a card went with it */ const m = cam.projectionMatrix.elements, d = 0.35 * m[0] / e.w, y = e.y + (L.high ? k - 1 : 1 - k) * 0.55; F.set((e.x * 2 - 1 + m[8]) * d / m[0], (1 - 2 * y + m[9]) * d / m[5], -d).applyMatrix4(cam.matrixWorld);
-    a.root.quaternion.copy(cam.quaternion); a.root.rotateZ(e.tilt + (1 - k) * 0.12); a.root.position.copy(F).sub(Q.copy(a.body.sign.front.position).applyQuaternion(a.root.quaternion)); sink(a);
+    const p = world.cam.pos, cut = P2.distanceTo(p) > 0.3 && !world.pan; P2.copy(p); L.t += dt; L.look -= dt;
+    if (cut || (L.look < 0 && !L.out)) { /* another picture: either there is room for them in that, too, or they were never there */ L.look = 0.25; const to = goal(), ok = there(L.at, to, taken(to, high(L.place))); if (!ok) { if (cut) return gone(); L.need = 0; L.over = true; } else if (cut && !L.a.mv) L.a.root.rotation.y = turned(L.a); }
+    if (!L.out && L.over && L.t > L.need) { L.out = true; const a = L.a, q = a.root.position, me = L; if (L.at.y) { a.react('signdrop'); return; } /* he stays up there: how he gets down is his business */ const [x, z] = L.at.from; a.react('signdown'); later2(0.85, () => { if (L !== me) return; a.play('walk'); a.go(P.set(x, 0, z).clone(), Math.hypot(x - q.x, z - q.z) / 1.35 * 1000, { ease: 'linear', ry: Math.atan2(x - q.x, z - q.z) }).then(() => { if (L === me) gone(); }); }); }
   }
+  let soon = []; const later2 = (s, f) => soon.push([now + s, f]);
 
   const api = {
     /** one beat (INTERFACE.md, 5a) → true: it is in the picture */
     crew(o) {
       if (!o || o.by === 'booth') return false;
       if (o.on) note = `${o.place || ''} ${o.sign || 'he speaks'}`;
-      if (!o.on) { if (X) end(); if (L) { /* nobody waits for a lone one: it still gets its time */ if (world.set !== set) gone(); else if (L.alone) L.over = true; else L.down = L.down || 0.001; } return true; }
-      if (world.busyLine && (o.own || o.place !== 'wheel' || !set.root.visible)) return false; if (o.own) { if (!X) begin(); if (o.sign) sign(o); else line(o); return true; }
-      return o.sign ? pop(o) : true;
+      if (!o.on) { if (X) end(); if (L) { /* nobody waits for a lone one: it still gets its time */ if (world.set !== set) gone(); else L.over = true; } return true; }
+      if (world.busyLine && (o.own || o.place !== 'wheel' || !set.root.visible)) return false; if (o.own) { if (L) gone(); if (!X) begin(o); if (o.sign) sign(o); else line(o); return true; }
+      return o.sign ? stand(o) : true;
     },
-    get busy() { return !!(X || L); }, get own() { return !!X; }, /** what is on, for tests */ get label() { return X || (L && L.t >= 0) ? note : ''; }, people: A, clean, snap, mute, OVER, TWO, MARK, /** for tests: what counts in this picture, and where a card is */ taken, get card() { return L && L.t >= 0 ? L.e : null; },
+    get busy() { return !!(X || L); }, get own() { return !!X; }, /** what is on, for tests */ get label() { return X || L ? note : ''; }, people: A, clean, snap, mute, OVER, TWO, MARK, /** for tests: what counts in this picture, and where the card is in it: [left, top, right, bottom] of 1920 x 1080 */ taken, get card() { return L ? there(L.at, world.cam, []) : null; }, /** would somebody with a card be seen here and now? */ room: (place) => !X && !(world.busyLine && place !== 'wheel') && set.root.visible && !!find(place),
     update(dt, t) { if (still) hush();
       now += dt;
-      if (X) { for (const q of X.plan.slice()) if (now >= q[0]) { X.plan.splice(X.plan.indexOf(q), 1); q[1](); } const him = head(host); for (const c of X.cast) { if (c.a.body.gaze) c.a.body.gaze(X.on && c !== X.on ? head(X.on.a) : him); c.a.update(dt, t); } makeway(dt); }
-      if (L) { const a = L.a; if (a.body.gaze) a.body.gaze(null); if (L.t >= 0) a.update(dt, t); follow(dt); }
+      for (const q of soon.slice()) if (now >= q[0]) { soon.splice(soon.indexOf(q), 1); q[1](); }
+      if (X) { for (const q of X.plan.slice()) if (X && now >= q[0]) { X.plan.splice(X.plan.indexOf(q), 1); q[1](); } const h = head(host); for (const c of X.men || []) { if (c.a.body.gaze) c.a.body.gaze(h); c.a.update(dt, t); } }
+      if (L) { const a = L.a; if (a.body.gaze) a.body.gaze(null); a.update(dt, t); follow(dt); }
     },
-    reset() { if (X) end(); if (L) { clean(L.a); L = null; } },
+    reset() { if (X) end(); if (L) gone(); soon = []; },
   }; return api;
 }

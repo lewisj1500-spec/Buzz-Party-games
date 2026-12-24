@@ -1117,7 +1117,6 @@ export const DIRTY = {
   },
   gag_steer: {
     '3': [
-      ["I can walk. I'm walking. Who's walking me?", 'self'],
       ["Gary, I love you. Put me down.", 'self'],
       ["Left foot. Other left foot.", 'self'],
       ["Where are we going? Is it the pub?", 'self'],

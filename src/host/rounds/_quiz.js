@@ -45,7 +45,7 @@ export async function reveal(ctx, a, { q, score, to, hold = 2200, streaks = true
     let pts = score ? score(p, x, ok) || 0 : 0; if (ok && streaks && s.streak >= 3) pts += 100; pts = pts ? ctx.award(p, pts) : 0;
     ctx.tv.mark(p, ok ? 'good' : 'bad'); ctx.fx(p, ok ? 'good' : 'bad'); ctx.view('look', { good: ok, pts: pts || undefined, text: ok ? (s.streak >= 3 && streaks ? `${s.streak} in a row!` : 'Correct!') : x ? 'Not this time' : 'Too slow', right: a.right, mine: x ? x.d : undefined, bars: a.options }, p);
   }
-  if (!gags.aside(ctx) && !live) gags.lone('reveal', ctx, 0.12); /* live: the next cut comes before anybody could have read a card */ if (live) { await ctx.wait(1500); joke = await chat(); await faces(ctx, a, who, good, q, joke, star); } else { await ctx.wait(hold); if (joke) await ctx.landed(); } ctx.joked = joke; return good;
+  gags.aside(ctx); if (live) { await ctx.wait(1500); joke = await chat(); await faces(ctx, a, who, good, q, joke, star); } else { await ctx.wait(hold); if (joke) await ctx.landed(); } ctx.joked = joke; return good;
 }
 /** After the answer: the board goes, and we see what it did to people. The one the host talks about, or else whoever was quickest and then somebody who was wrong; one line at the top keeps the answer and the fact. When he speaks to everybody the picture is his (address() in tv/show.js) */
 async function faces(ctx, a, who, good, q, joke, star) {

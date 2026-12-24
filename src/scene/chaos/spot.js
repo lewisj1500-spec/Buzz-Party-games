@@ -1,7 +1,6 @@
-// Where a card may come up from below without covering anything that counts: nobody's name plate, score or face, no question, no answer, no words. Numbers only, so that tools/cards.test.mjs can try it with every picture of the studio.
-/** width of a card : its height */ export const RATIO = 1.4;
-/** how wide it is on the picture, best first; smaller than the last one nobody can read it from the sofa */ export const SIZES = [0.27, 0.245, 0.22, 0.195];
-const W = 1920, H = 1080, FOOT = 10, /* px it stands above the lower edge, or hangs below the upper one */ UNDER = 132; // or below the line at the top
+// What of a picture counts and may never be covered by anybody of the crew: somebody's name plate, score or face, a question, an answer, words. Numbers only, so that tools/cards.test.mjs can try it with every picture of the studio.
+import { WHEEL } from '../sets/studio-areas.js';
+const W = 1920, H = 1080, EDGE = 8;
 
 /** the name plate on a podium, in metres from where its owner stands: half its width, height of its middle over the step, half its height, how far in front */
 export const PLATE = { w: 0.345, y: 0.688, h: 0.185, z: 0.58 };
@@ -13,13 +12,19 @@ export function people(list, see) {
     const P = []; for (const i of [-1, 1]) for (const k of [-0.2, 0.2]) for (const y of [s.y + (s.plate === false ? 0.75 : 0.98), s.top]) P.push([s.x + i * 0.27, y, s.z + k]); add(P);
   } return R;
 }
-/** the rectangle of a card at this spot, a little more than it takes: it hangs askew */
-export const cover = (e) => { const w = e.w * W, h = w / RATIO; return [e.x * W - w * 0.54, e.y * H - h * 0.56, e.x * W + w * 0.54, e.y * H + h * 0.56]; };
-export const hits = (e, taken) => { const c = cover(e); return taken.some((r) => c[0] < r[2] && c[2] > r[0] && c[1] < r[3] && c[3] > r[1]); };
-/** taken: rectangles [left, top, right, bottom] in px of 1920 x 1080. wish: where one would like to have it, 0…1 across. → { x, y, w } (middle and width, 0…1), or null: no room. high: let down from above instead */
-export function spot(taken, wish = 0.5, high = false) {
-  for (const w of SIZES) for (const top of high ? [FOOT, UNDER] : [0]) {
-    const h = w * W / RATIO, y = high ? (top + h * 0.56) / H : (H - FOOT - h / 2) / H, half = w * 0.55; let best = null, near = 9;
-    for (let x = half; x <= 1 - half + 1e-6; x += 0.0125) { const e = { x, y, w }, d = Math.abs(x - wish); if (d < near && !hits(e, taken)) { best = e; near = d; } } if (best) return best;
-  } return null;
+/** b, taken: rectangles [left, top, right, bottom] in px of 1920 x 1080 → b is whole on the picture and covers none of them */
+export const free = (b, taken) => b[0] >= EDGE && b[1] >= EDGE && b[2] <= W - EDGE && b[3] <= H - EDGE && !taken.some((r) => b[0] < r[2] && b[2] > r[0] && b[1] < r[3] && b[3] > r[1]);
+
+/** Where somebody with a card can be at the back of a picture: { x, z: the place, y: on a rung of the ladder that high, from: [x, z] where they come from, out of the picture }. In this order; tried in each picture (docs/STAGE.md) */
+const byWheel = (x, o) => { const [cx, , cz] = WHEEL.center, c = Math.cos(WHEEL.ry), s = Math.sin(WHEEL.ry); return { x: cx + x * c + o * s, z: cz - x * s + o * c, y: 1.434 }; };
+export const WINGS = {
+  /* behind everybody, over their heads: Gary has been up there all along */ wheel: [byWheel(-2.72, -1.6), byWheel(2.9, -1.6)],
+  arrive: [{ x: -2.85, z: -6.7, y: 0, from: [-5.2, -6.7] }, { x: 2.85, z: -6.7, y: 0, from: [5.2, -6.7] }],
+  host: [{ x: 2.75, z: -6.3, y: 0, from: [5.6, -6.3] }],
+};
+/** what of somebody at the place q has to be seen by a camera at eye [x, z]: the card and the face over it → [left, top, right, bottom], or null: behind it */
+export function card(q, eye, see) {
+  const ry = Math.atan2(eye[0] - q.x, eye[1] - q.z), c = Math.cos(ry), s = Math.sin(ry); let a = 1e9, b = 1e9, e = -1e9, d = -1e9;
+  for (const i of [-0.37, 0.37]) for (const y of [0.8, 1.95]) { const p = see(q.x + i * c + 0.3 * s, q.y + y, q.z - i * s + 0.3 * c); if (!p) return null; a = Math.min(a, p[0]); b = Math.min(b, p[1]); e = Math.max(e, p[0]); d = Math.max(d, p[1]); }
+  return [a, b, e, d];
 }
